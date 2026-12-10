@@ -132,6 +132,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1p
     <button data-t="pacientes"><span class="ico">🧑‍⚕️</span>Pacientes</button>
     <button data-t="lab"><span class="ico">⚗</span>Laboratorio</button>
     <button data-t="ttp"><span class="ico">♙</span>Usuarios TTP</button>
+    <button data-t="pagosl"><span class="ico">💳</span>Pagos TTP en línea <span class="badge oculto" id="plBadge">0</span></button>
     <button data-t="afiliaciones"><span class="ico">📝</span>Afiliaciones TTP <span class="badge oculto" id="afBadge">0</span></button>
     <button data-t="sala"><span class="ico">📢</span>Sala de espera</button>
     <button data-t="seguimiento"><span class="ico">⭐</span>Seguimiento</button>
@@ -248,6 +249,13 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1p
   </section>
 
   <!-- SEGUIMIENTO -->
+  <section id="t-pagosl" class="oculto">
+    <div class="card"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center"><div><h3 style="margin:0;color:var(--v)">Pague su tarjeta TTP en línea</h3><p class="muted" style="margin:4px 0 0">Con Mercado Pago: tarjeta crédito o débito, PSE, Botón Bancolombia, Efecty y débito automático mensual. El usuario entra con su cédula y los 4 últimos dígitos de su celular.</p></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sec peq" id="plCopiar">Copiar enlace</button><a class="btn sec peq" id="plAbrir" target="_blank" rel="noopener">Abrir página de pago</a></div></div><div id="plEstado"></div></div>
+    <div class="kpis" id="plKpis"></div>
+    <div class="card"><div id="plLista"></div></div>
+  </section>
+
   <section id="t-afiliaciones" class="oculto">
     <div class="card"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center"><div><h3 style="margin:0;color:var(--v)">Formulario de afiliación en línea</h3><p class="muted" style="margin:4px 0 0">Los usuarios llenan sus datos y los de su familia desde el celular; aquí llegan listos para revisar. La tarifa sale sola.</p></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sec peq" id="afCopiar">Copiar enlace</button><a class="btn sec peq" id="afAbrir" target="_blank" rel="noopener">Abrir formulario</a><button class="btn sec peq" id="afQr">Código QR</button></div></div><div id="afQrBox" style="margin-top:10px"></div></div>
@@ -408,7 +416,7 @@ async function iniciar(){
   $('hUsuario').textContent = p.nombre + ' · ' + p.rol;
   document.querySelectorAll('.gerencia').forEach(e => e.classList.toggle('oculto', p.rol !== 'GERENCIA'));
   $('fDia').value = hoyISO(); $('fDia').max = hoyISO();
-  await cargarServicios(); armarRegistro(); await cargarDia(); escucharCambios(); vigilarAfiliaciones();
+  await cargarServicios(); armarRegistro(); await cargarDia(); escucharCambios(); vigilarAfiliaciones(); vigilarPagosLinea();
   let t0 = 'inicio'; try { t0 = localStorage.getItem('ami360_tab') || 'inicio'; } catch (e) {} if (!TITULOS[t0] || (['personal', 'talento', 'cartera'].indexOf(t0) >= 0 && p.rol !== 'GERENCIA')) t0 = 'inicio'; irA(t0);
 }
 function mostrarLogin(t){ $('app').classList.add('oculto'); $('login').classList.remove('oculto'); if (t) msg('lMsg', t, 'mal'); }
@@ -429,7 +437,7 @@ $('lClave').addEventListener('keydown', e => { if (e.key === 'Enter') $('bEntrar
 $('bSalir').onclick = async () => { await sb.auth.signOut(); location.reload(); };
 
 /* ===== Pestañas ===== */
-const TITULOS = { inicio: 'Inicio', registrar: 'Registrar paciente', agenda: 'Agenda', pacientes: 'Pacientes', lab: 'Laboratorio', ttp: 'Usuarios TTP', sala: 'Sala de espera', seguimiento: 'Seguimiento posatención', afiliaciones: 'Afiliaciones a la Tarjeta TTP', whatsapp: 'WhatsApp automático', dia: 'Atenciones del día', caja: 'Caja', cierre: 'Cierre del día', informes: 'Informes', especialistas: 'Especialistas', talento: 'Asistencia del personal', cartera: 'Cartera', personal: 'Personal con acceso' };
+const TITULOS = { inicio: 'Inicio', registrar: 'Registrar paciente', agenda: 'Agenda', pacientes: 'Pacientes', lab: 'Laboratorio', ttp: 'Usuarios TTP', sala: 'Sala de espera', seguimiento: 'Seguimiento posatención', afiliaciones: 'Afiliaciones a la Tarjeta TTP', pagosl: 'Pagos TTP en línea', whatsapp: 'WhatsApp automático', dia: 'Atenciones del día', caja: 'Caja', cierre: 'Cierre del día', informes: 'Informes', especialistas: 'Especialistas', talento: 'Asistencia del personal', cartera: 'Cartera', personal: 'Personal con acceso' };
 const CON_DIA = ['registrar', 'lab', 'dia', 'caja', 'cierre'];
 function irA(t){
   document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x.dataset.t === t));
@@ -438,7 +446,7 @@ function irA(t){
   $('hTitulo').firstChild.textContent = TITULOS[t] + ' ';
   $('side').classList.remove('abierta'); window.scrollTo(0, 0);
   try { localStorage.setItem('ami360_tab', t); } catch (e) {}
-  if (t === 'inicio') cargarInicio(); if (t === 'cierre') pintarCierre(); if (t === 'agenda') cargarAgenda(); if (t === 'lab') cargarLab(); if (t === 'ttp') $('tBuscar').focus(); if (t === 'personal') cargarPersonal(); if (t === 'pacientes') $('pBuscar').focus(); if (t === 'informes') prepInformes(); if (t === 'sala') cargarSala(); if (t === 'seguimiento') cargarSeguimiento(); if (t === 'afiliaciones') cargarAfiliaciones(); if (t === 'whatsapp') cargarWhatsapp(); if (t === 'especialistas') cargarEspecialistas(); if (t === 'talento') cargarTalento(); if (t === 'cartera') cargarCartera();
+  if (t === 'inicio') cargarInicio(); if (t === 'cierre') pintarCierre(); if (t === 'agenda') cargarAgenda(); if (t === 'lab') cargarLab(); if (t === 'ttp') $('tBuscar').focus(); if (t === 'personal') cargarPersonal(); if (t === 'pacientes') $('pBuscar').focus(); if (t === 'informes') prepInformes(); if (t === 'sala') cargarSala(); if (t === 'seguimiento') cargarSeguimiento(); if (t === 'afiliaciones') cargarAfiliaciones(); if (t === 'pagosl') cargarPagosLinea(); if (t === 'whatsapp') cargarWhatsapp(); if (t === 'especialistas') cargarEspecialistas(); if (t === 'talento') cargarTalento(); if (t === 'cartera') cargarCartera();
 }
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => irA(b.dataset.t));
 $('bMenu').onclick = () => $('side').classList.toggle('abierta');
@@ -859,6 +867,32 @@ async function verFicha(doc){
   pintarRecordatorios(doc, nombre, c10);
   $('bFichaReg').onclick = () => { irA('registrar'); limpiar(); $('rDoc').value = doc; $('rNom').value = nombre; buscarDoc(); };
   $('bFichaCita').onclick = async () => { irA('agenda'); await cargarEsps(); $('bNuevaCita').click(); $('nDoc').value = doc; $('nPac').value = nombre; if (c10) $('nCel').value = c10; };
+}
+
+/* ===== Pagos TTP en línea (Mercado Pago) ===== */
+const PL_URL = location.origin + location.pathname.replace(/[^/]*$/, '') + 'pagar.html';
+const PL_EST = { approved: ['Aprobado', 'COPIADA'], pending: ['Pendiente', 'PENDIENTE'], in_process: ['En revisión', 'PENDIENTE'], rejected: ['Rechazado', 'ERROR'], cancelled: ['Cancelado', 'ANULADA'], CREADO: ['Abrió el pago', 'ANULADA'], valor_distinto: ['Valor distinto', 'ERROR'], suscripcion_creada: ['Débito automático: sin terminar', 'ANULADA'], suscripcion_authorized: ['Débito automático activo', 'COPIADA'], suscripcion_paused: ['Débito automático pausado', 'PENDIENTE'], suscripcion_cancelled: ['Débito automático cancelado', 'ANULADA'] };
+$('plAbrir').href = PL_URL;
+$('plCopiar').onclick = async () => { try { await navigator.clipboard.writeText(PL_URL); toast('Enlace de pago copiado.'); } catch (e) { prompt('Copie el enlace:', PL_URL); } };
+function vigilarPagosLinea(){
+  const cuenta = async () => { const { count } = await sb.from('ttp_pagos_linea').select('id', { count: 'exact', head: true }).eq('estado', 'approved').eq('aplicado', false); $('plBadge').textContent = count || 0; $('plBadge').classList.toggle('oculto', !count); };
+  cuenta();
+  sb.channel('pagosl').on('postgres_changes', { event: '*', schema: 'ami360', table: 'ttp_pagos_linea' }, ev => {
+    if (ev.new && ev.new.estado === 'approved' && !(ev.old && ev.old.estado === 'approved')) toast('💳 Pago TTP en línea aprobado: ' + (ev.new.nombre || '') + ' · ' + pesos(ev.new.valor), 7000);
+    cuenta(); if (!$('t-pagosl').classList.contains('oculto')) cargarPagosLinea();
+  }).subscribe();
+}
+async function cargarPagosLinea(){
+  const { data, error } = await sb.from('ttp_pagos_linea').select('*').order('creado', { ascending: false }).limit(300);
+  if (error) { $('plLista').innerHTML = '<div class="aviso mal">' + esc(error.message) + '</div>'; return; }
+  const L = data || [], mes = hoyISO().slice(0, 7), ap = L.filter(x => x.estado === 'approved');
+  const apMes = ap.filter(x => String(x.pagado_en || '').slice(0, 7) === mes), sus = L.filter(x => x.estado === 'suscripcion_authorized');
+  $('plEstado').innerHTML = L.length ? '' : '<div class="aviso nar" style="margin-top:10px">Falta un paso de gerencia para empezar a cobrar: pegar la clave de producción de Mercado Pago (Access Token) en Supabase → Edge Functions → Secrets con el nombre <b>MP_ACCESS_TOKEN</b>.</div>';
+  $('plKpis').innerHTML = [['💳', 'Recaudado en línea este mes', pesos(apMes.reduce((s, x) => s + x.valor, 0)), 'verde'], ['✅', 'Pagos aprobados este mes', apMes.length, 'verde'], ['⏳', 'Por aplicar a los meses', ap.filter(x => !x.aplicado).length, ap.some(x => !x.aplicado) ? 'naranja' : ''], ['🔁', 'Con débito automático', sus.length, '']]
+    .map(k => '<div class="kpi2 ' + k[3] + '"><i>' + k[0] + '</i><span>' + k[1] + '</span><b>' + k[2] + '</b></div>').join('');
+  $('plLista').innerHTML = L.length ? '<table><tr><th>Fecha</th><th>Titular</th><th>Meses</th><th>Medio</th><th class="der">Valor</th><th>Estado</th><th>En la hoja TTP</th></tr>' + L.map(x => { const e = PL_EST[x.estado] || [x.estado, 'ANULADA'];
+    return '<tr><td style="white-space:nowrap">' + new Date(x.pagado_en || x.creado).toLocaleString('es-CO', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) + '</td><td>' + esc(x.nombre || '') + ' <span class="muted">' + esc(x.documento) + '</span></td><td>' + esc((x.meses || []).join(', ') || (x.tipo === 'SUSCRIPCION' ? 'Débito automático' : '')) + '</td><td>' + esc(x.metodo || '') + '</td><td class="der">' + pesos(x.valor) + '</td><td><span class="est ' + e[1] + '">' + e[0] + '</span></td><td>' +
+      (x.estado !== 'approved' ? '' : x.aplicado ? '<span class="est COPIADA">Aplicado</span>' : x.aplicado_error ? '<span class="est ERROR" title="' + esc(x.aplicado_error) + '">Revisar</span>' : '<span class="est PENDIENTE">Por aplicar</span>') + '</td></tr>'; }).join('') + '</table>' : '<p class="muted">Aún no hay pagos en línea.</p>';
 }
 
 /* ===== Afiliaciones a la Tarjeta TTP (formulario en línea) ===== */
