@@ -84,6 +84,13 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1p
  .contenido header #bMenu{display:inline-block}
 }
 @media print{.side,.contenido header,#barraDia{display:none!important}}
+
+.semana{display:grid;grid-template-columns:repeat(6,minmax(150px,1fr));gap:8px;overflow-x:auto}
+.semana .col{background:#f7fbfa;border:1px solid var(--b);border-radius:12px;padding:8px;min-height:160px}
+.semana .col h4{margin:0 0 6px;font-size:13px;color:var(--v);display:flex;justify-content:space-between}
+.semana .col.hoy{border-color:var(--v2);box-shadow:0 0 0 2px #13a37f33}
+.semana .cita{background:#fff;border-left:4px solid var(--v);border-radius:8px;padding:6px 8px;margin-bottom:6px;font-size:12.5px;box-shadow:0 1px 3px #0001;cursor:pointer}
+.semana .cita.PENDIENTE{border-left-color:var(--n)}.semana .cita.ATENDIDA{border-left-color:#9bb;opacity:.75}.semana .cita.CANCELADA{display:none}
 </style>
 </head>
 <body>
@@ -228,8 +235,9 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1p
       <div><label>Fecha de la agenda</label><input type="date" id="aFecha"></div>
       <div><label>Especialidad</label><select id="aFiltro"><option value="">Todas</option></select></div>
       <div><label>Buscar</label><input id="aBuscar" placeholder="Paciente o documento"></div>
-      <div><button class="btn" id="bNuevaCita">+ Nueva cita</button></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="bNuevaCita">+ Nueva cita</button><div class="chips" id="aVista"><button class="chip on" data-v="dia">Día</button><button class="chip" data-v="semana">Semana</button></div></div>
     </div></div>
+    <div class="card oculto" id="aSemana"></div>
     <div class="card oculto" id="aForm">
       <h3 style="margin:0 0 10px;color:var(--v)">Nueva cita</h3>
       <div class="grid g3">
@@ -471,7 +479,7 @@ async function cargarAgenda(){
   CITAS = a.data || []; ESPERA = (b.data || []).filter(c => !c.fecha || c.fecha >= hoyISO() || /PENDIENTE/i.test(c.estado));
   pintarAgenda();
 }
-$('aFecha').onchange = cargarAgenda; $('aFiltro').onchange = pintarAgenda; $('aBuscar').oninput = pintarAgenda;
+$('aFecha').onchange = () => { cargarAgenda(); if (VISTA === 'semana') cargarSemana(); }; $('aFiltro').onchange = () => { pintarAgenda(); if (VISTA === 'semana') cargarSemana(); }; $('aBuscar').oninput = pintarAgenda;
 function filaCita(c, conFecha){
   const est = String(c.estado || '').toUpperCase();
   const fin = /CANCEL|ATENDIDA|REASIGN/.test(est);
@@ -848,6 +856,25 @@ function pintarCartera(){
   const q = $('caBuscar').value.trim().toUpperCase();
   $('caHojas').innerHTML = CARTERA.map(h => { const f = h.filas || []; if (!f.length) return ''; const cab = f[0], cuerpo = f.slice(1).filter(r => !q || r.join(' ').toUpperCase().includes(q));
     return '<div class="card"><h3 style="margin:0 0 8px;color:var(--v)">' + esc(h.hoja) + ' <span class="muted" style="font-weight:400">(' + cuerpo.length + ' filas)</span></h3><div style="overflow-x:auto"><table><tr>' + cab.map(c => '<th>' + esc(c) + '</th>').join('') + '</tr>' + cuerpo.map(r => '<tr>' + r.map(c => '<td' + (/^\$|^-?\$/.test(String(c).trim()) ? ' class="der"' : '') + '>' + esc(c) + '</td>').join('') + '</tr>').join('') + '</table></div></div>'; }).join('');
+}
+
+
+/* ===== Agenda: vista semanal ===== */
+let VISTA = 'dia';
+document.querySelectorAll('#aVista [data-v]').forEach(b => b.onclick = () => { VISTA = b.dataset.v; document.querySelectorAll('#aVista [data-v]').forEach(x => x.classList.toggle('on', x === b)); $('aSemana').classList.toggle('oculto', VISTA !== 'semana'); $('aLista').parentNode.classList.toggle('oculto', VISTA === 'semana'); if (VISTA === 'semana') cargarSemana(); });
+async function cargarSemana(){
+  await cargarEsps();
+  const base = new Date(($('aFecha').value || hoyISO()) + 'T12:00:00'), dow = (base.getDay() + 6) % 7;
+  const lunes = new Date(base.getTime() - dow * 864e5), dias = [];
+  for (let i = 0; i < 6; i++) dias.push(new Date(lunes.getTime() + i * 864e5).toISOString().slice(0, 10));
+  const { data } = await sb.from('citas').select('codigo,fecha,hora,paciente,especialidad,estado,documento').gte('fecha', dias[0]).lte('fecha', dias[5]).order('hora');
+  const fe = $('aFiltro').value, l = (data || []).filter(c => !fe || c.especialidad === fe);
+  const NOM = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+  $('aSemana').innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><button class="btn sec peq" id="sAnt">◀ Semana anterior</button><b style="color:var(--v)">Semana del ' + dias[0].split('-').reverse().join('/') + ' al ' + dias[5].split('-').reverse().join('/') + '</b><button class="btn sec peq" id="sSig">Semana siguiente ▶</button></div><div class="semana">' +
+    dias.map((d, i) => { const cs = l.filter(c => c.fecha === d && !/CANCEL|REASIGN/i.test(c.estado)); return '<div class="col' + (d === hoyISO() ? ' hoy' : '') + '"><h4><span>' + NOM[i] + ' ' + d.slice(8, 10) + '</span><span class="muted">' + cs.length + '</span></h4>' + (cs.map(c => '<div class="cita ' + esc(String(c.estado).replace(/\s/g, '')) + '" data-ir="' + d + '"><b>' + esc(c.hora || '') + '</b> ' + esc(c.paciente) + '<br><span class="muted">' + esc(c.especialidad) + '</span></div>').join('') || '<span class="muted">Sin citas</span>') + '</div>'; }).join('') + '</div>';
+  $('sAnt').onclick = () => { $('aFecha').value = new Date(lunes.getTime() - 7 * 864e5).toISOString().slice(0, 10); cargarSemana(); };
+  $('sSig').onclick = () => { $('aFecha').value = new Date(lunes.getTime() + 7 * 864e5).toISOString().slice(0, 10); cargarSemana(); };
+  document.querySelectorAll('#aSemana [data-ir]').forEach(x => x.onclick = () => { $('aFecha').value = x.dataset.ir; document.querySelector('#aVista [data-v=dia]').click(); cargarAgenda(); });
 }
 
 /* ===== Día ===== */
