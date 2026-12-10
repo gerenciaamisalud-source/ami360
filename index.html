@@ -136,6 +136,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1p
     <button data-t="afiliaciones"><span class="ico">📝</span>Afiliaciones TTP <span class="badge oculto" id="afBadge">0</span></button>
     <button data-t="sala"><span class="ico">📢</span>Sala de espera</button>
     <button data-t="seguimiento"><span class="ico">⭐</span>Seguimiento</button>
+    <button data-t="farmacia"><span class="ico">💊</span>Farmacia: inventario</button>
     <button data-t="ambiente"><span class="ico">🌡</span>Temperatura y humedad</button>
     <button data-t="calidad"><span class="ico">🏅</span>Calidad <span class="badge oculto" id="calBadge">0</span></button>
     <button data-t="missol"><span class="ico">📨</span>Mis solicitudes</button>
@@ -326,6 +327,13 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1p
     <div class="card"><h3 style="margin:0 0 8px;color:var(--v)">Registros</h3><div id="ambLista"></div></div>
   </section>
 
+  <section id="t-farmacia" class="oculto">
+    <div class="card"><div class="grid g4" style="align-items:end"><div style="grid-column:span 2"><label>💊 Buscar medicamento</label><input id="faBuscar" placeholder="Nombre, principio activo o código"></div><div><label>Bodega</label><select id="faBod"><option value="">Todas</option><option value="009">009 Depósito</option><option value="010">010 Comercial</option><option value="011">011 Dispensación</option></select></div><div class="muted" id="faCarga" style="font-size:13px"></div></div></div>
+    <div class="kpis" id="faKpis"></div>
+    <div id="faRes"></div>
+    <div class="grid g2"><div class="card"><h3 style="margin:0 0 8px;color:var(--v)">⏳ Vencen pronto (próximos 90 días)</h3><div id="faVence"></div></div><div class="card"><h3 style="margin:0 0 8px;color:var(--v)">📉 Por agotarse (5 o menos)</h3><div id="faAgot"></div></div></div>
+  </section>
+
   <section id="t-whatsapp" class="oculto">
     <div class="card"><h3 style="margin:0 0 6px;color:var(--v)">Lo que la línea 311 envía sola</h3><div id="waResumen" class="grid g3"></div></div>
     <div class="kpis" id="waKpis"></div>
@@ -499,7 +507,7 @@ $('lClave').addEventListener('keydown', e => { if (e.key === 'Enter') $('bEntrar
 $('bSalir').onclick = async () => { await sb.auth.signOut(); location.reload(); };
 
 /* ===== Pestañas ===== */
-const TITULOS = { inicio: 'Inicio', registrar: 'Registrar paciente', agenda: 'Agenda', pacientes: 'Pacientes', lab: 'Laboratorio', ttp: 'Usuarios TTP', sala: 'Sala de espera', seguimiento: 'Seguimiento posatención', afiliaciones: 'Afiliaciones a la Tarjeta TTP', pagosl: 'Pagos TTP en línea', whatsapp: 'WhatsApp automático', calidad: 'Calidad', ambiente: 'Temperatura y humedad', th: 'Talento humano', missol: 'Mis solicitudes', dia: 'Atenciones del día', caja: 'Caja', cierre: 'Cierre del día', informes: 'Informes', especialistas: 'Especialistas', talento: 'Asistencia del personal', cartera: 'Cartera', personal: 'Personal con acceso' };
+const TITULOS = { inicio: 'Inicio', registrar: 'Registrar paciente', agenda: 'Agenda', pacientes: 'Pacientes', lab: 'Laboratorio', ttp: 'Usuarios TTP', sala: 'Sala de espera', seguimiento: 'Seguimiento posatención', afiliaciones: 'Afiliaciones a la Tarjeta TTP', pagosl: 'Pagos TTP en línea', whatsapp: 'WhatsApp automático', calidad: 'Calidad', ambiente: 'Temperatura y humedad', farmacia: 'Farmacia: inventario por lotes', th: 'Talento humano', missol: 'Mis solicitudes', dia: 'Atenciones del día', caja: 'Caja', cierre: 'Cierre del día', informes: 'Informes', especialistas: 'Especialistas', talento: 'Asistencia del personal', cartera: 'Cartera', personal: 'Personal con acceso' };
 const CON_DIA = ['registrar', 'lab', 'dia', 'caja', 'cierre'];
 function irA(t){
   document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x.dataset.t === t));
@@ -508,7 +516,7 @@ function irA(t){
   $('hTitulo').firstChild.textContent = TITULOS[t] + ' ';
   $('side').classList.remove('abierta'); window.scrollTo(0, 0);
   try { localStorage.setItem('ami360_tab', t); } catch (e) {}
-  if (t === 'inicio') cargarInicio(); if (t === 'cierre') pintarCierre(); if (t === 'agenda') cargarAgenda(); if (t === 'lab') cargarLab(); if (t === 'ttp') $('tBuscar').focus(); if (t === 'personal') cargarPersonal(); if (t === 'pacientes') $('pBuscar').focus(); if (t === 'informes') prepInformes(); if (t === 'sala') cargarSala(); if (t === 'seguimiento') cargarSeguimiento(); if (t === 'afiliaciones') cargarAfiliaciones(); if (t === 'pagosl') cargarPagosLinea(); if (t === 'whatsapp') cargarWhatsapp(); if (t === 'calidad') cargarCalidad(); if (t === 'ambiente') cargarAmbiente(); if (t === 'th') cargarTH(); if (t === 'missol') cargarMisSol(); if (t === 'especialistas') cargarEspecialistas(); if (t === 'talento') cargarTalento(); if (t === 'cartera') cargarCartera();
+  if (t === 'inicio') cargarInicio(); if (t === 'cierre') pintarCierre(); if (t === 'agenda') cargarAgenda(); if (t === 'lab') cargarLab(); if (t === 'ttp') $('tBuscar').focus(); if (t === 'personal') cargarPersonal(); if (t === 'pacientes') $('pBuscar').focus(); if (t === 'informes') prepInformes(); if (t === 'sala') cargarSala(); if (t === 'seguimiento') cargarSeguimiento(); if (t === 'afiliaciones') cargarAfiliaciones(); if (t === 'pagosl') cargarPagosLinea(); if (t === 'whatsapp') cargarWhatsapp(); if (t === 'calidad') cargarCalidad(); if (t === 'ambiente') cargarAmbiente(); if (t === 'farmacia') cargarFarmacia(); if (t === 'th') cargarTH(); if (t === 'missol') cargarMisSol(); if (t === 'especialistas') cargarEspecialistas(); if (t === 'talento') cargarTalento(); if (t === 'cartera') cargarCartera();
 }
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => irA(b.dataset.t));
 $('bMenu').onclick = () => $('side').classList.toggle('abierta');
@@ -1131,6 +1139,32 @@ $('ambGuardar').onclick = async () => {
   ['ambT', 'ambH', 'ambN', 'ambNmin', 'ambNmax'].forEach(id => $(id).value = ''); $('ambFuera').innerHTML = '';
   toast(f.length ? '⚠️ Guardado. Gerencia recibe el aviso del valor fuera de rango.' : '✓ Registro guardado.', 5000); cargarAmbiente();
 };
+
+/* ===== Farmacia: inventario por lotes (copia de la carga de Manager) ===== */
+let FA = [], tFa = null;
+async function cargarFarmacia(){
+  const [m, l] = await Promise.all([sb.from('meta').select('valor,actualizado').eq('clave', 'farmacia').maybeSingle(), sb.from('farmacia_lotes').select('*').limit(20000)]);
+  FA = l.data || [];
+  $('faCarga').textContent = (FA.length && m.data) ? 'Inventario copiado ' + new Date(m.data.actualizado).toLocaleString('es-CO', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+  if (!FA.length) { $('faKpis').innerHTML = ''; $('faRes').innerHTML = '<div class="card"><div class="aviso nar" style="margin:0">Todavía no hay inventario cargado desde Manager. Cuando se cargue el archivo de lotes (bodegas 009, 010 y 011) en «Medicamentos y cuadre», aparece aquí solo en menos de una hora.</div></div>'; $('faVence').innerHTML = $('faAgot').innerHTML = '<p class="muted">Sin datos.</p>'; return; }
+  const hoy = hoyISO(), en90 = new Date(Date.now() + 90 * 864e5).toISOString().slice(0, 10);
+  const venc = FA.filter(x => x.fvence && x.fvence < hoy && x.existen > 0), pronto = FA.filter(x => x.fvence && x.fvence >= hoy && x.fvence <= en90 && x.existen > 0).sort((a, b) => a.fvence.localeCompare(b.fvence));
+  const porProd = {}; FA.forEach(x => { const k = x.bodega + '|' + x.codigo; porProd[k] = porProd[k] || { bodega: x.bodega, codigo: x.codigo, nombre: x.nombre, existen: 0 }; porProd[k].existen += Number(x.existen) || 0; });
+  const P = Object.values(porProd), agot = P.filter(p => p.existen <= 5).sort((a, b) => a.existen - b.existen);
+  $('faKpis').innerHTML = [['💊', 'Productos', P.length, ''], ['📦', 'Lotes', FA.length, ''], ['⛔', 'Lotes vencidos con existencia', venc.length, venc.length ? 'rojo' : 'verde'], ['⏳', 'Vencen en 90 días', pronto.length, pronto.length ? 'naranja' : 'verde'], ['📉', 'Por agotarse', agot.length, agot.length ? 'naranja' : 'verde']].map(k => '<div class="kpi2 ' + k[3] + '"><i>' + k[0] + '</i><span>' + k[1] + '</span><b>' + k[2] + '</b></div>').join('');
+  const fila = x => '<div class="rec"><div><b>' + esc(x.nombre) + '</b><br><span class="muted">' + esc(x.bodega) + ' · ' + esc(x.codigo) + (x.lote ? ' · lote ' + esc(x.lote) : '') + (x.fvence ? ' · vence ' + esc(x.fvence.split('-').reverse().join('/')) : '') + '</span></div><b>' + Number(x.existen) + '</b></div>';
+  $('faVence').innerHTML = (venc.length ? '<div class="aviso mal" style="margin-top:0">⛔ ' + venc.length + ' lote(s) vencidos con existencia: retirarlos y registrar la baja.</div>' + venc.slice(0, 15).map(fila).join('') : '') + (pronto.length ? pronto.slice(0, 40).map(fila).join('') : '<p class="muted">Nada vence en los próximos 90 días.</p>');
+  $('faAgot').innerHTML = agot.length ? agot.slice(0, 40).map(fila).join('') : '<p class="muted">Ninguno.</p>';
+  buscarFarmacia();
+}
+function buscarFarmacia(){
+  const q = $('faBuscar').value.trim().toUpperCase(), b = $('faBod').value;
+  if (q.length < 3) { $('faRes').innerHTML = ''; return; }
+  const L = FA.filter(x => (!b || x.bodega === b) && (String(x.nombre).toUpperCase().indexOf(q) >= 0 || String(x.codigo).toUpperCase() === q)).sort((a, c) => String(a.nombre).localeCompare(String(c.nombre)) || String(a.fvence).localeCompare(String(c.fvence))).slice(0, 80);
+  $('faRes').innerHTML = '<div class="card">' + (L.length ? '<table><tr><th>Producto</th><th>Bodega</th><th>Lote</th><th>Vence</th><th class="der">Existencia</th><th class="der">Precio</th></tr>' + L.map(x => { const v = x.fvence && x.fvence < hoyISO(); return '<tr' + (v ? ' style="background:#fde3e0"' : '') + '><td>' + esc(x.nombre) + '<br><span class="muted" style="font-size:12px">' + esc(x.codigo) + '</span></td><td>' + esc(x.bodega) + '</td><td>' + esc(x.lote || '') + '</td><td>' + (x.fvence ? esc(x.fvence.split('-').reverse().join('/')) + (v ? ' ⛔' : '') : '') + '</td><td class="der"><b>' + Number(x.existen) + '</b></td><td class="der">' + (x.precio ? pesos(x.precio) : '') + '</td></tr>'; }).join('') + '</table>' : '<p class="muted">No aparece en el inventario cargado.</p>') + '</div>';
+}
+$('faBuscar').oninput = () => { clearTimeout(tFa); tFa = setTimeout(buscarFarmacia, 250); };
+$('faBod').onchange = buscarFarmacia;
 
 /* ===== Pagos TTP en línea (Mercado Pago) ===== */
 const PL_URL = location.origin + location.pathname.replace(/[^/]*$/, '') + 'pagar.html';
