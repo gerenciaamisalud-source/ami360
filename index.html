@@ -122,6 +122,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1p
     <button data-t="cierre"><span class="ico">✔</span>Cierre del día</button>
     <div class="grupo">Gerencia</div>
     <button data-t="informes"><span class="ico">📈</span>Informes</button>
+    <button data-t="especialistas"><span class="ico">👩‍⚕️</span>Especialistas</button>
     <button data-t="talento" class="gerencia oculto"><span class="ico">🕘</span>Asistencia del personal</button>
     <button data-t="cartera" class="gerencia oculto"><span class="ico">💳</span>Cartera</button>
     <button data-t="personal" class="gerencia oculto"><span class="ico">👥</span>Personal con acceso</button>
@@ -199,6 +200,19 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1p
     <div id="caHojas"></div>
   </section>
 
+
+  <!-- ESPECIALISTAS -->
+  <section id="t-especialistas" class="oculto">
+    <div class="card"><div class="grid g4" style="align-items:end">
+      <div style="grid-column:span 2"><label>Especialidad</label><select id="esSel"></select></div>
+      <div><label>Desde</label><input type="date" id="esDesde"></div><div><label>Hasta</label><input type="date" id="esHasta"></div>
+    </div></div>
+    <div class="kpis" id="esKpis"></div>
+    <div class="grid g2"><div class="card"><h3 style="margin:0 0 8px;color:var(--v)">Agenda de hoy y próximos días</h3><div id="esAgenda"></div></div>
+    <div class="card"><h3 style="margin:0 0 8px;color:var(--v)">Horario</h3><div id="esHorario"></div></div></div>
+    <div class="card"><h3 style="margin:0 0 8px;color:var(--v)">Liquidación por día (de la hoja)</h3><div id="esLiq"></div></div>
+  </section>
+
   <!-- REGISTRAR -->
   <section id="t-registrar" class="oculto">
     <div class="card">
@@ -235,9 +249,10 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1p
       <div><label>Fecha de la agenda</label><input type="date" id="aFecha"></div>
       <div><label>Especialidad</label><select id="aFiltro"><option value="">Todas</option></select></div>
       <div><label>Buscar</label><input id="aBuscar" placeholder="Paciente o documento"></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="bNuevaCita">+ Nueva cita</button><div class="chips" id="aVista"><button class="chip on" data-v="dia">Día</button><button class="chip" data-v="semana">Semana</button></div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="bNuevaCita">+ Nueva cita</button><button class="btn sec" id="bRecord">📲 Recordar citas de mañana</button><div class="chips" id="aVista"><button class="chip on" data-v="dia">Día</button><button class="chip" data-v="semana">Semana</button></div></div>
     </div></div>
     <div class="card oculto" id="aSemana"></div>
+    <div class="card oculto" id="aRecord"></div>
     <div class="card oculto" id="aForm">
       <h3 style="margin:0 0 10px;color:var(--v)">Nueva cita</h3>
       <div class="grid g3">
@@ -358,7 +373,7 @@ $('lClave').addEventListener('keydown', e => { if (e.key === 'Enter') $('bEntrar
 $('bSalir').onclick = async () => { await sb.auth.signOut(); location.reload(); };
 
 /* ===== Pestañas ===== */
-const TITULOS = { inicio: 'Inicio', registrar: 'Registrar paciente', agenda: 'Agenda', pacientes: 'Pacientes', lab: 'Laboratorio', ttp: 'Usuarios TTP', dia: 'Atenciones del día', caja: 'Caja', cierre: 'Cierre del día', informes: 'Informes', talento: 'Asistencia del personal', cartera: 'Cartera', personal: 'Personal con acceso' };
+const TITULOS = { inicio: 'Inicio', registrar: 'Registrar paciente', agenda: 'Agenda', pacientes: 'Pacientes', lab: 'Laboratorio', ttp: 'Usuarios TTP', dia: 'Atenciones del día', caja: 'Caja', cierre: 'Cierre del día', informes: 'Informes', especialistas: 'Especialistas', talento: 'Asistencia del personal', cartera: 'Cartera', personal: 'Personal con acceso' };
 const CON_DIA = ['registrar', 'lab', 'dia', 'caja', 'cierre'];
 function irA(t){
   document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x.dataset.t === t));
@@ -367,7 +382,7 @@ function irA(t){
   $('hTitulo').firstChild.textContent = TITULOS[t] + ' ';
   $('side').classList.remove('abierta'); window.scrollTo(0, 0);
   try { localStorage.setItem('ami360_tab', t); } catch (e) {}
-  if (t === 'inicio') cargarInicio(); if (t === 'cierre') pintarCierre(); if (t === 'agenda') cargarAgenda(); if (t === 'lab') cargarLab(); if (t === 'ttp') $('tBuscar').focus(); if (t === 'personal') cargarPersonal(); if (t === 'pacientes') $('pBuscar').focus(); if (t === 'informes') prepInformes(); if (t === 'talento') cargarTalento(); if (t === 'cartera') cargarCartera();
+  if (t === 'inicio') cargarInicio(); if (t === 'cierre') pintarCierre(); if (t === 'agenda') cargarAgenda(); if (t === 'lab') cargarLab(); if (t === 'ttp') $('tBuscar').focus(); if (t === 'personal') cargarPersonal(); if (t === 'pacientes') $('pBuscar').focus(); if (t === 'informes') prepInformes(); if (t === 'especialistas') cargarEspecialistas(); if (t === 'talento') cargarTalento(); if (t === 'cartera') cargarCartera();
 }
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => irA(b.dataset.t));
 $('bMenu').onclick = () => $('side').classList.toggle('abierta');
@@ -875,6 +890,50 @@ async function cargarSemana(){
   $('sAnt').onclick = () => { $('aFecha').value = new Date(lunes.getTime() - 7 * 864e5).toISOString().slice(0, 10); cargarSemana(); };
   $('sSig').onclick = () => { $('aFecha').value = new Date(lunes.getTime() + 7 * 864e5).toISOString().slice(0, 10); cargarSemana(); };
   document.querySelectorAll('#aSemana [data-ir]').forEach(x => x.onclick = () => { $('aFecha').value = x.dataset.ir; document.querySelector('#aVista [data-v=dia]').click(); cargarAgenda(); });
+}
+
+
+/* ===== Recordatorios de citas por WhatsApp ===== */
+function siguienteHabil(iso){ let d = new Date(iso + 'T12:00:00'); do { d = new Date(d.getTime() + 864e5); } while (d.getDay() === 0); return d.toISOString().slice(0, 10); }
+$('bRecord').onclick = async () => {
+  const box = $('aRecord'); if (!box.classList.contains('oculto')) { box.classList.add('oculto'); return; }
+  const f = siguienteHabil(hoyISO());
+  const { data } = await sb.from('citas').select('codigo,hora,paciente,especialidad,profesional,celular,estado,fecha').eq('fecha', f).not('estado', 'in', '("CANCELADA","REASIGNADA","ATENDIDA")').order('hora');
+  const l = data || [], fechaTxt = new Date(f + 'T12:00:00').toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' });
+  let hechos = {}; try { hechos = JSON.parse(localStorage.getItem('ami360_record_' + f) || '{}'); } catch (e) {}
+  box.classList.remove('oculto');
+  box.innerHTML = '<h3 style="margin:0 0 6px;color:var(--v)">Recordatorios para el ' + esc(fechaTxt) + ' (' + l.length + ' citas)</h3><p class="muted" style="margin:0 0 8px">Toque «Enviar» y se abre WhatsApp con el mensaje listo. Quedan marcados los que ya envió en este equipo.</p>' +
+    (l.length ? '<table><tr><th>Hora</th><th>Paciente</th><th>Especialidad</th><th></th></tr>' + l.map(c => {
+      const cel = String(c.celular || '').replace(/\D/g, '').slice(-10);
+      const t = 'Hola ' + String(c.paciente || '').split(' ')[0].toLowerCase().replace(/^./, x => x.toUpperCase()) + ', le recordamos su cita de ' + c.especialidad + ' en AMI SALUD IPS el ' + fechaTxt + (/^\d/.test(c.hora || '') ? ' a las ' + c.hora : '') + '. Dirección: Carrera 4 # 6-23, Anserma. Por favor llegue 15 minutos antes con su documento. Si no puede asistir, avísenos por este medio. ¡Le esperamos!';
+      return '<tr><td><b>' + esc(c.hora || '') + '</b></td><td>' + esc(c.paciente) + '<br><span class="muted">' + esc(cel || 'sin celular') + '</span></td><td>' + esc(c.especialidad) + '</td><td>' + (cel.length === 10 ? '<a class="btn peq' + (hechos[c.codigo] ? ' sec' : '') + '" data-rec2="' + esc(c.codigo) + '" target="_blank" rel="noopener" href="https://wa.me/57' + cel + '?text=' + encodeURIComponent(t) + '">' + (hechos[c.codigo] ? '✔ Enviado' : 'Enviar') + '</a>' : '<span class="muted">Sin celular</span>') + '</td></tr>';
+    }).join('') + '</table>' : '<p class="muted">No hay citas agendadas para ese día.</p>');
+  box.querySelectorAll('[data-rec2]').forEach(a => a.addEventListener('click', () => { hechos[a.dataset.rec2] = 1; try { localStorage.setItem('ami360_record_' + f, JSON.stringify(hechos)); } catch (e) {} a.textContent = '✔ Enviado'; a.classList.add('sec'); }));
+};
+
+
+/* ===== Especialistas ===== */
+const ESP_SECCION = { 'Dermatología': 'Dermatología', 'Ginecología': 'Ginecología', 'Medicina interna': 'Medicina interna', 'Otorrinolaringología': 'Otorrinolaringología', 'Ecografías y radiología': 'Radiología', 'Medicina laboral': 'Medicina laboral' };
+async function cargarEspecialistas(){
+  await cargarEsps();
+  if (!$('esSel').options.length) { $('esSel').innerHTML = ESPS.map((e, i) => '<option value="' + i + '">' + esc(e.nombre) + (e.profesional ? ' · ' + esc(e.profesional) : '') + '</option>').join(''); $('esDesde').value = hoyISO().slice(0, 8) + '01'; $('esHasta').value = hoyISO(); ['esSel', 'esDesde', 'esHasta'].forEach(i => $(i).onchange = cargarEspecialistas); }
+  const e = ESPS[+$('esSel').value]; if (!e) return;
+  const hoy = hoyISO(), hasta7 = new Date(Date.now() - 5 * 3600e3 + 7 * 864e5).toISOString().slice(0, 10);
+  const [cit, mes, hist] = await Promise.all([
+    sb.from('citas').select('fecha,hora,paciente,estado,celular').eq('especialidad', e.nombre).gte('fecha', hoy).lte('fecha', hasta7).not('estado', 'in', '("CANCELADA","REASIGNADA")').order('fecha').order('hora'),
+    sb.from('citas').select('estado,asistencia').eq('especialidad', e.nombre).gte('fecha', $('esDesde').value).lte('fecha', $('esHasta').value),
+    historia($('esDesde').value, $('esHasta').value)
+  ]);
+  const titulo = ESP_SECCION[e.nombre] || e.nombre;
+  const filas = []; hist.forEach(x => { const L = x.liquidacion; if (!L || !L.existe) return; (L.especialistas || []).filter(z => String(z.servicio).toUpperCase().indexOf(String(titulo).toUpperCase().slice(0, 6)) === 0).forEach(z => filas.push(Object.assign({ fecha: x.fecha }, z))); });
+  const rec = filas.reduce((a, z) => a + (z.recaudo || 0), 0), pag = filas.reduce((a, z) => a + (z.totalPagar || 0), 0);
+  const m = mes.data || [], asis = m.filter(c => /ATENDIDA/i.test(c.estado) || /ASIST/i.test(c.asistencia || '')).length, canc = m.filter(c => /CANCEL/i.test(c.estado)).length;
+  $('esKpis').innerHTML = [['📅', 'Citas en el rango', m.length, ''], ['✔', 'Atendidas', asis, 'verde'], ['✖', 'Canceladas', canc, canc ? 'rojo' : ''], ['💵', 'Recaudo (hoja)', pesos(rec), 'verde'], ['👩‍⚕️', 'Pagado al especialista', pesos(pag), 'naranja'], ['🏥', 'Queda para la clínica', pesos(rec - pag), 'verde']].map(k => '<div class="kpi2 ' + k[3] + '"><i>' + k[0] + '</i><span>' + k[1] + '</span><b>' + k[2] + '</b></div>').join('');
+  const ag = cit.data || [];
+  $('esAgenda').innerHTML = ag.length ? '<table>' + ag.filter(c => c.fecha).map(c => '<tr><td style="white-space:nowrap"><b>' + c.fecha.slice(8, 10) + '/' + c.fecha.slice(5, 7) + '</b> ' + esc(c.hora || '') + '</td><td>' + esc(c.paciente) + '</td><td><span class="est ' + (/ATENDIDA/.test(c.estado) ? 'COPIADA' : 'PENDIENTE') + '">' + esc(c.estado) + '</span></td></tr>').join('') + '</table>' : '<p class="muted">Sin citas en los próximos 7 días.</p>';
+  const hr = (a, b) => a && b ? String(a).slice(0, 5) + ' a ' + String(b).slice(0, 5) : '—';
+  $('esHorario').innerHTML = '<table><tr><td>Modo</td><td><b>' + (e.modo === 'AGENDA' ? 'Agenda por horas' : 'Por solicitud') + '</b></td></tr><tr><td>Días</td><td>' + esc((e.dias || []).join(' ') || 'Según disponibilidad') + '</td></tr><tr><td>Mañana</td><td>' + hr(e.manana_desde, e.manana_hasta) + '</td></tr><tr><td>Tarde</td><td>' + hr(e.tarde_desde, e.tarde_hasta) + '</td></tr><tr><td>Duración de cita</td><td>' + e.minutos_cita + ' min</td></tr></table>' + (e.descripcion ? '<p class="muted">' + esc(e.descripcion) + '</p>' : '');
+  $('esLiq').innerHTML = filas.length ? '<table><tr><th>Fecha</th><th class="der">Recaudo</th><th class="der">A pagar</th><th class="der">Queda clínica</th><th></th></tr>' + filas.map(z => '<tr><td>' + z.fecha.split('-').reverse().join('/') + '</td><td class="der">' + pesos(z.recaudo) + '</td><td class="der">' + pesos(z.totalPagar) + '</td><td class="der">' + pesos(z.neto) + '</td><td>' + (z.pendiente ? '<span class="est ERROR">REVISAR</span>' : '') + '</td></tr>').join('') + '<tr style="background:#f0f8f5"><td><b>Total</b></td><td class="der"><b>' + pesos(rec) + '</b></td><td class="der"><b>' + pesos(pag) + '</b></td><td class="der"><b>' + pesos(rec - pag) + '</b></td><td></td></tr></table>' : '<p class="muted">Sin liquidaciones de esta especialidad en el rango (o el historial aún se está cargando).</p>';
 }
 
 /* ===== Día ===== */
