@@ -58,7 +58,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1p
 
 <div id="app" class="oculto">
 <header><h1>AMI SALUD 360 · Recepción <small id="hFecha"></small></h1><small><span class="vivo"></span><span id="hUsuario"></span></small><button id="bSalir">Salir</button></header>
-<nav id="tabs"><button data-t="registrar" class="on">Registrar paciente</button><button data-t="dia">Atenciones del día</button><button data-t="caja">Caja</button><button data-t="cierre">Cierre del día</button><button data-t="personal" class="gerencia oculto">Personal</button></nav>
+<nav id="tabs"><button data-t="registrar" class="on">Registrar paciente</button><button data-t="agenda">Agenda</button><button data-t="dia">Atenciones del día</button><button data-t="caja">Caja</button><button data-t="cierre">Cierre del día</button><button data-t="personal" class="gerencia oculto">Personal</button></nav>
 <main>
   <div class="card" style="padding:10px 16px"><div class="grid g4" style="align-items:end">
     <div><label>Día de trabajo</label><input type="date" id="fDia"></div>
@@ -92,6 +92,35 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1p
       <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="bGuardar">Guardar atención</button><button class="btn sec" id="bLimpiar">Limpiar</button></div>
       <div id="rMsg"></div>
     </div>
+  </section>
+
+
+  <!-- AGENDA -->
+  <section id="t-agenda" class="oculto">
+    <div class="card"><div class="grid g4" style="align-items:end">
+      <div><label>Fecha de la agenda</label><input type="date" id="aFecha"></div>
+      <div><label>Especialidad</label><select id="aFiltro"><option value="">Todas</option></select></div>
+      <div><label>Buscar</label><input id="aBuscar" placeholder="Paciente o documento"></div>
+      <div><button class="btn" id="bNuevaCita">+ Nueva cita</button></div>
+    </div></div>
+    <div class="card oculto" id="aForm">
+      <h3 style="margin:0 0 10px;color:var(--v)">Nueva cita</h3>
+      <div class="grid g3">
+        <div><label>Especialidad</label><select id="nEsp"></select></div>
+        <div><label>Fecha</label><input type="date" id="nFecha"><label style="margin-top:6px;text-transform:none;font-weight:600"><input type="checkbox" id="nSinFecha" style="width:auto"> Fecha pendiente (lista de espera)</label></div>
+        <div><label>Hora</label><select id="nHora"></select><input id="nHoraTxt" class="oculto" placeholder="Hora o jornada"></div>
+        <div><label>Documento</label><input id="nDoc" inputmode="numeric"></div>
+        <div><label>Paciente</label><input id="nPac"></div>
+        <div><label>Celular</label><input id="nCel" inputmode="numeric"></div>
+        <div><label>Tipo de usuario</label><select id="nTipo"><option value="PARTICULAR">Particular</option><option value="PARTICULAR_10">Particular 10%</option><option value="TTP">TTP</option><option value="CONVENIO">Convenio</option></select></div>
+        <div style="grid-column:span 2"><label>Motivo / nota</label><input id="nMot"></div>
+      </div>
+      <div id="nInfo" class="muted" style="margin-top:6px"></div>
+      <div style="margin-top:10px;display:flex;gap:10px"><button class="btn" id="bGuardarCita">Guardar cita</button><button class="btn sec" id="bCerrarCita">Cerrar</button></div>
+      <div id="nMsg"></div>
+    </div>
+    <div class="card"><div id="aLista"></div></div>
+    <div class="card"><h3 style="margin:0 0 8px;color:var(--v)">Lista de espera y solicitudes por gestionar</h3><div id="aEspera"></div></div>
   </section>
 
   <!-- DIA -->
@@ -177,8 +206,8 @@ $('bSalir').onclick = async () => { await sb.auth.signOut(); location.reload(); 
 /* ===== Pestañas ===== */
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {
   document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b));
-  ['registrar','dia','caja','cierre','personal'].forEach(t => $('t-'+t).classList.toggle('oculto', t !== b.dataset.t));
-  if (b.dataset.t === 'cierre') pintarCierre(); if (b.dataset.t === 'personal') cargarPersonal();
+  ['registrar','agenda','dia','caja','cierre','personal'].forEach(t => $('t-'+t).classList.toggle('oculto', t !== b.dataset.t));
+  if (b.dataset.t === 'cierre') pintarCierre(); if (b.dataset.t === 'agenda') cargarAgenda(); if (b.dataset.t === 'personal') cargarPersonal();
 });
 $('fDia').onchange = cargarDia;
 
@@ -234,7 +263,7 @@ async function buscarDoc(){
   } else if (p.data) { if (!$('rNom').value) $('rNom').value = p.data.nombre; $('rTtp').innerHTML = '<div class="aviso info">Paciente conocido.</div>'; }
 }
 $('bLimpiar').onclick = limpiar;
-function limpiar(){ ['rDoc','rNom','rNota','rBuscar'].forEach(i => $(i).value = ''); R.items = []; R.ttp = null; R.aux = ''; $('rTtp').innerHTML = ''; armarRegistro(); msg('rMsg',''); $('rDoc').focus(); }
+function limpiar(){ ['rDoc','rNom','rNota','rBuscar'].forEach(i => $(i).value = ''); R.items = []; R.ttp = null; R.aux = ''; R.cita = null; $('rTtp').innerHTML = ''; armarRegistro(); msg('rMsg',''); $('rDoc').focus(); }
 $('bGuardar').onclick = async () => {
   const doc = $('rDoc').value.replace(/\D/g, ''), nom = $('rNom').value.trim().replace(/\s+/g, ' ').toUpperCase();
   if (!/^\d{4,20}$/.test(doc)) return msg('rMsg', 'Escriba el documento (solo números).', 'mal');
@@ -248,14 +277,142 @@ $('bGuardar').onclick = async () => {
   const fila = { fecha: $('fDia').value, seccion: R.sec, documento: doc, paciente: nom, tipo_usuario: R.usu, forma_pago: R.pago,
     servicios: R.items.map(s => s.nombre), items: R.items.map(s => ({ nombre: s.nombre, precio: s.precio, valor_hoja: s.valor_hoja })),
     valor, efectivo: R.pago === 'EFECTIVO' ? valor : 0, transferencia: R.pago === 'TRANSFERENCIA' ? valor : 0,
-    ttp_pendiente: ttpPend, ttp_motivo: motivo, auxiliar: enf ? R.aux : null, nota: $('rNota').value.trim() || null, registrado_por: YO.nombre };
+    ttp_pendiente: ttpPend, ttp_motivo: motivo, auxiliar: enf ? R.aux : null, cita_codigo: R.cita ? R.cita.codigo : null, nota: $('rNota').value.trim() || null, registrado_por: YO.nombre };
   $('bGuardar').disabled = true;
   const { error } = await sb.from('atenciones').insert(fila);
   $('bGuardar').disabled = false;
   if (error) return msg('rMsg', 'No se guardó: ' + esc(error.message), 'mal');
   sb.from('pacientes').upsert({ documento: doc, nombre: nom, tipo_usuario: R.usu }, { onConflict: 'documento' }).then(() => {});
-  toast('✔ ' + nom + ' registrado' + (ttpPend ? ' (TTP pendiente por verificar)' : ''));
+  if (R.cita) await marcarCitaAtendida(R.cita, R.pago);
+  toast('✔ ' + nom + ' registrado' + (ttpPend ? ' (TTP pendiente por verificar)' : '') + (R.cita ? ' · cita marcada como atendida' : ''));
   limpiar(); cargarDia();
+};
+
+
+/* ===== Agenda ===== */
+const ACI_MAPA = { 'Medicina general': 'CONSULTA', 'Medicina interna': 'MEDICINA_INTERNA', 'Ginecología': 'GINECOLOGIA', 'Dermatología': 'DERMATOLOGIA', 'Otorrinolaringología': 'OTORRINOLARINGOLOGIA', 'Ecografías y radiología': 'RADIOLOGIA', 'Medicina laboral': 'MEDICINA_LABORAL', 'Laboratorio clínico': 'LABORATORIO' };
+const ETQ = { TTP: 'TTP', PARTICULAR: 'Particular', PARTICULAR_10: 'Particular 10%', CONVENIO: 'Convenio' };
+const usuDe = t => { const s = String(t || '').toUpperCase(); return /TTP/.test(s) ? 'TTP' : /CONV/.test(s) ? 'CONVENIO' : /10/.test(s) ? 'PARTICULAR_10' : 'PARTICULAR'; };
+let ESPS = [], CITAS = [], ESPERA = [];
+const hhmm = m => ('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + (m % 60)).slice(-2);
+const amin = t => { const p = String(t || '').split(':'); return (+p[0]) * 60 + (+p[1] || 0); };
+async function cargarEsps(){
+  if (ESPS.length) return;
+  const { data } = await sb.from('especialidades').select('*').eq('activa', true).order('nombre'); ESPS = data || [];
+  const nombres = [...new Set(ESPS.map(e => e.nombre))];
+  $('aFiltro').innerHTML = '<option value="">Todas</option>' + nombres.map(n => '<option>' + esc(n) + '</option>').join('');
+  $('nEsp').innerHTML = ESPS.map((e, i) => '<option value="' + i + '">' + esc(e.nombre) + (e.profesional ? ' · ' + esc(e.profesional) : '') + '</option>').join('');
+}
+async function cargarAgenda(){
+  if (!$('aFecha').value) $('aFecha').value = hoyISO();
+  await cargarEsps();
+  const f = $('aFecha').value;
+  const [a, b] = await Promise.all([
+    sb.from('citas').select('*').eq('fecha', f).order('hora'),
+    sb.from('citas').select('*').or('fecha.is.null,estado.eq.PENDIENTE,estado.eq."FECHA PENDIENTE"').not('estado', 'in', '("CANCELADA","ATENDIDA","REASIGNADA")').order('registrada', { ascending: false }).limit(150)
+  ]);
+  CITAS = a.data || []; ESPERA = (b.data || []).filter(c => !c.fecha || c.fecha >= hoyISO() || /PENDIENTE/i.test(c.estado));
+  pintarAgenda();
+}
+$('aFecha').onchange = cargarAgenda; $('aFiltro').onchange = pintarAgenda; $('aBuscar').oninput = pintarAgenda;
+function filaCita(c, conFecha){
+  const est = String(c.estado || '').toUpperCase();
+  const fin = /CANCEL|ATENDIDA|REASIGN/.test(est);
+  const wa = c.celular ? '<a class="btn sec peq" target="_blank" rel="noopener" href="https://wa.me/57' + String(c.celular).replace(/\D/g, '').slice(-10) + '">WhatsApp</a> ' : '';
+  return '<tr><td><b>' + esc(conFecha ? (c.fecha ? c.fecha.split('-').reverse().join('/') : 'Por confirmar') + ' ' : '') + esc(c.hora || '') + '</b><br><span class="muted">' + esc(c.codigo) + '</span></td><td><b>' + esc(c.paciente) + '</b><br><span class="muted">' + esc(c.documento || '') + ' · ' + esc(c.celular || '') + '</span></td><td>' + esc(c.especialidad) + (c.profesional ? '<br><span class="muted">' + esc(c.profesional) + '</span>' : '') + '</td><td>' + esc(c.tipo_usuario || '') + '</td><td><span class="est ' + (fin ? (est === 'ATENDIDA' ? 'COPIADA' : 'ANULADA') : 'PENDIENTE') + '">' + esc(est) + '</span>' + (c.hoja_estado === 'PENDIENTE' ? '<br><span class="muted">pasando a la hoja…</span>' : '') + (c.motivo ? '<br><span class="muted">' + esc(c.motivo) + '</span>' : '') + '</td><td style="white-space:nowrap">' + wa + (!fin && c.fecha ? '<button class="btn peq" data-asis="' + esc(c.codigo) + '">Asistió</button> ' : '') + (!fin ? '<button class="btn sec peq" data-can="' + esc(c.codigo) + '">Cancelar</button>' : '') + '</td></tr>';
+}
+function pintarAgenda(){
+  const fe = $('aFiltro').value, q = $('aBuscar').value.trim().toUpperCase();
+  const ok = c => (!fe || c.especialidad === fe) && (!q || (c.paciente + ' ' + c.documento).toUpperCase().includes(q));
+  const l = CITAS.filter(ok);
+  $('aLista').innerHTML = '<h3 style="margin:0 0 8px;color:var(--v)">Citas del ' + $('aFecha').value.split('-').reverse().join('/') + ' (' + l.length + ')</h3>' + (l.length ? '<table><tr><th>Hora</th><th>Paciente</th><th>Especialidad</th><th>Usuario</th><th>Estado</th><th></th></tr>' + l.map(c => filaCita(c)).join('') + '</table>' : '<p class="muted">No hay citas este día.</p>');
+  const e = ESPERA.filter(ok);
+  $('aEspera').innerHTML = e.length ? '<table><tr><th>Fecha</th><th>Paciente</th><th>Especialidad</th><th>Usuario</th><th>Estado</th><th></th></tr>' + e.map(c => filaCita(c, true)).join('') + '</table>' : '<p class="muted">Nada pendiente.</p>';
+  document.querySelectorAll('[data-asis]').forEach(b => b.onclick = () => asistio(b.dataset.asis));
+  document.querySelectorAll('[data-can]').forEach(b => b.onclick = () => cancelarCita(b.dataset.can));
+}
+function citaPor(cod){ return CITAS.concat(ESPERA).find(c => c.codigo === cod); }
+async function cambiarCita(c, campos, cambio){
+  const hc = Object.assign({}, c.hoja_cambio || {}, cambio);
+  const { error } = await sb.from('citas').update(Object.assign({}, campos, { hoja_estado: 'PENDIENTE', hoja_cambio: hc })).eq('codigo', c.codigo);
+  if (error) { toast('No se pudo: ' + error.message); return false; }
+  sb.from('bitacora').insert({ usuario: YO.nombre, accion: 'CITA ' + (cambio.estado || 'CAMBIO'), tabla: 'citas', registro: c.codigo }); return true;
+}
+async function cancelarCita(cod){
+  const c = citaPor(cod); if (!c || !confirm('¿Cancelar la cita de ' + c.paciente + '?')) return;
+  if (await cambiarCita(c, { estado: 'CANCELADA' }, { estado: 'CANCELADA' })) { toast('Cita cancelada'); cargarAgenda(); }
+}
+function asistio(cod){
+  const c = citaPor(cod); if (!c) return;
+  if (c.fecha !== $('fDia').value) $('fDia').value = c.fecha > hoyISO() ? hoyISO() : c.fecha;
+  document.querySelector('#tabs [data-t=registrar]').click();
+  limpiar();
+  $('rDoc').value = String(c.documento || '').replace(/\D/g, ''); $('rNom').value = c.paciente || ''; $('rNota').value = 'Cita ' + c.codigo;
+  R.usu = usuDe(c.tipo_usuario); R.sec = (c.seccion && SECCIONES.some(s => s[0] === c.seccion)) ? c.seccion : (ACI_MAPA[c.especialidad] || 'PROCEDIMIENTOS'); R.cita = c;
+  armarRegistro(); buscarDoc().then(async () => {
+    R.usu = usuDe(c.tipo_usuario); armarRegistro();
+    if (R.sec !== 'CONSULTA' && Array.isArray(c.servicios) && c.servicios.length) {
+      const cat = await serviciosDe(R.sec, R.usu);
+      c.servicios.forEach(v => { const vv = typeof v === 'string' ? v : (v.valor_hoja || v.nombre); const s = cat.find(x => x.valor_hoja === vv || x.nombre === vv || String(vv).startsWith(x.nombre + ' —')); if (s) R.items.push(s); });
+      pintarSel();
+    }
+  });
+  msg('rMsg', 'Atendiendo la cita ' + esc(c.codigo) + ' de ' + esc(c.paciente) + '. Revise servicios y forma de pago y guarde.', 'info');
+}
+async function marcarCitaAtendida(c, pago){
+  const ahora = new Date(Date.now() - 5 * 3600e3).toISOString();
+  await cambiarCita(c, { estado: 'ATENDIDA', asistencia: 'ASISTIÓ', forma_pago: pago }, { estado: 'ATENDIDA', asistencia: 'ASISTIÓ', pago, liquidacion: 'Sí · ' + ahora.slice(8, 10) + '/' + ahora.slice(5, 7) + '/' + ahora.slice(0, 4) + ' ' + ahora.slice(11, 16) });
+}
+/* Nueva cita */
+$('bNuevaCita').onclick = async () => { await cargarEsps(); $('aForm').classList.remove('oculto'); $('nFecha').value = $('aFecha').value >= hoyISO() ? $('aFecha').value : hoyISO(); $('nFecha').min = hoyISO(); calcHoras(); $('nDoc').focus(); };
+$('bCerrarCita').onclick = () => $('aForm').classList.add('oculto');
+['nEsp', 'nFecha', 'nSinFecha'].forEach(i => $(i).onchange = calcHoras);
+async function calcHoras(){
+  const e = ESPS[+$('nEsp').value]; const sin = $('nSinFecha').checked; $('nFecha').disabled = sin;
+  const sel = $('nHora'), txt = $('nHoraTxt'); sel.classList.remove('oculto'); txt.classList.add('oculto');
+  if (!e) return;
+  if (sin) { sel.innerHTML = '<option value="Por confirmar">Por confirmar</option>'; $('nInfo').textContent = 'Queda en lista de espera hasta que el especialista dé fecha.'; return; }
+  const f = $('nFecha').value; if (!f) return;
+  const d = new Date(f + 'T12:00:00'); const letra = ['D', 'L', 'M', 'X', 'J', 'V', 'S'][d.getDay()];
+  if (d.getDay() === 0) { sel.innerHTML = ''; $('nInfo').textContent = 'Los domingos no se atiende.'; return; }
+  if (e.modo !== 'AGENDA') { sel.classList.add('oculto'); txt.classList.remove('oculto'); txt.value = ''; $('nInfo').textContent = 'Especialidad por solicitud: escriba la hora o jornada si ya la sabe.' + ((e.dias || []).length && e.dias.indexOf(letra) < 0 ? ' Ojo: normalmente no atiende ese día.' : ''); return; }
+  if ((e.dias || []).length && e.dias.indexOf(letra) < 0) { sel.innerHTML = ''; $('nInfo').textContent = 'Ese día no hay agenda de ' + e.nombre + ' (atiende: ' + e.dias.join(' ') + ').'; return; }
+  const libres = [];
+  [[e.manana_desde, e.manana_hasta], [e.tarde_desde, e.tarde_hasta]].forEach(([a, b]) => { if (!a || !b) return; for (let m = amin(a); m + e.minutos_cita <= amin(b); m += e.minutos_cita) libres.push(hhmm(m)); });
+  const { data } = await sb.from('citas').select('hora,estado,profesional').eq('fecha', f).eq('especialidad', e.nombre);
+  const ocup = {}; (data || []).forEach(c => { if (!/CANCEL|REASIGN/i.test(c.estado)) ocup[c.hora] = 1; });
+  let horas = libres.filter(h => !ocup[h]);
+  if (f === hoyISO()) { const now = new Date(Date.now() - 5 * 3600e3); const lim = now.getUTCHours() * 60 + now.getUTCMinutes() + 30; horas = horas.filter(h => amin(h) >= lim); }
+  sel.innerHTML = horas.length ? horas.map(h => '<option>' + h + '</option>').join('') : '<option value="">Sin horas libres</option>';
+  $('nInfo').textContent = horas.length + ' horas libres · citas de ' + e.minutos_cita + ' min';
+}
+$('nDoc').oninput = async () => {
+  const doc = $('nDoc').value.replace(/\D/g, ''); if (doc.length < 5) return;
+  const [t, p] = await Promise.all([sb.from('ttp').select('nombre,estado,meses_mora').eq('documento', doc).maybeSingle(), sb.from('pacientes').select('nombre,celular').eq('documento', doc).maybeSingle()]);
+  if (p.data) { if (!$('nPac').value) $('nPac').value = p.data.nombre; if (!$('nCel').value && p.data.celular) $('nCel').value = p.data.celular; }
+  if (t.data) { if (!$('nPac').value) $('nPac').value = t.data.nombre; $('nTipo').value = 'TTP'; }
+};
+$('bGuardarCita').onclick = async () => {
+  const e = ESPS[+$('nEsp').value]; const sin = $('nSinFecha').checked;
+  const pac = $('nPac').value.trim().toUpperCase().replace(/\s+/g, ' '), doc = $('nDoc').value.replace(/\D/g, ''), cel = $('nCel').value.replace(/\D/g, '').slice(-10);
+  const hora = e && e.modo === 'AGENDA' ? $('nHora').value : ($('nHoraTxt').value.trim() || 'Por confirmar');
+  if (!e) return msg('nMsg', 'Elija la especialidad.', 'mal');
+  if (pac.length < 5) return msg('nMsg', 'Escriba nombre y apellido.', 'mal');
+  if (doc.length < 4) return msg('nMsg', 'Escriba el documento.', 'mal');
+  if (!sin && !$('nFecha').value) return msg('nMsg', 'Elija la fecha.', 'mal');
+  if (!sin && e.modo === 'AGENDA' && !hora) return msg('nMsg', 'No hay hora libre ese día.', 'mal');
+  const f = new Date(Date.now() - 5 * 3600e3).toISOString();
+  const codigo = 'N' + f.slice(2, 4) + f.slice(5, 7) + f.slice(8, 10) + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();
+  $('bGuardarCita').disabled = true;
+  const { error } = await sb.from('citas').insert({ codigo, especialidad: e.nombre, profesional: e.profesional, fecha: sin ? null : $('nFecha').value, hora: sin ? 'Por confirmar' : hora,
+    paciente: pac, documento: doc, celular: cel || null, tipo_usuario: ETQ[$('nTipo').value], motivo: $('nMot').value.trim() || null,
+    estado: sin ? 'FECHA PENDIENTE' : 'AGENDADA', origen: 'App Nube 360', seccion: ACI_MAPA[e.nombre] || 'PROCEDIMIENTOS', asignada_por: YO.nombre, hoja_estado: 'PENDIENTE' });
+  $('bGuardarCita').disabled = false;
+  if (error) return msg('nMsg', 'No se guardó: ' + esc(error.message), 'mal');
+  sb.from('pacientes').upsert({ documento: doc, nombre: pac, celular: cel || null, tipo_usuario: $('nTipo').value }, { onConflict: 'documento' }).then(() => {});
+  toast('✔ Cita ' + codigo + ' · ' + pac + (sin ? ' (lista de espera)' : ' · ' + $('nFecha').value.split('-').reverse().join('/') + ' ' + hora));
+  ['nDoc', 'nPac', 'nCel', 'nMot'].forEach(i => $(i).value = ''); msg('nMsg', ''); $('aForm').classList.add('oculto');
+  if (!sin) $('aFecha').value = $('nFecha').value; cargarAgenda();
 };
 
 /* ===== Día ===== */
@@ -335,7 +492,8 @@ $('bPer').onclick = async () => {
 function escucharCambios(){
   if (canal) sb.removeChannel(canal);
   canal = sb.channel('dia').on('postgres_changes', { event: '*', schema: 'ami360', table: 'atenciones' }, () => cargarDia())
-    .on('postgres_changes', { event: '*', schema: 'ami360', table: 'caja' }, () => cargarDia()).subscribe();
+    .on('postgres_changes', { event: '*', schema: 'ami360', table: 'caja' }, () => cargarDia())
+    .on('postgres_changes', { event: '*', schema: 'ami360', table: 'citas' }, () => { if (!$('t-agenda').classList.contains('oculto')) cargarAgenda(); }).subscribe();
 }
 setInterval(() => { if (!document.hidden && YO) cargarDia(); }, 60000);
 
