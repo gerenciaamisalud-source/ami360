@@ -141,7 +141,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1p
   </section>
 
   <!-- DIA -->
-  <section id="t-dia" class="oculto"><div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3 style="margin:0;color:var(--v)">Atenciones del día</h3><input id="dBuscar" placeholder="Buscar paciente…" style="max-width:260px"></div><div id="dLista" style="margin-top:10px"></div></div></section>
+  <section id="t-dia" class="oculto"><div class="card" id="dHojaCard"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><h3 style="margin:0;color:var(--v)">Todo lo registrado en la hoja del día</h3><span class="muted" id="dHojaAct"></span></div><p class="muted" style="margin:4px 0 8px">Incluye lo registrado en el 360 de siempre y lo que la app ya pasó a la hoja. Se actualiza cada hora (de 6 a. m. a 6 p. m.).</p><div id="dHoja"></div></div><div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3 style="margin:0;color:var(--v)">Atenciones del día</h3><input id="dBuscar" placeholder="Buscar paciente…" style="max-width:260px"></div><div id="dLista" style="margin-top:10px"></div></div></section>
 
   <!-- CAJA -->
   <section id="t-caja" class="oculto">
@@ -516,11 +516,36 @@ async function buscarTtp(){
   document.querySelectorAll('[data-ttpreg]').forEach(b => b.onclick = () => { const t = lista.find(x => x.documento === b.dataset.ttpreg); document.querySelector('#tabs [data-t=registrar]').click(); limpiar(); $('rDoc').value = t.documento; $('rNom').value = t.nombre; buscarDoc(); });
 }
 
+
+/* ===== Hoja del día (360 de siempre) ===== */
+let HOJA = null;
+async function cargarHoja(){
+  const { data } = await sb.from('hoja_dia').select('*').eq('fecha', $('fDia').value).maybeSingle();
+  HOJA = data || null; pintarHoja(); if (!$('t-cierre').classList.contains('oculto')) pintarCierre();
+}
+function pintarHoja(){
+  if (!HOJA) { $('dHoja').innerHTML = '<p class="muted">Todavía no hay foto de la hoja para este día.</p>'; $('dHojaAct').textContent = ''; return; }
+  $('dHojaAct').textContent = 'Actualizado ' + new Date(HOJA.actualizado).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' }) + (HOJA.error ? ' · con avisos' : '');
+  const l = HOJA.atenciones || [], q = $('dBuscar').value.trim().toUpperCase();
+  const f = l.filter(a => !q || (a.nombre + ' ' + a.documento).toUpperCase().includes(q));
+  $('dHoja').innerHTML = f.length ? '<table><tr><th>Paciente</th><th>Servicio</th><th>Detalle</th><th>Usuario</th><th>Pago</th><th class="der">Valor</th></tr>' + f.map(a => '<tr><td><b>' + esc(a.nombre) + '</b><br><span class="muted">' + esc(a.documento) + '</span></td><td>' + esc(a.servicio) + '</td><td>' + esc(a.detalle) + '</td><td>' + esc(a.tipo) + '</td><td>' + esc(a.pago) + '</td><td class="der">' + esc(a.valor) + '</td></tr>').join('') + '</table><p class="muted">' + l.length + ' registros en la hoja.</p>' : '<p class="muted">Sin registros en la hoja.</p>';
+}
+function liqHojaHtml(){
+  const L = HOJA && HOJA.liquidacion; if (!L || !L.existe) return '<div class="aviso info">La liquidación oficial de la hoja aparece aquí cuando el día está creado en RECEPCION (se actualiza cada hora).</div>';
+  const fila = (t, v, b) => '<tr><td>' + t + '</td><td class="der">' + (b ? '<b>' : '') + pesos(v) + (b ? '</b>' : '') + '</td></tr>';
+  return '<h3 style="margin:16px 0 6px;color:var(--v)">Liquidación oficial de la hoja <span class="muted" style="font-weight:400">(actualizada ' + new Date(HOJA.actualizado).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' }) + ')</span></h3><table>' +
+    fila('Efectivo servicios', L.efectivo) + fila('Transferencias servicios', L.transferencias) + fila('Entradas', L.entradas) + fila('Gastos (salidas)', L.salidas) + fila('Pagos TTP del día', L.ttp && L.ttp.total || 0) +
+    fila('Saldo a liquidar', L.saldoALiquidar, 1) + fila('Pago a especialistas', L.pagoEspecialistas) + fila('Base para el ' + (L.fechaBaseSiguiente || 'siguiente día'), L.baseSiguiente) +
+    fila('Efectivo a entregar', L.efectivoEntregar, 1) + fila('Saldo final', L.saldoFinal, 1) + '</table>' +
+    ((L.especialistas || []).length ? '<table style="margin-top:8px"><tr><th>Especialista</th><th class="der">Recaudo</th><th class="der">A pagar</th><th class="der">Queda clínica</th></tr>' + L.especialistas.map(e => '<tr><td>' + esc(e.servicio) + (e.pendiente ? ' <span class="est ERROR">REVISAR</span>' : '') + '</td><td class="der">' + pesos(e.recaudo) + '</td><td class="der">' + pesos(e.totalPagar) + (e.alquiler ? '<br><span class="muted">incluye alquiler ' + pesos(e.alquiler) + '</span>' : '') + '</td><td class="der">' + pesos(e.neto) + '</td></tr>').join('') + '</table>' : '') +
+    (L.estado ? '<div class="muted" style="margin-top:6px">Estado en la hoja: ' + esc(L.estado) + '</div>' : '');
+}
+
 /* ===== Día ===== */
 async function cargarDia(){
   const f = $('fDia').value; $('hFecha').textContent = '· ' + f.split('-').reverse().join('/');
   const [a, c] = await Promise.all([sb.from('atenciones').select('*').eq('fecha', f).order('id', { ascending: false }), sb.from('caja').select('*').eq('fecha', f).order('id', { ascending: false })]);
-  ATENC = a.data || []; CAJA = c.data || []; pintarDia(); pintarCaja(); pintarKpi();
+  ATENC = a.data || []; CAJA = c.data || []; pintarDia(); pintarCaja(); pintarKpi(); cargarHoja();
   if (!$('t-cierre').classList.contains('oculto')) pintarCierre();
   if (!$('t-lab').classList.contains('oculto')) cargarLab();
 }
@@ -530,7 +555,7 @@ function pintarKpi(){
   $('kEf').textContent = pesos(v.reduce((s, x) => s + (Number(x.efectivo) || 0), 0));
   $('kTr').textContent = pesos(v.reduce((s, x) => s + (Number(x.transferencia) || 0), 0));
 }
-$('dBuscar').oninput = pintarDia;
+$('dBuscar').oninput = () => { pintarDia(); pintarHoja(); };
 function pintarDia(){
   const q = $('dBuscar').value.trim().toUpperCase();
   const lista = ATENC.filter(x => !q || (x.paciente + ' ' + x.documento).toUpperCase().includes(q));
@@ -572,8 +597,9 @@ function pintarCierre(){
   const pend = v.filter(x => x.hoja_estado !== 'COPIADA').length;
   $('zCierre').innerHTML = '<h3 style="margin:0 0 10px;color:var(--v)">Cierre del ' + $('fDia').value.split('-').reverse().join('/') + '</h3>' +
     '<div class="grid g4"><div class="kpi"><span>Efectivo servicios</span><b>'+pesos(ef)+'</b></div><div class="kpi"><span>Transferencias</span><b>'+pesos(tr)+'</b></div><div class="kpi"><span>Entradas / bases</span><b>'+pesos(ent)+'</b></div><div class="kpi"><span>Gastos</span><b>'+pesos(gas)+'</b></div></div>' +
-    '<div class="aviso ok" style="margin-top:12px;font-size:16px">Efectivo que debe haber en caja: <b>'+pesos(ef + ent - gas)+'</b></div>' +
+    '<div class="aviso ok" style="margin-top:12px;font-size:16px">Efectivo según lo registrado en la app: <b>'+pesos(ef + ent - gas)+'</b></div>' +
     '<table style="margin-top:8px"><tr><th>Servicio</th><th class="der">Atenciones</th><th class="der">Efectivo</th><th class="der">Transferencia</th></tr>' + Object.keys(por).map(k => '<tr><td>'+esc((SECCIONES.find(s=>s[0]===k)||[,k])[1])+'</td><td class="der">'+por[k].n+'</td><td class="der">'+pesos(por[k].ef)+'</td><td class="der">'+pesos(por[k].tr)+'</td></tr>').join('') + '</table>' +
+    liqHojaHtml() +
     (pend ? '<div class="aviso nar">'+pend+' atención(es) todavía en cola para la hoja. Las consultas toman su valor de la tarifa de la hoja al copiarse.</div>' : '<div class="aviso info">Todo está copiado en la hoja del día (liquidación y tirillas siguen saliendo de allá).</div>');
 }
 
@@ -596,6 +622,7 @@ function escucharCambios(){
   canal = sb.channel('dia').on('postgres_changes', { event: '*', schema: 'ami360', table: 'atenciones' }, () => cargarDia())
     .on('postgres_changes', { event: '*', schema: 'ami360', table: 'caja' }, () => cargarDia())
     .on('postgres_changes', { event: '*', schema: 'ami360', table: 'lab_examenes' }, () => { if (!$('t-lab').classList.contains('oculto')) cargarLab(); })
+    .on('postgres_changes', { event: '*', schema: 'ami360', table: 'hoja_dia' }, () => cargarHoja())
     .on('postgres_changes', { event: '*', schema: 'ami360', table: 'citas' }, () => { if (!$('t-agenda').classList.contains('oculto')) cargarAgenda(); }).subscribe();
 }
 setInterval(() => { if (!document.hidden && YO) cargarDia(); }, 60000);
