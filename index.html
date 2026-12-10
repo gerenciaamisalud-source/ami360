@@ -58,7 +58,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1p
 
 <div id="app" class="oculto">
 <header><h1>AMI SALUD 360 · Recepción <small id="hFecha"></small></h1><small><span class="vivo"></span><span id="hUsuario"></span></small><button id="bSalir">Salir</button></header>
-<nav id="tabs"><button data-t="registrar" class="on">Registrar paciente</button><button data-t="agenda">Agenda</button><button data-t="dia">Atenciones del día</button><button data-t="caja">Caja</button><button data-t="cierre">Cierre del día</button><button data-t="personal" class="gerencia oculto">Personal</button></nav>
+<nav id="tabs"><button data-t="registrar" class="on">Registrar paciente</button><button data-t="agenda">Agenda</button><button data-t="lab">Laboratorio</button><button data-t="dia">Atenciones del día</button><button data-t="caja">Caja</button><button data-t="cierre">Cierre del día</button><button data-t="personal" class="gerencia oculto">Personal</button></nav>
 <main>
   <div class="card" style="padding:10px 16px"><div class="grid g4" style="align-items:end">
     <div><label>Día de trabajo</label><input type="date" id="fDia"></div>
@@ -121,6 +121,15 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1p
     </div>
     <div class="card"><div id="aLista"></div></div>
     <div class="card"><h3 style="margin:0 0 8px;color:var(--v)">Lista de espera y solicitudes por gestionar</h3><div id="aEspera"></div></div>
+  </section>
+
+
+  <!-- LABORATORIO -->
+  <section id="t-lab" class="oculto">
+    <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3 style="margin:0;color:var(--v)">Exámenes del día</h3><div id="lResumen" class="muted"></div></div>
+      <p class="muted" style="margin:6px 0 0">Los exámenes salen solos al registrar el paciente en Laboratorio. Remisión y tubos pasan a la hoja «LABORATORIO CLÍNICO».</p>
+      <div id="lLista" style="margin-top:10px"></div></div>
+    <div class="card"><h3 style="margin:0 0 8px;color:var(--v)">Resultados sin entregar (últimos 20 días)</h3><div id="lPend"></div></div>
   </section>
 
   <!-- DIA -->
@@ -206,8 +215,8 @@ $('bSalir').onclick = async () => { await sb.auth.signOut(); location.reload(); 
 /* ===== Pestañas ===== */
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {
   document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b));
-  ['registrar','agenda','dia','caja','cierre','personal'].forEach(t => $('t-'+t).classList.toggle('oculto', t !== b.dataset.t));
-  if (b.dataset.t === 'cierre') pintarCierre(); if (b.dataset.t === 'agenda') cargarAgenda(); if (b.dataset.t === 'personal') cargarPersonal();
+  ['registrar','agenda','lab','dia','caja','cierre','personal'].forEach(t => $('t-'+t).classList.toggle('oculto', t !== b.dataset.t));
+  if (b.dataset.t === 'cierre') pintarCierre(); if (b.dataset.t === 'agenda') cargarAgenda(); if (b.dataset.t === 'lab') cargarLab(); if (b.dataset.t === 'personal') cargarPersonal();
 });
 $('fDia').onchange = cargarDia;
 
@@ -250,7 +259,10 @@ function pintarSel(){
   $('rTotal').textContent = R.sec === 'CONSULTA' ? 'Según tarifa' : pesos(tot);
 }
 let tDoc = null;
-$('rDoc').oninput = () => { clearTimeout(tDoc); tDoc = setTimeout(buscarDoc, 350); };
+$('rDoc').oninput = () => {
+  if (R.cita && $('rDoc').value.replace(/\D/g, '') !== String(R.cita.documento || '').replace(/\D/g, '')) { R.cita = null; msg('rMsg', 'Ya no está atendiendo la cita: cambió el documento.', 'nar'); }
+  clearTimeout(tDoc); tDoc = setTimeout(buscarDoc, 350);
+};
 async function buscarDoc(){
   const doc = $('rDoc').value.replace(/\D/g, ''); R.ttp = null; $('rTtp').innerHTML = '';
   if (doc.length < 5) return;
@@ -263,7 +275,7 @@ async function buscarDoc(){
   } else if (p.data) { if (!$('rNom').value) $('rNom').value = p.data.nombre; $('rTtp').innerHTML = '<div class="aviso info">Paciente conocido.</div>'; }
 }
 $('bLimpiar').onclick = limpiar;
-function limpiar(){ ['rDoc','rNom','rNota','rBuscar'].forEach(i => $(i).value = ''); R.items = []; R.ttp = null; R.aux = ''; R.cita = null; $('rTtp').innerHTML = ''; armarRegistro(); msg('rMsg',''); $('rDoc').focus(); }
+function limpiar(){ ['rDoc','rNom','rNota','rBuscar'].forEach(i => $(i).value = ''); R.items = []; R.ttp = null; R.aux = ''; R.cita = null; R.usu = 'PARTICULAR'; R.pago = 'EFECTIVO'; $('rTtp').innerHTML = ''; armarRegistro(); msg('rMsg',''); $('rDoc').focus(); }
 $('bGuardar').onclick = async () => {
   const doc = $('rDoc').value.replace(/\D/g, ''), nom = $('rNom').value.trim().replace(/\s+/g, ' ').toUpperCase();
   if (!/^\d{4,20}$/.test(doc)) return msg('rMsg', 'Escriba el documento (solo números).', 'mal');
@@ -319,7 +331,7 @@ function filaCita(c, conFecha){
   const est = String(c.estado || '').toUpperCase();
   const fin = /CANCEL|ATENDIDA|REASIGN/.test(est);
   const wa = c.celular ? '<a class="btn sec peq" target="_blank" rel="noopener" href="https://wa.me/57' + String(c.celular).replace(/\D/g, '').slice(-10) + '">WhatsApp</a> ' : '';
-  return '<tr><td><b>' + esc(conFecha ? (c.fecha ? c.fecha.split('-').reverse().join('/') : 'Por confirmar') + ' ' : '') + esc(c.hora || '') + '</b><br><span class="muted">' + esc(c.codigo) + '</span></td><td><b>' + esc(c.paciente) + '</b><br><span class="muted">' + esc(c.documento || '') + ' · ' + esc(c.celular || '') + '</span></td><td>' + esc(c.especialidad) + (c.profesional ? '<br><span class="muted">' + esc(c.profesional) + '</span>' : '') + '</td><td>' + esc(c.tipo_usuario || '') + '</td><td><span class="est ' + (fin ? (est === 'ATENDIDA' ? 'COPIADA' : 'ANULADA') : 'PENDIENTE') + '">' + esc(est) + '</span>' + (c.hoja_estado === 'PENDIENTE' ? '<br><span class="muted">pasando a la hoja…</span>' : '') + (c.motivo ? '<br><span class="muted">' + esc(c.motivo) + '</span>' : '') + '</td><td style="white-space:nowrap">' + wa + (!fin && c.fecha ? '<button class="btn peq" data-asis="' + esc(c.codigo) + '">Asistió</button> ' : '') + (!fin ? '<button class="btn sec peq" data-can="' + esc(c.codigo) + '">Cancelar</button>' : '') + '</td></tr>';
+  return '<tr><td><b>' + (conFecha ? esc(c.fecha ? c.fecha.split('-').reverse().join('/') + ' ' + (c.hora || '') : 'Fecha por confirmar') : esc(c.hora || '')) + '</b><br><span class="muted">' + esc(c.codigo) + '</span></td><td><b>' + esc(c.paciente) + '</b><br><span class="muted">' + esc(c.documento || '') + ' · ' + esc(c.celular || '') + '</span></td><td>' + esc(c.especialidad) + (c.profesional ? '<br><span class="muted">' + esc(c.profesional) + '</span>' : '') + '</td><td>' + esc(c.tipo_usuario || '') + '</td><td><span class="est ' + (fin ? (est === 'ATENDIDA' ? 'COPIADA' : 'ANULADA') : 'PENDIENTE') + '">' + esc(est) + '</span>' + (c.hoja_estado === 'PENDIENTE' ? '<br><span class="muted">pasando a la hoja…</span>' : '') + (c.motivo ? '<br><span class="muted">' + esc(c.motivo) + '</span>' : '') + '</td><td style="white-space:nowrap">' + wa + (!fin && c.fecha ? '<button class="btn peq" data-asis="' + esc(c.codigo) + '">Asistió</button> ' : '') + (!fin ? '<button class="btn sec peq" data-can="' + esc(c.codigo) + '">Cancelar</button>' : '') + '</td></tr>';
 }
 function pintarAgenda(){
   const fe = $('aFiltro').value, q = $('aBuscar').value.trim().toUpperCase();
@@ -415,12 +427,67 @@ $('bGuardarCita').onclick = async () => {
   if (!sin) $('aFecha').value = $('nFecha').value; cargarAgenda();
 };
 
+
+/* ===== Laboratorio ===== */
+let LAB = [], LABP = [], CELS = {};
+async function cargarLab(){
+  const f = $('fDia').value, desde = new Date(Date.now() - 5 * 3600e3 - 20 * 864e5).toISOString().slice(0, 10);
+  const [a, b] = await Promise.all([
+    sb.from('lab_examenes').select('*').eq('fecha', f).neq('resultado', 'ANULADO').order('id'),
+    sb.from('lab_examenes').select('*').gte('fecha', desde).lt('fecha', f).in('resultado', ['EN PROCESO', 'LISTO']).order('fecha')
+  ]);
+  LAB = a.data || []; LABP = b.data || [];
+  const docs = [...new Set(LAB.concat(LABP).map(x => x.documento).filter(Boolean))].filter(d => !(d in CELS));
+  if (docs.length) { const { data } = await sb.from('pacientes').select('documento,celular').in('documento', docs); docs.forEach(d => CELS[d] = null); (data || []).forEach(p => CELS[p.documento] = p.celular); }
+  pintarLab();
+}
+function grupoLab(lista){ const g = {}; lista.forEach(x => { const k = x.fecha + '|' + x.documento; (g[k] = g[k] || []).push(x); }); return Object.values(g); }
+function waResultados(x){
+  const cel = String(CELS[x.documento] || '').replace(/\D/g, '').slice(-10); if (cel.length !== 10) return '';
+  const t = 'Hola ' + String(x.paciente || '').split(' ')[0] + ', le saludamos de AMI SALUD IPS. Sus resultados de laboratorio ya están listos. Puede reclamarlos en Carrera 4 # 6-23, Anserma, de lunes a viernes de 6:30 a. m. a 5:00 p. m. y sábados de 6:30 a. m. a 12:00 m.';
+  return '<a class="btn sec peq" target="_blank" rel="noopener" href="https://wa.me/57' + cel + '?text=' + encodeURIComponent(t) + '">Avisar por WhatsApp</a>';
+}
+function tablaLab(lista, conFecha){
+  return grupoLab(lista).map(g => {
+    const x0 = g[0], todosListos = g.every(x => x.resultado !== 'EN PROCESO');
+    return '<div style="border:1px solid var(--b);border-radius:12px;padding:10px;margin-bottom:10px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><div><b>' + esc(x0.paciente) + '</b> <span class="muted">' + esc(x0.documento || '') + (conFecha ? ' · ' + x0.fecha.split('-').reverse().join('/') : '') + '</span></div><div>' + (todosListos && g.some(x => x.resultado === 'LISTO') ? waResultados(x0) : '') + '</div></div>' +
+      '<table style="margin-top:6px"><tr><th>Examen</th>' + (conFecha ? '' : '<th>Remisión</th><th>Tubo</th>') + '<th>Resultado</th><th>Hoja</th></tr>' + g.map(x => '<tr><td>' + esc(x.examen) + '</td>' +
+      (conFecha ? '' : '<td><select data-lab="' + x.id + '" data-c="remision"><option value=""' + (x.remision == null ? ' selected' : '') + '>—</option><option value="1"' + (x.remision === true ? ' selected' : '') + '>Sí</option><option value="0"' + (x.remision === false ? ' selected' : '') + '>No</option></select></td>' +
+      '<td><select data-lab="' + x.id + '" data-c="tubo"><option value=""' + (x.utilizo_tubo == null ? ' selected' : '') + '>—</option><option value="NO"' + (x.utilizo_tubo === false ? ' selected' : '') + '>No usó</option>' + ['LILA', 'AMARILLO', 'AZUL'].map(t => '<option' + (x.utilizo_tubo && x.tubo === t ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></td>') +
+      '<td><div class="chips">' + ['EN PROCESO', 'LISTO', 'ENTREGADO'].map(r => '<button class="chip' + (x.resultado === r ? ' on' : '') + '" data-res="' + x.id + '" data-v="' + r + '">' + r.charAt(0) + r.slice(1).toLowerCase() + '</button>').join('') + '</div>' + (x.entregado_cuando ? '<span class="muted">Entregado ' + new Date(x.entregado_cuando).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' }) + (x.entregado_a ? ' a ' + esc(x.entregado_a) : '') + '</span>' : '') + '</td>' +
+      '<td>' + (x.hoja_estado === 'PENDIENTE' ? '<span class="est PENDIENTE">En cola</span>' : x.hoja_estado === 'COPIADA' ? '<span class="est COPIADA">En la hoja</span>' : x.hoja_estado === 'ERROR' ? '<span class="est ERROR" title="' + esc(x.hoja_error || '') + '">Revisar</span>' : '') + '</td></tr>').join('') + '</table></div>';
+  }).join('');
+}
+function pintarLab(){
+  const n = LAB.length, rem = LAB.filter(x => x.remision).length, tub = {}; LAB.filter(x => x.utilizo_tubo && x.tubo).forEach(x => tub[x.tubo] = (tub[x.tubo] || 0) + 1);
+  $('lResumen').textContent = n + ' exámenes · ' + rem + ' remisiones · tubos: ' + (Object.keys(tub).map(k => k.toLowerCase() + ' ' + tub[k]).join(', ') || 'ninguno') + ' · listos ' + LAB.filter(x => x.resultado !== 'EN PROCESO').length + '/' + n;
+  $('lLista').innerHTML = n ? tablaLab(LAB) : '<p class="muted">No hay exámenes registrados este día en la app.</p>';
+  $('lPend').innerHTML = LABP.length ? tablaLab(LABP, true) : '<p class="muted">Nada pendiente.</p>';
+  document.querySelectorAll('[data-lab]').forEach(el => el.onchange = () => guardarLab(+el.dataset.lab, el.dataset.c, el.value));
+  document.querySelectorAll('[data-res]').forEach(el => el.onclick = () => guardarRes(+el.dataset.res, el.dataset.v));
+}
+async function guardarLab(id, campo, v){
+  const cambio = { actualizado_por: YO.nombre, hoja_estado: 'PENDIENTE' };
+  if (campo === 'remision') cambio.remision = v === '' ? null : v === '1';
+  else { cambio.utilizo_tubo = v === '' ? null : v !== 'NO'; cambio.tubo = (v === '' || v === 'NO') ? null : v; }
+  const { error } = await sb.from('lab_examenes').update(cambio).eq('id', id);
+  if (error) toast('No se guardó: ' + error.message); else cargarLab();
+}
+async function guardarRes(id, v){
+  const x = LAB.concat(LABP).find(y => y.id === id); const cambio = { resultado: v, actualizado_por: YO.nombre };
+  if (v === 'ENTREGADO') { const quien = prompt('¿A quién se le entregó? (deje el nombre si es el mismo paciente)', x ? x.paciente : ''); if (quien === null) return; cambio.entregado_a = quien.trim().toUpperCase() || (x && x.paciente); cambio.entregado_cuando = new Date().toISOString(); }
+  else { cambio.entregado_a = null; cambio.entregado_cuando = null; }
+  const { error } = await sb.from('lab_examenes').update(cambio).eq('id', id);
+  if (error) toast('No se guardó: ' + error.message); else { sb.from('bitacora').insert({ usuario: YO.nombre, accion: 'LAB ' + v, tabla: 'lab_examenes', registro: String(id) }); cargarLab(); }
+}
+
 /* ===== Día ===== */
 async function cargarDia(){
   const f = $('fDia').value; $('hFecha').textContent = '· ' + f.split('-').reverse().join('/');
   const [a, c] = await Promise.all([sb.from('atenciones').select('*').eq('fecha', f).order('id', { ascending: false }), sb.from('caja').select('*').eq('fecha', f).order('id', { ascending: false })]);
   ATENC = a.data || []; CAJA = c.data || []; pintarDia(); pintarCaja(); pintarKpi();
   if (!$('t-cierre').classList.contains('oculto')) pintarCierre();
+  if (!$('t-lab').classList.contains('oculto')) cargarLab();
 }
 function pintarKpi(){
   const v = ATENC.filter(x => x.estado !== 'ANULADA');
@@ -493,6 +560,7 @@ function escucharCambios(){
   if (canal) sb.removeChannel(canal);
   canal = sb.channel('dia').on('postgres_changes', { event: '*', schema: 'ami360', table: 'atenciones' }, () => cargarDia())
     .on('postgres_changes', { event: '*', schema: 'ami360', table: 'caja' }, () => cargarDia())
+    .on('postgres_changes', { event: '*', schema: 'ami360', table: 'lab_examenes' }, () => { if (!$('t-lab').classList.contains('oculto')) cargarLab(); })
     .on('postgres_changes', { event: '*', schema: 'ami360', table: 'citas' }, () => { if (!$('t-agenda').classList.contains('oculto')) cargarAgenda(); }).subscribe();
 }
 setInterval(() => { if (!document.hidden && YO) cargarDia(); }, 60000);
