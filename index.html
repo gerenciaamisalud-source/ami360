@@ -58,7 +58,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1p
 
 <div id="app" class="oculto">
 <header><h1>AMI SALUD 360 · Recepción <small id="hFecha"></small></h1><small><span class="vivo"></span><span id="hUsuario"></span></small><button id="bSalir">Salir</button></header>
-<nav id="tabs"><button data-t="registrar" class="on">Registrar paciente</button><button data-t="agenda">Agenda</button><button data-t="lab">Laboratorio</button><button data-t="dia">Atenciones del día</button><button data-t="caja">Caja</button><button data-t="cierre">Cierre del día</button><button data-t="personal" class="gerencia oculto">Personal</button></nav>
+<nav id="tabs"><button data-t="registrar" class="on">Registrar paciente</button><button data-t="agenda">Agenda</button><button data-t="lab">Laboratorio</button><button data-t="ttp">Usuarios TTP</button><button data-t="dia">Atenciones del día</button><button data-t="caja">Caja</button><button data-t="cierre">Cierre del día</button><button data-t="personal" class="gerencia oculto">Personal</button></nav>
 <main>
   <div class="card" style="padding:10px 16px"><div class="grid g4" style="align-items:end">
     <div><label>Día de trabajo</label><input type="date" id="fDia"></div>
@@ -130,6 +130,14 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1p
       <p class="muted" style="margin:6px 0 0">Los exámenes salen solos al registrar el paciente en Laboratorio. Remisión y tubos pasan a la hoja «LABORATORIO CLÍNICO».</p>
       <div id="lLista" style="margin-top:10px"></div></div>
     <div class="card"><h3 style="margin:0 0 8px;color:var(--v)">Resultados sin entregar (últimos 20 días)</h3><div id="lPend"></div></div>
+  </section>
+
+
+  <!-- USUARIOS TTP -->
+  <section id="t-ttp" class="oculto">
+    <div class="card"><label>Buscar usuario TTP</label><input id="tBuscar" placeholder="Cédula, nombre del cotizante o del beneficiario">
+      <p class="muted" style="margin:6px 0 0">Datos del archivo «Usuarios TTP», actualizados cada hora. Los pagos, facturas y recibos TTP se siguen haciendo en el 360 de siempre.</p></div>
+    <div id="tLista"></div>
   </section>
 
   <!-- DIA -->
@@ -215,8 +223,8 @@ $('bSalir').onclick = async () => { await sb.auth.signOut(); location.reload(); 
 /* ===== Pestañas ===== */
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {
   document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b));
-  ['registrar','agenda','lab','dia','caja','cierre','personal'].forEach(t => $('t-'+t).classList.toggle('oculto', t !== b.dataset.t));
-  if (b.dataset.t === 'cierre') pintarCierre(); if (b.dataset.t === 'agenda') cargarAgenda(); if (b.dataset.t === 'lab') cargarLab(); if (b.dataset.t === 'personal') cargarPersonal();
+  ['registrar','agenda','lab','ttp','dia','caja','cierre','personal'].forEach(t => $('t-'+t).classList.toggle('oculto', t !== b.dataset.t));
+  if (b.dataset.t === 'cierre') pintarCierre(); if (b.dataset.t === 'agenda') cargarAgenda(); if (b.dataset.t === 'lab') cargarLab(); if (b.dataset.t === 'ttp') $('tBuscar').focus(); if (b.dataset.t === 'personal') cargarPersonal();
 });
 $('fDia').onchange = cargarDia;
 
@@ -479,6 +487,33 @@ async function guardarRes(id, v){
   else { cambio.entregado_a = null; cambio.entregado_cuando = null; }
   const { error } = await sb.from('lab_examenes').update(cambio).eq('id', id);
   if (error) toast('No se guardó: ' + error.message); else { sb.from('bitacora').insert({ usuario: YO.nombre, accion: 'LAB ' + v, tabla: 'lab_examenes', registro: String(id) }); cargarLab(); }
+}
+
+
+/* ===== Usuarios TTP ===== */
+let tTtp = null;
+$('tBuscar').oninput = () => { clearTimeout(tTtp); tTtp = setTimeout(buscarTtp, 350); };
+const MESES_N = { enero: 1, febrero: 2, marzo: 3, abril: 4, mayo: 5, junio: 6, julio: 7, agosto: 8, septiembre: 9, octubre: 10, noviembre: 11, diciembre: 12 };
+function mesClave(t){ const p = String(t).toLowerCase().split(/\s+/); return (+p[1] || 0) * 100 + (MESES_N[p[0]] || 0); }
+async function buscarTtp(){
+  const q = $('tBuscar').value.trim(); if (q.length < 3) { $('tLista').innerHTML = ''; return; }
+  let r;
+  if (/^\d+$/.test(q)) r = await sb.from('ttp').select('*').or('documento.eq.' + q + ',doc_cotizante.eq.' + q).limit(30);
+  else { const w = q.toUpperCase().replace(/[^A-ZÁÉÍÓÚÑÜ ]/g, '').trim().replace(/\s+/g, '*'); if (!w) return; r = await sb.from('ttp').select('*').or('nombre.ilike.*' + w + '*,cotizante.ilike.*' + w + '*').order('cotizante').limit(30); }
+  const lista = r.data || [];
+  if (!lista.length) { $('tLista').innerHTML = '<div class="card"><p class="muted">No aparece en Usuarios TTP.</p></div>'; return; }
+  const hoy = new Date(Date.now() - 5 * 3600e3), claveHoy = hoy.getUTCFullYear() * 100 + hoy.getUTCMonth() + 1;
+  $('tLista').innerHTML = lista.map(t => {
+    const alDia = String(t.estado).toLowerCase() === 'activos' && !t.meses_mora;
+    const meses = (t.meses || []).filter(m => mesClave(m.mes) <= claveHoy);
+    const cel = String(t.telefono || '').replace(/\D/g, '').slice(-10);
+    return '<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><div><b style="font-size:16px">' + esc(t.nombre) + '</b> <span class="muted">' + esc(t.documento) + '</span><br><span class="muted">' + (t.beneficiario ? 'Beneficiario de ' + esc(t.cotizante) + ' (' + esc(t.doc_cotizante || '') + ')' : 'Cotizante') + ' · Entidad ' + esc(t.entidad || '') + (t.tarifa ? ' · Tarifa ' + esc(t.tarifa) : '') + '</span></div>' +
+      '<div><span class="est ' + (alDia ? 'COPIADA' : 'ERROR') + '" style="font-size:13px">' + (alDia ? 'ACTIVO Y AL DÍA' : esc(String(t.estado || 'SIN ESTADO').toUpperCase()) + (t.meses_mora ? ' · ' + t.meses_mora + ' MES(ES) EN MORA' : '')) + '</span></div></div>' +
+      '<div class="chips" style="margin-top:8px">' + meses.map(m => '<span class="est ' + (/pagad/i.test(m.estado) ? 'COPIADA' : /mora/i.test(m.estado) ? 'ERROR' : 'PENDIENTE') + '" title="' + esc(m.estado) + '">' + esc(m.mes) + ': ' + esc(m.estado) + '</span>').join(' ') + '</div>' +
+      ((t.beneficiarios || []).length ? '<div class="muted" style="margin-top:8px"><b>Beneficiarios:</b> ' + t.beneficiarios.map(b => esc(b.nombre) + (b.documento ? ' (' + esc(b.documento) + ')' : '')).join(' · ') + '</div>' : '') +
+      '<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn peq" data-ttpreg="' + esc(t.documento) + '">Registrar atención</button>' + (cel.length === 10 ? '<a class="btn sec peq" target="_blank" rel="noopener" href="https://wa.me/57' + cel + '">WhatsApp ' + cel + '</a>' : '') + (t.direccion ? '<span class="muted" style="align-self:center">' + esc(t.direccion) + '</span>' : '') + '</div></div>';
+  }).join('');
+  document.querySelectorAll('[data-ttpreg]').forEach(b => b.onclick = () => { const t = lista.find(x => x.documento === b.dataset.ttpreg); document.querySelector('#tabs [data-t=registrar]').click(); limpiar(); $('rDoc').value = t.documento; $('rNom').value = t.nombre; buscarDoc(); });
 }
 
 /* ===== Día ===== */
