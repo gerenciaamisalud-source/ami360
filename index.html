@@ -136,6 +136,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1p
     <button data-t="afiliaciones"><span class="ico">📝</span>Afiliaciones TTP <span class="badge oculto" id="afBadge">0</span></button>
     <button data-t="sala"><span class="ico">📢</span>Sala de espera</button>
     <button data-t="seguimiento"><span class="ico">⭐</span>Seguimiento</button>
+    <button data-t="calidad"><span class="ico">🏅</span>Calidad <span class="badge oculto" id="calBadge">0</span></button>
     <button data-t="whatsapp"><span class="ico">💬</span>WhatsApp automático</button>
     <div class="grupo">Caja</div>
     <button data-t="dia"><span class="ico">☷</span>Atenciones del día</button>
@@ -150,7 +151,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1p
   </nav>
   <div class="grupo">Más módulos (360)</div>
   <div class="ext">
-    <a href="https://script.google.com/macros/s/AKfycbyEjxdumtFFPWLPVrQlARxYCfqAktQzGqo_exdrIJao-CnE8xZJdghTfZdXhTq5Dm9oNg/exec?m=calidad" target="_blank" rel="noopener"><span class="ico">🏅</span>Calidad<span class="flecha">↗</span></a>
+    <a href="https://script.google.com/macros/s/AKfycbyEjxdumtFFPWLPVrQlARxYCfqAktQzGqo_exdrIJao-CnE8xZJdghTfZdXhTq5Dm9oNg/exec?m=calidad" target="_blank" rel="noopener"><span class="ico">✏️</span>Calidad · editar<span class="flecha">↗</span></a>
     <a href="https://script.google.com/macros/s/AKfycbyEjxdumtFFPWLPVrQlARxYCfqAktQzGqo_exdrIJao-CnE8xZJdghTfZdXhTq5Dm9oNg/exec?m=cursos" target="_blank" rel="noopener"><span class="ico">🎓</span>Cursos<span class="flecha">↗</span></a>
     <a href="https://script.google.com/macros/s/AKfycbyEjxdumtFFPWLPVrQlARxYCfqAktQzGqo_exdrIJao-CnE8xZJdghTfZdXhTq5Dm9oNg/exec?m=medicamentos" target="_blank" rel="noopener"><span class="ico">💊</span>Medicamentos y cuadre<span class="flecha">↗</span></a>
     <a href="https://script.google.com/macros/s/AKfycbyEjxdumtFFPWLPVrQlARxYCfqAktQzGqo_exdrIJao-CnE8xZJdghTfZdXhTq5Dm9oNg/exec?m=tatama" target="_blank" rel="noopener" class="gerencia oculto"><span class="ico">🏭</span>Tatamá<span class="flecha">↗</span></a>
@@ -262,6 +263,25 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1p
     <div class="kpis" id="afKpis"></div>
     <div class="card"><div class="grid g4" style="align-items:end"><div><label>Estado</label><select id="afEstado"><option value="">Pendientes (nuevas y contactadas)</option><option>NUEVA</option><option>CONTACTADA</option><option>AFILIADA</option><option>RECHAZADA</option><option>DUPLICADA</option><option value="*">Todas</option></select></div><div style="grid-column:span 2"><label>Buscar</label><input id="afBuscar" placeholder="Nombre, cédula o celular"></div><div class="gerencia oculto"><button class="btn sec peq" id="afTarifas">Tarifas TTP</button></div></div><div id="afTarBox"></div></div>
     <div id="afLista"></div>
+  </section>
+
+  <section id="t-calidad" class="oculto">
+    <div class="card" style="background:linear-gradient(135deg,#0f6f5c,#13a37f);color:#fff;border:0"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center"><div><h2 style="margin:0">🏅 Calidad y seguridad del paciente</h2><p style="margin:4px 0 0;opacity:.9" id="calSub">Todo el sistema de calidad en una sola pantalla: lo que va bien, lo que toca hacer y lo que está atrasado.</p></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn peq" style="background:#fff;color:var(--v)" id="calBtnEvento">⚠️ Reportar un evento</button><button class="btn peq" style="background:#fff;color:var(--v)" id="calBtnPqrs">🗣 Registrar PQRS</button><button class="btn peq" style="background:#ffffff22;border:1px solid #fff8" id="calBtnBuzon">📬 Buzón para pacientes</button></div></div><div id="calForm"></div></div>
+    <div class="kpis" id="calKpis"></div>
+    <div class="grid g2">
+      <div class="card"><h3 style="margin:0 0 8px;color:var(--v)">🗣 PQRS de pacientes</h3><p class="muted" style="margin:0 0 8px">Plazo de respuesta: 15 días hábiles. Verde a tiempo, naranja vence en 3 días o menos, rojo vencida.</p><div id="calPqrs"></div></div>
+      <div class="card"><h3 style="margin:0 0 8px;color:var(--v)">✅ Lo que toca hacer</h3><div class="chips" id="calTarFil" style="margin-bottom:8px"></div><div id="calTareas"></div></div>
+    </div>
+    <div class="grid g2">
+      <div class="card"><h3 style="margin:0 0 8px;color:var(--v)">📊 Indicadores</h3><div id="calInd"></div></div>
+      <div class="card"><h3 style="margin:0 0 8px;color:var(--v)">🏛 Habilitación (Resolución 3100)</h3><div id="calHab"></div><h3 style="margin:16px 0 8px;color:var(--v)">🔁 PAMEC</h3><div id="calPamec"></div></div>
+    </div>
+    <div class="grid g2">
+      <div class="card"><h3 style="margin:0 0 8px;color:var(--v)">👥 Comités</h3><div id="calCom"></div></div>
+      <div class="card"><h3 style="margin:0 0 8px;color:var(--v)">⚠️ Eventos de seguridad del paciente</h3><div id="calEv"></div><h3 style="margin:16px 0 8px;color:var(--v)">🏆 Liga de la calidad</h3><div id="calLiga"></div></div>
+    </div>
+    <p class="muted" style="text-align:center">Para escribir actas, cumplir tareas o calificar criterios de habilitación: <a href="https://script.google.com/macros/s/AKfycbyEjxdumtFFPWLPVrQlARxYCfqAktQzGqo_exdrIJao-CnE8xZJdghTfZdXhTq5Dm9oNg/exec?m=calidad" target="_blank" rel="noopener">abrir el módulo completo de Calidad</a> · <span id="calAct"></span></p>
   </section>
 
   <section id="t-whatsapp" class="oculto">
@@ -416,7 +436,7 @@ async function iniciar(){
   $('hUsuario').textContent = p.nombre + ' · ' + p.rol;
   document.querySelectorAll('.gerencia').forEach(e => e.classList.toggle('oculto', p.rol !== 'GERENCIA'));
   $('fDia').value = hoyISO(); $('fDia').max = hoyISO();
-  await cargarServicios(); armarRegistro(); await cargarDia(); escucharCambios(); vigilarAfiliaciones(); vigilarPagosLinea();
+  await cargarServicios(); armarRegistro(); await cargarDia(); escucharCambios(); vigilarAfiliaciones(); vigilarPagosLinea(); vigilarPqrs();
   let t0 = 'inicio'; try { t0 = localStorage.getItem('ami360_tab') || 'inicio'; } catch (e) {} if (!TITULOS[t0] || (['personal', 'talento', 'cartera'].indexOf(t0) >= 0 && p.rol !== 'GERENCIA')) t0 = 'inicio'; irA(t0);
 }
 function mostrarLogin(t){ $('app').classList.add('oculto'); $('login').classList.remove('oculto'); if (t) msg('lMsg', t, 'mal'); }
@@ -437,7 +457,7 @@ $('lClave').addEventListener('keydown', e => { if (e.key === 'Enter') $('bEntrar
 $('bSalir').onclick = async () => { await sb.auth.signOut(); location.reload(); };
 
 /* ===== Pestañas ===== */
-const TITULOS = { inicio: 'Inicio', registrar: 'Registrar paciente', agenda: 'Agenda', pacientes: 'Pacientes', lab: 'Laboratorio', ttp: 'Usuarios TTP', sala: 'Sala de espera', seguimiento: 'Seguimiento posatención', afiliaciones: 'Afiliaciones a la Tarjeta TTP', pagosl: 'Pagos TTP en línea', whatsapp: 'WhatsApp automático', dia: 'Atenciones del día', caja: 'Caja', cierre: 'Cierre del día', informes: 'Informes', especialistas: 'Especialistas', talento: 'Asistencia del personal', cartera: 'Cartera', personal: 'Personal con acceso' };
+const TITULOS = { inicio: 'Inicio', registrar: 'Registrar paciente', agenda: 'Agenda', pacientes: 'Pacientes', lab: 'Laboratorio', ttp: 'Usuarios TTP', sala: 'Sala de espera', seguimiento: 'Seguimiento posatención', afiliaciones: 'Afiliaciones a la Tarjeta TTP', pagosl: 'Pagos TTP en línea', whatsapp: 'WhatsApp automático', calidad: 'Calidad', dia: 'Atenciones del día', caja: 'Caja', cierre: 'Cierre del día', informes: 'Informes', especialistas: 'Especialistas', talento: 'Asistencia del personal', cartera: 'Cartera', personal: 'Personal con acceso' };
 const CON_DIA = ['registrar', 'lab', 'dia', 'caja', 'cierre'];
 function irA(t){
   document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x.dataset.t === t));
@@ -446,7 +466,7 @@ function irA(t){
   $('hTitulo').firstChild.textContent = TITULOS[t] + ' ';
   $('side').classList.remove('abierta'); window.scrollTo(0, 0);
   try { localStorage.setItem('ami360_tab', t); } catch (e) {}
-  if (t === 'inicio') cargarInicio(); if (t === 'cierre') pintarCierre(); if (t === 'agenda') cargarAgenda(); if (t === 'lab') cargarLab(); if (t === 'ttp') $('tBuscar').focus(); if (t === 'personal') cargarPersonal(); if (t === 'pacientes') $('pBuscar').focus(); if (t === 'informes') prepInformes(); if (t === 'sala') cargarSala(); if (t === 'seguimiento') cargarSeguimiento(); if (t === 'afiliaciones') cargarAfiliaciones(); if (t === 'pagosl') cargarPagosLinea(); if (t === 'whatsapp') cargarWhatsapp(); if (t === 'especialistas') cargarEspecialistas(); if (t === 'talento') cargarTalento(); if (t === 'cartera') cargarCartera();
+  if (t === 'inicio') cargarInicio(); if (t === 'cierre') pintarCierre(); if (t === 'agenda') cargarAgenda(); if (t === 'lab') cargarLab(); if (t === 'ttp') $('tBuscar').focus(); if (t === 'personal') cargarPersonal(); if (t === 'pacientes') $('pBuscar').focus(); if (t === 'informes') prepInformes(); if (t === 'sala') cargarSala(); if (t === 'seguimiento') cargarSeguimiento(); if (t === 'afiliaciones') cargarAfiliaciones(); if (t === 'pagosl') cargarPagosLinea(); if (t === 'whatsapp') cargarWhatsapp(); if (t === 'calidad') cargarCalidad(); if (t === 'especialistas') cargarEspecialistas(); if (t === 'talento') cargarTalento(); if (t === 'cartera') cargarCartera();
 }
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => irA(b.dataset.t));
 $('bMenu').onclick = () => $('side').classList.toggle('abierta');
@@ -867,6 +887,102 @@ async function verFicha(doc){
   pintarRecordatorios(doc, nombre, c10);
   $('bFichaReg').onclick = () => { irA('registrar'); limpiar(); $('rDoc').value = doc; $('rNom').value = nombre; buscarDoc(); };
   $('bFichaCita').onclick = async () => { irA('agenda'); await cargarEsps(); $('bNuevaCita').click(); $('nDoc').value = doc; $('nPac').value = nombre; if (c10) $('nCel').value = c10; };
+}
+
+/* ===== Calidad (resumen didáctico del libro de Calidad + PQRS y eventos en la nube) ===== */
+const PQRS_URL = location.origin + location.pathname.replace(/[^/]*$/, '') + 'pqrs.html';
+let CAL = null, CAL_PQ = [], CAL_EVN = [], CAL_FIL = 'VENCIDA';
+const barra = (p, color) => '<div style="background:#e8efed;border-radius:8px;height:10px;overflow:hidden"><div style="width:' + Math.max(0, Math.min(100, p)) + '%;height:100%;background:' + (color || 'var(--v2)') + ';border-radius:8px"></div></div>';
+const semaforo = p => p >= 85 ? '#13a37f' : p >= 60 ? '#e8a21e' : '#c0392b';
+const diasHasta = f => Math.round((new Date(f + 'T12:00:00') - new Date(hoyISO() + 'T12:00:00')) / 864e5);
+async function cargarCalidad(){
+  const desde = isoMenos(30);
+  const [m, pq, ev, seg] = await Promise.all([sb.from('meta').select('valor,actualizado').eq('clave', 'calidad_panel').maybeSingle(), sb.from('pqrs').select('*').order('creado', { ascending: false }).limit(200), sb.from('cal_eventos').select('*').order('creado', { ascending: false }).limit(50), sb.from('seguimiento').select('calificacion').gte('fecha_atencion', desde).not('calificacion', 'is', null)]);
+  CAL = (m.data && m.data.valor) || null; CAL_PQ = pq.data || []; CAL_EVN = ev.data || [];
+  $('calAct').textContent = m.data ? 'Resumen del libro de Calidad actualizado ' + new Date(m.data.actualizado).toLocaleString('es-CO', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'El resumen del libro de Calidad aún no se ha copiado.';
+  const C = CAL || { tareas: [], hab: { total: 0, porEstado: {}, porEstandar: {} }, pamec: [], comites: [], indicadores: [], eventos: [], liga: [] };
+  const pe = C.hab.porEstado || {}, aplica = (C.hab.total || 0) - (pe['NO APLICA'] || 0), habP = aplica ? Math.round((pe.CUMPLE || 0) * 100 / aplica) : 0;
+  const pamP = C.pamec.length ? Math.round(C.pamec.reduce((s, x) => s + (x.avance || 0), 0) / C.pamec.length) : 0;
+  const venc = C.tareas.filter(t => t.estado === 'VENCIDA').length;
+  const comAtr = C.comites.filter(c => c.proxima && c.proxima < hoyISO()).length;
+  const enMeta = C.indicadores.filter(i => indOk(i) === true).length, conDato = C.indicadores.filter(i => indOk(i) !== null).length;
+  const s = seg.data || [], sat = s.length ? Math.round(s.filter(x => x.calificacion >= 4).length * 100 / s.length) : null;
+  const pqAb = CAL_PQ.filter(p => /ABIERTA|TRÁMITE/.test(p.estado)), pqVen = pqAb.filter(p => p.vence && diasHasta(p.vence) < 0).length;
+  $('calKpis').innerHTML = [['🏛', 'Habilitación que cumple', habP + '%', habP >= 85 ? 'verde' : habP >= 60 ? 'naranja' : 'rojo', (pe['NO CUMPLE'] || 0) + ' no cumple · ' + (pe.PARCIAL || 0) + ' parcial'],
+    ['🔁', 'Avance PAMEC', pamP + '%', pamP >= 85 ? 'verde' : pamP >= 50 ? 'naranja' : 'rojo', C.pamec.length + ' pasos'],
+    ['⏰', 'Tareas vencidas', venc, venc ? 'rojo' : 'verde', C.tareas.length + ' abiertas · ' + (C.cumplidas30 || 0) + ' cumplidas en 30 días'],
+    ['👥', 'Comités atrasados', comAtr, comAtr ? 'rojo' : 'verde', C.comites.length + ' comités activos'],
+    ['📊', 'Indicadores en meta', enMeta + '/' + conDato, conDato && enMeta / conDato >= .8 ? 'verde' : 'naranja', C.indicadores.length + ' indicadores'],
+    ['⭐', 'Satisfacción (30 días)', sat == null ? '—' : sat + '%', sat == null ? '' : sat >= 90 ? 'verde' : 'naranja', s.length + ' encuestas respondidas'],
+    ['🗣', 'PQRS abiertas', pqAb.length, pqVen ? 'rojo' : pqAb.length ? 'naranja' : 'verde', pqVen ? pqVen + ' vencida(s)' : 'Ninguna vencida']]
+    .map(k => '<div class="kpi2 ' + k[3] + '"><i>' + k[0] + '</i><span>' + k[1] + '</span><b>' + k[2] + '</b><small class="muted" style="display:block;margin-top:4px">' + k[4] + '</small></div>').join('');
+  pintarPqrs(); pintarTareasCal();
+  $('calInd').innerHTML = C.indicadores.length ? '<table><tr><th>Indicador</th><th class="der">Meta</th><th class="der">Último</th><th>Tendencia</th></tr>' + C.indicadores.map(i => { const u = (i.ultimos || [])[0], ok = indOk(i);
+    return '<tr><td>' + esc(i.nombre) + ' <span class="muted" style="font-size:12px">' + esc(i.periodicidad || '') + '</span></td><td class="der">' + (i.sentido === 'MENOR' ? '≤ ' : '≥ ') + esc(i.meta) + '</td><td class="der"><b style="color:' + (ok === null ? 'var(--g)' : ok ? '#13a37f' : 'var(--r)') + '">' + (u ? esc(Math.round(Number(u.resultado) * 100) / 100) : '—') + '</b>' + (u ? '<br><span class="muted" style="font-size:11px">' + esc(u.periodo) + '</span>' : '') + '</td><td>' + mini((i.ultimos || []).slice().reverse().map(x => Number(x.resultado))) + '</td></tr>'; }).join('') + '</table>' : '<p class="muted">Sin indicadores.</p>';
+  const est = C.hab.porEstandar || {};
+  $('calHab').innerHTML = Object.keys(est).sort((a, b) => est[a].c / est[a].t - est[b].c / est[b].t).map(k => { const p = Math.round(est[k].c * 100 / est[k].t); return '<div style="margin-bottom:8px"><div style="display:flex;justify-content:space-between;font-size:14px"><span>' + esc(k) + '</span><b>' + est[k].c + '/' + est[k].t + ' · ' + p + '%</b></div>' + barra(p, semaforo(p)) + '</div>'; }).join('') || '<p class="muted">Sin datos.</p>';
+  $('calPamec').innerHTML = C.pamec.map(x => '<div style="margin-bottom:8px"><div style="display:flex;justify-content:space-between;font-size:14px"><span>' + esc(x.paso) + '. ' + esc(x.nombre) + '</span><b>' + x.avance + '%</b></div>' + barra(x.avance, semaforo(x.avance)) + '</div>').join('') || '<p class="muted">Sin datos.</p>';
+  $('calCom').innerHTML = C.comites.length ? '<table><tr><th>Comité</th><th>Última</th><th>Próxima</th><th></th></tr>' + C.comites.slice().sort((a, b) => String(a.proxima).localeCompare(String(b.proxima))).map(c => { const d = c.proxima ? diasHasta(c.proxima) : null;
+    return '<tr><td>' + esc(c.comite) + '</td><td>' + (c.ultima ? esc(c.ultima.split('-').reverse().join('/')) : '—') + '</td><td>' + (c.proxima ? esc(c.proxima.split('-').reverse().join('/')) : '—') + '</td><td>' + (d === null ? '' : d < 0 ? '<span class="est ERROR">Atrasado ' + (-d) + ' días</span>' : d <= 7 ? '<span class="est PENDIENTE">En ' + d + ' días</span>' : '<span class="est COPIADA">Al día</span>') + '</td></tr>'; }).join('') + '</table>' : '<p class="muted">Sin comités.</p>';
+  const evs = CAL_EVN.map(e => ({ fecha: e.fecha_evento, tipo: e.tipo, servicio: e.servicio, que: e.que, estado: e.hoja_estado === 'COPIADA' ? 'POR ANALIZAR' : 'Enviando al libro' })).concat((C.eventos || []).filter(e => !CAL_EVN.some(x => x.que && e.que && x.que.slice(0, 60) === e.que.slice(0, 60))));
+  $('calEv').innerHTML = evs.length ? evs.slice(0, 12).map(e => '<div class="rec"><div><b>' + esc(e.tipo) + '</b> · ' + esc(e.servicio || '') + ' <span class="muted">' + esc(String(e.fecha || '').split('-').reverse().join('/')) + '</span><br><span style="font-size:13.5px">' + esc(e.que) + '</span></div><span class="est ' + (/ANALIZADO/.test(e.estado) ? 'COPIADA' : 'PENDIENTE') + '">' + esc(e.estado) + '</span></div>').join('') : '<div class="aviso info" style="margin:0">Aún no hay eventos reportados. Reportar no es culpar: cada incidente reportado es una oportunidad de evitar un daño. Use el botón «Reportar un evento».</div>';
+  $('calLiga').innerHTML = (C.liga || []).length ? C.liga.slice(0, 5).map((x, i) => '<div class="rec"><span>' + ['🥇', '🥈', '🥉', '4.', '5.'][i] + ' ' + esc(x.nombre) + '</span><b>' + x.puntos + ' pts</b></div>').join('') : '<p class="muted">Aún sin puntos.</p>';
+}
+function indOk(i){ const u = (i.ultimos || [])[0]; if (!u || u.resultado === '' || u.resultado == null || i.meta === '' || i.meta == null) return null; const r = Number(u.resultado), m = Number(i.meta); if (!isFinite(r) || !isFinite(m)) return null; return i.sentido === 'MENOR' ? r <= m : r >= m; }
+function mini(v){ v = v.filter(x => isFinite(x)); if (v.length < 2) return ''; const mx = Math.max(...v), mn = Math.min(...v), w = 70, h = 20, sp = (mx - mn) || 1; return '<svg width="' + w + '" height="' + h + '"><polyline fill="none" stroke="#13a37f" stroke-width="2" points="' + v.map((x, i) => (i * w / (v.length - 1)).toFixed(1) + ',' + (h - 2 - (x - mn) * (h - 4) / sp).toFixed(1)).join(' ') + '"/></svg>'; }
+function pintarTareasCal(){
+  const T = (CAL && CAL.tareas) || [], f = { VENCIDA: 'Vencidas', PENDIENTE: 'Pendientes', TODAS: 'Todas' };
+  $('calTarFil').innerHTML = Object.keys(f).map(k => '<button class="chip' + (CAL_FIL === k ? ' on' : '') + '" data-cf="' + k + '">' + f[k] + ' (' + (k === 'TODAS' ? T.length : T.filter(t => t.estado === k).length) + ')</button>').join('');
+  document.querySelectorAll('[data-cf]').forEach(b => b.onclick = () => { CAL_FIL = b.dataset.cf; pintarTareasCal(); });
+  const L = T.filter(t => CAL_FIL === 'TODAS' || t.estado === CAL_FIL).sort((a, b) => String(a.limite).localeCompare(String(b.limite))).slice(0, 25);
+  $('calTareas').innerHTML = L.length ? L.map(t => '<div class="rec"><div><b>' + esc(t.tarea) + '</b><br><span class="muted" style="font-size:13px">' + esc(t.eje || '') + ' · ' + esc(t.responsable || 'Sin responsable') + ' · vence ' + esc(String(t.limite || '—').split('-').reverse().join('/')) + '</span></div><span class="est ' + (t.estado === 'VENCIDA' ? 'ERROR' : t.prioridad === 'ALTA' ? 'PENDIENTE' : 'ENCOLA') + '">' + (t.estado === 'VENCIDA' ? 'Vencida' : esc(t.prioridad || 'Pendiente')) + '</span></div>').join('') : '<p class="muted">Nada en esta lista. 🎉</p>';
+}
+function pintarPqrs(){
+  const L = CAL_PQ.filter(p => p.estado !== 'CERRADA').slice(0, 30);
+  $('calPqrs').innerHTML = L.length ? L.map(p => { const d = p.vence ? diasHasta(p.vence) : null, col = p.estado === 'RESPONDIDA' ? 'COPIADA' : d < 0 ? 'ERROR' : d <= 3 ? 'PENDIENTE' : 'COPIADA';
+    return '<div class="sol ' + (p.estado === 'RESPONDIDA' ? 'AFILIADA' : d < 0 ? 'NUEVA' : 'CONTACTADA') + '"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><div><b>' + esc(p.tipo) + '</b> · ' + esc(p.radicado || '') + ' <span class="muted">' + esc(p.canal) + (p.servicio ? ' · ' + esc(p.servicio) : '') + '</span><br><span class="muted">' + (p.anonimo ? 'Anónimo' : esc(p.nombre || '') + (p.celular ? ' · ' + esc(p.celular) : '')) + '</span></div><span class="est ' + col + '">' + (p.estado === 'RESPONDIDA' ? 'Respondida' : d < 0 ? 'Vencida hace ' + (-d) + ' días' : 'Quedan ' + d + ' días') + '</span></div>' +
+      '<p style="margin:6px 0">' + esc(p.descripcion) + '</p>' + (p.respuesta ? '<p style="margin:6px 0;background:var(--f);padding:8px;border-radius:8px">💬 ' + esc(p.respuesta) + ' <span class="muted">— ' + esc(p.responsable || '') + '</span></p>' : '') +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap">' + (p.estado !== 'RESPONDIDA' ? '<button class="btn peq" data-pqr="' + p.id + '">Responder</button>' : '<button class="btn sec peq" data-pqc="' + p.id + '">Cerrar</button>') + (p.celular && /^3\d{9}$/.test(p.celular) ? '<a class="btn sec peq" target="_blank" rel="noopener" href="https://wa.me/57' + esc(p.celular) + (p.respuesta ? '?text=' + encodeURIComponent('Hola, le saludamos de AMI SALUD IPS. Respuesta a su ' + p.tipo.toLowerCase() + ' ' + p.radicado + ': ' + p.respuesta) : '') + '">WhatsApp</a>' : '') + '</div></div>'; }).join('') : '<p class="muted">No hay PQRS abiertas. Comparta el buzón para que los pacientes opinen.</p>';
+  document.querySelectorAll('[data-pqr]').forEach(b => b.onclick = async () => { const r = prompt('Respuesta para el paciente (queda registrada y la puede enviar por WhatsApp):', ''); if (!r || !r.trim()) return; const { error } = await sb.from('pqrs').update({ estado: 'RESPONDIDA', respuesta: r.trim(), responsable: YO.nombre, respondida_en: new Date().toISOString() }).eq('id', +b.dataset.pqr); toast(error ? 'No se guardó: ' + error.message : '✓ Respondida. Use el botón WhatsApp para enviársela.'); cargarCalidad(); });
+  document.querySelectorAll('[data-pqc]').forEach(b => b.onclick = async () => { await sb.from('pqrs').update({ estado: 'CERRADA' }).eq('id', +b.dataset.pqc); cargarCalidad(); });
+}
+const SERVICIOS_CAL = ['Recepción', 'Consulta médica', 'Especialistas', 'Laboratorio', 'Farmacia', 'Odontología', 'Psicología', 'Procedimientos', 'Estética', 'Otro'];
+$('calBtnEvento').onclick = () => {
+  $('calForm').innerHTML = '<div style="background:#fff;color:var(--t);border-radius:14px;padding:14px;margin-top:12px"><h3 style="margin:0 0 4px;color:var(--v)">⚠️ Reportar un evento de seguridad del paciente</h3><p class="muted" style="margin:0 0 10px">Reportar no es culpar. Cuente qué pasó en pocas palabras; Calidad lo analiza (protocolo de Londres).</p>' +
+    '<div class="grid g3"><div><label>¿Qué tipo?</label><select id="evTipo"><option>Incidente</option><option>Indicio de atención insegura</option><option>Evento adverso</option><option>Evento adverso grave</option><option>Complicación</option></select></div><div><label>Servicio</label><select id="evServ">' + SERVICIOS_CAL.map(s => '<option>' + s + '</option>').join('') + '</select></div><div><label>¿Cuándo pasó?</label><input type="date" id="evFecha" value="' + hoyISO() + '" max="' + hoyISO() + '"></div></div>' +
+    '<label style="margin-top:10px">¿Qué pasó?</label><textarea id="evQue" rows="3" placeholder="Ej: se rotuló un tubo con el nombre de otro paciente; se detectó antes de procesar."></textarea>' +
+    '<div class="grid g2" style="margin-top:10px"><div><label>Paciente (opcional)</label><input id="evPac" placeholder="Nombre o documento"></div><div><label>¿Qué se hizo de inmediato?</label><input id="evAcc" placeholder="Ej: se repitió la toma"></div></div>' +
+    '<label style="display:flex;gap:8px;align-items:center;text-transform:none;font-weight:400;margin-top:10px;color:var(--t)"><input type="checkbox" id="evAnon" style="width:18px;height:18px"> Reportar de forma anónima</label>' +
+    '<div style="display:flex;gap:8px;margin-top:10px"><button class="btn peq" id="evGuardar">Enviar reporte</button><button class="btn sec peq" onclick="document.getElementById(\'calForm\').innerHTML=\'\'">Cancelar</button></div><p class="muted" style="font-size:12.5px;margin:8px 0 0">💡 Incidente: no alcanzó a causar daño. Evento adverso: causó daño no intencional. Indicio: una falla que pudo causar daño.</p></div>';
+  $('evGuardar').onclick = async () => {
+    const que = $('evQue').value.trim(); if (que.length < 5) return toast('Cuente qué pasó.');
+    const { error } = await sb.from('cal_eventos').insert({ tipo: $('evTipo').value, servicio: $('evServ').value, fecha_evento: $('evFecha').value || hoyISO(), que, paciente: $('evPac').value.trim() || null, accion: $('evAcc').value.trim() || null, anonimo: $('evAnon').checked, reporto: $('evAnon').checked ? 'Anónimo' : YO.nombre });
+    if (error) return toast('No se envió: ' + error.message);
+    $('calForm').innerHTML = ''; toast('✓ Gracias por reportar. Calidad lo recibe en el libro en unos minutos (+5 puntos en la liga).', 6000); cargarCalidad();
+  };
+};
+$('calBtnPqrs').onclick = () => {
+  $('calForm').innerHTML = '<div style="background:#fff;color:var(--t);border-radius:14px;padding:14px;margin-top:12px"><h3 style="margin:0 0 10px;color:var(--v)">🗣 Registrar PQRS de un paciente</h3>' +
+    '<div class="grid g3"><div><label>Tipo</label><select id="pqTipo">' + ['Queja', 'Reclamo', 'Petición', 'Sugerencia', 'Felicitación', 'Denuncia'].map(t => '<option>' + t + '</option>').join('') + '</select></div><div><label>¿Por dónde llegó?</label><select id="pqCanal"><option>Presencial</option><option>Teléfono</option><option>WhatsApp</option><option>Buzón físico</option><option>Correo</option><option>Redes sociales</option></select></div><div><label>Servicio</label><select id="pqServ">' + SERVICIOS_CAL.map(s => '<option>' + s + '</option>').join('') + '</select></div></div>' +
+    '<div class="grid g3" style="margin-top:10px"><div><label>Nombre</label><input id="pqNom"></div><div><label>Documento</label><input id="pqDoc" inputmode="numeric"></div><div><label>Celular</label><input id="pqCel" inputmode="tel"></div></div>' +
+    '<label style="margin-top:10px">Lo que manifiesta el paciente</label><textarea id="pqDesc" rows="3"></textarea>' +
+    '<div style="display:flex;gap:8px;margin-top:10px"><button class="btn peq" id="pqGuardar">Radicar</button><button class="btn sec peq" onclick="document.getElementById(\'calForm\').innerHTML=\'\'">Cancelar</button></div></div>';
+  $('pqGuardar').onclick = async () => {
+    const d = $('pqDesc').value.trim(); if (d.length < 5) return toast('Escriba lo que manifiesta el paciente.');
+    const { data, error } = await sb.rpc('radicar_pqrs', { p: { tipo: $('pqTipo').value, canal: $('pqCanal').value, servicio: $('pqServ').value, nombre: $('pqNom').value.trim().toUpperCase(), documento: $('pqDoc').value.replace(/\D/g, ''), celular: $('pqCel').value.replace(/\D/g, '').slice(-10), descripcion: d, autoriza_datos: true } });
+    if (error) return toast('No se radicó: ' + error.message);
+    $('calForm').innerHTML = '<div class="aviso ok" style="margin-top:12px">✓ Radicado <b>' + esc(data.radicado) + '</b>. Plazo de respuesta: ' + esc(String(data.vence).split('-').reverse().join('/')) + '. Déselo al paciente.</div>'; cargarCalidad();
+  };
+};
+$('calBtnBuzon').onclick = () => {
+  $('calForm').innerHTML = '<div style="background:#fff;color:var(--t);border-radius:14px;padding:14px;margin-top:12px;display:flex;gap:16px;align-items:center;flex-wrap:wrap"><img alt="QR del buzón" width="170" height="170" style="border:1px solid var(--b);border-radius:12px;padding:6px" src="https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=8&data=' + encodeURIComponent(PQRS_URL + '?o=qr') + '"><div><h3 style="margin:0 0 6px;color:var(--v)">📬 Buzón virtual de PQRS</h3><p class="muted" style="margin:0 0 8px">Imprima el QR y péguelo en la sala de espera y en cada consultorio. El paciente escanea, escribe y recibe su número de radicado. Aquí llega al instante con su plazo.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn sec peq" target="_blank" rel="noopener" href="' + PQRS_URL + '">Abrir buzón</a><button class="btn sec peq" id="pqCopiar">Copiar enlace</button></div></div></div>';
+  $('pqCopiar').onclick = async () => { try { await navigator.clipboard.writeText(PQRS_URL); toast('Enlace copiado.'); } catch (e) { prompt('Enlace:', PQRS_URL); } };
+};
+
+function vigilarPqrs(){
+  const cuenta = async () => { const { count } = await sb.from('pqrs').select('id', { count: 'exact', head: true }).in('estado', ['ABIERTA', 'EN TRÁMITE']); $('calBadge').textContent = count || 0; $('calBadge').classList.toggle('oculto', !count); };
+  cuenta();
+  sb.channel('pqrs').on('postgres_changes', { event: 'INSERT', schema: 'ami360', table: 'pqrs' }, ev => { toast('🗣 Nueva ' + String((ev.new || {}).tipo || 'PQRS').toLowerCase() + ' de un paciente (' + ((ev.new || {}).radicado || '') + ')', 7000); cuenta(); if (!$('t-calidad').classList.contains('oculto')) cargarCalidad(); }).subscribe();
 }
 
 /* ===== Pagos TTP en línea (Mercado Pago) ===== */
