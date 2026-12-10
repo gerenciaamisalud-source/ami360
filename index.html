@@ -9,6 +9,7 @@
 <link rel="icon" href="icono.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icono-192.png">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
 <style>
 :root{--v:#0f6f5c;--v2:#13a37f;--n:#e87a1e;--f:#f3f7f6;--t:#18322c;--g:#6b7f7a;--r:#c0392b;--b:#dfe9e6}
 *{box-sizing:border-box}body{margin:0;font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--f);color:var(--t)}
@@ -42,6 +43,47 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1p
 .secc h3{margin:6px 0;color:var(--v);font-size:15px}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#18322c;color:#fff;padding:12px 18px;border-radius:12px;z-index:50;box-shadow:0 6px 20px #0004;max-width:92vw}
 .vivo{display:inline-block;width:8px;height:8px;border-radius:50%;background:#3ddc97;margin-right:6px;box-shadow:0 0 0 3px #3ddc9733}
+
+/* ===== Diseño con barra lateral (10 dic 2026) ===== */
+#app.layout{display:flex;min-height:100vh}
+.side{width:248px;flex:0 0 248px;background:linear-gradient(180deg,#0b4f43 0%,#0f6f5c 55%,#13a37f 100%);color:#fff;position:sticky;top:0;height:100vh;overflow-y:auto;display:flex;flex-direction:column;padding:16px 12px}
+.side .marca{display:flex;align-items:center;gap:10px;padding:4px 6px 14px;border-bottom:1px solid #ffffff26;margin-bottom:10px}
+.side .marca .logo{width:40px;height:40px;border-radius:12px;background:#fff;display:grid;place-items:center;color:var(--v);font-weight:900;font-size:20px;box-shadow:0 4px 14px #0003}
+.side .marca b{display:block;font-size:16px;letter-spacing:.3px}.side .marca small{font-size:10.5px;letter-spacing:1.4px;opacity:.8}
+.side .grupo{font-size:10.5px;letter-spacing:1.4px;opacity:.7;margin:14px 8px 6px;text-transform:uppercase}
+.side nav{display:flex;flex-direction:column;gap:2px;padding:0;background:none;border:0;overflow:visible}
+.side nav button,.side .ext a{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:transparent;color:#e8fff8;border:0;border-radius:10px;padding:9px 10px;font-weight:600;font-size:14px;cursor:pointer;text-decoration:none;transition:background .15s,transform .15s}
+.side nav button:hover,.side .ext a:hover{background:#ffffff1f;transform:translateX(2px)}
+.side nav button.on{background:#fff;color:var(--v);box-shadow:0 4px 14px #0002}
+.side .ico{width:22px;text-align:center;font-size:16px}
+.side .ext{display:flex;flex-direction:column;gap:2px}.side .ext a span.flecha{margin-left:auto;opacity:.6;font-size:12px}
+.side .pie{margin-top:auto;padding:12px 6px 0;border-top:1px solid #ffffff26;font-size:12.5px}
+.side .pie button{margin-top:8px;width:100%;background:#ffffff26;border:1px solid #ffffff55;color:#fff;border-radius:9px;padding:7px;cursor:pointer;font-weight:600}
+.contenido{flex:1;min-width:0}
+.contenido header{position:sticky;top:0;z-index:5;background:#ffffffe6;backdrop-filter:blur(8px);color:var(--t);border-bottom:1px solid var(--b);box-shadow:none}
+.contenido header h1{color:var(--v)}.contenido header small{color:var(--g)}
+.contenido header #bMenu{display:none;background:var(--v);color:#fff;border:0}
+.hero{background:linear-gradient(120deg,#0f6f5c,#13a37f 60%,#e87a1e 140%);color:#fff;border-radius:18px;padding:22px 24px;margin-bottom:14px;position:relative;overflow:hidden}
+.hero h2{margin:0 0 4px;font-size:24px}.hero p{margin:0;opacity:.9}
+.hero:after{content:"";position:absolute;right:-40px;top:-40px;width:200px;height:200px;border-radius:50%;background:#ffffff1a}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px}
+.kpi2{background:#fff;border:1px solid var(--b);border-radius:16px;padding:14px 16px;position:relative;overflow:hidden;cursor:default;transition:transform .15s,box-shadow .15s}
+.kpi2:hover{transform:translateY(-2px);box-shadow:0 8px 22px #0f6f5c1f}
+.kpi2 span{display:block;padding-right:30px;font-size:12px;color:var(--g);font-weight:700;text-transform:uppercase;letter-spacing:.4px}.kpi2 b{display:block;font-size:24px;color:var(--t);margin-top:4px}
+.kpi2 i{position:absolute;right:12px;top:12px;font-style:normal;font-size:22px;opacity:.85}
+.kpi2.verde b{color:#0f6f5c}.kpi2.naranja b{color:#c4610f}.kpi2.rojo b{color:var(--r)}
+.graf{position:relative;height:280px}
+.modgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.mod{background:#fff;border:1px solid var(--b);border-radius:16px;padding:16px;cursor:pointer;text-decoration:none;color:var(--t);transition:transform .15s,box-shadow .15s;display:block}
+.mod:hover{transform:translateY(-3px);box-shadow:0 10px 24px #0f6f5c22}
+.mod .i{font-size:26px}.mod b{display:block;margin-top:6px}.mod small{color:var(--g)}
+@media(max-width:900px){
+ #app.layout{display:block}
+ .side{position:fixed;left:0;top:0;z-index:30;transform:translateX(-100%);transition:transform .2s;box-shadow:8px 0 30px #0004}
+ .side.abierta{transform:none}
+ .contenido header #bMenu{display:inline-block}
+}
+@media print{.side,.contenido header,#barraDia{display:none!important}}
 </style>
 </head>
 <body>
@@ -56,17 +98,86 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1p
   <div id="lMsg"></div></div>
 </section>
 
-<div id="app" class="oculto">
-<header><h1>AMI SALUD 360 · Recepción <small id="hFecha"></small></h1><small><span class="vivo"></span><span id="hUsuario"></span></small><button id="bSalir">Salir</button></header>
-<nav id="tabs"><button data-t="registrar" class="on">Registrar paciente</button><button data-t="agenda">Agenda</button><button data-t="lab">Laboratorio</button><button data-t="ttp">Usuarios TTP</button><button data-t="dia">Atenciones del día</button><button data-t="caja">Caja</button><button data-t="cierre">Cierre del día</button><button data-t="personal" class="gerencia oculto">Personal</button></nav>
+<div id="app" class="oculto layout">
+<aside class="side" id="side">
+  <div class="marca"><div class="logo">✚</div><div><b>AMI SALUD 360</b><small>EN LA NUBE</small></div></div>
+  <nav id="tabs">
+    <div class="grupo">Principal</div>
+    <button data-t="inicio" class="on"><span class="ico">▦</span>Inicio</button>
+    <button data-t="registrar"><span class="ico">＋</span>Registrar paciente</button>
+    <button data-t="agenda"><span class="ico">📅</span>Agenda</button>
+    <button data-t="pacientes"><span class="ico">🧑‍⚕️</span>Pacientes</button>
+    <button data-t="lab"><span class="ico">⚗</span>Laboratorio</button>
+    <button data-t="ttp"><span class="ico">♙</span>Usuarios TTP</button>
+    <div class="grupo">Caja</div>
+    <button data-t="dia"><span class="ico">☷</span>Atenciones del día</button>
+    <button data-t="caja"><span class="ico">▣</span>Caja</button>
+    <button data-t="cierre"><span class="ico">✔</span>Cierre del día</button>
+    <div class="grupo">Gerencia</div>
+    <button data-t="informes"><span class="ico">📈</span>Informes</button>
+    <button data-t="personal" class="gerencia oculto"><span class="ico">👥</span>Personal con acceso</button>
+  </nav>
+  <div class="grupo">Más módulos (360)</div>
+  <div class="ext">
+    <a href="https://script.google.com/macros/s/AKfycbyEjxdumtFFPWLPVrQlARxYCfqAktQzGqo_exdrIJao-CnE8xZJdghTfZdXhTq5Dm9oNg/exec?m=calidad" target="_blank" rel="noopener"><span class="ico">🏅</span>Calidad<span class="flecha">↗</span></a>
+    <a href="https://script.google.com/macros/s/AKfycbyEjxdumtFFPWLPVrQlARxYCfqAktQzGqo_exdrIJao-CnE8xZJdghTfZdXhTq5Dm9oNg/exec?m=cursos" target="_blank" rel="noopener"><span class="ico">🎓</span>Cursos<span class="flecha">↗</span></a>
+    <a href="https://script.google.com/macros/s/AKfycbyEjxdumtFFPWLPVrQlARxYCfqAktQzGqo_exdrIJao-CnE8xZJdghTfZdXhTq5Dm9oNg/exec?m=medicamentos" target="_blank" rel="noopener"><span class="ico">💊</span>Medicamentos y cuadre<span class="flecha">↗</span></a>
+    <a href="https://script.google.com/macros/s/AKfycbyEjxdumtFFPWLPVrQlARxYCfqAktQzGqo_exdrIJao-CnE8xZJdghTfZdXhTq5Dm9oNg/exec?m=tatama" target="_blank" rel="noopener" class="gerencia oculto"><span class="ico">🏭</span>Tatamá<span class="flecha">↗</span></a>
+    <a href="https://script.google.com/macros/s/AKfycbyEjxdumtFFPWLPVrQlARxYCfqAktQzGqo_exdrIJao-CnE8xZJdghTfZdXhTq5Dm9oNg/exec" target="_blank" rel="noopener"><span class="ico">🗂</span>360 completo (talento humano, gerencia, cartera, farmacia)<span class="flecha">↗</span></a>
+  </div>
+  <div class="pie"><span class="vivo"></span><span id="hUsuario"></span><button id="bSalir">Salir</button></div>
+</aside>
+<div class="contenido">
+<header><button id="bMenu">☰</button><h1 id="hTitulo">Inicio <small id="hFecha"></small></h1></header>
 <main>
-  <div class="card" style="padding:10px 16px"><div class="grid g4" style="align-items:end">
+  <div class="card oculto" id="barraDia" style="padding:10px 16px"><div class="grid g4" style="align-items:end">
     <div><label>Día de trabajo</label><input type="date" id="fDia"></div>
     <div class="kpi"><span>Pacientes</span><b id="kPac">0</b></div><div class="kpi"><span>Efectivo</span><b id="kEf">$0</b></div><div class="kpi"><span>Transferencias</span><b id="kTr">$0</b></div>
   </div></div>
 
+
+  <!-- INICIO -->
+  <section id="t-inicio">
+    <div class="hero"><h2 id="iSaludo">Buen día</h2><p id="iFrase">Centro de control de AMI SALUD IPS · todo en la nube, al instante.</p></div>
+    <div class="kpis" id="iKpis"></div>
+    <div class="grid g2">
+      <div class="card"><h3 style="margin:0 0 8px;color:var(--v)">Ingresos de los últimos 30 días</h3><div class="graf"><canvas id="gIngresos"></canvas></div></div>
+      <div class="card"><h3 style="margin:0 0 8px;color:var(--v)">Atenciones por servicio (30 días)</h3><div class="graf"><canvas id="gServicios"></canvas></div></div>
+    </div>
+    <div class="grid g2">
+      <div class="card"><h3 style="margin:0 0 8px;color:var(--v)">Próximas citas de hoy</h3><div id="iCitas"></div></div>
+      <div class="card"><h3 style="margin:0 0 8px;color:var(--v)">Accesos rápidos</h3><div class="modgrid" id="iMods"></div></div>
+    </div>
+  </section>
+
+  <!-- PACIENTES -->
+  <section id="t-pacientes" class="oculto">
+    <div class="card"><label>Buscar paciente</label><input id="pBuscar" placeholder="Cédula o nombre (busca en la app, la hoja, citas y TTP)"><div id="pResultados" style="margin-top:8px"></div></div>
+    <div id="pFicha"></div>
+  </section>
+
+  <!-- INFORMES -->
+  <section id="t-informes" class="oculto">
+    <div class="card"><div class="grid g4" style="align-items:end">
+      <div><label>Desde</label><input type="date" id="infDesde"></div>
+      <div><label>Hasta</label><input type="date" id="infHasta"></div>
+      <div><label>Rango rápido</label><select id="infRango"><option value="">—</option><option value="hoy">Hoy</option><option value="7">Últimos 7 días</option><option value="mes">Este mes</option><option value="30">Últimos 30 días</option></select></div>
+      <div style="display:flex;gap:8px"><button class="btn" id="bInf">Ver informe</button><button class="btn sec" id="bInfCsv">Descargar Excel (CSV)</button></div>
+    </div><p class="muted" style="margin:8px 0 0">Cifras oficiales de la hoja del día (liquidación) más lo registrado en la app. Historial disponible desde que se cargó a la nube.</p></div>
+    <div class="kpis" id="infKpis"></div>
+    <div class="grid g2">
+      <div class="card"><h3 style="margin:0 0 8px;color:var(--v)">Ingresos por día</h3><div class="graf"><canvas id="gInfDias"></canvas></div></div>
+      <div class="card"><h3 style="margin:0 0 8px;color:var(--v)">Por tipo de usuario</h3><div class="graf"><canvas id="gInfTipo"></canvas></div></div>
+    </div>
+    <div class="grid g2">
+      <div class="card"><h3 style="margin:0 0 8px;color:var(--v)">Por servicio</h3><div id="infServ"></div></div>
+      <div class="card"><h3 style="margin:0 0 8px;color:var(--v)">Especialistas</h3><div id="infEsp"></div></div>
+    </div>
+    <div class="card"><h3 style="margin:0 0 8px;color:var(--v)">Detalle por día</h3><div id="infDias" style="overflow-x:auto"></div></div>
+  </section>
+
   <!-- REGISTRAR -->
-  <section id="t-registrar">
+  <section id="t-registrar" class="oculto">
     <div class="card">
       <div class="grid g3">
         <div><label>Documento</label><input id="rDoc" inputmode="numeric" placeholder="Cédula (solo números)"></div>
@@ -167,6 +278,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1p
   </div></section>
 </main>
 </div>
+</div>
 
 <script>
 /* ===== Configuración ===== */
@@ -202,6 +314,7 @@ async function iniciar(){
   document.querySelectorAll('.gerencia').forEach(e => e.classList.toggle('oculto', p.rol !== 'GERENCIA'));
   $('fDia').value = hoyISO(); $('fDia').max = hoyISO();
   await cargarServicios(); armarRegistro(); await cargarDia(); escucharCambios();
+  let t0 = 'inicio'; try { t0 = localStorage.getItem('ami360_tab') || 'inicio'; } catch (e) {} if (!TITULOS[t0] || (t0 === 'personal' && p.rol !== 'GERENCIA')) t0 = 'inicio'; irA(t0);
 }
 function mostrarLogin(t){ $('app').classList.add('oculto'); $('login').classList.remove('oculto'); if (t) msg('lMsg', t, 'mal'); }
 $('bEntrar').onclick = async () => {
@@ -221,11 +334,19 @@ $('lClave').addEventListener('keydown', e => { if (e.key === 'Enter') $('bEntrar
 $('bSalir').onclick = async () => { await sb.auth.signOut(); location.reload(); };
 
 /* ===== Pestañas ===== */
-document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {
-  document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b));
-  ['registrar','agenda','lab','ttp','dia','caja','cierre','personal'].forEach(t => $('t-'+t).classList.toggle('oculto', t !== b.dataset.t));
-  if (b.dataset.t === 'cierre') pintarCierre(); if (b.dataset.t === 'agenda') cargarAgenda(); if (b.dataset.t === 'lab') cargarLab(); if (b.dataset.t === 'ttp') $('tBuscar').focus(); if (b.dataset.t === 'personal') cargarPersonal();
-});
+const TITULOS = { inicio: 'Inicio', registrar: 'Registrar paciente', agenda: 'Agenda', pacientes: 'Pacientes', lab: 'Laboratorio', ttp: 'Usuarios TTP', dia: 'Atenciones del día', caja: 'Caja', cierre: 'Cierre del día', informes: 'Informes', personal: 'Personal con acceso' };
+const CON_DIA = ['registrar', 'lab', 'dia', 'caja', 'cierre'];
+function irA(t){
+  document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x.dataset.t === t));
+  Object.keys(TITULOS).forEach(k => $('t-' + k).classList.toggle('oculto', k !== t));
+  $('barraDia').classList.toggle('oculto', CON_DIA.indexOf(t) < 0);
+  $('hTitulo').firstChild.textContent = TITULOS[t] + ' ';
+  $('side').classList.remove('abierta'); window.scrollTo(0, 0);
+  try { localStorage.setItem('ami360_tab', t); } catch (e) {}
+  if (t === 'inicio') cargarInicio(); if (t === 'cierre') pintarCierre(); if (t === 'agenda') cargarAgenda(); if (t === 'lab') cargarLab(); if (t === 'ttp') $('tBuscar').focus(); if (t === 'personal') cargarPersonal(); if (t === 'pacientes') $('pBuscar').focus(); if (t === 'informes') prepInformes();
+}
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => irA(b.dataset.t));
+$('bMenu').onclick = () => $('side').classList.toggle('abierta');
 $('fDia').onchange = cargarDia;
 
 /* ===== Catálogo ===== */
@@ -365,7 +486,7 @@ async function cancelarCita(cod){
 function asistio(cod){
   const c = citaPor(cod); if (!c) return;
   if (c.fecha !== $('fDia').value) $('fDia').value = c.fecha > hoyISO() ? hoyISO() : c.fecha;
-  document.querySelector('#tabs [data-t=registrar]').click();
+  irA('registrar');
   limpiar();
   $('rDoc').value = String(c.documento || '').replace(/\D/g, ''); $('rNom').value = c.paciente || ''; $('rNota').value = 'Cita ' + c.codigo;
   R.usu = usuDe(c.tipo_usuario); R.sec = (c.seccion && SECCIONES.some(s => s[0] === c.seccion)) ? c.seccion : (ACI_MAPA[c.especialidad] || 'PROCEDIMIENTOS'); R.cita = c;
@@ -513,7 +634,7 @@ async function buscarTtp(){
       ((t.beneficiarios || []).length ? '<div class="muted" style="margin-top:8px"><b>Beneficiarios:</b> ' + t.beneficiarios.map(b => esc(b.nombre) + (b.documento ? ' (' + esc(b.documento) + ')' : '')).join(' · ') + '</div>' : '') +
       '<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn peq" data-ttpreg="' + esc(t.documento) + '">Registrar atención</button>' + (cel.length === 10 ? '<a class="btn sec peq" target="_blank" rel="noopener" href="https://wa.me/57' + cel + '">WhatsApp ' + cel + '</a>' : '') + (t.direccion ? '<span class="muted" style="align-self:center">' + esc(t.direccion) + '</span>' : '') + '</div></div>';
   }).join('');
-  document.querySelectorAll('[data-ttpreg]').forEach(b => b.onclick = () => { const t = lista.find(x => x.documento === b.dataset.ttpreg); document.querySelector('#tabs [data-t=registrar]').click(); limpiar(); $('rDoc').value = t.documento; $('rNom').value = t.nombre; buscarDoc(); });
+  document.querySelectorAll('[data-ttpreg]').forEach(b => b.onclick = () => { const t = lista.find(x => x.documento === b.dataset.ttpreg); irA('registrar'); limpiar(); $('rDoc').value = t.documento; $('rNom').value = t.nombre; buscarDoc(); });
 }
 
 
@@ -541,6 +662,149 @@ function liqHojaHtml(){
     (L.estado ? '<div class="muted" style="margin-top:6px">Estado en la hoja: ' + esc(L.estado) + '</div>' : '');
 }
 
+
+/* ===== Utilidades de informes ===== */
+const numV = t => Number(String(t == null ? '' : t).replace(/[^\d-]/g, '')) || 0;
+const isoMenos = n => new Date(Date.now() - 5 * 3600e3 - n * 864e5).toISOString().slice(0, 10);
+const fCorta = iso => iso.slice(8, 10) + '/' + iso.slice(5, 7);
+const GRAF = {};
+function grafico(id, cfg){ if (typeof Chart === 'undefined') { $(id).parentNode.innerHTML = '<p class="muted">No se pudo cargar la gráfica (sin internet).</p>'; return; } if (GRAF[id]) GRAF[id].destroy(); GRAF[id] = new Chart($(id), cfg); }
+const PALETA = ['#0f6f5c', '#13a37f', '#e87a1e', '#2f80ed', '#9b51e0', '#eb5757', '#f2c94c', '#56ccf2', '#6fcf97', '#bb6bd9'];
+function tipoNormal(t){ const s = String(t || '').toUpperCase(); return /TTP/.test(s) ? 'TTP' : /CONV/.test(s) ? 'Convenio' : /10/.test(s) ? 'Particular 10%' : s ? 'Particular' : 'Sin dato'; }
+async function historia(desde, hasta){
+  const { data } = await sb.from('hoja_dia').select('fecha,atenciones,liquidacion,actualizado').gte('fecha', desde).lte('fecha', hasta).order('fecha');
+  return data || [];
+}
+
+/* ===== Inicio ===== */
+async function cargarInicio(){
+  const h = new Date(Date.now() - 5 * 3600e3).getUTCHours();
+  $('iSaludo').textContent = (h < 12 ? 'Buenos días' : h < 18 ? 'Buenas tardes' : 'Buenas noches') + ', ' + String(YO.nombre || '').split(' ')[0].toLowerCase().replace(/^./, c => c.toUpperCase());
+  $('iFrase').textContent = new Date().toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + ' · AMI SALUD IPS en la nube';
+  const hoy = hoyISO();
+  const [hist, citas, sol, labp, mora, ateApp] = await Promise.all([
+    historia(isoMenos(30), hoy),
+    sb.from('citas').select('codigo,hora,paciente,especialidad,estado,celular').eq('fecha', hoy).not('estado', 'in', '("CANCELADA","REASIGNADA")').order('hora'),
+    sb.from('citas').select('codigo', { count: 'exact', head: true }).eq('estado', 'PENDIENTE'),
+    sb.from('lab_examenes').select('id', { count: 'exact', head: true }).eq('resultado', 'EN PROCESO'),
+    sb.from('ttp').select('documento', { count: 'exact', head: true }).eq('beneficiario', false).gt('meses_mora', 0),
+    sb.from('atenciones').select('id', { count: 'exact', head: true }).eq('fecha', hoy).neq('estado', 'ANULADA')
+  ]);
+  const d = hist.find(x => x.fecha === hoy), L = d && d.liquidacion && d.liquidacion.existe ? d.liquidacion : null;
+  const k = (ico, t, v, c, ir) => '<div class="kpi2 ' + (c || '') + '"' + (ir ? ' style="cursor:pointer" onclick="irA(\'' + ir + '\')"' : '') + '><i>' + ico + '</i><span>' + t + '</span><b>' + v + '</b></div>';
+  $('iKpis').innerHTML =
+    k('💵', 'Efectivo hoy (hoja)', L ? pesos(L.efectivo) : '—', 'verde', 'cierre') +
+    k('🏦', 'Transferencias hoy', L ? pesos(L.transferencias) : '—', 'verde', 'cierre') +
+    k('🧾', 'Atenciones hoy', (d ? (d.atenciones || []).length : 0) + (ateApp.count ? ' <small class="muted">+' + ateApp.count + ' app</small>' : ''), '', 'dia') +
+    k('📅', 'Citas hoy', (citas.data || []).length, '', 'agenda') +
+    k('📨', 'Solicitudes por gestionar', sol.count || 0, (sol.count ? 'naranja' : ''), 'agenda') +
+    k('⚗', 'Exámenes en proceso', labp.count || 0, (labp.count ? 'naranja' : ''), 'lab') +
+    k('⚠', 'Cotizantes TTP en mora', mora.count || 0, (mora.count ? 'rojo' : ''), 'ttp') +
+    k('✔', 'Saldo final hoy', L ? pesos(L.saldoFinal) : '—', 'verde', 'cierre');
+  const dias = hist.filter(x => x.liquidacion && x.liquidacion.existe);
+  grafico('gIngresos', { type: 'bar', data: { labels: dias.map(x => fCorta(x.fecha)), datasets: [
+    { label: 'Efectivo', data: dias.map(x => x.liquidacion.efectivo || 0), backgroundColor: '#0f6f5c', borderRadius: 6, stack: 's' },
+    { label: 'Transferencias', data: dias.map(x => x.liquidacion.transferencias || 0), backgroundColor: '#e87a1e', borderRadius: 6, stack: 's' }] },
+    options: { maintainAspectRatio: false, plugins: { tooltip: { callbacks: { label: c => c.dataset.label + ': ' + pesos(c.raw) } } }, scales: { y: { ticks: { callback: v => '$' + (v / 1e6).toFixed(1) + ' M' } } } } });
+  const porServ = {}; hist.forEach(x => (x.atenciones || []).forEach(a => { porServ[a.servicio] = (porServ[a.servicio] || 0) + 1; }));
+  const sv = Object.keys(porServ).sort((a, b) => porServ[b] - porServ[a]);
+  grafico('gServicios', { type: 'doughnut', data: { labels: sv, datasets: [{ data: sv.map(x => porServ[x]), backgroundColor: PALETA }] }, options: { maintainAspectRatio: false, plugins: { legend: { position: 'right' } }, cutout: '62%' } });
+  const ahora = new Date(Date.now() - 5 * 3600e3).toISOString().slice(11, 16);
+  const prox = (citas.data || []).filter(c => !/ATENDIDA/i.test(c.estado) && (!/^\d/.test(c.hora || '') || c.hora >= ahora)).slice(0, 8);
+  $('iCitas').innerHTML = prox.length ? '<table>' + prox.map(c => '<tr><td><b>' + esc(c.hora || '') + '</b></td><td>' + esc(c.paciente) + '<br><span class="muted">' + esc(c.especialidad) + '</span></td><td><span class="est PENDIENTE">' + esc(c.estado) + '</span></td></tr>').join('') + '</table>' : '<p class="muted">No hay más citas por atender hoy.</p>';
+  const M = [['＋', 'Registrar paciente', 'Recepción rápida', 'registrar'], ['📅', 'Agenda', 'Citas y lista de espera', 'agenda'], ['🧑‍⚕️', 'Pacientes', 'Historial completo', 'pacientes'], ['⚗', 'Laboratorio', 'Remisiones y resultados', 'lab'], ['✔', 'Cierre del día', 'Liquidación oficial', 'cierre'], ['📈', 'Informes', 'Ventas y especialistas', 'informes']];
+  $('iMods').innerHTML = M.map(m => '<div class="mod" onclick="irA(\'' + m[3] + '\')"><div class="i">' + m[0] + '</div><b>' + m[1] + '</b><small>' + m[2] + '</small></div>').join('');
+}
+
+/* ===== Pacientes (ficha) ===== */
+let tPac = null;
+$('pBuscar').oninput = () => { clearTimeout(tPac); tPac = setTimeout(buscarPacientes, 400); };
+async function buscarPacientes(){
+  const q = $('pBuscar').value.trim(); if (q.length < 3) { $('pResultados').innerHTML = ''; return; }
+  const { data, error } = await sb.rpc('buscar_pacientes', { p_q: q });
+  if (error) { $('pResultados').innerHTML = '<div class="aviso mal">' + esc(error.message) + '</div>'; return; }
+  const l = data || [];
+  if (/^\d{5,}$/.test(q) && !l.length) { verFicha(q); return; }
+  $('pResultados').innerHTML = l.length ? '<div class="lista-serv">' + l.map(p => '<div data-pdoc="' + esc(p.documento) + '"><span><b>' + esc(p.nombre) + '</b> <span class="muted">' + esc(p.documento) + '</span></span><span class="muted">' + esc(p.fuente) + '</span></div>').join('') + '</div>' : '<p class="muted">Sin resultados.</p>';
+  document.querySelectorAll('[data-pdoc]').forEach(x => x.onclick = () => verFicha(x.dataset.pdoc));
+  if (l.length === 1) verFicha(l[0].documento);
+}
+async function verFicha(doc){
+  $('pFicha').innerHTML = '<div class="card"><p class="muted">Cargando historial…</p></div>';
+  const [pac, ttp, cit, ate, lab, hoja] = await Promise.all([
+    sb.from('pacientes').select('*').eq('documento', doc).maybeSingle(),
+    sb.from('ttp').select('*').eq('documento', doc).maybeSingle(),
+    sb.from('citas').select('*').eq('documento', doc).order('fecha', { ascending: false }).limit(50),
+    sb.from('atenciones').select('*').eq('documento', doc).order('fecha', { ascending: false }).limit(50),
+    sb.from('lab_examenes').select('*').eq('documento', doc).order('fecha', { ascending: false }).limit(80),
+    sb.rpc('historial_hoja', { p_doc: doc })
+  ]);
+  const nombre = (pac.data && pac.data.nombre) || (ttp.data && ttp.data.nombre) || ((cit.data || [])[0] || {}).paciente || ((hoja.data || [])[0] || {}).nombre || 'Paciente ' + doc;
+  const cel = (pac.data && pac.data.celular) || ((cit.data || []).find(c => c.celular) || {}).celular || (ttp.data && ttp.data.telefono) || '';
+  const t = ttp.data, alDia = t && String(t.estado).toLowerCase() === 'activos' && !t.meses_mora;
+  const hojaL = hoja.data || [];
+  const gastado = hojaL.reduce((s, a) => s + numV(a.valor), 0);
+  const linea = [];
+  hojaL.forEach(a => linea.push({ f: a.fecha, t: '🧾 ' + a.servicio, d: (a.detalle || '') + ' · ' + tipoNormal(a.tipo) + ' · ' + (a.pago || ''), v: a.valor }));
+  (cit.data || []).forEach(c => linea.push({ f: c.fecha || c.registrada.slice(0, 10), t: '📅 Cita ' + c.especialidad, d: (c.hora || '') + ' · ' + c.estado + (c.motivo ? ' · ' + c.motivo : ''), v: '' }));
+  (lab.data || []).forEach(x => linea.push({ f: x.fecha, t: '⚗ ' + x.examen, d: 'Resultado: ' + x.resultado + (x.entregado_a ? ' · entregado a ' + x.entregado_a : ''), v: '' }));
+  linea.sort((a, b) => String(b.f).localeCompare(String(a.f)));
+  const c10 = String(cel).replace(/\D/g, '').slice(-10);
+  $('pFicha').innerHTML = '<div class="card"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><h2 style="margin:0;color:var(--v)">' + esc(nombre) + '</h2><span class="muted">CC ' + esc(doc) + (cel ? ' · ' + esc(cel) : '') + '</span></div>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">' + (t ? '<span class="est ' + (alDia ? 'COPIADA' : 'ERROR') + '" style="font-size:13px">TTP ' + (alDia ? 'al día' : (t.meses_mora ? t.meses_mora + ' mes(es) en mora' : t.estado)) + '</span>' : '<span class="est PENDIENTE" style="font-size:13px">No es TTP</span>') +
+    (c10.length === 10 ? '<a class="btn sec peq" target="_blank" rel="noopener" href="https://wa.me/57' + c10 + '">WhatsApp</a>' : '') + '<button class="btn peq" id="bFichaReg">Registrar atención</button><button class="btn sec peq" id="bFichaCita">Nueva cita</button></div></div>' +
+    '<div class="kpis" style="margin-top:12px"><div class="kpi2"><span>Atenciones en la hoja</span><b>' + hojaL.length + '</b></div><div class="kpi2"><span>Citas</span><b>' + (cit.data || []).length + '</b></div><div class="kpi2"><span>Exámenes</span><b>' + (lab.data || []).length + '</b></div><div class="kpi2 verde"><span>Total pagado (hoja)</span><b>' + pesos(gastado) + '</b></div></div>' +
+    '<h3 style="margin:6px 0;color:var(--v)">Historial</h3>' + (linea.length ? '<table><tr><th>Fecha</th><th>Qué</th><th>Detalle</th><th class="der">Valor</th></tr>' + linea.map(x => '<tr><td style="white-space:nowrap">' + esc(String(x.f || '').split('-').reverse().join('/')) + '</td><td>' + esc(x.t) + '</td><td>' + esc(x.d) + '</td><td class="der">' + esc(x.v || '') + '</td></tr>').join('') + '</table>' : '<p class="muted">Sin historial en la nube todavía (el historial de la hoja se está cargando esta noche).</p>') + '</div>';
+  $('bFichaReg').onclick = () => { irA('registrar'); limpiar(); $('rDoc').value = doc; $('rNom').value = nombre; buscarDoc(); };
+  $('bFichaCita').onclick = async () => { irA('agenda'); await cargarEsps(); $('bNuevaCita').click(); $('nDoc').value = doc; $('nPac').value = nombre; if (c10) $('nCel').value = c10; };
+}
+
+/* ===== Informes ===== */
+function prepInformes(){ if (!$('infDesde').value) { $('infDesde').value = hoyISO().slice(0, 8) + '01'; $('infHasta').value = hoyISO(); verInforme(); } }
+$('infRango').onchange = () => { const v = $('infRango').value, h = hoyISO(); if (!v) return; $('infHasta').value = h; $('infDesde').value = v === 'hoy' ? h : v === 'mes' ? h.slice(0, 8) + '01' : isoMenos(+v - 1); verInforme(); };
+$('bInf').onclick = verInforme;
+let INF = null;
+async function verInforme(){
+  const desde = $('infDesde').value, hasta = $('infHasta').value; if (!desde || !hasta) return;
+  $('infKpis').innerHTML = '<p class="muted">Calculando…</p>';
+  const [hist, app] = await Promise.all([historia(desde, hasta), sb.from('atenciones').select('fecha,seccion,tipo_usuario,valor,forma_pago,hoja_estado,estado').gte('fecha', desde).lte('fecha', hasta).neq('estado', 'ANULADA')]);
+  const dias = hist.filter(x => x.liquidacion && x.liquidacion.existe);
+  const sum = k => dias.reduce((s, x) => s + (Number(x.liquidacion[k]) || 0), 0);
+  const tot = { ef: sum('efectivo'), tr: sum('transferencias'), en: sum('entradas'), sa: sum('salidas'), esp: sum('pagoEspecialistas'), sf: sum('saldoFinal'), ttp: dias.reduce((s, x) => s + ((x.liquidacion.ttp || {}).total || 0), 0) };
+  const ates = []; hist.forEach(x => (x.atenciones || []).forEach(a => ates.push(Object.assign({ fecha: x.fecha }, a))));
+  const sinHoja = (app.data || []).filter(a => a.hoja_estado !== 'COPIADA');
+  $('infKpis').innerHTML = [['💵', 'Efectivo servicios', pesos(tot.ef), 'verde'], ['🏦', 'Transferencias', pesos(tot.tr), 'verde'], ['🧾', 'Atenciones', ates.length + (sinHoja.length ? ' <small class="muted">+' + sinHoja.length + ' en cola</small>' : ''), ''], ['♙', 'Pagos TTP', pesos(tot.ttp), ''], ['📤', 'Gastos', pesos(tot.sa), 'rojo'], ['👩‍⚕️', 'Pago especialistas', pesos(tot.esp), 'naranja'], ['✔', 'Saldo final', pesos(tot.sf), 'verde'], ['📆', 'Días con datos', dias.length, '']].map(k => '<div class="kpi2 ' + k[3] + '"><i>' + k[0] + '</i><span>' + k[1] + '</span><b>' + k[2] + '</b></div>').join('');
+  grafico('gInfDias', { type: 'line', data: { labels: dias.map(x => fCorta(x.fecha)), datasets: [{ label: 'Ingresos servicios', data: dias.map(x => (x.liquidacion.efectivo || 0) + (x.liquidacion.transferencias || 0)), borderColor: '#0f6f5c', backgroundColor: '#0f6f5c22', fill: true, tension: .35 }, { label: 'Saldo final', data: dias.map(x => x.liquidacion.saldoFinal || 0), borderColor: '#e87a1e', tension: .35 }] }, options: { maintainAspectRatio: false, plugins: { tooltip: { callbacks: { label: c => c.dataset.label + ': ' + pesos(c.raw) } } } } });
+  const porTipo = {}; ates.forEach(a => { const t = tipoNormal(a.tipo); porTipo[t] = (porTipo[t] || 0) + 1; });
+  const tk = Object.keys(porTipo);
+  grafico('gInfTipo', { type: 'pie', data: { labels: tk, datasets: [{ data: tk.map(x => porTipo[x]), backgroundColor: PALETA }] }, options: { maintainAspectRatio: false, plugins: { legend: { position: 'right' } } } });
+  const ps = {}; ates.forEach(a => { const k = a.servicio || 'Sin servicio'; ps[k] = ps[k] || { n: 0, v: 0, ef: 0, tr: 0 }; ps[k].n++; const v = numV(a.valor); ps[k].v += v; if (/efect/i.test(a.pago)) ps[k].ef += v; else if (/transf/i.test(a.pago)) ps[k].tr += v; });
+  $('infServ').innerHTML = '<table><tr><th>Servicio</th><th class="der">Atenciones</th><th class="der">Efectivo</th><th class="der">Transferencia</th><th class="der">Total</th></tr>' + Object.keys(ps).sort((a, b) => ps[b].v - ps[a].v).map(k => '<tr><td>' + esc(k) + '</td><td class="der">' + ps[k].n + '</td><td class="der">' + pesos(ps[k].ef) + '</td><td class="der">' + pesos(ps[k].tr) + '</td><td class="der"><b>' + pesos(ps[k].v) + '</b></td></tr>').join('') + '</table>';
+  const pe = {}; dias.forEach(x => (x.liquidacion.especialistas || []).forEach(e => { pe[e.servicio] = pe[e.servicio] || { r: 0, p: 0, n: 0 }; pe[e.servicio].r += e.recaudo || 0; pe[e.servicio].p += e.totalPagar || 0; pe[e.servicio].n += e.neto || 0; }));
+  $('infEsp').innerHTML = Object.keys(pe).length ? '<table><tr><th>Especialidad</th><th class="der">Recaudo</th><th class="der">Pagado</th><th class="der">Queda clínica</th></tr>' + Object.keys(pe).map(k => '<tr><td>' + esc(k) + '</td><td class="der">' + pesos(pe[k].r) + '</td><td class="der">' + pesos(pe[k].p) + '</td><td class="der"><b>' + pesos(pe[k].n) + '</b></td></tr>').join('') + '</table>' : '<p class="muted">Sin especialistas en el rango.</p>';
+  $('infDias').innerHTML = '<table><tr><th>Fecha</th><th class="der">Atenciones</th><th class="der">Efectivo</th><th class="der">Transferencias</th><th class="der">Entradas</th><th class="der">Gastos</th><th class="der">TTP</th><th class="der">Especialistas</th><th class="der">Saldo final</th></tr>' + dias.map(x => { const L = x.liquidacion; return '<tr><td>' + x.fecha.split('-').reverse().join('/') + '</td><td class="der">' + (x.atenciones || []).length + '</td><td class="der">' + pesos(L.efectivo) + '</td><td class="der">' + pesos(L.transferencias) + '</td><td class="der">' + pesos(L.entradas) + '</td><td class="der">' + pesos(L.salidas) + '</td><td class="der">' + pesos((L.ttp || {}).total || 0) + '</td><td class="der">' + pesos(L.pagoEspecialistas) + '</td><td class="der"><b>' + pesos(L.saldoFinal) + '</b></td></tr>'; }).join('') + '<tr style="background:#f0f8f5"><td><b>Total</b></td><td class="der"><b>' + ates.length + '</b></td><td class="der"><b>' + pesos(tot.ef) + '</b></td><td class="der"><b>' + pesos(tot.tr) + '</b></td><td class="der"><b>' + pesos(tot.en) + '</b></td><td class="der"><b>' + pesos(tot.sa) + '</b></td><td class="der"><b>' + pesos(tot.ttp) + '</b></td><td class="der"><b>' + pesos(tot.esp) + '</b></td><td class="der"><b>' + pesos(tot.sf) + '</b></td></tr></table>';
+  INF = { dias, ates, desde, hasta };
+}
+$('bInfCsv').onclick = () => {
+  if (!INF) return toast('Primero vea el informe.');
+  const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+  const filas = [['Fecha', 'Servicio', 'Paciente', 'Documento', 'Tipo de usuario', 'Detalle', 'Forma de pago', 'Valor']].concat(INF.ates.map(a => [a.fecha, a.servicio, a.nombre, a.documento, tipoNormal(a.tipo), a.detalle, a.pago, numV(a.valor)]));
+  const blob = new Blob(['﻿' + filas.map(r => r.map(q).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'AMI SALUD atenciones ' + INF.desde + ' a ' + INF.hasta + '.csv'; a.click();
+};
+
+/* ===== Recibo imprimible ===== */
+function imprimirRecibo(x){
+  const w = window.open('', '_blank', 'width=420,height=640'); if (!w) return toast('Permita ventanas emergentes para imprimir.');
+  const items = (x.items || []).map(i => '<tr><td>' + esc(i.nombre) + '</td><td style="text-align:right">' + (i.precio != null ? pesos(i.precio) : '') + '</td></tr>').join('') || '<tr><td>' + esc((SECCIONES.find(s => s[0] === x.seccion) || [, x.seccion])[1]) + '</td><td></td></tr>';
+  w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>Recibo ' + x.id + '</title><style>body{font:13px/1.35 Arial,sans-serif;width:72mm;margin:0 auto;padding:6px;color:#000}h1{font-size:16px;margin:4px 0;text-align:center}.c{text-align:center}hr{border:0;border-top:1px dashed #000;margin:6px 0}table{width:100%;border-collapse:collapse}td{padding:2px 0;vertical-align:top}.t{font-size:15px;font-weight:bold}@page{size:80mm auto;margin:3mm}</style></head><body>' +
+    '<h1>AMI SALUD I.P.S. S.A.S.</h1><div class="c">NIT 901.164.275-0<br>Carrera 4 # 6-23, Anserma, Caldas<br>Citas: 311 362 0668</div><hr>' +
+    '<div>Comprobante de atención N.º <b>' + x.id + '</b><br>Fecha: ' + x.fecha.split('-').reverse().join('/') + ' ' + new Date(x.creado).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' }) + '<br>Paciente: <b>' + esc(x.paciente) + '</b><br>Documento: ' + esc(x.documento) + '<br>Usuario: ' + esc(ETQ[x.tipo_usuario] || x.tipo_usuario) + '</div><hr><table>' + items + '</table><hr>' +
+    '<table><tr><td class="t">TOTAL</td><td class="t" style="text-align:right">' + (x.valor ? pesos(x.valor) : 'Según tarifa') + '</td></tr><tr><td>Forma de pago</td><td style="text-align:right">' + esc(x.forma_pago) + '</td></tr></table><hr>' +
+    '<div class="c">Atendido por ' + esc(x.registrado_por || '') + '<br>¡Gracias por confiar en nosotros!</div><script>window.onload=()=>{window.print();}<\/script></body></html>');
+  w.document.close();
+}
+
 /* ===== Día ===== */
 async function cargarDia(){
   const f = $('fDia').value; $('hFecha').textContent = '· ' + f.split('-').reverse().join('/');
@@ -564,8 +828,9 @@ function pintarDia(){
     const hora = new Date(x.creado).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' });
     const sec = (SECCIONES.find(s => s[0] === x.seccion) || [, x.seccion])[1];
     const est = x.estado === 'ANULADA' ? 'ANULADA' : x.hoja_estado;
-    return '<tr><td>'+hora+'</td><td><b>'+esc(x.paciente)+'</b><br><span class="muted">'+esc(x.documento)+'</span>'+(x.ttp_pendiente?'<br><span class="est PENDIENTE">TTP por verificar</span>':'')+'</td><td>'+esc(sec)+(x.items&&x.items.length?'<br><span class="muted">'+x.items.map(i=>esc(i.nombre)).join(', ')+'</span>':'')+'</td><td>'+esc(x.tipo_usuario)+'</td><td>'+esc(x.forma_pago)+'</td><td class="der">'+(x.valor?pesos(x.valor):'—')+'</td><td><span class="est '+est+'" title="'+esc(x.hoja_error||'')+'">'+({PENDIENTE:'En cola',COPIADA:'En la hoja',ERROR:'Revisar',ANULADA:'Anulada'}[est]||est)+'</span></td><td>'+(x.estado!=='ANULADA'?'<button class="btn sec peq" data-an="'+x.id+'">Anular</button>':'')+'</td></tr>';
+    return '<tr><td>'+hora+'</td><td><b>'+esc(x.paciente)+'</b><br><span class="muted">'+esc(x.documento)+'</span>'+(x.ttp_pendiente?'<br><span class="est PENDIENTE">TTP por verificar</span>':'')+'</td><td>'+esc(sec)+(x.items&&x.items.length?'<br><span class="muted">'+x.items.map(i=>esc(i.nombre)).join(', ')+'</span>':'')+'</td><td>'+esc(x.tipo_usuario)+'</td><td>'+esc(x.forma_pago)+'</td><td class="der">'+(x.valor?pesos(x.valor):'—')+'</td><td><span class="est '+est+'" title="'+esc(x.hoja_error||'')+'">'+({PENDIENTE:'En cola',COPIADA:'En la hoja',ERROR:'Revisar',ANULADA:'Anulada'}[est]||est)+'</span></td><td style="white-space:nowrap"><button class="btn peq" data-rec="'+x.id+'">Recibo</button> '+(x.estado!=='ANULADA'?'<button class="btn sec peq" data-an="'+x.id+'">Anular</button>':'')+'</td></tr>';
   }).join('') + '</table>';
+  [...$('dLista').querySelectorAll('[data-rec]')].forEach(b => b.onclick = () => imprimirRecibo(ATENC.find(y => y.id === +b.dataset.rec)));
   [...$('dLista').querySelectorAll('[data-an]')].forEach(b => b.onclick = async () => {
     const x = ATENC.find(y => y.id === +b.dataset.an);
     if (!confirm('¿Anular la atención de ' + x.paciente + '?' + (x.hoja_estado === 'COPIADA' ? '\n\nYa está en la hoja: también hay que borrarla allá.' : ''))) return;
