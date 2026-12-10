@@ -263,6 +263,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1p
     <div class="kpis" id="afKpis"></div>
     <div class="card"><div class="grid g4" style="align-items:end"><div><label>Estado</label><select id="afEstado"><option value="">Pendientes (nuevas y contactadas)</option><option>NUEVA</option><option>CONTACTADA</option><option>AFILIADA</option><option>RECHAZADA</option><option>DUPLICADA</option><option value="*">Todas</option></select></div><div style="grid-column:span 2"><label>Buscar</label><input id="afBuscar" placeholder="Nombre, cédula o celular"></div><div class="gerencia oculto"><button class="btn sec peq" id="afTarifas">Tarifas TTP</button></div></div><div id="afTarBox"></div></div>
     <div id="afLista"></div>
+    <div class="card"><h3 style="margin:0 0 6px;color:var(--v)">✏️ Cambios pedidos por usuarios TTP desde el portal «Mi AMI SALUD»</h3><p class="muted" style="margin:0 0 8px">Nada cambia en la tarjeta hasta que se aprueba. Al aprobar, haga el cambio en Usuarios TTP del 360 y avísele por WhatsApp.</p><div id="afCambios"></div></div>
   </section>
 
   <section id="t-calidad" class="oculto">
@@ -1016,12 +1017,12 @@ const AF_URL = location.origin + location.pathname.replace(/[^/]*$/, '') + 'afil
 let AF = [], AF_TTP = {};
 const PARENTESCO_CORTO = p => String(p || '').replace(' o compañero(a)', '');
 function vigilarAfiliaciones(){
-  const cuenta = async () => { const { count } = await sb.from('ttp_solicitudes').select('id', { count: 'exact', head: true }).eq('estado', 'NUEVA'); $('afBadge').textContent = count || 0; $('afBadge').classList.toggle('oculto', !count); };
+  const cuenta = async () => { const [a, b] = await Promise.all([sb.from('ttp_solicitudes').select('id', { count: 'exact', head: true }).eq('estado', 'NUEVA'), sb.from('ttp_cambios').select('id', { count: 'exact', head: true }).eq('estado', 'PENDIENTE')]); const n = (a.count || 0) + (b.count || 0); $('afBadge').textContent = n; $('afBadge').classList.toggle('oculto', !n); };
   cuenta();
   sb.channel('afiliaciones').on('postgres_changes', { event: 'INSERT', schema: 'ami360', table: 'ttp_solicitudes' }, ev => {
     toast('📝 Nueva solicitud de afiliación TTP: ' + ((ev.new || {}).nombres || ''), 6000); cuenta();
     if (!$('t-afiliaciones').classList.contains('oculto')) cargarAfiliaciones();
-  }).on('postgres_changes', { event: 'UPDATE', schema: 'ami360', table: 'ttp_solicitudes' }, cuenta).subscribe();
+  }).on('postgres_changes', { event: 'UPDATE', schema: 'ami360', table: 'ttp_solicitudes' }, cuenta).on('postgres_changes', { event: '*', schema: 'ami360', table: 'ttp_cambios' }, ev => { if (ev.eventType === 'INSERT') toast('✏️ Un usuario TTP pidió un cambio desde el portal', 6000); cuenta(); if (!$('t-afiliaciones').classList.contains('oculto')) cargarCambiosTtp(); }).subscribe();
 }
 $('afAbrir').href = AF_URL;
 $('afCopiar').onclick = async () => { try { await navigator.clipboard.writeText(AF_URL); toast('Enlace copiado: péguelo en WhatsApp, Facebook o la página web.'); } catch (e) { prompt('Copie el enlace:', AF_URL); } };
@@ -1040,7 +1041,7 @@ async function cargarAfiliaciones(){
   const afMes = AF.filter(s => s.estado === 'AFILIADA' && String(s.revisado_en || '').slice(0, 7) === mes);
   $('afKpis').innerHTML = [['📝', 'Nuevas por revisar', n('NUEVA'), n('NUEVA') ? 'naranja' : ''], ['📞', 'Contactadas', n('CONTACTADA'), ''], ['✅', 'Afiliadas este mes', afMes.length, 'verde'], ['👨‍👩‍👧', 'Personas afiliadas este mes', afMes.reduce((s, x) => s + 1 + (x.beneficiarios || []).length, 0), 'verde'], ['💲', 'Nuevo recaudo mensual', pesos(afMes.reduce((s, x) => s + (x.tarifa || 0), 0)), 'verde']]
     .map(k => '<div class="kpi2 ' + k[3] + '"><i>' + k[0] + '</i><span>' + k[1] + '</span><b>' + k[2] + '</b></div>').join('');
-  pintarAf();
+  pintarAf(); cargarCambiosTtp();
 }
 function pintarAf(){
   const e = $('afEstado').value, q = $('afBuscar').value.trim().toUpperCase();
@@ -1072,6 +1073,21 @@ function pintarAf(){
     const t = 'TITULAR: ' + s.nombres + ' ' + s.apellidos + ' · ' + s.tipo_doc + ' ' + s.documento + ' · Nac. ' + (s.nacimiento || '—') + ' · Cel. ' + s.celular + ' · ' + [s.direccion, s.barrio, s.municipio].filter(Boolean).join(', ') + ' · EPS ' + (s.eps || '—') + ' · Tarifa ' + pesos(s.tarifa) + '\n' +
       (s.beneficiarios || []).map((x, i) => 'BENEFICIARIO ' + (i + 1) + ': ' + x.nombre + ' · ' + (x.tipo_doc || '') + ' ' + x.documento + ' · ' + PARENTESCO_CORTO(x.parentesco) + ' · Nac. ' + (x.nacimiento || '—')).join('\n');
     try { await navigator.clipboard.writeText(t); toast('Datos copiados.'); } catch (e) { prompt('Copie los datos:', t); }
+  });
+}
+const TIPO_CAMBIO = { AGREGAR_BENEFICIARIO: 'Agregar beneficiario', RETIRAR_BENEFICIARIO: 'Retirar beneficiario', CAMBIAR_CELULAR: 'Cambiar celular', CAMBIAR_DIRECCION: 'Cambiar dirección', RETIRO_TARJETA: 'Retiro de la tarjeta', OTRO: 'Otra solicitud' };
+async function cargarCambiosTtp(){
+  const { data, error } = await sb.from('ttp_cambios').select('*').order('creado', { ascending: false }).limit(100);
+  if (error) { $('afCambios').innerHTML = '<div class="aviso mal">' + esc(error.message) + '</div>'; return; }
+  const L = data || [];
+  $('afCambios').innerHTML = L.length ? L.map(x => { const d = x.detalle || {};
+    const det = x.tipo === 'AGREGAR_BENEFICIARIO' ? esc(d.nombre) + ' · ' + esc(d.documento) + ' · ' + esc(d.parentesco || '') + (d.nacimiento ? ' · nac. ' + esc(d.nacimiento.split('-').reverse().join('/')) : '') : x.tipo === 'RETIRAR_BENEFICIARIO' ? esc(d.nombre) : x.tipo === 'CAMBIAR_CELULAR' ? 'Nuevo: ' + esc(d.celular) : x.tipo === 'CAMBIAR_DIRECCION' ? esc(d.direccion) : esc(d.texto || '');
+    return '<div class="sol ' + (x.estado === 'PENDIENTE' ? 'NUEVA' : x.estado === 'APROBADO' ? 'AFILIADA' : 'RECHAZADA') + '"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><div><b>' + esc(TIPO_CAMBIO[x.tipo] || x.tipo) + '</b> · ' + esc(x.nombre || '') + ' <span class="muted">CC ' + esc(x.documento) + '</span><br>' + det + '</div><div style="text-align:right"><span class="est ' + (x.estado === 'PENDIENTE' ? 'PENDIENTE' : x.estado === 'APROBADO' ? 'COPIADA' : 'ANULADA') + '">' + x.estado + '</span>' + (x.tarifa_nueva ? '<br><span class="muted">Tarifa: ' + pesos(x.tarifa_actual) + ' → <b>' + pesos(x.tarifa_nueva) + '</b></span>' : '') + '<br><span class="muted" style="font-size:12px">' + new Date(x.creado).toLocaleString('es-CO', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) + '</span></div></div>' +
+      (x.estado === 'PENDIENTE' ? '<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn peq" data-cam="' + x.id + '" data-e="APROBADO">✓ Aprobar</button><button class="btn sec peq" data-cam="' + x.id + '" data-e="RECHAZADO">No aprobar</button></div>' : (x.nota ? '<p class="muted" style="margin:6px 0 0">' + esc(x.nota) + ' — ' + esc(x.revisado_por || '') + '</p>' : '')) + '</div>'; }).join('') : '<p class="muted">Aún no hay solicitudes desde el portal.</p>';
+  document.querySelectorAll('[data-cam]').forEach(b => b.onclick = async () => {
+    const e = b.dataset.e, nota = prompt(e === 'APROBADO' ? 'Nota (opcional), ej.: «Aplicado en el 360, rige desde enero»:' : '¿Por qué no se aprueba? (el usuario lo verá en el portal)', ''); if (nota === null) return;
+    const { error } = await sb.from('ttp_cambios').update({ estado: e, nota: nota.trim() || null, revisado_por: YO.nombre, revisado_en: new Date().toISOString() }).eq('id', +b.dataset.cam);
+    toast(error ? 'No se guardó: ' + error.message : e === 'APROBADO' ? '✓ Aprobado. Recuerde hacer el cambio en Usuarios TTP del 360.' : 'Listo.'); cargarCambiosTtp();
   });
 }
 async function estadoAf(id, e, silencio){

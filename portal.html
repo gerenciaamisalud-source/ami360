@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mi AMI SALUD · AMI SALUD IPS</title>
+<meta name="description" content="Portal de AMI SALUD IPS en Anserma: agende su cita, consulte su Tarjeta de Salud TTP, pague en línea y deje sus sugerencias.">
+<meta name="theme-color" content="#0f6f5c">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<style>
+:root{--v:#0f6f5c;--v2:#13a37f;--n:#e87a1e;--f:#f3f7f6;--t:#18322c;--g:#6b7f7a;--r:#c0392b;--b:#dfe9e6}
+*{box-sizing:border-box}body{margin:0;font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--f);color:var(--t)}
+a{color:inherit}
+.hero{background:radial-gradient(circle at 85% 0%,#ffffff22 0,transparent 45%),linear-gradient(135deg,var(--v),var(--v2));color:#fff;padding:26px 18px 80px;text-align:center}
+.hero img{width:62px;height:62px;background:#fff;border-radius:18px;padding:6px}.hero h1{margin:10px 0 4px;font-size:28px;letter-spacing:-.3px}.hero p{margin:0 auto;max-width:560px;opacity:.92}
+.wrap{max-width:900px;margin:-56px auto 30px;padding:0 14px}
+.puertas{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}@media(max-width:720px){.puertas{grid-template-columns:1fr}}
+.puerta{background:#fff;border:1px solid var(--b);border-radius:20px;padding:20px;box-shadow:0 8px 26px #0f6f5c18;cursor:pointer;text-align:left;font:inherit;color:inherit;transition:transform .15s,box-shadow .15s}
+.puerta:hover{transform:translateY(-3px);box-shadow:0 14px 32px #0f6f5c26}
+.puerta .ic{font-size:34px}.puerta h2{margin:6px 0 4px;font-size:19px;color:var(--v)}.puerta p{margin:0;color:var(--g);font-size:14.5px}
+.puerta.on{outline:3px solid var(--v2)}
+.card{background:#fff;border:1px solid var(--b);border-radius:18px;padding:18px;margin:14px 0;box-shadow:0 6px 22px #0f6f5c12}
+.card h3{margin:0 0 10px;color:var(--v)}
+.acciones{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}@media(max-width:720px){.acciones{grid-template-columns:repeat(2,1fr)}}
+.acc{display:block;text-decoration:none;background:var(--f);border-radius:16px;padding:14px;text-align:center;font-weight:700;color:var(--v);border:1px solid transparent}.acc:hover{border-color:var(--v2)}.acc b{display:block;font-size:28px}
+.serv{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}@media(max-width:720px){.serv{grid-template-columns:repeat(2,1fr)}}
+.serv div{background:var(--f);border-radius:14px;padding:12px}.serv b{display:block;color:var(--v)}.serv span{font-size:13.5px;color:var(--g)}
+label{display:block;font-size:12.5px;font-weight:700;color:var(--g);margin:10px 0 4px;text-transform:uppercase;letter-spacing:.3px}
+input,select{width:100%;padding:12px;border:1px solid #c9d8d4;border-radius:12px;font:inherit;background:#fff}
+.btn{background:var(--v);color:#fff;border:0;border-radius:12px;padding:13px 18px;font-weight:700;cursor:pointer;font-size:16px;width:100%;margin-top:10px;text-decoration:none;display:block;text-align:center}
+.btn.sec{background:#fff;color:var(--v);border:1px solid var(--v)}.btn.peq{width:auto;display:inline-block;padding:8px 12px;font-size:14px;margin:4px 4px 0 0}.btn:disabled{opacity:.6}
+.aviso{padding:12px;border-radius:12px;margin:10px 0;font-size:14px}.aviso.mal{background:#fde3e0;color:var(--r)}.aviso.ok{background:#e0f5ec;color:var(--v)}.aviso.info{background:#eef6ff;color:#1d5fa8}.aviso.nar{background:#fff3dd;color:#9a5b00}
+.tarjeta{background:linear-gradient(135deg,#0f6f5c,#13a37f 60%,#e87a1e);color:#fff;border-radius:20px;padding:20px;position:relative;overflow:hidden;box-shadow:0 12px 30px #0f6f5c40}
+.tarjeta:after{content:"";position:absolute;right:-40px;top:-40px;width:160px;height:160px;border-radius:50%;background:#ffffff1a}
+.tarjeta small{opacity:.85}.tarjeta h2{margin:6px 0;font-size:22px;letter-spacing:.5px}.tarjeta .fila{display:flex;justify-content:space-between;gap:10px;margin-top:14px;flex-wrap:wrap}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{border-radius:20px;padding:6px 11px;font-size:13px;font-weight:700;background:var(--f)}
+.chip.ok{background:#e0f5ec;color:var(--v)}.chip.mal{background:#fde3e0;color:var(--r)}.chip.pen{background:#fff3dd;color:#9a5b00}
+.item{border:1px solid var(--b);border-radius:12px;padding:10px 12px;margin-bottom:8px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.muted{color:var(--g)}.oculto{display:none}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:720px){.grid2{grid-template-columns:1fr}}
+.codigo{letter-spacing:10px;font-size:26px;text-align:center;font-weight:800}
+footer{text-align:center;color:var(--g);font-size:13px;padding:10px 14px 30px}footer a{color:var(--v)}
+</style>
+</head>
+<body>
+<div class="hero"><img src="icono.svg" alt="AMI SALUD"><h1>Mi AMI SALUD</h1><p>Atención Médica Integral en Anserma. Elija cómo quiere ingresar.</p></div>
+<div class="wrap">
+  <div class="puertas">
+    <button class="puerta" data-p="invitado"><div class="ic">🙋</div><h2>Soy visitante</h2><p>Conozca nuestros servicios, agende su cita, afíliese a la Tarjeta TTP o déjenos su opinión.</p></button>
+    <button class="puerta" data-p="ttp"><div class="ic">💳</div><h2>Soy usuario TTP</h2><p>Vea su núcleo familiar, sus pagos, citas y resultados. Pague en línea y pida cambios.</p></button>
+    <button class="puerta" data-p="funcionario"><div class="ic">🩺</div><h2>Soy funcionario</h2><p>Ingrese a su pantalla de trabajo en AMI SALUD 360.</p></button>
+  </div>
+
+  <!-- VISITANTE -->
+  <div id="v-invitado" class="oculto">
+    <div class="card"><h3>¿Qué quiere hacer?</h3><div class="acciones">
+      <a class="acc" target="_blank" rel="noopener" href="https://wa.me/573113620668?text=Hola%2C%20quiero%20agendar%20una%20cita"><b>📅</b>Agendar cita</a>
+      <a class="acc" href="afiliacion.html"><b>📝</b>Afiliarme a la TTP</a>
+      <a class="acc" href="pqrs.html"><b>🗣</b>Opinar o reclamar</a>
+      <a class="acc" target="_blank" rel="noopener" href="https://maps.google.com/?q=Carrera+4+%23+6-23+Anserma+Caldas"><b>📍</b>Cómo llegar</a>
+    </div></div>
+    <div class="card"><h3>Nuestros servicios</h3><div class="serv">
+      <div><b>🩺 Medicina general</b><span>Consulta y programas de control.</span></div>
+      <div><b>👩‍⚕️ Especialistas</b><span>Consulte con nuestra asistente las especialidades y fechas disponibles.</span></div>
+      <div><b>⚗ Laboratorio clínico</b><span>Toma de muestras y aviso por WhatsApp cuando sus resultados estén listos.</span></div>
+      <div><b>💊 Farmacia</b><span>Medicamentos y asesoría farmacéutica.</span></div>
+      <div><b>🧠 Psicología</b><span>Acompañamiento para usted y su familia.</span></div>
+      <div><b>✨ Estética</b><span>Procedimientos con valoración previa.</span></div>
+    </div></div>
+    <div class="grid2">
+      <div class="card"><h3>💳 Tarjeta de Salud TTP</h3><p style="margin:0 0 8px">Tarifas preferenciales para usted y su familia, psicología, jornadas de salud y servicios incluidos.</p><a class="btn" href="afiliacion.html">Quiero afiliarme</a></div>
+      <div class="card"><h3>🕘 Horario y contacto</h3><p style="margin:0">Lunes a viernes: 6:30 a. m. a 5:00 p. m.<br>Sábados: 6:30 a. m. a 12:00 m.<br>Domingos y festivos: no hay servicio.</p><p style="margin:10px 0 0">📍 Carrera 4 # 6-23, Anserma, Caldas<br>💬 Nuestra asistente: <a href="https://wa.me/573113620668"><b>311 362 0668</b></a><br>📞 350 344 2907 · 322 906 5743</p></div>
+    </div>
+  </div>
+
+  <!-- USUARIO TTP -->
+  <div id="v-ttp" class="oculto">
+    <div class="card" id="ttpLogin" style="max-width:460px;margin:14px auto">
+      <h3>Ingreso de usuarios TTP</h3>
+      <div id="paso1"><label>Cédula del titular de la tarjeta</label><input id="lDoc" inputmode="numeric" maxlength="15" autocomplete="off"><button class="btn" id="bCodigo">Enviarme el código por WhatsApp</button><p class="muted" style="font-size:13.5px;margin:10px 0 0">Le enviamos un código de 6 dígitos al celular registrado en su tarjeta. Si cambió de número, escríbanos al 311 362 0668.</p></div>
+      <div id="paso2" class="oculto"><p id="enviado" style="margin:0 0 6px"></p><label>Código</label><input id="lCod" class="codigo" inputmode="numeric" maxlength="6" autocomplete="one-time-code"><button class="btn" id="bVerificar">Ingresar</button><button class="btn sec" id="bOtro">Cambiar cédula o pedir otro código</button></div>
+      <div id="lErr"></div>
+    </div>
+    <div id="ttpPanel" class="oculto"></div>
+  </div>
+
+  <!-- FUNCIONARIO -->
+  <div id="v-funcionario" class="oculto"><div class="card" style="max-width:460px;margin:14px auto;text-align:center"><div style="font-size:44px">🩺</div><h3>AMI SALUD 360</h3><p class="muted">Recepción, agenda, laboratorio, caja, calidad y gerencia. Ingrese con su correo y su clave personal.</p><a class="btn" href="index.html">Ingresar a mi pantalla de trabajo</a><p class="muted" style="font-size:13px">Su clave es personal e intransferible. Si no tiene acceso, pídalo a gerencia.</p></div></div>
+</div>
+<footer>AMI SALUD I.P.S. S.A.S. · NIT 901.164.275-0 · Carrera 4 # 6-23, Anserma, Caldas · <a href="https://wa.me/573113620668">WhatsApp 311 362 0668</a><br><a href="https://amisaludips.com">amisaludips.com</a></footer>
+<script>
+const FN = 'https://mxhhkiwnybbdwnabmkbu.supabase.co/functions/v1/portal-ttp', KEY = 'sb_publishable_g7SF6xNUpJfZgw70BcJ77A_WjcOnylc';
+const $ = id => document.getElementById(id), pesos = v => '$' + Number(v || 0).toLocaleString('es-CO');
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fecha = f => f ? String(f).slice(0, 10).split('-').reverse().join('/') : '';
+let TOKEN = null, DATA = null;
+try { TOKEN = sessionStorage.getItem('mi_ami_token'); } catch (e) {}
+async function api(o){ const r = await fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: KEY, Authorization: 'Bearer ' + KEY }, body: JSON.stringify(o) }); return r.json(); }
+function puerta(p){
+  document.querySelectorAll('.puerta').forEach(b => b.classList.toggle('on', b.dataset.p === p));
+  ['invitado', 'ttp', 'funcionario'].forEach(k => $('v-' + k).classList.toggle('oculto', k !== p));
+  try { history.replaceState(null, '', '#' + p); } catch (e) {}
+  if (p === 'ttp' && TOKEN) cargarNucleo();
+  window.scrollTo({ top: document.querySelector('.puertas').offsetTop + 180, behavior: 'smooth' });
+}
+document.querySelectorAll('.puerta').forEach(b => b.onclick = () => puerta(b.dataset.p));
+const err = (t, tipo) => $('lErr').innerHTML = t ? '<div class="aviso ' + (tipo || 'mal') + '">' + t + '</div>' : '';
+$('bCodigo').onclick = async () => {
+  err(''); $('bCodigo').disabled = true; $('bCodigo').textContent = 'Enviando…';
+  try { const r = await api({ accion: 'pedir_codigo', doc: $('lDoc').value }); if (!r.ok) return err(r.error); $('paso1').classList.add('oculto'); $('paso2').classList.remove('oculto'); $('enviado').innerHTML = '✅ Le enviamos el código por WhatsApp al <b>' + esc(r.celular) + '</b>. Vence en 10 minutos.'; $('lCod').focus(); }
+  catch (e) { err('No hay conexión. Intente de nuevo.'); } finally { $('bCodigo').disabled = false; $('bCodigo').textContent = 'Enviarme el código por WhatsApp'; }
+};
+$('bOtro').onclick = () => { $('paso2').classList.add('oculto'); $('paso1').classList.remove('oculto'); err(''); };
+$('bVerificar').onclick = async () => {
+  err(''); $('bVerificar').disabled = true;
+  try { const r = await api({ accion: 'verificar', doc: $('lDoc').value, codigo: $('lCod').value }); if (!r.ok) return err(r.error); TOKEN = r.token; try { sessionStorage.setItem('mi_ami_token', TOKEN); } catch (e) {} cargarNucleo(); }
+  finally { $('bVerificar').disabled = false; }
+};
+$('lCod').oninput = () => { if ($('lCod').value.replace(/\D/g, '').length === 6) $('bVerificar').click(); };
+async function cargarNucleo(){
+  $('ttpLogin').classList.add('oculto'); $('ttpPanel').classList.remove('oculto'); $('ttpPanel').innerHTML = '<div class="card"><p class="muted">Cargando su información…</p></div>';
+  const r = await api({ accion: 'nucleo', token: TOKEN });
+  if (!r.ok) { if (r.sesion) { TOKEN = null; try { sessionStorage.removeItem('mi_ami_token'); } catch (e) {} } $('ttpPanel').classList.add('oculto'); $('ttpLogin').classList.remove('oculto'); return err(r.error); }
+  DATA = r; pintar();
+}
+const MESES_N = { enero: 1, febrero: 2, marzo: 3, abril: 4, mayo: 5, junio: 6, julio: 7, agosto: 8, septiembre: 9, octubre: 10, noviembre: 11, diciembre: 12 };
+const clave = t => { const p = String(t).toLowerCase().split(/\s+/); return (+p[1] || 0) * 100 + (MESES_N[p[0]] || 0); };
+const TIPO_CAMBIO = { AGREGAR_BENEFICIARIO: 'Agregar beneficiario', RETIRAR_BENEFICIARIO: 'Retirar beneficiario', CAMBIAR_CELULAR: 'Cambiar celular', CAMBIAR_DIRECCION: 'Cambiar dirección', RETIRO_TARJETA: 'Retirarme de la tarjeta', OTRO: 'Otra solicitud' };
+function pintar(){
+  const t = DATA.titular, alDia = !t.meses_mora;
+  const meses = (t.meses || []).slice().sort((a, b) => clave(a.mes) - clave(b.mes)).slice(-8);
+  $('ttpPanel').innerHTML =
+    '<div class="tarjeta"><small>TARJETA DE SALUD TTP · AMI SALUD IPS</small><h2>' + esc(t.nombre) + '</h2><div class="fila"><span>Titular · CC ' + esc(t.documento) + '</span><span>' + (DATA.beneficiarios.length + 1) + ' persona(s) en el núcleo</span></div><div class="fila"><b style="font-size:20px">' + pesos(t.tarifa) + ' / mes</b><span style="background:#ffffff33;border-radius:20px;padding:4px 12px;font-weight:700">' + (alDia ? '✅ Al día' : '⚠️ ' + t.meses_mora + ' mes(es) pendiente(s)') + '</span></div></div>' +
+    '<div class="grid2"><div class="card"><h3>📆 Mis pagos</h3><div class="chips">' + meses.map(m => '<span class="chip ' + (/pagad/i.test(m.estado) ? 'ok' : /mora/i.test(m.estado) ? 'mal' : 'pen') + '">' + esc(m.mes) + (/pagad/i.test(m.estado) ? ' ✓' : '') + '</span>').join('') + '</div><a class="btn" href="pagar.html">💳 Pagar en línea</a>' +
+      (DATA.pagos.length ? '<p class="muted" style="font-size:13.5px;margin:10px 0 0">Pagos en línea recientes: ' + DATA.pagos.map(p => fecha(p.creado) + ' ' + pesos(p.valor) + (p.estado === 'approved' ? ' ✓' : ' (en proceso)')).join(' · ') + '</p>' : '') + '</div>' +
+    '<div class="card"><h3>👨‍👩‍👧 Mi núcleo</h3><div class="item"><span><b>' + esc(t.nombre) + '</b><br><span class="muted">Titular</span></span></div>' + DATA.beneficiarios.map(b => '<div class="item"><span><b>' + esc(b.nombre) + '</b><br><span class="muted">Beneficiario · ' + esc(b.documento) + '</span></span></div>').join('') + '<button class="btn sec" id="bCambio">✏️ Solicitar un cambio</button><div id="fCambio"></div></div></div>' +
+    '<div class="grid2"><div class="card"><h3>📅 Próximas citas</h3>' + (DATA.citas.length ? DATA.citas.map(c => '<div class="item"><span><b>' + esc(c.especialidad) + '</b><br><span class="muted">' + esc(c.paciente) + '</span></span><span>' + fecha(c.fecha) + '<br><span class="muted">' + esc(c.hora || '') + '</span></span></div>').join('') : '<p class="muted">No tiene citas próximas.</p>') + '<a class="btn sec" target="_blank" rel="noopener" href="https://wa.me/573113620668?text=Hola%2C%20soy%20usuario%20TTP%20y%20quiero%20agendar%20una%20cita">Agendar con nuestra asistente</a></div>' +
+    '<div class="card"><h3>⚗ Resultados listos para reclamar</h3>' + (DATA.laboratorio.length ? DATA.laboratorio.map(x => '<div class="item"><span><b>' + esc(x.examen) + '</b><br><span class="muted">' + esc(x.paciente) + ' · toma ' + fecha(x.fecha) + '</span></span><span class="chip ok">Listo</span></div>').join('') + '<p class="muted" style="font-size:13.5px">Reclámelos en la Carrera 4 # 6-23 con el documento del paciente.</p>' : '<p class="muted">No hay resultados pendientes por reclamar.</p>') + '</div></div>' +
+    (DATA.cambios.length ? '<div class="card"><h3>🗂 Mis solicitudes</h3>' + DATA.cambios.map(c => '<div class="item"><span><b>' + esc(TIPO_CAMBIO[c.tipo] || c.tipo) + '</b><br><span class="muted">' + fecha(c.creado) + (c.tarifa_nueva ? ' · tarifa nueva ' + pesos(c.tarifa_nueva) : '') + (c.nota ? ' · ' + esc(c.nota) : '') + '</span></span><span class="chip ' + (c.estado === 'APROBADO' ? 'ok' : c.estado === 'RECHAZADO' ? 'mal' : 'pen') + '">' + (c.estado === 'PENDIENTE' ? 'En revisión' : c.estado === 'APROBADO' ? 'Aprobada' : 'No aprobada') + '</span></div>').join('') + '</div>' : '') +
+    '<p style="text-align:center"><button class="btn sec peq" id="bSalir">Salir</button></p>';
+  $('bSalir').onclick = async () => { await api({ accion: 'salir', token: TOKEN }); TOKEN = null; try { sessionStorage.removeItem('mi_ami_token'); } catch (e) {} location.hash = 'ttp'; location.reload(); };
+  $('bCambio').onclick = formCambio;
+}
+function formCambio(){
+  const f = $('fCambio'); if (f.innerHTML) { f.innerHTML = ''; return; }
+  f.innerHTML = '<label>¿Qué necesita?</label><select id="cTipo">' + Object.keys(TIPO_CAMBIO).map(k => '<option value="' + k + '">' + TIPO_CAMBIO[k] + '</option>').join('') + '</select><div id="cCampos"></div><div id="cErr"></div><button class="btn" id="cEnviar">Enviar solicitud</button><p class="muted" style="font-size:13px">La recepción revisa su solicitud y le confirma por WhatsApp. Nada cambia hasta que sea aprobada.</p>';
+  const campos = () => {
+    const t = $('cTipo').value;
+    $('cCampos').innerHTML = t === 'AGREGAR_BENEFICIARIO' ? '<label>Nombres y apellidos</label><input id="cNom" maxlength="100"><label>Documento</label><input id="cDoc" inputmode="numeric" maxlength="15"><label>Parentesco</label><select id="cPar"><option>Cónyuge o compañero(a)</option><option>Hijo(a)</option><option>Padre</option><option>Madre</option><option>Hermano(a)</option><option>Nieto(a)</option><option>Otro</option></select><label>Fecha de nacimiento</label><input id="cNac" type="date"><label style="display:flex;gap:8px;text-transform:none;font-weight:400;color:var(--t)"><input type="checkbox" id="cAut" style="width:20px;height:20px;flex:none"> Tengo autorización de esta persona (o soy su representante) para entregar sus datos (Ley 1581 de 2012).</label>'
+      : t === 'RETIRAR_BENEFICIARIO' ? '<label>¿A quién retiramos?</label><select id="cBen">' + DATA.beneficiarios.map(b => '<option>' + esc(b.nombre) + '</option>').join('') + '</select>'
+      : t === 'CAMBIAR_CELULAR' ? '<label>Celular nuevo</label><input id="cCel" inputmode="tel" maxlength="14">'
+      : t === 'CAMBIAR_DIRECCION' ? '<label>Dirección nueva</label><input id="cDir" maxlength="150">'
+      : '<label>Cuéntenos</label><input id="cTxt" maxlength="300">';
+  };
+  $('cTipo').onchange = campos; campos();
+  $('cEnviar').onclick = async () => {
+    const t = $('cTipo').value, v = id => ($(id) ? $(id).value.trim() : ''); let det = {};
+    if (t === 'AGREGAR_BENEFICIARIO') { if (v('cNom').length < 3 || v('cDoc').replace(/\D/g, '').length < 4) return $('cErr').innerHTML = '<div class="aviso mal">Complete nombre y documento.</div>'; if (!$('cAut').checked) return $('cErr').innerHTML = '<div class="aviso mal">Falta la autorización de datos.</div>'; det = { nombre: v('cNom').toUpperCase(), documento: v('cDoc').replace(/\D/g, ''), parentesco: v('cPar'), nacimiento: v('cNac') }; }
+    else if (t === 'RETIRAR_BENEFICIARIO') { if (!v('cBen')) return; det = { nombre: v('cBen') }; }
+    else if (t === 'CAMBIAR_CELULAR') { const c = v('cCel').replace(/\D/g, '').slice(-10); if (!/^3\d{9}$/.test(c)) return $('cErr').innerHTML = '<div class="aviso mal">Celular no válido.</div>'; det = { celular: c }; }
+    else if (t === 'CAMBIAR_DIRECCION') det = { direccion: v('cDir') }; else det = { texto: v('cTxt') };
+    $('cEnviar').disabled = true;
+    const r = await api({ accion: 'solicitar', token: TOKEN, tipo: t, detalle: det });
+    $('cEnviar').disabled = false;
+    if (!r.ok) return $('cErr').innerHTML = '<div class="aviso mal">' + esc(r.error) + '</div>';
+    $('fCambio').innerHTML = '<div class="aviso ok">✅ Solicitud enviada.' + (r.tarifa_nueva ? ' Si se aprueba, su tarifa quedaría en <b>' + pesos(r.tarifa_nueva) + '</b> al mes.' : '') + ' Le avisamos por WhatsApp.</div>';
+    setTimeout(cargarNucleo, 1500);
+  };
+}
+const ini = (location.hash || '').slice(1); if (['invitado', 'ttp', 'funcionario'].indexOf(ini) >= 0) puerta(ini);
+</script>
+</body>
+</html>
