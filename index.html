@@ -1559,6 +1559,20 @@ async function pintarMetaYAlertas(hist){
   if (lx.count) A.push(['nar', '⚗', lx.count + ' resultados listos hace más de 3 días sin entregar', 'Avise al paciente por WhatsApp desde Laboratorio.', 'lab']);
   if (sol.count) A.push(['nar', '📨', sol.count + ' solicitudes de cita con más de un día sin gestionar', 'Llame o escriba hoy para no perder el paciente.', 'agenda']);
   if ((cm.data || []).length) A.push(['', '📲', (cm.data || []).length + ' citas para el ' + manana.split('-').reverse().join('/') + (sinCel ? ' (' + sinCel + ' sin celular)' : ''), 'Envíe los recordatorios desde Agenda.', 'agenda']);
+  // 10 dic 2026: alertas de los módulos nuevos
+  const hora = new Date(Date.now() - 5 * 3600e3).getUTCHours(), turno = hora < 14 ? 'AM' : 'PM', dow = new Date(Date.now() - 5 * 3600e3).getUTCDay();
+  const [pq, af, ca, amb, pl] = await Promise.all([
+    sb.from('pqrs').select('vence,estado').in('estado', ['ABIERTA', 'EN TRÁMITE']),
+    sb.from('ttp_solicitudes').select('id', { count: 'exact', head: true }).eq('estado', 'NUEVA'),
+    sb.from('ttp_cambios').select('id', { count: 'exact', head: true }).eq('estado', 'PENDIENTE'),
+    sb.from('amb_registros').select('sede,turno').eq('fecha', hoyISO()),
+    sb.from('ttp_pagos_linea').select('id', { count: 'exact', head: true }).eq('estado', 'approved').eq('aplicado', false)]);
+  const pqV = (pq.data || []).filter(p => p.vence && p.vence < hoyISO()).length, pqP = (pq.data || []).filter(p => p.vence && p.vence >= hoyISO() && (new Date(p.vence) - new Date(hoyISO())) / 864e5 <= 3).length;
+  if (pqV) A.push(['roja', '🗣', pqV + ' PQRS vencidas sin respuesta', 'La ley da 15 días hábiles. Respóndalas hoy en Calidad.', 'calidad']);
+  else if (pqP) A.push(['nar', '🗣', pqP + ' PQRS vencen en 3 días o menos', 'Respóndalas en Calidad.', 'calidad']);
+  if (dow !== 0 && hora >= 9 && !(amb.data || []).some(r => r.sede === 'FARMACIA_IPS' && r.turno === turno)) A.push(['nar', '🌡', 'Falta registrar la temperatura y humedad de la farmacia (' + (turno === 'AM' ? 'mañana' : 'tarde') + ')', 'Toma menos de un minuto.', 'ambiente']);
+  if (af.count || ca.count) A.push(['', '📝', (af.count || 0) + ' afiliaciones TTP nuevas' + (ca.count ? ' y ' + ca.count + ' cambios pedidos por usuarios' : ''), 'Contáctelos hoy por WhatsApp.', 'afiliaciones']);
+  if (pl.count) A.push(['nar', '💳', pl.count + ' pagos TTP en línea por aplicar a los meses', 'Regístrelos en Usuarios TTP del 360.', 'pagosl']);
   if (meta && pct < (hoy.getUTCDate() / finMes * 100) - 10) A.push(['nar', '📉', 'Las ventas van por debajo del ritmo de la meta', 'Revise Informes y active promociones o recordatorios.', 'informes']);
   $('iAlertas').innerHTML = A.length ? A.map(a => '<div class="alerta ' + a[0] + '" onclick="irA(\'' + a[4] + '\')"><span style="font-size:20px">' + a[1] + '</span><div><b>' + a[2] + '</b><span class="muted">' + a[3] + '</span></div></div>').join('') : '<p class="muted">✅ Todo en orden por ahora.</p>';
 }
