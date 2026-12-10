@@ -31,6 +31,10 @@ input:focus,select:focus{outline:2px solid var(--v2);border-color:transparent}
 .btn:disabled{opacity:.5;cursor:wait}
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chip{border:1px solid #c9d8d4;background:#fff;border-radius:20px;padding:7px 12px;cursor:pointer;font-weight:600;font-size:13.5px}
 .chip.on{background:var(--v);border-color:var(--v);color:#fff}
+.badge{background:var(--n);color:#fff;border-radius:10px;font-size:11px;padding:1px 7px;margin-left:4px}
+.est.ENVIADO{background:#e0f5ec;color:#0f6f5c}.est.ENCOLA{background:#eef6ff;color:#1d5fa8}.est.SINCEL{background:#eee;color:#777}
+.sol{border:1px solid var(--b);border-radius:14px;padding:12px 14px;margin-bottom:10px;background:#fff}.sol.NUEVA{border-left:5px solid var(--n)}.sol.CONTACTADA{border-left:5px solid #1d5fa8}.sol.AFILIADA{border-left:5px solid var(--v2)}.sol.RECHAZADA,.sol.DUPLICADA{border-left:5px solid #bbb;opacity:.8}
+.rec{display:flex;justify-content:space-between;gap:8px;align-items:center;border:1px solid var(--b);border-radius:12px;padding:8px 12px;margin-bottom:8px}
 .kpi{background:#fff;border:1px solid var(--b);border-radius:14px;padding:12px 14px}.kpi b{display:block;font-size:22px;color:var(--v)}.kpi span{font-size:12.5px;color:var(--g);font-weight:600}
 table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1px solid #edf2f1;text-align:left;font-size:14px;vertical-align:top}th{font-size:12px;color:var(--g);text-transform:uppercase}
 .est{font-size:11px;font-weight:700;border-radius:10px;padding:2px 7px;white-space:nowrap}.est.PENDIENTE{background:#fff3dd;color:#9a5b00}.est.COPIADA{background:#e0f5ec;color:#0f6f5c}.est.ERROR{background:#fde3e0;color:var(--r)}.est.ANULADA{background:#eee;color:#777}
@@ -128,8 +132,10 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1p
     <button data-t="pacientes"><span class="ico">🧑‍⚕️</span>Pacientes</button>
     <button data-t="lab"><span class="ico">⚗</span>Laboratorio</button>
     <button data-t="ttp"><span class="ico">♙</span>Usuarios TTP</button>
+    <button data-t="afiliaciones"><span class="ico">📝</span>Afiliaciones TTP <span class="badge oculto" id="afBadge">0</span></button>
     <button data-t="sala"><span class="ico">📢</span>Sala de espera</button>
     <button data-t="seguimiento"><span class="ico">⭐</span>Seguimiento</button>
+    <button data-t="whatsapp"><span class="ico">💬</span>WhatsApp automático</button>
     <div class="grupo">Caja</div>
     <button data-t="dia"><span class="ico">☷</span>Atenciones del día</button>
     <button data-t="caja"><span class="ico">▣</span>Caja</button>
@@ -242,6 +248,21 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1p
   </section>
 
   <!-- SEGUIMIENTO -->
+  <section id="t-afiliaciones" class="oculto">
+    <div class="card"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center"><div><h3 style="margin:0;color:var(--v)">Formulario de afiliación en línea</h3><p class="muted" style="margin:4px 0 0">Los usuarios llenan sus datos y los de su familia desde el celular; aquí llegan listos para revisar. La tarifa sale sola.</p></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sec peq" id="afCopiar">Copiar enlace</button><a class="btn sec peq" id="afAbrir" target="_blank" rel="noopener">Abrir formulario</a><button class="btn sec peq" id="afQr">Código QR</button></div></div><div id="afQrBox" style="margin-top:10px"></div></div>
+    <div class="kpis" id="afKpis"></div>
+    <div class="card"><div class="grid g4" style="align-items:end"><div><label>Estado</label><select id="afEstado"><option value="">Pendientes (nuevas y contactadas)</option><option>NUEVA</option><option>CONTACTADA</option><option>AFILIADA</option><option>RECHAZADA</option><option>DUPLICADA</option><option value="*">Todas</option></select></div><div style="grid-column:span 2"><label>Buscar</label><input id="afBuscar" placeholder="Nombre, cédula o celular"></div><div class="gerencia oculto"><button class="btn sec peq" id="afTarifas">Tarifas TTP</button></div></div><div id="afTarBox"></div></div>
+    <div id="afLista"></div>
+  </section>
+
+  <section id="t-whatsapp" class="oculto">
+    <div class="card"><h3 style="margin:0 0 6px;color:var(--v)">Lo que la línea 311 envía sola</h3><div id="waResumen" class="grid g3"></div></div>
+    <div class="kpis" id="waKpis"></div>
+    <div class="card"><h3 style="margin:0 0 8px;color:var(--v)">Avisos de resultados de laboratorio (últimos 15 días)</h3><div id="waLab"></div></div>
+    <div class="card"><h3 style="margin:0 0 8px;color:var(--v)">Recordatorios de medicamentos activos</h3><p class="muted" style="margin:0 0 8px">Se crean desde la ficha del paciente (Pacientes → buscar → «Recordatorio de medicamentos»), solo con autorización del paciente.</p><div id="waMed"></div></div>
+  </section>
+
   <section id="t-seguimiento" class="oculto">
     <div class="card"><div class="grid g4" style="align-items:end"><div><label>Pacientes atendidos el</label><input type="date" id="segDia"></div><div style="grid-column:span 3" class="muted">Encuesta corta por WhatsApp a los pacientes atendidos: cómo los atendimos, del 1 al 5, y si volverían. Anote aquí la respuesta para medir la satisfacción.</div></div></div>
     <div class="kpis" id="segKpis"></div>
@@ -387,7 +408,7 @@ async function iniciar(){
   $('hUsuario').textContent = p.nombre + ' · ' + p.rol;
   document.querySelectorAll('.gerencia').forEach(e => e.classList.toggle('oculto', p.rol !== 'GERENCIA'));
   $('fDia').value = hoyISO(); $('fDia').max = hoyISO();
-  await cargarServicios(); armarRegistro(); await cargarDia(); escucharCambios();
+  await cargarServicios(); armarRegistro(); await cargarDia(); escucharCambios(); vigilarAfiliaciones();
   let t0 = 'inicio'; try { t0 = localStorage.getItem('ami360_tab') || 'inicio'; } catch (e) {} if (!TITULOS[t0] || (['personal', 'talento', 'cartera'].indexOf(t0) >= 0 && p.rol !== 'GERENCIA')) t0 = 'inicio'; irA(t0);
 }
 function mostrarLogin(t){ $('app').classList.add('oculto'); $('login').classList.remove('oculto'); if (t) msg('lMsg', t, 'mal'); }
@@ -408,7 +429,7 @@ $('lClave').addEventListener('keydown', e => { if (e.key === 'Enter') $('bEntrar
 $('bSalir').onclick = async () => { await sb.auth.signOut(); location.reload(); };
 
 /* ===== Pestañas ===== */
-const TITULOS = { inicio: 'Inicio', registrar: 'Registrar paciente', agenda: 'Agenda', pacientes: 'Pacientes', lab: 'Laboratorio', ttp: 'Usuarios TTP', sala: 'Sala de espera', seguimiento: 'Seguimiento posatención', dia: 'Atenciones del día', caja: 'Caja', cierre: 'Cierre del día', informes: 'Informes', especialistas: 'Especialistas', talento: 'Asistencia del personal', cartera: 'Cartera', personal: 'Personal con acceso' };
+const TITULOS = { inicio: 'Inicio', registrar: 'Registrar paciente', agenda: 'Agenda', pacientes: 'Pacientes', lab: 'Laboratorio', ttp: 'Usuarios TTP', sala: 'Sala de espera', seguimiento: 'Seguimiento posatención', afiliaciones: 'Afiliaciones a la Tarjeta TTP', whatsapp: 'WhatsApp automático', dia: 'Atenciones del día', caja: 'Caja', cierre: 'Cierre del día', informes: 'Informes', especialistas: 'Especialistas', talento: 'Asistencia del personal', cartera: 'Cartera', personal: 'Personal con acceso' };
 const CON_DIA = ['registrar', 'lab', 'dia', 'caja', 'cierre'];
 function irA(t){
   document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x.dataset.t === t));
@@ -417,7 +438,7 @@ function irA(t){
   $('hTitulo').firstChild.textContent = TITULOS[t] + ' ';
   $('side').classList.remove('abierta'); window.scrollTo(0, 0);
   try { localStorage.setItem('ami360_tab', t); } catch (e) {}
-  if (t === 'inicio') cargarInicio(); if (t === 'cierre') pintarCierre(); if (t === 'agenda') cargarAgenda(); if (t === 'lab') cargarLab(); if (t === 'ttp') $('tBuscar').focus(); if (t === 'personal') cargarPersonal(); if (t === 'pacientes') $('pBuscar').focus(); if (t === 'informes') prepInformes(); if (t === 'sala') cargarSala(); if (t === 'seguimiento') cargarSeguimiento(); if (t === 'especialistas') cargarEspecialistas(); if (t === 'talento') cargarTalento(); if (t === 'cartera') cargarCartera();
+  if (t === 'inicio') cargarInicio(); if (t === 'cierre') pintarCierre(); if (t === 'agenda') cargarAgenda(); if (t === 'lab') cargarLab(); if (t === 'ttp') $('tBuscar').focus(); if (t === 'personal') cargarPersonal(); if (t === 'pacientes') $('pBuscar').focus(); if (t === 'informes') prepInformes(); if (t === 'sala') cargarSala(); if (t === 'seguimiento') cargarSeguimiento(); if (t === 'afiliaciones') cargarAfiliaciones(); if (t === 'whatsapp') cargarWhatsapp(); if (t === 'especialistas') cargarEspecialistas(); if (t === 'talento') cargarTalento(); if (t === 'cartera') cargarCartera();
 }
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => irA(b.dataset.t));
 $('bMenu').onclick = () => $('side').classList.toggle('abierta');
@@ -646,6 +667,11 @@ async function cargarLab(){
 }
 function grupoLab(lista){ const g = {}; lista.forEach(x => { const k = x.fecha + '|' + x.documento; (g[k] = g[k] || []).push(x); }); return Object.values(g); }
 function waResultados(x){
+  const g = LAB.concat(LABP).filter(y => y.documento === x.documento && y.fecha === x.fecha), av = (g.find(y => y.aviso_wa) || {}).aviso_wa;
+  const est = av === 'ENVIADO' ? '<span class="est ENVIADO">✓ Avisado por WhatsApp</span> ' : av === 'EN COLA' ? '<span class="est ENCOLA">Aviso en camino</span> ' : av === 'SIN CELULAR' ? '<span class="est SINCEL">Sin celular para avisar</span> ' : av === 'ERROR' ? '<span class="est ERROR">El aviso falló</span> ' : (g.length && g.every(y => y.resultado === 'LISTO' || y.resultado === 'ENTREGADO') && g.some(y => y.resultado === 'LISTO') ? '<span class="est PENDIENTE" title="La 311 avisa sola en los próximos minutos (7 a. m. a 7 p. m.)">Aviso automático pendiente</span> ' : '');
+  return est + waResultados0(x);
+}
+function waResultados0(x){
   const cel = String(CELS[x.documento] || '').replace(/\D/g, '').slice(-10); if (cel.length !== 10) return '';
   const t = 'Hola ' + String(x.paciente || '').split(' ')[0] + ', le saludamos de AMI SALUD IPS. Sus resultados de laboratorio ya están listos. Puede reclamarlos en Carrera 4 # 6-23, Anserma, de lunes a viernes de 6:30 a. m. a 5:00 p. m. y sábados de 6:30 a. m. a 12:00 m.';
   return '<a class="btn sec peq" target="_blank" rel="noopener" href="https://wa.me/57' + cel + '?text=' + encodeURIComponent(t) + '">Avisar por WhatsApp</a>';
@@ -830,8 +856,136 @@ async function verFicha(doc){
     (c10.length === 10 ? '<a class="btn sec peq" target="_blank" rel="noopener" href="https://wa.me/57' + c10 + '">WhatsApp</a>' : '') + '<button class="btn peq" id="bFichaReg">Registrar atención</button><button class="btn sec peq" id="bFichaCita">Nueva cita</button></div></div>' +
     '<div class="kpis" style="margin-top:12px"><div class="kpi2"><span>Atenciones en la hoja</span><b>' + hojaL.length + '</b></div><div class="kpi2"><span>Citas</span><b>' + (cit.data || []).length + '</b></div><div class="kpi2"><span>Exámenes</span><b>' + (lab.data || []).length + '</b></div><div class="kpi2 verde"><span>Total pagado (hoja)</span><b>' + pesos(gastado) + '</b></div></div>' +
     '<h3 style="margin:6px 0;color:var(--v)">Historial</h3>' + (linea.length ? '<table><tr><th>Fecha</th><th>Qué</th><th>Detalle</th><th class="der">Valor</th></tr>' + linea.map(x => '<tr><td style="white-space:nowrap">' + esc(String(x.f || '').split('-').reverse().join('/')) + '</td><td>' + esc(x.t) + '</td><td>' + esc(x.d) + '</td><td class="der">' + esc(x.v || '') + '</td></tr>').join('') + '</table>' : '<p class="muted">Sin historial en la nube todavía (el historial de la hoja se está cargando esta noche).</p>') + '</div>';
+  pintarRecordatorios(doc, nombre, c10);
   $('bFichaReg').onclick = () => { irA('registrar'); limpiar(); $('rDoc').value = doc; $('rNom').value = nombre; buscarDoc(); };
   $('bFichaCita').onclick = async () => { irA('agenda'); await cargarEsps(); $('bNuevaCita').click(); $('nDoc').value = doc; $('nPac').value = nombre; if (c10) $('nCel').value = c10; };
+}
+
+/* ===== Afiliaciones a la Tarjeta TTP (formulario en línea) ===== */
+const AF_URL = location.origin + location.pathname.replace(/[^/]*$/, '') + 'afiliacion.html';
+let AF = [], AF_TTP = {};
+const PARENTESCO_CORTO = p => String(p || '').replace(' o compañero(a)', '');
+function vigilarAfiliaciones(){
+  const cuenta = async () => { const { count } = await sb.from('ttp_solicitudes').select('id', { count: 'exact', head: true }).eq('estado', 'NUEVA'); $('afBadge').textContent = count || 0; $('afBadge').classList.toggle('oculto', !count); };
+  cuenta();
+  sb.channel('afiliaciones').on('postgres_changes', { event: 'INSERT', schema: 'ami360', table: 'ttp_solicitudes' }, ev => {
+    toast('📝 Nueva solicitud de afiliación TTP: ' + ((ev.new || {}).nombres || ''), 6000); cuenta();
+    if (!$('t-afiliaciones').classList.contains('oculto')) cargarAfiliaciones();
+  }).on('postgres_changes', { event: 'UPDATE', schema: 'ami360', table: 'ttp_solicitudes' }, cuenta).subscribe();
+}
+$('afAbrir').href = AF_URL;
+$('afCopiar').onclick = async () => { try { await navigator.clipboard.writeText(AF_URL); toast('Enlace copiado: péguelo en WhatsApp, Facebook o la página web.'); } catch (e) { prompt('Copie el enlace:', AF_URL); } };
+$('afQr').onclick = () => { const b = $('afQrBox'); if (b.innerHTML) { b.innerHTML = ''; return; } b.innerHTML = '<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><img alt="Código QR del formulario" width="180" height="180" style="border:1px solid var(--b);border-radius:12px;padding:6px;background:#fff" src="https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=8&data=' + encodeURIComponent(AF_URL + '?o=qr') + '"><div class="muted">Imprímalo y péguelo en recepción, en la sala de espera o en volantes: la gente lo escanea con la cámara y se afilia sola.<br><button class="btn sec peq" style="margin-top:8px" onclick="window.open(this.closest(\'div\').previousElementSibling.src.replace(\'360x360\',\'1000x1000\'))">Abrir en grande para imprimir</button></div></div>'; };
+$('afEstado').onchange = pintarAf;
+$('afBuscar').oninput = pintarAf;
+async function cargarAfiliaciones(){
+  $('afLista').innerHTML = '<div class="card"><p class="muted">Cargando…</p></div>';
+  const { data, error } = await sb.from('ttp_solicitudes').select('*').order('creado', { ascending: false }).limit(500);
+  if (error) { $('afLista').innerHTML = '<div class="card"><div class="aviso mal">' + esc(error.message) + '</div></div>'; return; }
+  AF = data || [];
+  const docs = [...new Set(AF.filter(s => /NUEVA|CONTACTADA/.test(s.estado)).map(s => s.documento))];
+  AF_TTP = {};
+  if (docs.length) { const { data: t } = await sb.from('ttp').select('documento,estado,cotizante,beneficiario').in('documento', docs); (t || []).forEach(x => AF_TTP[x.documento] = x); }
+  const mes = hoyISO().slice(0, 7), n = e => AF.filter(s => s.estado === e).length;
+  const afMes = AF.filter(s => s.estado === 'AFILIADA' && String(s.revisado_en || '').slice(0, 7) === mes);
+  $('afKpis').innerHTML = [['📝', 'Nuevas por revisar', n('NUEVA'), n('NUEVA') ? 'naranja' : ''], ['📞', 'Contactadas', n('CONTACTADA'), ''], ['✅', 'Afiliadas este mes', afMes.length, 'verde'], ['👨‍👩‍👧', 'Personas afiliadas este mes', afMes.reduce((s, x) => s + 1 + (x.beneficiarios || []).length, 0), 'verde'], ['💲', 'Nuevo recaudo mensual', pesos(afMes.reduce((s, x) => s + (x.tarifa || 0), 0)), 'verde']]
+    .map(k => '<div class="kpi2 ' + k[3] + '"><i>' + k[0] + '</i><span>' + k[1] + '</span><b>' + k[2] + '</b></div>').join('');
+  pintarAf();
+}
+function pintarAf(){
+  const e = $('afEstado').value, q = $('afBuscar').value.trim().toUpperCase();
+  const lista = AF.filter(s => (e === '*' ? true : e ? s.estado === e : /NUEVA|CONTACTADA/.test(s.estado)) && (!q || (s.nombres + ' ' + s.apellidos + ' ' + s.documento + ' ' + s.celular).toUpperCase().indexOf(q) >= 0));
+  if (!lista.length) { $('afLista').innerHTML = '<div class="card"><p class="muted">' + (AF.length ? 'No hay solicitudes con ese filtro.' : 'Todavía no han llegado solicitudes. Comparta el enlace o el código QR.') + '</p></div>'; return; }
+  $('afLista').innerHTML = lista.map(s => {
+    const b = s.beneficiarios || [], ya = AF_TTP[s.documento];
+    const edad = s.nacimiento ? Math.floor((Date.now() - new Date(s.nacimiento)) / 31557600000) : null;
+    return '<div class="sol ' + s.estado + '"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><b style="font-size:16px">' + esc(s.nombres + ' ' + s.apellidos) + '</b> <span class="muted">' + esc(s.tipo_doc + ' ' + s.documento) + (edad != null ? ' · ' + edad + ' años' : '') + '</span><br>' +
+      '<span class="muted">📱 ' + esc(s.celular) + (s.correo ? ' · ✉ ' + esc(s.correo) : '') + ' · 📍 ' + esc([s.direccion, s.barrio, s.municipio].filter(Boolean).join(', ')) + (s.eps ? ' · EPS ' + esc(s.eps) : '') + '</span></div>' +
+      '<div style="text-align:right"><span class="est ' + (s.estado === 'AFILIADA' ? 'COPIADA' : s.estado === 'NUEVA' ? 'PENDIENTE' : s.estado === 'CONTACTADA' ? 'ENCOLA' : 'ANULADA') + '" style="font-size:12px">' + s.estado + '</span><br><b style="font-size:18px;color:var(--n)">' + pesos(s.tarifa) + '</b><span class="muted"> /mes</span><br><span class="muted" style="font-size:12px">' + new Date(s.creado).toLocaleString('es-CO', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) + (s.origen && s.origen !== 'web' ? ' · ' + esc(s.origen) : '') + '</span></div></div>' +
+      (ya ? '<div class="aviso nar" style="margin:8px 0 0">Ya aparece en Usuarios TTP (' + esc(ya.estado) + (ya.beneficiario ? ', como beneficiario de ' + esc(ya.cotizante) : '') + '). Revise si es duplicada o un cambio de núcleo.</div>' : '') +
+      (b.length ? '<table style="margin-top:8px"><tr><th>Beneficiario</th><th>Parentesco</th><th>Documento</th><th>Nacimiento</th></tr>' + b.map(x => '<tr><td>' + esc(x.nombre) + '</td><td>' + esc(PARENTESCO_CORTO(x.parentesco)) + '</td><td>' + esc((x.tipo_doc || '') + ' ' + (x.documento || '')) + '</td><td>' + esc(String(x.nacimiento || '').split('-').reverse().join('/')) + '</td></tr>').join('') + '</table>' : '<p class="muted" style="margin:8px 0 0">Sin beneficiarios (solo titular).</p>') +
+      ((s.como_supo || s.referido_por) ? '<p class="muted" style="margin:6px 0 0">Nos conoció: ' + esc(s.como_supo || '—') + (s.referido_por ? ' · Referido por <b>' + esc(s.referido_por) + '</b> (aplica 20 % de descuento de referidos)' : '') + '</p>' : '') +
+      (s.notas ? '<p style="margin:6px 0 0">🗒 ' + esc(s.notas) + (s.revisado_por ? ' <span class="muted">— ' + esc(s.revisado_por) + '</span>' : '') + '</p>' : '') +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">' +
+      '<a class="btn sec peq" target="_blank" rel="noopener" href="https://wa.me/57' + esc(s.celular) + '?text=' + encodeURIComponent('Hola ' + s.nombres.split(' ')[0].charAt(0) + s.nombres.split(' ')[0].slice(1).toLowerCase() + ', le saludamos de AMI SALUD IPS. Recibimos su solicitud de afiliación a la Tarjeta de Salud TTP' + (b.length ? ' con ' + b.length + ' beneficiario' + (b.length > 1 ? 's' : '') : '') + '. Su tarifa mensual es de ' + pesos(s.tarifa) + ' (pago mes anticipado). ¿Desea que le indiquemos cómo hacer el primer pago?') + '" data-wa="' + s.id + '">WhatsApp</a>' +
+      '<button class="btn sec peq" data-copia="' + s.id + '">Copiar datos</button>' +
+      (s.estado !== 'AFILIADA' ? '<button class="btn peq" data-af="' + s.id + '" data-e="AFILIADA">✓ Quedó afiliado</button>' : '') +
+      (s.estado === 'NUEVA' ? '<button class="btn sec peq" data-af="' + s.id + '" data-e="CONTACTADA">Contactado</button>' : '') +
+      (/NUEVA|CONTACTADA/.test(s.estado) ? '<button class="btn sec peq" data-af="' + s.id + '" data-e="DUPLICADA">Duplicada</button><button class="btn sec peq" data-af="' + s.id + '" data-e="RECHAZADA">No continuó</button>' : '') +
+      '<button class="btn sec peq" data-nota="' + s.id + '">Nota</button></div></div>';
+  }).join('');
+  document.querySelectorAll('[data-af]').forEach(el => el.onclick = () => estadoAf(+el.dataset.af, el.dataset.e));
+  document.querySelectorAll('[data-wa]').forEach(el => el.addEventListener('click', () => { const s = AF.find(x => x.id === +el.dataset.wa); if (s && s.estado === 'NUEVA') estadoAf(s.id, 'CONTACTADA', true); }));
+  document.querySelectorAll('[data-nota]').forEach(el => el.onclick = async () => { const s = AF.find(x => x.id === +el.dataset.nota); const t = prompt('Nota para esta solicitud:', s.notas || ''); if (t === null) return; await sb.from('ttp_solicitudes').update({ notas: t.trim() || null, revisado_por: YO.nombre, revisado_en: new Date().toISOString() }).eq('id', s.id); cargarAfiliaciones(); });
+  document.querySelectorAll('[data-copia]').forEach(el => el.onclick = async () => {
+    const s = AF.find(x => x.id === +el.dataset.copia);
+    const t = 'TITULAR: ' + s.nombres + ' ' + s.apellidos + ' · ' + s.tipo_doc + ' ' + s.documento + ' · Nac. ' + (s.nacimiento || '—') + ' · Cel. ' + s.celular + ' · ' + [s.direccion, s.barrio, s.municipio].filter(Boolean).join(', ') + ' · EPS ' + (s.eps || '—') + ' · Tarifa ' + pesos(s.tarifa) + '\n' +
+      (s.beneficiarios || []).map((x, i) => 'BENEFICIARIO ' + (i + 1) + ': ' + x.nombre + ' · ' + (x.tipo_doc || '') + ' ' + x.documento + ' · ' + PARENTESCO_CORTO(x.parentesco) + ' · Nac. ' + (x.nacimiento || '—')).join('\n');
+    try { await navigator.clipboard.writeText(t); toast('Datos copiados.'); } catch (e) { prompt('Copie los datos:', t); }
+  });
+}
+async function estadoAf(id, e, silencio){
+  const cambio = { estado: e, revisado_por: YO.nombre, revisado_en: new Date().toISOString() };
+  if (e === 'RECHAZADA') { const m = prompt('¿Por qué no continuó? (opcional)', ''); if (m === null) return; if (m.trim()) cambio.notas = m.trim(); }
+  const { error } = await sb.from('ttp_solicitudes').update(cambio).eq('id', id);
+  if (error) return toast('No se guardó: ' + error.message);
+  sb.from('bitacora').insert({ usuario: YO.nombre, accion: 'AFILIACION ' + e, tabla: 'ttp_solicitudes', registro: String(id) });
+  if (!silencio) toast(e === 'AFILIADA' ? '✓ Marcada como afiliada. Recuerde crearla en Usuarios TTP del 360 con el botón «Copiar datos».' : 'Listo.');
+  cargarAfiliaciones();
+}
+$('afTarifas').onclick = async () => {
+  const box = $('afTarBox'); if (box.innerHTML) { box.innerHTML = ''; return; }
+  const { data } = await sb.from('meta').select('valor').eq('clave', 'ttp_tarifas').maybeSingle(); const t = (data && data.valor) || {};
+  box.innerHTML = '<div class="grid g4" style="margin-top:12px;align-items:end"><div><label>Solo titular</label><input id="tfSolo" type="number" value="' + (t.solo || '') + '"></div><div><label>Con beneficiarios (hasta N)</label><input id="tfFam" type="number" value="' + (t.familia || '') + '"></div><div><label>N beneficiarios incluidos</label><input id="tfHasta" type="number" value="' + (t.hasta || '') + '"></div><div><label>Cada beneficiario adicional</label><input id="tfAd" type="number" value="' + (t.adicional || '') + '"></div></div><div style="margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn peq" id="tfGuardar">Guardar tarifas</button><span class="muted" id="tfEj"></span></div>';
+  const ej = () => { const s = +$('tfSolo').value, f = +$('tfFam').value, h = +$('tfHasta').value, a = +$('tfAd').value, c = k => k <= 0 ? s : k <= h ? f : f + (k - h) * a; $('tfEj').textContent = 'Ejemplos: solo titular ' + pesos(c(0)) + ' · con 3 ' + pesos(c(3)) + ' · con 7 ' + pesos(c(7)); };
+  box.querySelectorAll('input').forEach(i => i.oninput = ej); ej();
+  $('tfGuardar').onclick = async () => { const v = { solo: +$('tfSolo').value, familia: +$('tfFam').value, hasta: +$('tfHasta').value, adicional: +$('tfAd').value }; if (!v.solo || !v.familia || !v.hasta) return toast('Complete las tarifas.'); const { error } = await sb.from('meta').update({ valor: v, actualizado: new Date().toISOString() }).eq('clave', 'ttp_tarifas'); toast(error ? 'No se guardó: ' + error.message : 'Tarifas guardadas: el formulario ya calcula con estos valores.'); };
+};
+
+/* ===== WhatsApp automático ===== */
+async function cargarWhatsapp(){
+  $('waResumen').innerHTML = [['📅', 'Recordatorio de citas', 'Cada día a las 10 a. m. a quien tiene cita al día siguiente, con botones Confirmo / Cambiar / Cancelar.', 'Activo'], ['⭐', 'Encuesta posatención', 'Unas 2 horas después de atendido: califica de Excelente a Muy mala. Si sale mala, alerta a gerencia.', 'Activo'],
+    ['⚗', 'Resultados listos', 'Cuando todos los exámenes del paciente quedan «Listo», se le avisa que puede reclamarlos (7 a. m. a 7 p. m.).', 'En aprobación de Meta'], ['💊', 'Toma de medicamentos', 'A la hora indicada, solo a pacientes que lo autorizaron. Responden «NO MÁS» para dejar de recibirlos.', 'En aprobación de Meta'],
+    ['📝', 'Afiliación TTP', 'Formulario en línea con tarifa automática; la recepción contacta por WhatsApp.', 'Activo'], ['🔔', 'Cobro mensual TTP', 'Factura por WhatsApp del mes anticipado (ya existente en la 311).', 'Activo']]
+    .map(x => '<div style="border:1px solid var(--b);border-radius:12px;padding:12px"><b>' + x[0] + ' ' + x[1] + '</b> <span class="est ' + (x[3] === 'Activo' ? 'COPIADA' : 'PENDIENTE') + '">' + x[3] + '</span><div class="muted" style="font-size:13.5px;margin-top:4px">' + x[2] + '</div></div>').join('');
+  const desde = isoMenos(14);
+  const [lab, med] = await Promise.all([sb.from('lab_examenes').select('documento,paciente,fecha,examen,aviso_wa,aviso_wa_en').gte('fecha', desde).not('aviso_wa', 'is', null).order('aviso_wa_en', { ascending: false }).limit(400), sb.from('recordatorios_med').select('*').eq('activo', true).order('creado', { ascending: false })]);
+  const g = {}; (lab.data || []).forEach(x => { const k = x.documento + '|' + x.fecha; (g[k] = g[k] || Object.assign({ ex: [] }, x)).ex.push(x.examen); });
+  const L = Object.values(g), c = e => L.filter(x => x.aviso_wa === e).length;
+  $('waKpis').innerHTML = [['✓', 'Avisos de resultados enviados', c('ENVIADO'), 'verde'], ['⏳', 'En camino', c('EN COLA'), ''], ['📵', 'Sin celular', c('SIN CELULAR'), c('SIN CELULAR') ? 'naranja' : ''], ['💊', 'Recordatorios activos', (med.data || []).length, 'verde']].map(k => '<div class="kpi2 ' + k[3] + '"><i>' + k[0] + '</i><span>' + k[1] + '</span><b>' + k[2] + '</b></div>').join('');
+  $('waLab').innerHTML = L.length ? '<table><tr><th>Paciente</th><th>Toma</th><th>Exámenes</th><th>Aviso</th></tr>' + L.map(x => '<tr><td>' + esc(x.paciente) + ' <span class="muted">' + esc(x.documento) + '</span></td><td>' + fCorta(x.fecha) + '</td><td>' + esc(x.ex.join(', ')) + '</td><td><span class="est ' + ({ 'ENVIADO': 'ENVIADO', 'EN COLA': 'ENCOLA', 'SIN CELULAR': 'SINCEL' }[x.aviso_wa] || 'ERROR') + '">' + esc(x.aviso_wa) + '</span></td></tr>').join('') + '</table>' : '<p class="muted">Aún no hay avisos. Empiezan cuando Meta apruebe la plantilla y el laboratorio marque exámenes como «Listo».</p>';
+  $('waMed').innerHTML = (med.data || []).length ? (med.data || []).map(recHtml).join('') : '<p class="muted">No hay recordatorios activos.</p>';
+  enlazarRecs(cargarWhatsapp);
+}
+function recHtml(r){
+  return '<div class="rec"><div><b>💊 ' + esc(r.medicamento) + '</b> · ' + esc(r.indicacion || '') + '<br><span class="muted">' + esc(r.paciente || '') + ' · ' + esc(r.celular) + ' · a las ' + esc((r.horas || []).join(', ')) + ' · desde ' + fCorta(r.desde) + (r.hasta ? ' hasta ' + fCorta(r.hasta) : ' (sin fecha final)') + ' · enviados ' + (r.envios || 0) + '</span></div><button class="btn sec peq" data-recoff="' + r.id + '">Suspender</button></div>';
+}
+function enlazarRecs(despues){
+  document.querySelectorAll('[data-recoff]').forEach(el => el.onclick = async () => { if (!confirm('¿Suspender este recordatorio?')) return; const { error } = await sb.from('recordatorios_med').update({ activo: false }).eq('id', +el.dataset.recoff); toast(error ? 'No se pudo: ' + error.message : 'Recordatorio suspendido.'); despues(); });
+}
+async function pintarRecordatorios(doc, nombre, cel){
+  const caja = document.createElement('div'); caja.className = 'card'; caja.id = 'fichaRec'; $('pFicha').appendChild(caja);
+  const { data } = await sb.from('recordatorios_med').select('*').eq('documento', doc).order('creado', { ascending: false });
+  const act = (data || []).filter(r => r.activo);
+  caja.innerHTML = '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><h3 style="margin:0;color:var(--v)">💊 Recordatorio de medicamentos por WhatsApp</h3><button class="btn sec peq" id="recNuevo">＋ Nuevo recordatorio</button></div>' +
+    '<div id="recForm" class="oculto" style="margin-top:12px"><div class="grid g3"><div><label>Medicamento y dosis</label><input id="recMed" placeholder="Ej: Losartán 50 mg" maxlength="80"></div><div><label>Cómo tomarlo</label><input id="recInd" placeholder="Ej: 1 tableta con el desayuno" maxlength="100"></div><div><label>Celular (WhatsApp)</label><input id="recCel" inputmode="tel" value="' + esc(cel || '') + '"></div></div>' +
+    '<label style="margin-top:10px">Horas de toma</label><div class="chips" id="recHoras">' + ['06:00', '07:00', '08:00', '09:00', '12:00', '13:00', '14:00', '16:00', '18:00', '19:00', '20:00', '21:00', '22:00'].map(h => '<button type="button" class="chip" data-h="' + h + '">' + h + '</button>').join('') + '</div>' +
+    '<div class="grid g3" style="margin-top:10px"><div><label>Desde</label><input type="date" id="recDesde" value="' + hoyISO() + '"></div><div><label>Hasta (vacío = indefinido)</label><input type="date" id="recHasta"></div><div></div></div>' +
+    '<label style="display:flex;gap:8px;align-items:flex-start;text-transform:none;font-weight:400;font-size:14px;color:var(--t);margin-top:10px"><input type="checkbox" id="recAut" style="width:20px;height:20px;flex:none"> El paciente (o su acudiente) autorizó recibir estos recordatorios por WhatsApp y el tratamiento de sus datos (Ley 1581 de 2012). Puede cancelarlos respondiendo «NO MÁS».</label>' +
+    '<div style="margin-top:10px"><button class="btn peq" id="recGuardar">Guardar recordatorio</button></div></div>' +
+    '<div id="recLista" style="margin-top:10px">' + (act.length ? act.map(recHtml).join('') : '<p class="muted" style="margin:0">Sin recordatorios activos. Útil para pacientes crónicos (hipertensión, diabetes), antibióticos y planificación.</p>') + '</div>';
+  enlazarRecs(() => verFicha(doc));
+  $('recNuevo').onclick = () => $('recForm').classList.toggle('oculto');
+  document.querySelectorAll('#recHoras .chip').forEach(b => b.onclick = () => b.classList.toggle('on'));
+  $('recGuardar').onclick = async () => {
+    const horas = [...document.querySelectorAll('#recHoras .chip.on')].map(b => b.dataset.h), c10 = $('recCel').value.replace(/\D/g, '').slice(-10);
+    if (!$('recMed').value.trim()) return toast('Escriba el medicamento.'); if (!horas.length) return toast('Elija al menos una hora.');
+    if (!/^3\d{9}$/.test(c10)) return toast('Celular no válido.'); if (!$('recAut').checked) return toast('Falta la autorización del paciente.');
+    const { error } = await sb.from('recordatorios_med').insert({ documento: doc, paciente: nombre, celular: c10, medicamento: $('recMed').value.trim(), indicacion: $('recInd').value.trim() || null, horas, desde: $('recDesde').value || hoyISO(), hasta: $('recHasta').value || null, activo: true, autorizado: true, creado_por: YO.nombre });
+    if (error) return toast('No se guardó: ' + error.message);
+    sb.from('pacientes').update({ acepta_whatsapp: true, acepta_whatsapp_en: new Date().toISOString() }).eq('documento', doc);
+    toast('✓ Recordatorio creado. La 311 le escribirá a las ' + horas.join(', ') + '.'); verFicha(doc);
+  };
 }
 
 /* ===== Informes ===== */
