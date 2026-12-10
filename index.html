@@ -183,10 +183,13 @@ document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {
 $('fDia').onchange = cargarDia;
 
 /* ===== Catálogo ===== */
-async function cargarServicios(){
+const CACHE_SERV = {};
+async function cargarServicios(){ /* se cargan por sección y tipo de usuario cuando se necesitan */ }
+async function serviciosDe(sec, usu){
+  const k = sec + '|' + usu; if (CACHE_SERV[k]) return CACHE_SERV[k];
   let todo = [], desde = 0;
-  while (true) { const { data, error } = await sb.from('servicios').select('seccion,nombre,tipo_usuario,precio,valor_hoja').eq('activo', true).range(desde, desde + 999); if (error || !data) break; todo = todo.concat(data); if (data.length < 1000) break; desde += 1000; }
-  SERVICIOS = todo;
+  while (true) { const { data, error } = await sb.from('servicios').select('seccion,nombre,tipo_usuario,precio,valor_hoja').eq('activo', true).eq('seccion', sec).eq('tipo_usuario', usu).order('nombre').range(desde, desde + 999); if (error || !data) break; todo = todo.concat(data); if (data.length < 1000) break; desde += 1000; }
+  return CACHE_SERV[k] = todo;
 }
 
 /* ===== Registrar ===== */
@@ -197,11 +200,13 @@ function armarRegistro(){
   chips('rAux', AUXILIARES.map(a => [a, a]), '', k => R.aux = k);
   pintarServicios();
 }
-function pintarServicios(){
+async function pintarServicios(){
+  if (R.sec !== 'CONSULTA') SERVICIOS = await serviciosDe(R.sec, R.usu);
   const box = $('rServBox'); box.classList.toggle('oculto', R.sec === 'CONSULTA');
   $('rServLbl').textContent = R.sec === 'LABORATORIO' ? 'Exámenes' : 'Servicios / procedimientos';
   const q = $('rBuscar').value.trim().toUpperCase();
-  const lista = SERVICIOS.filter(s => s.seccion === R.sec && s.tipo_usuario === R.usu && (!q || s.nombre.toUpperCase().includes(q))).slice(0, 80);
+  const palabras = q.split(/\s+/).filter(Boolean);
+  const lista = SERVICIOS.filter(s => s.seccion === R.sec && s.tipo_usuario === R.usu && palabras.every(w => s.nombre.toUpperCase().includes(w))).slice(0, 80);
   $('rLista').innerHTML = lista.length ? lista.map((s, i) => '<div data-i="'+i+'"><span>'+esc(s.nombre)+'</span><b>'+(s.precio!=null?pesos(s.precio):'')+'</b></div>').join('') : '<div class="muted">No hay servicios para este tipo de usuario.</div>';
   [...$('rLista').querySelectorAll('[data-i]')].forEach(d => d.onclick = () => { const s = lista[+d.dataset.i]; if (R.items.length >= 30) return; R.items.push(s); pintarSel(); });
   pintarSel();
