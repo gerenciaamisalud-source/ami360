@@ -137,6 +137,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1p
     <button data-t="sala"><span class="ico">📢</span>Sala de espera</button>
     <button data-t="seguimiento"><span class="ico">⭐</span>Seguimiento</button>
     <button data-t="calidad"><span class="ico">🏅</span>Calidad <span class="badge oculto" id="calBadge">0</span></button>
+    <button data-t="missol"><span class="ico">📨</span>Mis solicitudes</button>
     <button data-t="whatsapp"><span class="ico">💬</span>WhatsApp automático</button>
     <div class="grupo">Caja</div>
     <button data-t="dia"><span class="ico">☷</span>Atenciones del día</button>
@@ -145,6 +146,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1p
     <div class="grupo">Gerencia</div>
     <button data-t="informes"><span class="ico">📈</span>Informes</button>
     <button data-t="especialistas"><span class="ico">👩‍⚕️</span>Especialistas</button>
+    <button data-t="th" class="gerencia oculto"><span class="ico">👥</span>Talento humano</button>
     <button data-t="talento" class="gerencia oculto"><span class="ico">🕘</span>Asistencia del personal</button>
     <button data-t="cartera" class="gerencia oculto"><span class="ico">💳</span>Cartera</button>
     <button data-t="personal" class="gerencia oculto"><span class="ico">👥</span>Personal con acceso</button>
@@ -283,6 +285,26 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1p
       <div class="card"><h3 style="margin:0 0 8px;color:var(--v)">⚠️ Eventos de seguridad del paciente</h3><div id="calEv"></div><h3 style="margin:16px 0 8px;color:var(--v)">🏆 Liga de la calidad</h3><div id="calLiga"></div></div>
     </div>
     <p class="muted" style="text-align:center">Para escribir actas, cumplir tareas o calificar criterios de habilitación: <a href="https://script.google.com/macros/s/AKfycbyEjxdumtFFPWLPVrQlARxYCfqAktQzGqo_exdrIJao-CnE8xZJdghTfZdXhTq5Dm9oNg/exec?m=calidad" target="_blank" rel="noopener">abrir el módulo completo de Calidad</a> · <span id="calAct"></span></p>
+  </section>
+
+  <section id="t-th" class="oculto">
+    <div class="card" style="background:linear-gradient(135deg,#0f6f5c,#13a37f);color:#fff;border:0"><h2 style="margin:0">👥 Talento humano</h2><p style="margin:4px 0 0;opacity:.9">El equipo de un vistazo: asistencia del mes, solicitudes por responder, alertas y datos de seguridad social. Nómina, créditos y constancias siguen en el 360 completo.</p></div>
+    <div class="kpis" id="thKpis"></div>
+    <div class="grid g2">
+      <div class="card"><h3 style="margin:0 0 8px;color:var(--v)">📨 Solicitudes del personal</h3><div class="chips" id="thSolFil" style="margin-bottom:8px"></div><div id="thSol"></div></div>
+      <div class="card"><h3 style="margin:0 0 8px;color:var(--v)">🚦 Asistencia y disciplina del mes</h3><p class="muted" style="margin:0 0 8px" id="thEntrada"></p><div id="thTab"></div></div>
+    </div>
+    <div class="card"><h3 style="margin:0 0 8px;color:var(--v)">🧑‍🤝‍🧑 Nuestro equipo</h3><div id="thEq" class="grid g3"></div></div>
+    <p class="muted" style="text-align:center" id="thAct"></p>
+  </section>
+
+  <section id="t-missol" class="oculto">
+    <div class="card"><h3 style="margin:0 0 4px;color:var(--v)">📨 Mis solicitudes</h3><p class="muted" style="margin:0 0 10px">Pida vacaciones o permisos, o deje una inquietud, queja o sugerencia para gerencia. La respuesta le llega aquí.</p>
+      <div class="chips" id="msTipos"></div>
+      <div id="msCampos" style="margin-top:10px"></div>
+      <div style="margin-top:10px"><button class="btn" id="msEnviar">Enviar solicitud</button></div>
+      <p class="muted" style="font-size:13px;margin:8px 0 0">Vacaciones: pídalas con al menos 15 días hábiles de anticipación (formato F-08). Permisos: con 3 días hábiles, salvo calamidad o urgencia (manual de normas internas, art. 15).</p></div>
+    <div class="card"><h3 style="margin:0 0 8px;color:var(--v)">Historial</h3><div id="msLista"></div></div>
   </section>
 
   <section id="t-whatsapp" class="oculto">
@@ -438,7 +460,7 @@ async function iniciar(){
   document.querySelectorAll('.gerencia').forEach(e => e.classList.toggle('oculto', p.rol !== 'GERENCIA'));
   $('fDia').value = hoyISO(); $('fDia').max = hoyISO();
   await cargarServicios(); armarRegistro(); await cargarDia(); escucharCambios(); vigilarAfiliaciones(); vigilarPagosLinea(); vigilarPqrs();
-  let t0 = 'inicio'; try { t0 = localStorage.getItem('ami360_tab') || 'inicio'; } catch (e) {} if (!TITULOS[t0] || (['personal', 'talento', 'cartera'].indexOf(t0) >= 0 && p.rol !== 'GERENCIA')) t0 = 'inicio'; irA(t0);
+  let t0 = 'inicio'; try { t0 = localStorage.getItem('ami360_tab') || 'inicio'; } catch (e) {} if (!TITULOS[t0] || (['personal', 'talento', 'cartera', 'th'].indexOf(t0) >= 0 && p.rol !== 'GERENCIA')) t0 = 'inicio'; irA(t0);
 }
 function mostrarLogin(t){ $('app').classList.add('oculto'); $('login').classList.remove('oculto'); if (t) msg('lMsg', t, 'mal'); }
 $('bEntrar').onclick = async () => {
@@ -458,7 +480,7 @@ $('lClave').addEventListener('keydown', e => { if (e.key === 'Enter') $('bEntrar
 $('bSalir').onclick = async () => { await sb.auth.signOut(); location.reload(); };
 
 /* ===== Pestañas ===== */
-const TITULOS = { inicio: 'Inicio', registrar: 'Registrar paciente', agenda: 'Agenda', pacientes: 'Pacientes', lab: 'Laboratorio', ttp: 'Usuarios TTP', sala: 'Sala de espera', seguimiento: 'Seguimiento posatención', afiliaciones: 'Afiliaciones a la Tarjeta TTP', pagosl: 'Pagos TTP en línea', whatsapp: 'WhatsApp automático', calidad: 'Calidad', dia: 'Atenciones del día', caja: 'Caja', cierre: 'Cierre del día', informes: 'Informes', especialistas: 'Especialistas', talento: 'Asistencia del personal', cartera: 'Cartera', personal: 'Personal con acceso' };
+const TITULOS = { inicio: 'Inicio', registrar: 'Registrar paciente', agenda: 'Agenda', pacientes: 'Pacientes', lab: 'Laboratorio', ttp: 'Usuarios TTP', sala: 'Sala de espera', seguimiento: 'Seguimiento posatención', afiliaciones: 'Afiliaciones a la Tarjeta TTP', pagosl: 'Pagos TTP en línea', whatsapp: 'WhatsApp automático', calidad: 'Calidad', th: 'Talento humano', missol: 'Mis solicitudes', dia: 'Atenciones del día', caja: 'Caja', cierre: 'Cierre del día', informes: 'Informes', especialistas: 'Especialistas', talento: 'Asistencia del personal', cartera: 'Cartera', personal: 'Personal con acceso' };
 const CON_DIA = ['registrar', 'lab', 'dia', 'caja', 'cierre'];
 function irA(t){
   document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x.dataset.t === t));
@@ -467,7 +489,7 @@ function irA(t){
   $('hTitulo').firstChild.textContent = TITULOS[t] + ' ';
   $('side').classList.remove('abierta'); window.scrollTo(0, 0);
   try { localStorage.setItem('ami360_tab', t); } catch (e) {}
-  if (t === 'inicio') cargarInicio(); if (t === 'cierre') pintarCierre(); if (t === 'agenda') cargarAgenda(); if (t === 'lab') cargarLab(); if (t === 'ttp') $('tBuscar').focus(); if (t === 'personal') cargarPersonal(); if (t === 'pacientes') $('pBuscar').focus(); if (t === 'informes') prepInformes(); if (t === 'sala') cargarSala(); if (t === 'seguimiento') cargarSeguimiento(); if (t === 'afiliaciones') cargarAfiliaciones(); if (t === 'pagosl') cargarPagosLinea(); if (t === 'whatsapp') cargarWhatsapp(); if (t === 'calidad') cargarCalidad(); if (t === 'especialistas') cargarEspecialistas(); if (t === 'talento') cargarTalento(); if (t === 'cartera') cargarCartera();
+  if (t === 'inicio') cargarInicio(); if (t === 'cierre') pintarCierre(); if (t === 'agenda') cargarAgenda(); if (t === 'lab') cargarLab(); if (t === 'ttp') $('tBuscar').focus(); if (t === 'personal') cargarPersonal(); if (t === 'pacientes') $('pBuscar').focus(); if (t === 'informes') prepInformes(); if (t === 'sala') cargarSala(); if (t === 'seguimiento') cargarSeguimiento(); if (t === 'afiliaciones') cargarAfiliaciones(); if (t === 'pagosl') cargarPagosLinea(); if (t === 'whatsapp') cargarWhatsapp(); if (t === 'calidad') cargarCalidad(); if (t === 'th') cargarTH(); if (t === 'missol') cargarMisSol(); if (t === 'especialistas') cargarEspecialistas(); if (t === 'talento') cargarTalento(); if (t === 'cartera') cargarCartera();
 }
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => irA(b.dataset.t));
 $('bMenu').onclick = () => $('side').classList.toggle('abierta');
@@ -985,6 +1007,60 @@ function vigilarPqrs(){
   cuenta();
   sb.channel('pqrs').on('postgres_changes', { event: 'INSERT', schema: 'ami360', table: 'pqrs' }, ev => { toast('🗣 Nueva ' + String((ev.new || {}).tipo || 'PQRS').toLowerCase() + ' de un paciente (' + ((ev.new || {}).radicado || '') + ')', 7000); cuenta(); if (!$('t-calidad').classList.contains('oculto')) cargarCalidad(); }).subscribe();
 }
+
+/* ===== Talento humano (gerencia) y Mis solicitudes (todo el personal) ===== */
+let TH = null, TH_FIL = 'Pendiente';
+async function cargarTH(){
+  const [{ data }, acc] = await Promise.all([sb.from('ger_th').select('valor,actualizado').eq('clave', 'panel').maybeSingle(), sb.from('th_acciones').select('*').eq('estado', 'PENDIENTE')]);
+  TH = (data && data.valor) || null; const enCola = acc.data || [];
+  $('thAct').textContent = data ? 'Actualizado ' + new Date(data.actualizado).toLocaleString('es-CO', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' · se actualiza cada hora y al responder.' : 'Aún no se ha copiado el resumen de talento humano.';
+  if (!TH) { $('thKpis').innerHTML = ''; return; }
+  const act = TH.empleados.filter(e => e.estado !== 'Retirado'), T = (TH.tablero && TH.tablero.totales) || {}, sols = TH.solicitudes || [], pend = sols.filter(s => s.estado === 'Pendiente');
+  const faltaSS = act.filter(e => !/^Pago a tercero|Prestación/i.test(e.tipo) && (!e.eps || !e.afp || !e.caja));
+  $('thKpis').innerHTML = [['👥', 'Personal activo', act.length, ''], ['📨', 'Solicitudes por responder', pend.length, pend.length ? 'naranja' : 'verde'], ['🎯', 'Puntualidad del mes', (T.puntualidad != null ? T.puntualidad + '%' : '—'), T.puntualidad >= 90 ? 'verde' : T.puntualidad >= 70 ? 'naranja' : 'rojo'], ['⏰', 'Retardos del mes', (T.retardos || 0) + (T.minTarde ? ' <small class="muted">' + Math.round(T.minTarde / 60) + ' h</small>' : ''), (T.retardos || 0) > 5 ? 'naranja' : 'verde'], ['🚫', 'Ausencias del mes', T.ausencias || 0, T.ausencias ? 'rojo' : 'verde'], ['📄', 'Llamados de atención', T.llamados || 0, T.llamados ? 'naranja' : 'verde'], ['🌟', 'Felicitaciones', T.felicitaciones || 0, 'verde'], ['🩺', 'Sin EPS, pensión o caja', faltaSS.length, faltaSS.length ? 'rojo' : 'verde']]
+    .map(k => '<div class="kpi2 ' + k[3] + '"><i>' + k[0] + '</i><span>' + k[1] + '</span><b>' + k[2] + '</b></div>').join('');
+  const f = { Pendiente: 'Por responder', Aprobada: 'Aprobadas', Negada: 'Negadas', TODAS: 'Todas' };
+  $('thSolFil').innerHTML = Object.keys(f).map(k => '<button class="chip' + (TH_FIL === k ? ' on' : '') + '" data-thf="' + k + '">' + f[k] + '</button>').join('');
+  document.querySelectorAll('[data-thf]').forEach(b => b.onclick = () => { TH_FIL = b.dataset.thf; cargarTH(); });
+  const L = sols.filter(s => TH_FIL === 'TODAS' || s.estado === TH_FIL).slice(0, 30);
+  $('thSol').innerHTML = (enCola.length ? '<div class="aviso info" style="margin-top:0">' + enCola.length + ' respuesta(s) o solicitud(es) en camino a la hoja (menos de 5 minutos).</div>' : '') + (L.length ? L.map(s => '<div class="sol ' + (s.estado === 'Pendiente' ? 'NUEVA' : s.estado === 'Aprobada' ? 'AFILIADA' : 'RECHAZADA') + '"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><div><b>' + esc(s.tipo) + '</b> · ' + esc(s.empleado) + '<br><span class="muted">' + (s.desde ? esc(s.desde) + (s.hasta && s.hasta !== s.desde ? ' al ' + esc(s.hasta) : '') + ' · ' + esc(s.dias) + ' día(s) hábil(es)' + (s.horas ? ' · ' + esc(s.horas) : '') : 'Enviada ' + esc(s.fecha)) + '</span></div><span class="est ' + (s.estado === 'Pendiente' ? 'PENDIENTE' : s.estado === 'Aprobada' ? 'COPIADA' : s.estado === 'Negada' ? 'ERROR' : 'ENCOLA') + '">' + esc(s.estado) + '</span></div>' + (s.detalle ? '<p style="margin:6px 0">' + esc(s.detalle) + '</p>' : '') + (s.respuesta ? '<p class="muted" style="margin:6px 0">💬 ' + esc(s.respuesta) + ' — ' + esc(s.respondio) + '</p>' : '') +
+    (s.estado === 'Pendiente' && !enCola.some(a => a.datos && a.datos.id === s.id) ? '<div style="display:flex;gap:6px;flex-wrap:wrap">' + (/Vacaciones|Permiso/.test(s.tipo) ? '<button class="btn peq" data-ths="' + s.id + '" data-e="Aprobada">✓ Aprobar</button><button class="btn sec peq" data-ths="' + s.id + '" data-e="Negada">Negar</button>' : '<button class="btn peq" data-ths="' + s.id + '" data-e="Respondida">Responder</button>') + '</div>' : '') + '</div>').join('') : '<p class="muted">Nada en esta lista.</p>');
+  document.querySelectorAll('[data-ths]').forEach(b => b.onclick = async () => {
+    const e = b.dataset.e, r = prompt(e === 'Aprobada' ? 'Mensaje para el trabajador (opcional). Recuerde: vacaciones con formato F-08 firmado.' : e === 'Negada' ? '¿Por qué se niega? (el trabajador lo verá)' : 'Respuesta para el trabajador:', ''); if (r === null) return;
+    if (e !== 'Aprobada' && !r.trim()) return toast('Escriba la respuesta.');
+    const { error } = await sb.from('th_acciones').insert({ accion: 'solResponder', empleado: YO.nombre, datos: { id: b.dataset.ths, estado: e, respuesta: r.trim() } });
+    toast(error ? 'No se guardó: ' + error.message : '✓ Respuesta enviada. Queda en la hoja en menos de 5 minutos.'); cargarTH();
+  });
+  $('thEntrada').textContent = TH.tablero ? 'Hora de entrada general ' + TH.tablero.entrada + ' · tolerancia ' + TH.tablero.tolerancia + ' min · ' + TH.periodo : '';
+  const F = ((TH.tablero && TH.tablero.filas) || []).slice().sort((a, b) => ((b.alertas || []).length - (a.alertas || []).length) || (b.tarde - a.tarde));
+  $('thTab').innerHTML = F.length ? '<table><tr><th>Persona</th><th class="der">Días</th><th class="der">Retardos</th><th class="der">Ausencias</th><th class="der">Llamados</th><th>Alertas</th></tr>' + F.map(x => '<tr><td>' + esc(x.nombre) + '<br><span class="muted" style="font-size:12px">' + esc(x.cargo || '') + '</span></td><td class="der">' + (x.dias || 0) + '</td><td class="der" style="color:' + (x.tarde > 3 ? 'var(--r)' : 'inherit') + '">' + (x.tarde || 0) + (x.minTarde ? '<br><span class="muted" style="font-size:11px">' + x.minTarde + ' min</span>' : '') + '</td><td class="der">' + (x.ausencias || 0) + '</td><td class="der">' + (x.llamados || 0) + (x.felicitaciones ? ' 🌟' : '') + '</td><td style="font-size:12.5px">' + ((x.alertas || []).map(a => '⚠️ ' + esc(typeof a === 'string' ? a : (a.texto || a.msg || JSON.stringify(a)))).join('<br>') || '<span class="muted">—</span>') + '</td></tr>').join('') + '</table>' : '<p class="muted">Sin datos de asistencia este mes.</p>';
+  $('thEq').innerHTML = act.map(e => { const falta = [!e.eps && 'EPS', !e.afp && 'pensión', !e.caja && 'caja'].filter(Boolean), tercero = /^Pago a tercero|Prestación/i.test(e.tipo);
+    return '<div style="border:1px solid var(--b);border-radius:14px;padding:12px"><b>' + esc(e.nombre) + '</b><br><span class="muted">' + esc(e.cargo || '') + ' · ' + esc(e.tipo || '') + '</span><div style="font-size:13px;margin-top:6px">' + (e.ingreso ? '📅 Desde ' + esc(e.ingreso.split('-').reverse().join('/')) + (e.anos != null ? ' (' + (e.anos >= 1 ? e.anos.toFixed(1) + ' años' : Math.round(e.anos * 12) + ' meses') + ')' : '') : '📅 Sin fecha de ingreso') + '<br>' + (tercero ? '<span class="muted">Prestación de servicios</span>' : falta.length ? '<span style="color:var(--r)">⚠️ Falta registrar: ' + falta.join(', ') + '</span>' : '✅ EPS ' + esc(e.eps) + ' · ARL clase ' + esc(e.arl || '') ) + (e.telefono ? '<br>📱 ' + esc(e.telefono) : '') + '</div></div>'; }).join('');
+}
+let MS_TIPO = 'Permiso';
+function armarMisSol(){
+  const T = ['Permiso', 'Vacaciones', 'Inquietud', 'Sugerencia', 'Queja', 'Reclamo'];
+  $('msTipos').innerHTML = T.map(t => '<button class="chip' + (MS_TIPO === t ? ' on' : '') + '" data-mst="' + t + '">' + t + '</button>').join('');
+  document.querySelectorAll('[data-mst]').forEach(b => b.onclick = () => { MS_TIPO = b.dataset.mst; armarMisSol(); });
+  const conFecha = /Vacaciones|Permiso/.test(MS_TIPO);
+  $('msCampos').innerHTML = (conFecha ? '<div class="grid g4"><div><label>Desde</label><input type="date" id="msDesde" min="' + hoyISO() + '"></div><div><label>Hasta</label><input type="date" id="msHasta" min="' + hoyISO() + '"></div>' + (MS_TIPO === 'Permiso' ? '<div><label>Hora desde (opcional)</label><input type="time" id="msHd"></div><div><label>Hora hasta (opcional)</label><input type="time" id="msHh"></div>' : '') + '</div>' : '') + '<label style="margin-top:10px">' + (conFecha ? 'Motivo (opcional)' : 'Cuéntenos') + '</label><textarea id="msDet" rows="3" maxlength="2000"></textarea>';
+}
+async function cargarMisSol(){
+  armarMisSol();
+  const { data } = await sb.from('th_acciones').select('*').eq('accion', 'solNueva').order('creado', { ascending: false }).limit(50);
+  const mias = (data || []).filter(a => a.empleado === YO.nombre);
+  let resp = []; if (YO.rol === 'GERENCIA') { const r = await sb.from('ger_th').select('valor').eq('clave', 'panel').maybeSingle(); resp = ((r.data && r.data.valor && r.data.valor.solicitudes) || []).filter(s => s.empleado === YO.nombre); }
+  $('msLista').innerHTML = mias.length ? mias.map(a => { const d = a.datos || {}, r = resp.find(s => s.tipo === d.tipo && s.detalle === (d.detalle || ''));
+    return '<div class="rec"><div><b>' + esc(d.tipo) + '</b> ' + (d.desde ? '<span class="muted">' + esc(d.desde.split('-').reverse().join('/')) + (d.hasta && d.hasta !== d.desde ? ' al ' + esc(d.hasta.split('-').reverse().join('/')) : '') + '</span>' : '') + (d.detalle ? '<br><span style="font-size:13.5px">' + esc(d.detalle) + '</span>' : '') + (r && r.respuesta ? '<br><span class="muted">💬 ' + esc(r.respuesta) + '</span>' : '') + '</div><span class="est ' + (a.estado === 'ERROR' ? 'ERROR' : r && r.estado === 'Aprobada' ? 'COPIADA' : r && r.estado === 'Negada' ? 'ERROR' : 'PENDIENTE') + '">' + (a.estado === 'ERROR' ? 'Revisar' : r ? esc(r.estado) : a.estado === 'HECHO' ? 'Enviada a gerencia' : 'Enviando…') + '</span></div>'; }).join('') : '<p class="muted">Aún no ha enviado solicitudes desde la app.</p>';
+}
+$('msEnviar').onclick = async () => {
+  const conFecha = /Vacaciones|Permiso/.test(MS_TIPO), det = $('msDet').value.trim(), x = { tipo: MS_TIPO, detalle: det };
+  if (conFecha) { x.desde = $('msDesde').value; x.hasta = $('msHasta').value || x.desde; if (!x.desde) return toast('Elija la fecha.'); if (x.hasta < x.desde) return toast('La fecha final es anterior a la inicial.'); if ($('msHd')) { x.hd = $('msHd').value; x.hh = $('msHh').value; } }
+  else if (!det) return toast('Escriba el detalle.');
+  const { error } = await sb.from('th_acciones').insert({ accion: 'solNueva', empleado: YO.nombre, datos: x });
+  if (error) return toast('No se envió: ' + error.message);
+  toast('✓ Solicitud enviada a gerencia.'); cargarMisSol();
+};
 
 /* ===== Pagos TTP en línea (Mercado Pago) ===== */
 const PL_URL = location.origin + location.pathname.replace(/[^/]*$/, '') + 'pagar.html';
