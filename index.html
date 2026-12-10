@@ -136,6 +136,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1p
     <button data-t="afiliaciones"><span class="ico">📝</span>Afiliaciones TTP <span class="badge oculto" id="afBadge">0</span></button>
     <button data-t="sala"><span class="ico">📢</span>Sala de espera</button>
     <button data-t="seguimiento"><span class="ico">⭐</span>Seguimiento</button>
+    <button data-t="ambiente"><span class="ico">🌡</span>Temperatura y humedad</button>
     <button data-t="calidad"><span class="ico">🏅</span>Calidad <span class="badge oculto" id="calBadge">0</span></button>
     <button data-t="missol"><span class="ico">📨</span>Mis solicitudes</button>
     <button data-t="whatsapp"><span class="ico">💬</span>WhatsApp automático</button>
@@ -305,6 +306,24 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1p
       <div style="margin-top:10px"><button class="btn" id="msEnviar">Enviar solicitud</button></div>
       <p class="muted" style="font-size:13px;margin:8px 0 0">Vacaciones: pídalas con al menos 15 días hábiles de anticipación (formato F-08). Permisos: con 3 días hábiles, salvo calamidad o urgencia (manual de normas internas, art. 15).</p></div>
     <div class="card"><h3 style="margin:0 0 8px;color:var(--v)">Historial</h3><div id="msLista"></div></div>
+  </section>
+
+  <section id="t-ambiente" class="oculto">
+    <div class="card"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><div><h3 style="margin:0;color:var(--v)">🌡 Temperatura y humedad</h3><p class="muted" style="margin:4px 0 0">Dos registros al día (mañana y tarde). Si algo sale fuera de rango, describa qué hizo: gerencia recibe el aviso.</p></div><div class="chips" id="ambSedes"></div></div>
+      <div id="ambHoy" style="margin-top:12px"></div>
+      <div class="grid g3" style="margin-top:12px">
+        <div><label>🌡 Temperatura ambiente (°C)</label><input id="ambT" inputmode="decimal" placeholder="15 a 30"><div class="muted" style="font-size:12.5px" id="ambTs"></div></div>
+        <div><label>💧 Humedad relativa (%)</label><input id="ambH" inputmode="decimal" placeholder="35 a 70"><div class="muted" style="font-size:12.5px" id="ambHs"></div></div>
+        <div><label>Quién registra</label><input id="ambR"></div>
+      </div>
+      <label style="display:flex;gap:8px;align-items:center;text-transform:none;font-weight:400;margin-top:10px;color:var(--t)"><input type="checkbox" id="ambSinNev" style="width:18px;height:18px"> Esta sede no tiene nevera con medicamentos</label>
+      <div class="grid g3" id="ambNevera" style="margin-top:6px"><div><label>❄️ Nevera actual (°C)</label><input id="ambN" inputmode="decimal" placeholder="2 a 8"></div><div><label>Nevera mínima</label><input id="ambNmin" inputmode="decimal"></div><div><label>Nevera máxima</label><input id="ambNmax" inputmode="decimal"></div></div>
+      <div id="ambFuera"></div>
+      <div style="margin-top:10px"><button class="btn" id="ambGuardar">Guardar registro</button></div>
+    </div>
+    <div class="kpis" id="ambKpis"></div>
+    <div class="card"><h3 style="margin:0 0 8px;color:var(--v)">Últimos 30 días</h3><div style="height:260px"><canvas id="gAmb"></canvas></div></div>
+    <div class="card"><h3 style="margin:0 0 8px;color:var(--v)">Registros</h3><div id="ambLista"></div></div>
   </section>
 
   <section id="t-whatsapp" class="oculto">
@@ -480,7 +499,7 @@ $('lClave').addEventListener('keydown', e => { if (e.key === 'Enter') $('bEntrar
 $('bSalir').onclick = async () => { await sb.auth.signOut(); location.reload(); };
 
 /* ===== Pestañas ===== */
-const TITULOS = { inicio: 'Inicio', registrar: 'Registrar paciente', agenda: 'Agenda', pacientes: 'Pacientes', lab: 'Laboratorio', ttp: 'Usuarios TTP', sala: 'Sala de espera', seguimiento: 'Seguimiento posatención', afiliaciones: 'Afiliaciones a la Tarjeta TTP', pagosl: 'Pagos TTP en línea', whatsapp: 'WhatsApp automático', calidad: 'Calidad', th: 'Talento humano', missol: 'Mis solicitudes', dia: 'Atenciones del día', caja: 'Caja', cierre: 'Cierre del día', informes: 'Informes', especialistas: 'Especialistas', talento: 'Asistencia del personal', cartera: 'Cartera', personal: 'Personal con acceso' };
+const TITULOS = { inicio: 'Inicio', registrar: 'Registrar paciente', agenda: 'Agenda', pacientes: 'Pacientes', lab: 'Laboratorio', ttp: 'Usuarios TTP', sala: 'Sala de espera', seguimiento: 'Seguimiento posatención', afiliaciones: 'Afiliaciones a la Tarjeta TTP', pagosl: 'Pagos TTP en línea', whatsapp: 'WhatsApp automático', calidad: 'Calidad', ambiente: 'Temperatura y humedad', th: 'Talento humano', missol: 'Mis solicitudes', dia: 'Atenciones del día', caja: 'Caja', cierre: 'Cierre del día', informes: 'Informes', especialistas: 'Especialistas', talento: 'Asistencia del personal', cartera: 'Cartera', personal: 'Personal con acceso' };
 const CON_DIA = ['registrar', 'lab', 'dia', 'caja', 'cierre'];
 function irA(t){
   document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x.dataset.t === t));
@@ -489,7 +508,7 @@ function irA(t){
   $('hTitulo').firstChild.textContent = TITULOS[t] + ' ';
   $('side').classList.remove('abierta'); window.scrollTo(0, 0);
   try { localStorage.setItem('ami360_tab', t); } catch (e) {}
-  if (t === 'inicio') cargarInicio(); if (t === 'cierre') pintarCierre(); if (t === 'agenda') cargarAgenda(); if (t === 'lab') cargarLab(); if (t === 'ttp') $('tBuscar').focus(); if (t === 'personal') cargarPersonal(); if (t === 'pacientes') $('pBuscar').focus(); if (t === 'informes') prepInformes(); if (t === 'sala') cargarSala(); if (t === 'seguimiento') cargarSeguimiento(); if (t === 'afiliaciones') cargarAfiliaciones(); if (t === 'pagosl') cargarPagosLinea(); if (t === 'whatsapp') cargarWhatsapp(); if (t === 'calidad') cargarCalidad(); if (t === 'th') cargarTH(); if (t === 'missol') cargarMisSol(); if (t === 'especialistas') cargarEspecialistas(); if (t === 'talento') cargarTalento(); if (t === 'cartera') cargarCartera();
+  if (t === 'inicio') cargarInicio(); if (t === 'cierre') pintarCierre(); if (t === 'agenda') cargarAgenda(); if (t === 'lab') cargarLab(); if (t === 'ttp') $('tBuscar').focus(); if (t === 'personal') cargarPersonal(); if (t === 'pacientes') $('pBuscar').focus(); if (t === 'informes') prepInformes(); if (t === 'sala') cargarSala(); if (t === 'seguimiento') cargarSeguimiento(); if (t === 'afiliaciones') cargarAfiliaciones(); if (t === 'pagosl') cargarPagosLinea(); if (t === 'whatsapp') cargarWhatsapp(); if (t === 'calidad') cargarCalidad(); if (t === 'ambiente') cargarAmbiente(); if (t === 'th') cargarTH(); if (t === 'missol') cargarMisSol(); if (t === 'especialistas') cargarEspecialistas(); if (t === 'talento') cargarTalento(); if (t === 'cartera') cargarCartera();
 }
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => irA(b.dataset.t));
 $('bMenu').onclick = () => $('side').classList.toggle('abierta');
@@ -1060,6 +1079,57 @@ $('msEnviar').onclick = async () => {
   const { error } = await sb.from('th_acciones').insert({ accion: 'solNueva', empleado: YO.nombre, datos: x });
   if (error) return toast('No se envió: ' + error.message);
   toast('✓ Solicitud enviada a gerencia.'); cargarMisSol();
+};
+
+/* ===== Temperatura y humedad (Farmacia IPS y Tatamá) ===== */
+const AMB_LIM = { tMin: 15, tMax: 30, hMin: 35, hMax: 70, nMin: 2, nMax: 8 };
+let AMB_SEDE = 'FARMACIA_IPS', AMB = [];
+const AMB_NOM = { FARMACIA_IPS: '💊 Farmacia IPS (Anserma)', TATAMA: '🏭 Tatamá (San Clemente)' };
+function ambNum(id){ const v = parseFloat(String($(id).value).replace(',', '.')); return isNaN(v) ? null : v; }
+function ambSemaforo(){
+  const t = ambNum('ambT'), h = ambNum('ambH'), sin = $('ambSinNev').checked, n = [ambNum('ambN'), ambNum('ambNmin'), ambNum('ambNmax')];
+  const f = [];
+  $('ambTs').innerHTML = t == null ? '' : (t < AMB_LIM.tMin || t > AMB_LIM.tMax) ? '<b style="color:var(--r)">Fuera de rango</b>' : '<b style="color:#13a37f">✓ En rango</b>';
+  $('ambHs').innerHTML = h == null ? '' : (h < AMB_LIM.hMin || h > AMB_LIM.hMax) ? '<b style="color:var(--r)">Fuera de rango</b>' : '<b style="color:#13a37f">✓ En rango</b>';
+  if (t != null && (t < AMB_LIM.tMin || t > AMB_LIM.tMax)) f.push('Temperatura ambiente');
+  if (h != null && (h < AMB_LIM.hMin || h > AMB_LIM.hMax)) f.push('Humedad');
+  if (!sin && n.some(x => x != null && (x < AMB_LIM.nMin || x > AMB_LIM.nMax))) f.push('Nevera');
+  $('ambNevera').classList.toggle('oculto', sin);
+  if (f.length && !$('ambObs')) $('ambFuera').innerHTML = '<div class="aviso mal" style="margin-top:10px">⚠️ Fuera de rango: <b>' + f.join(', ') + '</b>. ¿Qué acción correctiva tomó? (abrir ventana, prender el aire, trasladar medicamentos, avisar a la directora técnica…)</div><textarea id="ambObs" rows="2" placeholder="Describa la acción correctiva"></textarea>';
+  if (!f.length) $('ambFuera').innerHTML = '';
+  return f;
+}
+['ambT', 'ambH', 'ambN', 'ambNmin', 'ambNmax'].forEach(id => $(id).oninput = ambSemaforo);
+$('ambSinNev').onchange = ambSemaforo;
+async function cargarAmbiente(){
+  $('ambSedes').innerHTML = Object.keys(AMB_NOM).map(k => '<button class="chip' + (AMB_SEDE === k ? ' on' : '') + '" data-amb="' + k + '">' + AMB_NOM[k] + '</button>').join('');
+  document.querySelectorAll('[data-amb]').forEach(b => b.onclick = () => { AMB_SEDE = b.dataset.amb; cargarAmbiente(); });
+  if (!$('ambR').value) $('ambR').value = YO.nombre;
+  const { data } = await sb.from('amb_registros').select('*').eq('sede', AMB_SEDE).gte('fecha', isoMenos(30)).order('fecha').order('hora');
+  AMB = data || [];
+  const hoy = AMB.filter(r => r.fecha === hoyISO()), h = new Date(Date.now() - 5 * 3600e3).getUTCHours(), turno = h < 14 ? 'AM' : 'PM';
+  const hecho = t => hoy.find(r => r.turno === t);
+  $('ambHoy').innerHTML = '<div class="grid g2">' + ['AM', 'PM'].map(t => { const r = hecho(t); return '<div style="border:1px solid var(--b);border-radius:12px;padding:10px;background:' + (r ? (r.fuera ? '#fde3e0' : '#e0f5ec') : t === turno ? '#fff3dd' : '#fff') + '"><b>' + (t === 'AM' ? '🌅 Mañana' : '🌇 Tarde') + '</b> ' + (r ? '✓ ' + esc(r.hora) + ' · ' + r.temp + ' °C · ' + r.hr + ' %' + (r.nev != null ? ' · nevera ' + r.nev + ' °C' : '') + ' <span class="muted">' + esc(r.resp) + '</span>' : t === turno ? '<span style="color:#9a5b00">Falta el registro de este turno</span>' : '<span class="muted">Pendiente</span>') + '</div>'; }).join('') + '</div>';
+  const fuera = AMB.filter(r => r.fuera), dias = new Set(AMB.map(r => r.fecha)).size, esper = (() => { let n = 0; for (let i = 0; i < 30; i++) { const d = new Date(Date.now() - 5 * 3600e3 - i * 864e5), w = d.getUTCDay(); if (w === 0) continue; n += (w === 6 ? (AMB_SEDE === 'TATAMA' ? 0 : 1) : 2); } return n; })();
+  const cumpl = esper ? Math.min(100, Math.round(AMB.length * 100 / esper)) : 0;
+  const prom = k => { const v = AMB.map(r => Number(r[k])).filter(x => isFinite(x)); return v.length ? (v.reduce((s, x) => s + x, 0) / v.length).toFixed(1) : '—'; };
+  $('ambKpis').innerHTML = [['📋', 'Cumplimiento de registros (30 días)', cumpl + '%', cumpl >= 95 ? 'verde' : cumpl >= 70 ? 'naranja' : 'rojo'], ['⚠️', 'Registros fuera de rango', fuera.length, fuera.length ? 'rojo' : 'verde'], ['🌡', 'Temperatura promedio', prom('temp') + ' °C', ''], ['💧', 'Humedad promedio', prom('hr') + ' %', '']]
+    .map(k => '<div class="kpi2 ' + k[3] + '"><i>' + k[0] + '</i><span>' + k[1] + '</span><b>' + k[2] + '</b></div>').join('');
+  const lab = AMB.map(r => fCorta(r.fecha) + ' ' + r.turno);
+  const lim = (v, n) => ({ label: n, data: AMB.map(() => v), borderColor: '#c0392b55', borderDash: [5, 5], pointRadius: 0, borderWidth: 1, fill: false });
+  grafico('gAmb', { type: 'line', data: { labels: lab, datasets: [{ label: 'Temperatura °C', data: AMB.map(r => r.temp), borderColor: '#e87a1e', tension: .3 }, { label: 'Humedad %', data: AMB.map(r => r.hr), borderColor: '#1d5fa8', tension: .3 }, { label: 'Nevera °C', data: AMB.map(r => r.nev), borderColor: '#13a37f', tension: .3 }, lim(AMB_LIM.tMax, 'Máx. temperatura'), lim(AMB_LIM.hMax, 'Máx. humedad')] }, options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } } });
+  $('ambLista').innerHTML = AMB.length ? '<table><tr><th>Fecha</th><th>Turno</th><th class="der">Temp.</th><th class="der">Humedad</th><th class="der">Nevera (act/mín/máx)</th><th>Registró</th><th>Novedad</th></tr>' + AMB.slice().reverse().slice(0, 60).map(r => '<tr' + (r.fuera ? ' style="background:#fde3e0"' : '') + '><td>' + esc(r.fecha.split('-').reverse().join('/')) + ' ' + esc(r.hora) + '</td><td>' + (r.turno === 'AM' ? 'Mañana' : 'Tarde') + '</td><td class="der">' + r.temp + ' °C</td><td class="der">' + r.hr + ' %</td><td class="der">' + (r.nev != null ? r.nev + ' / ' + (r.nev_min ?? '—') + ' / ' + (r.nev_max ?? '—') : '—') + '</td><td>' + esc(r.resp) + '</td><td>' + (r.fuera ? '⚠️ ' + esc(r.fuera) + (r.obs ? ': ' + esc(r.obs) : '') : esc(r.obs || '')) + '</td></tr>').join('') + '</table>' : '<p class="muted">Sin registros en los últimos 30 días.</p>';
+}
+$('ambGuardar').onclick = async () => {
+  const t = ambNum('ambT'), h = ambNum('ambH'), sin = $('ambSinNev').checked, f = ambSemaforo();
+  if (t == null || h == null) return toast('Temperatura y humedad son obligatorias.');
+  if ($('ambR').value.trim().length < 3) return toast('Escriba quién registra.');
+  const obs = $('ambObs') ? $('ambObs').value.trim() : '';
+  if (f.length && obs.length < 5) return toast('Describa la acción correctiva.');
+  const { error } = await sb.from('amb_registros').insert({ sede: AMB_SEDE, temp: t, hr: h, nev: sin ? null : ambNum('ambN'), nev_min: sin ? null : ambNum('ambNmin'), nev_max: sin ? null : ambNum('ambNmax'), resp: $('ambR').value.trim().toUpperCase(), obs: obs || null, registrado_por: YO.nombre });
+  if (error) return toast(/duplicate/.test(error.message) ? 'Ya hay un registro a esta misma hora.' : 'No se guardó: ' + error.message);
+  ['ambT', 'ambH', 'ambN', 'ambNmin', 'ambNmax'].forEach(id => $(id).value = ''); $('ambFuera').innerHTML = '';
+  toast(f.length ? '⚠️ Guardado. Gerencia recibe el aviso del valor fuera de rango.' : '✓ Registro guardado.', 5000); cargarAmbiente();
 };
 
 /* ===== Pagos TTP en línea (Mercado Pago) ===== */
