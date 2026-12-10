@@ -115,6 +115,8 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1p
     <button data-t="cierre"><span class="ico">✔</span>Cierre del día</button>
     <div class="grupo">Gerencia</div>
     <button data-t="informes"><span class="ico">📈</span>Informes</button>
+    <button data-t="talento" class="gerencia oculto"><span class="ico">🕘</span>Asistencia del personal</button>
+    <button data-t="cartera" class="gerencia oculto"><span class="ico">💳</span>Cartera</button>
     <button data-t="personal" class="gerencia oculto"><span class="ico">👥</span>Personal con acceso</button>
   </nav>
   <div class="grupo">Más módulos (360)</div>
@@ -174,6 +176,20 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1p
       <div class="card"><h3 style="margin:0 0 8px;color:var(--v)">Especialistas</h3><div id="infEsp"></div></div>
     </div>
     <div class="card"><h3 style="margin:0 0 8px;color:var(--v)">Detalle por día</h3><div id="infDias" style="overflow-x:auto"></div></div>
+  </section>
+
+
+  <!-- ASISTENCIA -->
+  <section id="t-talento" class="oculto">
+    <div class="card"><div class="grid g4" style="align-items:end"><div><label>Día</label><input type="date" id="taDia"></div><div style="grid-column:span 3" class="muted">Marcas de entrada y salida con el código QR (hoja «TH Asistencia»). Se actualiza cada hora. Nómina, créditos y constancias siguen en el 360 completo.</div></div></div>
+    <div class="kpis" id="taKpis"></div>
+    <div class="card"><div id="taLista"></div></div>
+  </section>
+
+  <!-- CARTERA -->
+  <section id="t-cartera" class="oculto">
+    <div class="card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><div><h3 style="margin:0;color:var(--v)">Cartera de gerencia</h3><span class="muted" id="caAct"></span></div><input id="caBuscar" placeholder="Buscar en la cartera…" style="max-width:300px"></div></div>
+    <div id="caHojas"></div>
   </section>
 
   <!-- REGISTRAR -->
@@ -314,7 +330,7 @@ async function iniciar(){
   document.querySelectorAll('.gerencia').forEach(e => e.classList.toggle('oculto', p.rol !== 'GERENCIA'));
   $('fDia').value = hoyISO(); $('fDia').max = hoyISO();
   await cargarServicios(); armarRegistro(); await cargarDia(); escucharCambios();
-  let t0 = 'inicio'; try { t0 = localStorage.getItem('ami360_tab') || 'inicio'; } catch (e) {} if (!TITULOS[t0] || (t0 === 'personal' && p.rol !== 'GERENCIA')) t0 = 'inicio'; irA(t0);
+  let t0 = 'inicio'; try { t0 = localStorage.getItem('ami360_tab') || 'inicio'; } catch (e) {} if (!TITULOS[t0] || (['personal', 'talento', 'cartera'].indexOf(t0) >= 0 && p.rol !== 'GERENCIA')) t0 = 'inicio'; irA(t0);
 }
 function mostrarLogin(t){ $('app').classList.add('oculto'); $('login').classList.remove('oculto'); if (t) msg('lMsg', t, 'mal'); }
 $('bEntrar').onclick = async () => {
@@ -334,7 +350,7 @@ $('lClave').addEventListener('keydown', e => { if (e.key === 'Enter') $('bEntrar
 $('bSalir').onclick = async () => { await sb.auth.signOut(); location.reload(); };
 
 /* ===== Pestañas ===== */
-const TITULOS = { inicio: 'Inicio', registrar: 'Registrar paciente', agenda: 'Agenda', pacientes: 'Pacientes', lab: 'Laboratorio', ttp: 'Usuarios TTP', dia: 'Atenciones del día', caja: 'Caja', cierre: 'Cierre del día', informes: 'Informes', personal: 'Personal con acceso' };
+const TITULOS = { inicio: 'Inicio', registrar: 'Registrar paciente', agenda: 'Agenda', pacientes: 'Pacientes', lab: 'Laboratorio', ttp: 'Usuarios TTP', dia: 'Atenciones del día', caja: 'Caja', cierre: 'Cierre del día', informes: 'Informes', talento: 'Asistencia del personal', cartera: 'Cartera', personal: 'Personal con acceso' };
 const CON_DIA = ['registrar', 'lab', 'dia', 'caja', 'cierre'];
 function irA(t){
   document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x.dataset.t === t));
@@ -343,7 +359,7 @@ function irA(t){
   $('hTitulo').firstChild.textContent = TITULOS[t] + ' ';
   $('side').classList.remove('abierta'); window.scrollTo(0, 0);
   try { localStorage.setItem('ami360_tab', t); } catch (e) {}
-  if (t === 'inicio') cargarInicio(); if (t === 'cierre') pintarCierre(); if (t === 'agenda') cargarAgenda(); if (t === 'lab') cargarLab(); if (t === 'ttp') $('tBuscar').focus(); if (t === 'personal') cargarPersonal(); if (t === 'pacientes') $('pBuscar').focus(); if (t === 'informes') prepInformes();
+  if (t === 'inicio') cargarInicio(); if (t === 'cierre') pintarCierre(); if (t === 'agenda') cargarAgenda(); if (t === 'lab') cargarLab(); if (t === 'ttp') $('tBuscar').focus(); if (t === 'personal') cargarPersonal(); if (t === 'pacientes') $('pBuscar').focus(); if (t === 'informes') prepInformes(); if (t === 'talento') cargarTalento(); if (t === 'cartera') cargarCartera();
 }
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => irA(b.dataset.t));
 $('bMenu').onclick = () => $('side').classList.toggle('abierta');
@@ -803,6 +819,35 @@ function imprimirRecibo(x){
     '<table><tr><td class="t">TOTAL</td><td class="t" style="text-align:right">' + (x.valor ? pesos(x.valor) : 'Según tarifa') + '</td></tr><tr><td>Forma de pago</td><td style="text-align:right">' + esc(x.forma_pago) + '</td></tr></table><hr>' +
     '<div class="c">Atendido por ' + esc(x.registrado_por || '') + '<br>¡Gracias por confiar en nosotros!</div><script>window.onload=()=>{window.print();}<\/script></body></html>');
   w.document.close();
+}
+
+
+/* ===== Asistencia del personal ===== */
+async function cargarTalento(){
+  if (!$('taDia').value) $('taDia').value = hoyISO();
+  const { data } = await sb.from('hoja_dia').select('asistencia,actualizado').eq('fecha', $('taDia').value).maybeSingle();
+  const l = (data && data.asistencia) || [];
+  const por = {}; l.slice().reverse().forEach(m => { (por[m.nombre] = por[m.nombre] || []).push(m); });
+  const nombres = Object.keys(por).sort();
+  const enTurno = nombres.filter(n => { const u = por[n][por[n].length - 1]; return u && !/salida/i.test(u.tipo) && !/almuerzo$/i.test(u.tipo); });
+  $('taKpis').innerHTML = '<div class="kpi2 verde"><i>🕘</i><span>Marcaron hoy</span><b>' + nombres.length + '</b></div><div class="kpi2"><i>🟢</i><span>En turno ahora</span><b>' + enTurno.length + '</b></div><div class="kpi2"><i>🧾</i><span>Marcas</span><b>' + l.length + '</b></div><div class="kpi2"><i>⏱</i><span>Actualizado</span><b style="font-size:18px">' + (data ? new Date(data.actualizado).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' }) : '—') + '</b></div>';
+  $('taLista').innerHTML = nombres.length ? '<table><tr><th>Persona</th><th>Marcas del día</th><th>Estado</th></tr>' + nombres.map(n => { const ms = por[n], u = ms[ms.length - 1]; return '<tr><td><b>' + esc(n) + '</b></td><td>' + ms.map(m => '<span class="est ' + (/entrada|regreso/i.test(m.tipo) ? 'COPIADA' : /salida/i.test(m.tipo) ? 'ANULADA' : 'PENDIENTE') + '">' + esc(m.hora) + ' ' + esc(m.tipo) + '</span>').join(' ') + '</td><td>' + (enTurno.indexOf(n) >= 0 ? '<span class="est COPIADA">En turno</span>' : '<span class="est ANULADA">' + esc(u.tipo) + '</span>') + '</td></tr>'; }).join('') + '</table>' : '<p class="muted">Sin marcas registradas en la nube para este día (la foto de la hoja se toma cada hora en horario de atención).</p>';
+}
+$('taDia').onchange = cargarTalento;
+
+/* ===== Cartera (solo gerencia) ===== */
+let CARTERA = [];
+async function cargarCartera(){
+  const { data } = await sb.from('ger_cartera').select('*').order('hoja');
+  CARTERA = data || []; pintarCartera();
+}
+$('caBuscar').oninput = () => pintarCartera();
+function pintarCartera(){
+  if (!CARTERA.length) { $('caHojas').innerHTML = '<div class="card"><div class="aviso nar">La cartera todavía no está en la nube: la hoja privada de cartera no está compartida con la cuenta del 360 (edwinriveraperez@gmail.com). Cuando la comparta como lector, se copia sola cada 2 horas.</div></div>'; $('caAct').textContent = ''; return; }
+  $('caAct').textContent = 'Actualizada ' + new Date(CARTERA[0].actualizado).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' });
+  const q = $('caBuscar').value.trim().toUpperCase();
+  $('caHojas').innerHTML = CARTERA.map(h => { const f = h.filas || []; if (!f.length) return ''; const cab = f[0], cuerpo = f.slice(1).filter(r => !q || r.join(' ').toUpperCase().includes(q));
+    return '<div class="card"><h3 style="margin:0 0 8px;color:var(--v)">' + esc(h.hoja) + ' <span class="muted" style="font-weight:400">(' + cuerpo.length + ' filas)</span></h3><div style="overflow-x:auto"><table><tr>' + cab.map(c => '<th>' + esc(c) + '</th>').join('') + '</tr>' + cuerpo.map(r => '<tr>' + r.map(c => '<td' + (/^\$|^-?\$/.test(String(c).trim()) ? ' class="der"' : '') + '>' + esc(c) + '</td>').join('') + '</tr>').join('') + '</table></div></div>'; }).join('');
 }
 
 /* ===== Día ===== */
