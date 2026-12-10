@@ -328,7 +328,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1p
   </section>
 
   <section id="t-farmacia" class="oculto">
-    <div class="card"><div class="grid g4" style="align-items:end"><div style="grid-column:span 2"><label>💊 Buscar medicamento</label><input id="faBuscar" placeholder="Nombre, principio activo o código"></div><div><label>Bodega</label><select id="faBod"><option value="">Todas</option><option value="009">009 Depósito</option><option value="010">010 Comercial</option><option value="011">011 Dispensación</option></select></div><div class="muted" id="faCarga" style="font-size:13px"></div></div></div>
+    <div class="card"><div class="grid g4" style="align-items:end"><div style="grid-column:span 2"><label>💊 Buscar medicamento</label><input id="faBuscar" placeholder="Nombre, principio activo o código"></div><div><label>Bodega</label><select id="faBod"><option value="">Todas</option><option value="009">009 Depósito</option><option value="010">010 Comercial</option><option value="011">011 Dispensación</option><option value="013">013 Tatamá institucional</option><option value="014">014 Tatamá comercial</option></select></div><div class="muted" id="faCarga" style="font-size:13px"></div></div></div>
     <div class="kpis" id="faKpis"></div>
     <div id="faRes"></div>
     <div class="grid g2"><div class="card"><h3 style="margin:0 0 8px;color:var(--v)">⏳ Vencen pronto (próximos 90 días)</h3><div id="faVence"></div></div><div class="card"><h3 style="margin:0 0 8px;color:var(--v)">📉 Por agotarse (5 o menos)</h3><div id="faAgot"></div></div></div>
@@ -1146,7 +1146,7 @@ async function cargarFarmacia(){
   const [m, l] = await Promise.all([sb.from('meta').select('valor,actualizado').eq('clave', 'farmacia').maybeSingle(), sb.from('farmacia_lotes').select('*').limit(20000)]);
   FA = l.data || [];
   $('faCarga').textContent = (FA.length && m.data) ? 'Inventario copiado ' + new Date(m.data.actualizado).toLocaleString('es-CO', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
-  if (!FA.length) { $('faKpis').innerHTML = ''; $('faRes').innerHTML = '<div class="card"><div class="aviso nar" style="margin:0">Todavía no hay inventario cargado desde Manager. Cuando se cargue el archivo de lotes (bodegas 009, 010 y 011) en «Medicamentos y cuadre», aparece aquí solo en menos de una hora.</div></div>'; $('faVence').innerHTML = $('faAgot').innerHTML = '<p class="muted">Sin datos.</p>'; return; }
+  if (!FA.length) { $('faKpis').innerHTML = ''; $('faRes').innerHTML = '<div class="card"><div class="aviso nar" style="margin:0">Todavía no hay inventario cargado desde Manager. Cuando se cargue el archivo de lotes (bodegas 009, 010, 011, 013 y 014) en «Medicamentos y cuadre», aparece aquí solo en menos de una hora.</div></div>'; $('faVence').innerHTML = $('faAgot').innerHTML = '<p class="muted">Sin datos.</p>'; return; }
   const hoy = hoyISO(), en90 = new Date(Date.now() + 90 * 864e5).toISOString().slice(0, 10);
   const venc = FA.filter(x => x.fvence && x.fvence < hoy && x.existen > 0), pronto = FA.filter(x => x.fvence && x.fvence >= hoy && x.fvence <= en90 && x.existen > 0).sort((a, b) => a.fvence.localeCompare(b.fvence));
   const porProd = {}; FA.forEach(x => { const k = x.bodega + '|' + x.codigo; porProd[k] = porProd[k] || { bodega: x.bodega, codigo: x.codigo, nombre: x.nombre, existen: 0 }; porProd[k].existen += Number(x.existen) || 0; });
