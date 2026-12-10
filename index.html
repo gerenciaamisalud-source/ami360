@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AMI SALUD 360 · Recepción</title>
+<meta name="theme-color" content="#0f6f5c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icono-192.png">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<style>
+:root{--v:#0f6f5c;--v2:#13a37f;--n:#e87a1e;--f:#f3f7f6;--t:#18322c;--g:#6b7f7a;--r:#c0392b;--b:#dfe9e6}
+*{box-sizing:border-box}body{margin:0;font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--f);color:var(--t)}
+header{background:linear-gradient(90deg,var(--v),var(--v2));color:#fff;padding:10px 16px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:5;box-shadow:0 2px 8px #0002}
+header h1{font-size:17px;margin:0;flex:1}header small{opacity:.85}
+header button{background:#fff2;border:1px solid #fff6;color:#fff;border-radius:8px;padding:6px 10px;cursor:pointer}
+nav{display:flex;gap:6px;padding:10px 16px;background:#fff;border-bottom:1px solid var(--b);overflow-x:auto}
+nav button{border:0;background:var(--f);padding:9px 14px;border-radius:20px;font-weight:600;color:var(--g);cursor:pointer;white-space:nowrap}
+nav button.on{background:var(--v);color:#fff}
+main{max-width:1200px;margin:0 auto;padding:14px}
+.card{background:#fff;border:1px solid var(--b);border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 1px 3px #0000000a}
+.grid{display:grid;gap:12px}.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+@media(max-width:760px){.g2,.g3,.g4{grid-template-columns:1fr}}
+label{display:block;font-size:12.5px;font-weight:700;color:var(--g);margin-bottom:4px;text-transform:uppercase;letter-spacing:.3px}
+input,select,textarea{width:100%;padding:10px 11px;border:1px solid #c9d8d4;border-radius:10px;font:inherit;background:#fff}
+input:focus,select:focus{outline:2px solid var(--v2);border-color:transparent}
+.btn{background:var(--v);color:#fff;border:0;border-radius:10px;padding:11px 18px;font-weight:700;cursor:pointer;font-size:15px}
+.btn.sec{background:#fff;color:var(--v);border:1px solid var(--v)}.btn.peq{padding:6px 10px;font-size:13px}.btn.roj{background:var(--r)}
+.btn:disabled{opacity:.5;cursor:wait}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{border:1px solid #c9d8d4;background:#fff;border-radius:20px;padding:7px 12px;cursor:pointer;font-weight:600;font-size:13.5px}
+.chip.on{background:var(--v);border-color:var(--v);color:#fff}
+.kpi{background:#fff;border:1px solid var(--b);border-radius:14px;padding:12px 14px}.kpi b{display:block;font-size:22px;color:var(--v)}.kpi span{font-size:12.5px;color:var(--g);font-weight:600}
+table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1px solid #edf2f1;text-align:left;font-size:14px;vertical-align:top}th{font-size:12px;color:var(--g);text-transform:uppercase}
+.est{font-size:11px;font-weight:700;border-radius:10px;padding:2px 7px;white-space:nowrap}.est.PENDIENTE{background:#fff3dd;color:#9a5b00}.est.COPIADA{background:#e0f5ec;color:#0f6f5c}.est.ERROR{background:#fde3e0;color:var(--r)}.est.ANULADA{background:#eee;color:#777}
+.aviso{padding:10px 12px;border-radius:10px;margin:8px 0;font-size:14px}.aviso.ok{background:#e0f5ec;color:#0f6f5c}.aviso.mal{background:#fde3e0;color:var(--r)}.aviso.info{background:#eef6ff;color:#1d4f8a}.aviso.nar{background:#fff3dd;color:#8a5200}
+.lista-serv{max-height:260px;overflow:auto;border:1px solid var(--b);border-radius:10px;margin-top:6px}
+.lista-serv div{padding:8px 10px;border-bottom:1px solid #f1f5f4;cursor:pointer;display:flex;justify-content:space-between;gap:8px}.lista-serv div:hover{background:#f0f8f5}
+.sel{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.sel span{background:#e0f5ec;color:#0f6f5c;border-radius:16px;padding:5px 10px;font-weight:600;font-size:13px}.sel span i{cursor:pointer;margin-left:6px;font-style:normal;color:var(--r)}
+.der{text-align:right}.muted{color:var(--g);font-size:13px}.oculto{display:none!important}
+#login{max-width:380px;margin:9vh auto}#login .logo{text-align:center;margin-bottom:10px}#login .logo div{font-size:24px;font-weight:800;color:var(--v)}#login .logo small{color:var(--n);font-weight:700;letter-spacing:1px}
+.secc h3{margin:6px 0;color:var(--v);font-size:15px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#18322c;color:#fff;padding:12px 18px;border-radius:12px;z-index:50;box-shadow:0 6px 20px #0004;max-width:92vw}
+.vivo{display:inline-block;width:8px;height:8px;border-radius:50%;background:#3ddc97;margin-right:6px;box-shadow:0 0 0 3px #3ddc9733}
+</style>
+</head>
+<body>
+
+<section id="login" class="card oculto">
+  <div class="logo"><div>AMI SALUD 360</div><small>RECEPCIÓN · EN LA NUBE</small></div>
+  <p class="muted" style="text-align:center">Entre con su correo y su clave.</p>
+  <div class="grid"><div><label>Correo</label><input id="lCorreo" type="email" autocomplete="username"></div>
+  <div><label>Clave</label><input id="lClave" type="password" autocomplete="current-password"></div>
+  <button class="btn" id="bEntrar">Entrar</button>
+  <button class="btn sec" id="bCrear">Es mi primera vez: crear mi clave</button>
+  <div id="lMsg"></div></div>
+</section>
+
+<div id="app" class="oculto">
+<header><h1>AMI SALUD 360 · Recepción <small id="hFecha"></small></h1><small><span class="vivo"></span><span id="hUsuario"></span></small><button id="bSalir">Salir</button></header>
+<nav id="tabs"><button data-t="registrar" class="on">Registrar paciente</button><button data-t="dia">Atenciones del día</button><button data-t="caja">Caja</button><button data-t="cierre">Cierre del día</button><button data-t="personal" class="gerencia oculto">Personal</button></nav>
+<main>
+  <div class="card" style="padding:10px 16px"><div class="grid g4" style="align-items:end">
+    <div><label>Día de trabajo</label><input type="date" id="fDia"></div>
+    <div class="kpi"><span>Pacientes</span><b id="kPac">0</b></div><div class="kpi"><span>Efectivo</span><b id="kEf">$0</b></div><div class="kpi"><span>Transferencias</span><b id="kTr">$0</b></div>
+  </div></div>
+
+  <!-- REGISTRAR -->
+  <section id="t-registrar">
+    <div class="card">
+      <div class="grid g3">
+        <div><label>Documento</label><input id="rDoc" inputmode="numeric" placeholder="Cédula (solo números)"></div>
+        <div style="grid-column:span 2"><label>Nombre completo</label><input id="rNom" placeholder="Nombres y apellidos"></div>
+      </div>
+      <div id="rTtp"></div>
+      <div class="grid g2" style="margin-top:10px">
+        <div><label>Tipo de usuario</label><div class="chips" id="rUsu"></div></div>
+        <div><label>Forma de pago</label><div class="chips" id="rPago"></div></div>
+      </div>
+      <div style="margin-top:12px"><label>Servicio</label><div class="chips" id="rSec"></div></div>
+      <div id="rServBox" class="oculto" style="margin-top:12px">
+        <label id="rServLbl">Exámenes / servicios</label>
+        <input id="rBuscar" placeholder="Escriba para buscar…">
+        <div class="lista-serv" id="rLista"></div>
+        <div class="sel" id="rSel"></div>
+      </div>
+      <div id="rAuxBox" class="oculto" style="margin-top:12px"><label>Auxiliar que aplica</label><div class="chips" id="rAux"></div></div>
+      <div class="grid g2" style="margin-top:12px;align-items:end">
+        <div><label>Nota (opcional)</label><input id="rNota"></div>
+        <div class="der"><div class="muted">Valor estimado</div><div style="font-size:24px;font-weight:800;color:var(--v)" id="rTotal">$0</div></div>
+      </div>
+      <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="bGuardar">Guardar atención</button><button class="btn sec" id="bLimpiar">Limpiar</button></div>
+      <div id="rMsg"></div>
+    </div>
+  </section>
+
+  <!-- DIA -->
+  <section id="t-dia" class="oculto"><div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3 style="margin:0;color:var(--v)">Atenciones del día</h3><input id="dBuscar" placeholder="Buscar paciente…" style="max-width:260px"></div><div id="dLista" style="margin-top:10px"></div></div></section>
+
+  <!-- CAJA -->
+  <section id="t-caja" class="oculto">
+    <div class="card"><div class="grid g4" style="align-items:end">
+      <div><label>Tipo</label><select id="cTipo"><option value="GASTO">Gasto</option><option value="ENTRADA">Entrada</option><option value="BASE">Base</option></select></div>
+      <div><label>Descripción</label><input id="cDesc"></div>
+      <div><label>Comercio / quién</label><input id="cCom"></div>
+      <div><label>Valor</label><input id="cVal" inputmode="numeric"></div>
+    </div><div style="margin-top:10px"><button class="btn" id="bCaja">Guardar movimiento</button></div><div id="cMsg"></div></div>
+    <div class="card"><h3 style="margin:0 0 8px;color:var(--v)">Movimientos del día</h3><div id="cLista"></div></div>
+  </section>
+
+  <!-- CIERRE -->
+  <section id="t-cierre" class="oculto"><div class="card" id="zCierre"></div></section>
+
+  <!-- PERSONAL -->
+  <section id="t-personal" class="oculto"><div class="card">
+    <h3 style="margin:0 0 8px;color:var(--v)">Personal con acceso</h3>
+    <p class="muted">Agregue el correo de la persona. Luego ella entra por «Es mi primera vez: crear mi clave» con ese mismo correo.</p>
+    <div class="grid g4" style="align-items:end"><div><label>Correo</label><input id="pCorreo" type="email"></div><div><label>Nombre</label><input id="pNom"></div>
+      <div><label>Rol</label><select id="pRol"><option>RECEPCION</option><option>LABORATORIO</option><option>ENFERMERIA</option><option>ESPECIALISTA</option><option>GERENCIA</option></select></div>
+      <div><button class="btn" id="bPer">Agregar</button></div></div><div id="pMsg"></div><div id="pLista" style="margin-top:10px"></div>
+  </div></section>
+</main>
+</div>
+
+<script>
+/* ===== Configuración ===== */
+const SB_URL = 'https://mxhhkiwnybbdwnabmkbu.supabase.co';
+const SB_KEY = 'sb_publishable_g7SF6xNUpJfZgw70BcJ77A_WjcOnylc'; // clave pública: la seguridad la dan las reglas (RLS) de la base
+const sb = supabase.createClient(SB_URL, SB_KEY, { db: { schema: 'ami360' }, auth: { persistSession: true, autoRefreshToken: true } });
+
+const SECCIONES = [['CONSULTA','Consulta médica'],['LABORATORIO','Laboratorio'],['PROCEDIMIENTOS','Procedimientos'],['RADIOLOGIA','Radiología'],['DERMATOLOGIA','Dermatología'],['GINECOLOGIA','Ginecología'],['MEDICINA_INTERNA','Medicina interna'],['OTORRINOLARINGOLOGIA','Otorrino'],['MEDICINA_LABORAL','Medicina laboral']];
+const USUARIOS = [['PARTICULAR','Particular'],['PARTICULAR_10','Particular 10%'],['TTP','TTP'],['CONVENIO','Convenio']];
+const PAGOS = [['EFECTIVO','Efectivo'],['TRANSFERENCIA','Transferencia']];
+const AUXILIARES = ['JULIETH ESTRADA','LINA MARIA OSSA'];
+const ENF_REGEX = /INFUSI|LIQUID|INYECT|CURACI|SUTUR|PUNTOS|SONDA|NEBULIZ|LAVADO|VENOCLISIS|APLICACI/i;
+
+const $ = id => document.getElementById(id);
+const pesos = n => '$' + Math.round(Number(n) || 0).toLocaleString('es-CO');
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hoyISO = () => new Date(Date.now() - 5*3600e3).toISOString().slice(0,10);
+function toast(t, ms){ const d=document.createElement('div'); d.className='toast'; d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(), ms||3500); }
+function msg(el, t, tipo){ $(el).innerHTML = t ? '<div class="aviso '+(tipo||'info')+'">'+t+'</div>' : ''; }
+function chips(id, opciones, valor, alCambiar){ const box=$(id); box.innerHTML=''; opciones.forEach(([k,t])=>{ const b=document.createElement('button'); b.type='button'; b.className='chip'+(k===valor?' on':''); b.textContent=t; b.onclick=()=>{ [...box.children].forEach(x=>x.classList.remove('on')); b.classList.add('on'); alCambiar(k); }; box.appendChild(b); }); }
+
+let YO = null, SERVICIOS = [], ATENC = [], CAJA = [], canal = null;
+const R = { usu: 'PARTICULAR', pago: 'EFECTIVO', sec: 'CONSULTA', items: [], aux: '', ttp: null };
+
+/* ===== Sesión ===== */
+async function iniciar(){
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) return mostrarLogin();
+  const { data: p, error } = await sb.rpc('enlazar_personal');
+  if (error || !p || !p.id) { await sb.auth.signOut(); return mostrarLogin('Su correo no está autorizado. Pídale a gerencia que lo agregue en «Personal».'); }
+  YO = p; $('login').classList.add('oculto'); $('app').classList.remove('oculto');
+  $('hUsuario').textContent = p.nombre + ' · ' + p.rol;
+  document.querySelectorAll('.gerencia').forEach(e => e.classList.toggle('oculto', p.rol !== 'GERENCIA'));
+  $('fDia').value = hoyISO(); $('fDia').max = hoyISO();
+  await cargarServicios(); armarRegistro(); await cargarDia(); escucharCambios();
+}
+function mostrarLogin(t){ $('app').classList.add('oculto'); $('login').classList.remove('oculto'); if (t) msg('lMsg', t, 'mal'); }
+$('bEntrar').onclick = async () => {
+  msg('lMsg', 'Entrando…'); const { error } = await sb.auth.signInWithPassword({ email: $('lCorreo').value.trim(), password: $('lClave').value });
+  if (error) return msg('lMsg', 'Correo o clave incorrectos.', 'mal'); iniciar();
+};
+$('bCrear').onclick = async () => {
+  const email = $('lCorreo').value.trim(), password = $('lClave').value;
+  if (!email || password.length < 8) return msg('lMsg', 'Escriba su correo y una clave de mínimo 8 caracteres.', 'mal');
+  const { error } = await sb.auth.signUp({ email, password });
+  if (error) return msg('lMsg', 'No se pudo crear: ' + error.message, 'mal');
+  const r = await sb.auth.signInWithPassword({ email, password });
+  if (r.error) return msg('lMsg', 'Cuenta creada. Si le llegó un correo de confirmación, ábralo y luego entre.', 'ok');
+  iniciar();
+};
+$('lClave').addEventListener('keydown', e => { if (e.key === 'Enter') $('bEntrar').click(); });
+$('bSalir').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+
+/* ===== Pestañas ===== */
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b));
+  ['registrar','dia','caja','cierre','personal'].forEach(t => $('t-'+t).classList.toggle('oculto', t !== b.dataset.t));
+  if (b.dataset.t === 'cierre') pintarCierre(); if (b.dataset.t === 'personal') cargarPersonal();
+});
+$('fDia').onchange = cargarDia;
+
+/* ===== Catálogo ===== */
+async function cargarServicios(){
+  let todo = [], desde = 0;
+  while (true) { const { data, error } = await sb.from('servicios').select('seccion,nombre,tipo_usuario,precio,valor_hoja').eq('activo', true).range(desde, desde + 999); if (error || !data) break; todo = todo.concat(data); if (data.length < 1000) break; desde += 1000; }
+  SERVICIOS = todo;
+}
+
+/* ===== Registrar ===== */
+function armarRegistro(){
+  chips('rUsu', USUARIOS, R.usu, k => { R.usu = k; R.items = []; pintarServicios(); });
+  chips('rPago', PAGOS, R.pago, k => R.pago = k);
+  chips('rSec', SECCIONES, R.sec, k => { R.sec = k; R.items = []; pintarServicios(); });
+  chips('rAux', AUXILIARES.map(a => [a, a]), '', k => R.aux = k);
+  pintarServicios();
+}
+function pintarServicios(){
+  const box = $('rServBox'); box.classList.toggle('oculto', R.sec === 'CONSULTA');
+  $('rServLbl').textContent = R.sec === 'LABORATORIO' ? 'Exámenes' : 'Servicios / procedimientos';
+  const q = $('rBuscar').value.trim().toUpperCase();
+  const lista = SERVICIOS.filter(s => s.seccion === R.sec && s.tipo_usuario === R.usu && (!q || s.nombre.toUpperCase().includes(q))).slice(0, 80);
+  $('rLista').innerHTML = lista.length ? lista.map((s, i) => '<div data-i="'+i+'"><span>'+esc(s.nombre)+'</span><b>'+(s.precio!=null?pesos(s.precio):'')+'</b></div>').join('') : '<div class="muted">No hay servicios para este tipo de usuario.</div>';
+  [...$('rLista').querySelectorAll('[data-i]')].forEach(d => d.onclick = () => { const s = lista[+d.dataset.i]; if (R.items.length >= 30) return; R.items.push(s); pintarSel(); });
+  pintarSel();
+}
+$('rBuscar').oninput = pintarServicios;
+function pintarSel(){
+  $('rSel').innerHTML = R.items.map((s, i) => '<span>'+esc(s.nombre)+' '+(s.precio!=null?pesos(s.precio):'')+'<i data-q="'+i+'">✕</i></span>').join('');
+  [...$('rSel').querySelectorAll('[data-q]')].forEach(x => x.onclick = () => { R.items.splice(+x.dataset.q, 1); pintarSel(); });
+  const enf = R.sec === 'PROCEDIMIENTOS' && R.items.some(s => ENF_REGEX.test(s.nombre));
+  $('rAuxBox').classList.toggle('oculto', !enf);
+  const tot = R.items.reduce((s, x) => s + (Number(x.precio) || 0), 0);
+  $('rTotal').textContent = R.sec === 'CONSULTA' ? 'Según tarifa' : pesos(tot);
+}
+let tDoc = null;
+$('rDoc').oninput = () => { clearTimeout(tDoc); tDoc = setTimeout(buscarDoc, 350); };
+async function buscarDoc(){
+  const doc = $('rDoc').value.replace(/\D/g, ''); R.ttp = null; $('rTtp').innerHTML = '';
+  if (doc.length < 5) return;
+  const [t, p] = await Promise.all([sb.from('ttp').select('*').eq('documento', doc).maybeSingle(), sb.from('pacientes').select('nombre,celular,tipo_usuario').eq('documento', doc).maybeSingle()]);
+  if (t.data) {
+    R.ttp = t.data; if (!$('rNom').value) $('rNom').value = t.data.nombre;
+    const alDia = String(t.data.estado||'').toLowerCase() === 'activos' && !t.data.meses_mora;
+    $('rTtp').innerHTML = '<div class="aviso '+(alDia?'ok':'nar')+'">TTP '+(t.data.beneficiario?'beneficiario de '+esc(t.data.cotizante):'cotizante')+' · '+esc(t.data.entidad||'')+' · '+(alDia?'Activo y al día':'Estado: '+esc(t.data.estado||'sin estado')+(t.data.meses_mora?' · '+t.data.meses_mora+' mes(es) en mora':'')+' — quedará como TTP PENDIENTE POR VERIFICAR')+'</div>';
+    R.usu = 'TTP'; chips('rUsu', USUARIOS, R.usu, k => { R.usu = k; R.items = []; pintarServicios(); }); pintarServicios();
+  } else if (p.data) { if (!$('rNom').value) $('rNom').value = p.data.nombre; $('rTtp').innerHTML = '<div class="aviso info">Paciente conocido.</div>'; }
+}
+$('bLimpiar').onclick = limpiar;
+function limpiar(){ ['rDoc','rNom','rNota','rBuscar'].forEach(i => $(i).value = ''); R.items = []; R.ttp = null; R.aux = ''; $('rTtp').innerHTML = ''; armarRegistro(); msg('rMsg',''); $('rDoc').focus(); }
+$('bGuardar').onclick = async () => {
+  const doc = $('rDoc').value.replace(/\D/g, ''), nom = $('rNom').value.trim().replace(/\s+/g, ' ').toUpperCase();
+  if (!/^\d{4,20}$/.test(doc)) return msg('rMsg', 'Escriba el documento (solo números).', 'mal');
+  if (nom.length < 5) return msg('rMsg', 'Escriba el nombre completo.', 'mal');
+  if (R.sec !== 'CONSULTA' && !R.items.length) return msg('rMsg', 'Agregue al menos un servicio.', 'mal');
+  const enf = R.sec === 'PROCEDIMIENTOS' && R.items.some(s => ENF_REGEX.test(s.nombre));
+  if (enf && !R.aux) return msg('rMsg', 'Seleccione qué auxiliar aplica.', 'mal');
+  let ttpPend = false, motivo = null;
+  if (R.usu === 'TTP') { const t = R.ttp; if (!t) { ttpPend = true; motivo = 'no aparece en Usuarios TTP'; } else if (String(t.estado||'').toLowerCase() !== 'activos') { ttpPend = true; motivo = 'estado ' + (t.estado || 'sin estado'); } else if (t.meses_mora) { ttpPend = true; motivo = 'en mora: ' + t.meses_mora + ' mes(es)'; } }
+  const valor = R.items.reduce((s, x) => s + (Number(x.precio) || 0), 0);
+  const fila = { fecha: $('fDia').value, seccion: R.sec, documento: doc, paciente: nom, tipo_usuario: R.usu, forma_pago: R.pago,
+    servicios: R.items.map(s => s.nombre), items: R.items.map(s => ({ nombre: s.nombre, precio: s.precio, valor_hoja: s.valor_hoja })),
+    valor, efectivo: R.pago === 'EFECTIVO' ? valor : 0, transferencia: R.pago === 'TRANSFERENCIA' ? valor : 0,
+    ttp_pendiente: ttpPend, ttp_motivo: motivo, auxiliar: enf ? R.aux : null, nota: $('rNota').value.trim() || null, registrado_por: YO.nombre };
+  $('bGuardar').disabled = true;
+  const { error } = await sb.from('atenciones').insert(fila);
+  $('bGuardar').disabled = false;
+  if (error) return msg('rMsg', 'No se guardó: ' + esc(error.message), 'mal');
+  sb.from('pacientes').upsert({ documento: doc, nombre: nom, tipo_usuario: R.usu }, { onConflict: 'documento' }).then(() => {});
+  toast('✔ ' + nom + ' registrado' + (ttpPend ? ' (TTP pendiente por verificar)' : ''));
+  limpiar(); cargarDia();
+};
+
+/* ===== Día ===== */
+async function cargarDia(){
+  const f = $('fDia').value; $('hFecha').textContent = '· ' + f.split('-').reverse().join('/');
+  const [a, c] = await Promise.all([sb.from('atenciones').select('*').eq('fecha', f).order('id', { ascending: false }), sb.from('caja').select('*').eq('fecha', f).order('id', { ascending: false })]);
+  ATENC = a.data || []; CAJA = c.data || []; pintarDia(); pintarCaja(); pintarKpi();
+  if (!$('t-cierre').classList.contains('oculto')) pintarCierre();
+}
+function pintarKpi(){
+  const v = ATENC.filter(x => x.estado !== 'ANULADA');
+  $('kPac').textContent = new Set(v.map(x => x.documento)).size;
+  $('kEf').textContent = pesos(v.reduce((s, x) => s + (Number(x.efectivo) || 0), 0));
+  $('kTr').textContent = pesos(v.reduce((s, x) => s + (Number(x.transferencia) || 0), 0));
+}
+$('dBuscar').oninput = pintarDia;
+function pintarDia(){
+  const q = $('dBuscar').value.trim().toUpperCase();
+  const lista = ATENC.filter(x => !q || (x.paciente + ' ' + x.documento).toUpperCase().includes(q));
+  if (!lista.length) return $('dLista').innerHTML = '<p class="muted">Todavía no hay atenciones este día.</p>';
+  $('dLista').innerHTML = '<table><tr><th>Hora</th><th>Paciente</th><th>Servicio</th><th>Usuario</th><th>Pago</th><th class="der">Valor</th><th>Hoja</th><th></th></tr>' + lista.map(x => {
+    const hora = new Date(x.creado).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' });
+    const sec = (SECCIONES.find(s => s[0] === x.seccion) || [, x.seccion])[1];
+    const est = x.estado === 'ANULADA' ? 'ANULADA' : x.hoja_estado;
+    return '<tr><td>'+hora+'</td><td><b>'+esc(x.paciente)+'</b><br><span class="muted">'+esc(x.documento)+'</span>'+(x.ttp_pendiente?'<br><span class="est PENDIENTE">TTP por verificar</span>':'')+'</td><td>'+esc(sec)+(x.items&&x.items.length?'<br><span class="muted">'+x.items.map(i=>esc(i.nombre)).join(', ')+'</span>':'')+'</td><td>'+esc(x.tipo_usuario)+'</td><td>'+esc(x.forma_pago)+'</td><td class="der">'+(x.valor?pesos(x.valor):'—')+'</td><td><span class="est '+est+'" title="'+esc(x.hoja_error||'')+'">'+({PENDIENTE:'En cola',COPIADA:'En la hoja',ERROR:'Revisar',ANULADA:'Anulada'}[est]||est)+'</span></td><td>'+(x.estado!=='ANULADA'?'<button class="btn sec peq" data-an="'+x.id+'">Anular</button>':'')+'</td></tr>';
+  }).join('') + '</table>';
+  [...$('dLista').querySelectorAll('[data-an]')].forEach(b => b.onclick = async () => {
+    const x = ATENC.find(y => y.id === +b.dataset.an);
+    if (!confirm('¿Anular la atención de ' + x.paciente + '?' + (x.hoja_estado === 'COPIADA' ? '\n\nYa está en la hoja: también hay que borrarla allá.' : ''))) return;
+    const { error } = await sb.from('atenciones').update({ estado: 'ANULADA', nota: ((x.nota||'') + ' · Anulada por ' + YO.nombre).trim() }).eq('id', x.id);
+    if (error) toast('No se pudo anular: ' + error.message); else { sb.from('bitacora').insert({ usuario: YO.nombre, accion: 'ANULAR', tabla: 'atenciones', registro: String(x.id) }); cargarDia(); }
+  });
+}
+
+/* ===== Caja ===== */
+$('bCaja').onclick = async () => {
+  const valor = Number($('cVal').value.replace(/[^\d]/g, '')), desc = $('cDesc').value.trim().toUpperCase();
+  if (!desc) return msg('cMsg', 'Escriba la descripción.', 'mal'); if (!(valor > 0)) return msg('cMsg', 'Escriba el valor.', 'mal');
+  $('bCaja').disabled = true;
+  const { error } = await sb.from('caja').insert({ fecha: $('fDia').value, tipo: $('cTipo').value, descripcion: desc, comercio: $('cCom').value.trim() || null, valor, registrado_por: YO.nombre });
+  $('bCaja').disabled = false;
+  if (error) return msg('cMsg', 'No se guardó: ' + esc(error.message), 'mal');
+  ['cDesc','cCom','cVal'].forEach(i => $(i).value = ''); msg('cMsg', 'Movimiento guardado.', 'ok'); cargarDia();
+};
+function pintarCaja(){
+  $('cLista').innerHTML = CAJA.length ? '<table><tr><th>Tipo</th><th>Descripción</th><th>Quién / comercio</th><th class="der">Valor</th><th>Hoja</th></tr>' + CAJA.map(m => '<tr><td>'+m.tipo+'</td><td>'+esc(m.descripcion)+'</td><td>'+esc(m.comercio||'')+'</td><td class="der">'+pesos(m.valor)+'</td><td><span class="est '+m.hoja_estado+'">'+({PENDIENTE:'En cola',COPIADA:'En la hoja',ERROR:'Revisar'}[m.hoja_estado]||m.hoja_estado)+'</span></td></tr>').join('') + '</table>' : '<p class="muted">Sin movimientos.</p>';
+}
+
+/* ===== Cierre ===== */
+function pintarCierre(){
+  const v = ATENC.filter(x => x.estado !== 'ANULADA');
+  const por = {}; v.forEach(x => { const k = x.seccion; por[k] = por[k] || { n: 0, ef: 0, tr: 0 }; por[k].n++; por[k].ef += Number(x.efectivo)||0; por[k].tr += Number(x.transferencia)||0; });
+  const ef = v.reduce((s, x) => s + (Number(x.efectivo)||0), 0), tr = v.reduce((s, x) => s + (Number(x.transferencia)||0), 0);
+  const ent = CAJA.filter(m => m.tipo !== 'GASTO').reduce((s, m) => s + Number(m.valor), 0), gas = CAJA.filter(m => m.tipo === 'GASTO').reduce((s, m) => s + Number(m.valor), 0);
+  const pend = v.filter(x => x.hoja_estado !== 'COPIADA').length;
+  $('zCierre').innerHTML = '<h3 style="margin:0 0 10px;color:var(--v)">Cierre del ' + $('fDia').value.split('-').reverse().join('/') + '</h3>' +
+    '<div class="grid g4"><div class="kpi"><span>Efectivo servicios</span><b>'+pesos(ef)+'</b></div><div class="kpi"><span>Transferencias</span><b>'+pesos(tr)+'</b></div><div class="kpi"><span>Entradas / bases</span><b>'+pesos(ent)+'</b></div><div class="kpi"><span>Gastos</span><b>'+pesos(gas)+'</b></div></div>' +
+    '<div class="aviso ok" style="margin-top:12px;font-size:16px">Efectivo que debe haber en caja: <b>'+pesos(ef + ent - gas)+'</b></div>' +
+    '<table style="margin-top:8px"><tr><th>Servicio</th><th class="der">Atenciones</th><th class="der">Efectivo</th><th class="der">Transferencia</th></tr>' + Object.keys(por).map(k => '<tr><td>'+esc((SECCIONES.find(s=>s[0]===k)||[,k])[1])+'</td><td class="der">'+por[k].n+'</td><td class="der">'+pesos(por[k].ef)+'</td><td class="der">'+pesos(por[k].tr)+'</td></tr>').join('') + '</table>' +
+    (pend ? '<div class="aviso nar">'+pend+' atención(es) todavía en cola para la hoja. Las consultas toman su valor de la tarifa de la hoja al copiarse.</div>' : '<div class="aviso info">Todo está copiado en la hoja del día (liquidación y tirillas siguen saliendo de allá).</div>');
+}
+
+/* ===== Personal (gerencia) ===== */
+async function cargarPersonal(){
+  const { data } = await sb.from('personal').select('*').order('nombre');
+  $('pLista').innerHTML = '<table><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Ya entró</th></tr>' + (data||[]).map(p => '<tr><td>'+esc(p.nombre)+'</td><td>'+esc(p.correo)+'</td><td>'+p.rol+'</td><td>'+(p.auth_id?'Sí':'Todavía no')+'</td></tr>').join('') + '</table>';
+}
+$('bPer').onclick = async () => {
+  const correo = $('pCorreo').value.trim().toLowerCase(), nombre = $('pNom').value.trim().toUpperCase();
+  if (!correo || !nombre) return msg('pMsg', 'Escriba correo y nombre.', 'mal');
+  const { error } = await sb.rpc('agregar_personal', { p_correo: correo, p_nombre: nombre, p_rol: $('pRol').value });
+  if (error) return msg('pMsg', 'No se pudo: ' + esc(error.message), 'mal');
+  $('pCorreo').value = ''; $('pNom').value = ''; msg('pMsg', 'Agregado. Ya puede crear su clave en la pantalla de entrada.', 'ok'); cargarPersonal();
+};
+
+/* ===== Tiempo real: lo que registra otro equipo aparece solo ===== */
+function escucharCambios(){
+  if (canal) sb.removeChannel(canal);
+  canal = sb.channel('dia').on('postgres_changes', { event: '*', schema: 'ami360', table: 'atenciones' }, () => cargarDia())
+    .on('postgres_changes', { event: '*', schema: 'ami360', table: 'caja' }, () => cargarDia()).subscribe();
+}
+setInterval(() => { if (!document.hidden && YO) cargarDia(); }, 60000);
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') mostrarLogin(); });
+iniciar();
+</script>
+</body>
+</html>
