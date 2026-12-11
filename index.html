@@ -179,6 +179,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1p
     <div class="hero"><h2 id="iSaludo">Buen día</h2><p id="iFrase">Centro de control de AMI SALUD IPS · todo en la nube, al instante.</p></div>
     <div class="kpis" id="iKpis"></div>
     <div id="iPulso"></div>
+    <div id="iCupos"></div>
     <div class="grid g2">
       <div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0;color:var(--v)">Meta del mes</h3><button class="btn sec peq gerencia oculto" id="bMeta">Fijar meta</button></div><div id="iMeta" style="margin-top:10px"></div></div>
       <div class="card"><h3 style="margin:0 0 8px;color:var(--v)">Alertas inteligentes</h3><div id="iAlertas"></div></div>
@@ -927,6 +928,28 @@ function pulsoDia(hist, d, nApp){
     '<div style="display:flex;gap:18px;flex-wrap:wrap;text-align:center"><div><div class="muted" style="font-size:12px">ATENCIONES HASTA AHORA</div><b style="font-size:22px">' + hA + '</b></div><div><div class="muted" style="font-size:12px">PROYECCIÓN AL CIERRE</div><b style="font-size:22px;color:' + col + '">' + fl + ' ' + proyA + '</b></div><div><div class="muted" style="font-size:12px">UN ' + nom.toUpperCase() + ' NORMAL</div><b style="font-size:22px">' + Math.round(prA) + '</b></div><div><div class="muted" style="font-size:12px">INGRESO PROYECTADO</div><b style="font-size:22px">' + pesos(Math.round(proyI)) + '</b><div class="muted" style="font-size:11px">normal ' + pesos(Math.round(prI)) + '</div></div></div></div>' +
     '<div style="height:8px;background:#e8eeec;border-radius:6px;margin:10px 0 4px;overflow:hidden"><div style="height:100%;width:' + Math.round(frac * 100) + '%;background:' + col + '"></div></div><div class="muted" style="font-size:12.5px">' + Math.round(frac * 100) + '% de la jornada · ' + esc(consejo) + '</div></div>';
 }
+/* ---------- Cupos libres del próximo día hábil → publicación lista para redes y estados de WhatsApp ---------- */
+async function cuposManana(){
+  if (!ESPS.length) await cargarEsps();
+  let d = new Date(hoyISO() + 'T12:00:00'); do { d = new Date(d.getTime() + 864e5); } while (d.getDay() === 0);
+  const f = ymd(d), letra = ['D', 'L', 'M', 'X', 'J', 'V', 'S'][d.getDay()];
+  const es = ESPS.filter(e => e.modo === 'AGENDA' && (!(e.dias || []).length || e.dias.indexOf(letra) >= 0) && (e.manana_desde || e.tarde_desde));
+  if (!es.length) { $('iCupos').innerHTML = ''; return; }
+  const { data } = await sb.from('citas').select('especialidad,hora,estado').eq('fecha', f);
+  const L = es.map(e => { const lib = []; [[e.manana_desde, e.manana_hasta], [e.tarde_desde, e.tarde_hasta]].forEach(([a, b]) => { if (!a || !b) return; for (let m = amin(a); m + e.minutos_cita <= amin(b); m += e.minutos_cita) lib.push(hhmm(m)); });
+    const oc = {}; (data || []).forEach(c => { if (c.especialidad === e.nombre && !/CANCEL|REASIGN/i.test(c.estado || '')) oc[c.hora] = 1; });
+    const h = lib.filter(x => !oc[x]); return { e, h, tot: lib.length, ocup: lib.length - h.length }; }).filter(x => x.tot);
+  const libres = L.filter(x => x.h.length), totL = libres.reduce((s, x) => s + x.h.length, 0);
+  const dia = d.toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' });
+  const post = '📢 ¡Últimos cupos para ' + (d.getTime() - new Date(hoyISO() + 'T12:00:00').getTime() <= 864e5 ? 'mañana ' : '') + dia + ' en AMI SALUD IPS!\n\n' + libres.map(x => '✅ ' + x.e.nombre + (x.e.profesional ? ' · ' + x.e.profesional : '') + ': ' + (x.h.length <= 3 ? 'solo ' + x.h.length + (x.h.length === 1 ? ' cupo' : ' cupos') : 'cupos desde las ' + x.h[0])).join('\n') +
+    '\n\n📲 Agende ya con nuestra asistente: 311 362 0668\n☎️ O llámenos: 350 344 2907 · 322 906 5743\n📍 Carrera 4 # 6-23, Anserma, Caldas';
+  window.CUPOS_POST = post;
+  $('iCupos').innerHTML = '<div class="card"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><div><h3 style="margin:0;color:var(--v)">📣 Cupos libres del ' + esc(dia) + '</h3><p class="muted" style="margin:4px 0 0">' + (totL ? totL + ' cupo(s) sin agendar. Un cupo vacío es una consulta perdida: publíquelos hoy.' : '¡Agenda llena! No quedan cupos en las especialidades con agenda.') + '</p></div>' +
+    (totL ? '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn peq" id="cuCopiar">📋 Copiar publicación</button><a class="btn sec peq" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(post) + '">💬 Enviar por WhatsApp</a></div>' : '') + '</div>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">' + L.map(x => { const pct = Math.round(x.ocup * 100 / x.tot); return '<div style="border:1px solid var(--b);border-radius:14px;padding:10px 12px;min-width:170px;flex:1"><b>' + esc(x.e.nombre) + '</b><div class="muted" style="font-size:12.5px">' + esc(x.e.profesional || '') + '</div><div style="height:7px;background:#e8eeec;border-radius:5px;margin:8px 0 4px;overflow:hidden"><div style="height:100%;width:' + pct + '%;background:' + (pct >= 80 ? 'var(--v)' : pct >= 40 ? '#e8a21e' : 'var(--r)') + '"></div></div><span style="font-size:13px">' + x.ocup + ' de ' + x.tot + ' agendadas · <b>' + x.h.length + ' libres</b></span>' + (x.h.length ? '<div class="muted" style="font-size:12px;margin-top:3px">' + esc(x.h.slice(0, 6).join(' · ')) + (x.h.length > 6 ? ' …' : '') + '</div>' : '') + '</div>'; }).join('') + '</div>' +
+    (totL ? '<details style="margin-top:10px"><summary class="muted" style="cursor:pointer">Ver el texto de la publicación</summary><pre style="white-space:pre-wrap;font:inherit;background:var(--f);padding:12px;border-radius:12px;margin:8px 0 0">' + esc(post) + '</pre><p class="muted" style="font-size:12.5px;margin:6px 0 0">Sin precios. Recuerde publicarlo también en amisaludips.com.</p></details>' : '') + '</div>';
+  if ($('cuCopiar')) $('cuCopiar').onclick = async () => { try { await navigator.clipboard.writeText(post); toast('Publicación copiada: péguela en Facebook, Instagram o su estado de WhatsApp'); } catch (e) { toast('No se pudo copiar'); } };
+}
 async function cargarInicio(){
   const h = new Date(Date.now() - 5 * 3600e3).getUTCHours();
   $('iSaludo').textContent = (h < 12 ? 'Buenos días' : h < 18 ? 'Buenas tardes' : 'Buenas noches') + ', ' + String(YO.nombre || '').split(' ')[0].toLowerCase().replace(/^./, c => c.toUpperCase());
@@ -953,6 +976,7 @@ async function cargarInicio(){
     k('✔', 'Saldo final hoy', L ? pesos(L.saldoFinal) : '—', 'verde', 'cierre');
   const dias = hist.filter(x => x.liquidacion && x.liquidacion.existe);
   pulsoDia(hist, d, ateApp.count || 0);
+  cuposManana().catch(() => {});
   grafico('gIngresos', { type: 'bar', data: { labels: dias.map(x => fCorta(x.fecha)), datasets: [
     { label: 'Efectivo', data: dias.map(x => x.liquidacion.efectivo || 0), backgroundColor: '#0f6f5c', borderRadius: 6, stack: 's' },
     { label: 'Transferencias', data: dias.map(x => x.liquidacion.transferencias || 0), backgroundColor: '#e87a1e', borderRadius: 6, stack: 's' }] },
@@ -1796,6 +1820,10 @@ async function pintarMetaYAlertas(hist){
   if (dow !== 0 && hora >= 9 && !(amb.data || []).some(r => r.sede === 'FARMACIA_IPS' && r.turno === turno)) A.push(['nar', '🌡', 'Falta registrar la temperatura y humedad de la farmacia (' + (turno === 'AM' ? 'mañana' : 'tarde') + ')', 'Toma menos de un minuto.', 'ambiente']);
   if (af.count || ca.count) A.push(['', '📝', (af.count || 0) + ' afiliaciones TTP nuevas' + (ca.count ? ' y ' + ca.count + ' cambios pedidos por usuarios' : ''), 'Contáctelos hoy por WhatsApp.', 'afiliaciones']);
   if (pl.count) A.push(['nar', '💳', pl.count + ' pagos TTP en línea por aplicar a los meses', 'Regístrelos en Usuarios TTP del 360.', 'pagosl']);
+  // Recuperación del servicio: calificaciones malas de los últimos 7 días sin gestionar
+  const mal = await sb.from('seguimiento').select('documento,paciente,celular,calificacion,comentario,fecha_atencion,servicio').lte('calificacion', 2).gte('fecha_atencion', isoMenos(7)).limit(20);
+  const M = (mal.data || []).filter(x => x.calificacion && x.calificacion <= 2 && String(x.fecha_atencion) >= isoMenos(7) && !String(x.comentario || '').includes('[RECUPERADO]'));
+  if (M.length) A.unshift(['roja', '☎️', M.length + ' paciente(s) calificaron mal su atención esta semana', 'Llámelos hoy: una llamada a tiempo recupera al paciente. ' + M.slice(0, 3).map(x => String(x.paciente || x.documento).split(' ')[0] + ' (' + x.calificacion + '★ ' + (x.servicio || '') + ')').join(', '), 'seguimiento']);
   if (meta && pct < (hoy.getUTCDate() / finMes * 100) - 10) A.push(['nar', '📉', 'Las ventas van por debajo del ritmo de la meta', 'Revise Informes y active promociones o recordatorios.', 'informes']);
   $('iAlertas').innerHTML = A.length ? A.map(a => '<div class="alerta ' + a[0] + '" onclick="irA(\'' + a[4] + '\')"><span style="font-size:20px">' + a[1] + '</span><div><b>' + a[2] + '</b><span class="muted">' + a[3] + '</span></div></div>').join('') : '<p class="muted">✅ Todo en orden por ahora.</p>';
 }
