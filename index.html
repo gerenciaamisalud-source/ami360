@@ -153,6 +153,8 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1p
     <button data-t="th" class="gerencia oculto"><span class="ico">👥</span>Talento humano</button>
     <button data-t="talento" class="gerencia oculto"><span class="ico">🕘</span>Asistencia del personal</button>
     <button data-t="cartera" class="gerencia oculto"><span class="ico">💳</span>Cartera</button>
+    <button data-t="conta" class="gerencia oculto"><span class="ico">📒</span>Contabilidad</button>
+    <button data-t="seguridad"><span class="ico">🔐</span>Seguridad</button>
     <button data-t="personal" class="gerencia oculto"><span class="ico">👥</span>Personal con acceso</button>
   </nav>
   <div class="grupo">Más módulos (360)</div>
@@ -229,6 +231,28 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1p
   </section>
 
   <!-- CARTERA -->
+  <section id="t-conta" class="oculto">
+    <div class="card" style="background:linear-gradient(135deg,#0f6f5c,#13a37f);color:#fff;border:0"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:end"><div><h2 style="margin:0">📒 Contabilidad gerencial</h2><p style="margin:4px 0 0;opacity:.92">Junto a Manager: la caja diaria, los gastos y el plan de cuentas (PUC) en un solo lugar. Solo la ve gerencia.</p></div><div style="display:flex;gap:8px;align-items:end"><div><label style="color:#fff">Mes</label><select id="coMes"></select></div><button class="btn sec peq" id="coCsv" style="background:#fff">Descargar</button></div></div></div>
+    <div class="kpis" id="coKpis"></div>
+    <div class="grid g2">
+      <div class="card"><h3 style="margin:0 0 8px;color:var(--v)">Estado de resultados de caja</h3><div id="coEstado"></div></div>
+      <div class="card"><h3 style="margin:0 0 8px;color:var(--v)">Flujo de caja diario</h3><div class="graf"><canvas id="gFlujo"></canvas></div></div>
+    </div>
+    <div class="grid g2">
+      <div class="card"><h3 style="margin:0 0 8px;color:var(--v)">Ingresos por servicio</h3><div id="coServ"></div></div>
+      <div class="card"><h3 style="margin:0 0 8px;color:var(--v)">Gastos de caja por categoría</h3><div id="coGastos"></div></div>
+    </div>
+    <div class="card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><h3 style="margin:0;color:var(--v)">🎯 Presupuesto del mes vs. real</h3><button class="btn peq" id="coPreGu">Guardar presupuesto</button></div><div id="coPre" style="margin-top:8px"></div></div>
+    <div class="card"><h3 style="margin:0 0 8px;color:var(--v)">🧾 Plan de cuentas desde Manager (PUC)</h3><div id="coPuc"></div></div>
+  </section>
+  <section id="t-seguridad" class="oculto">
+    <div class="card" style="background:linear-gradient(135deg,#18322c,#0f6f5c);color:#fff;border:0"><h2 style="margin:0">🔐 Seguridad</h2><p style="margin:4px 0 0;opacity:.92">Su cuenta, la verificación en dos pasos y el registro de quién cambia qué.</p></div>
+    <div class="grid g2">
+      <div class="card"><h3 style="margin:0 0 8px;color:var(--v)">Verificación en dos pasos</h3><div id="seMfa"></div></div>
+      <div class="card"><h3 style="margin:0 0 8px;color:var(--v)">Cómo está protegida la plataforma</h3><div id="seChk"></div></div>
+    </div>
+    <div class="card gerencia oculto"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:end"><h3 style="margin:0;color:var(--v)">🕵️ Auditoría: quién cambió qué</h3><div style="display:flex;gap:8px"><select id="seTabla"><option value="">Todas las tablas</option></select><input id="seBus" placeholder="Correo o registro"></div></div><div id="seAud" style="margin-top:8px"></div></div>
+  </section>
   <section id="t-cartera" class="oculto">
     <div class="card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><div><h3 style="margin:0;color:var(--v)">Cartera de gerencia</h3><span class="muted" id="caAct"></span></div><input id="caBuscar" placeholder="Buscar en la cartera…" style="max-width:300px"></div></div>
     <div id="caHojas"></div>
@@ -504,6 +528,7 @@ const R = { usu: 'PARTICULAR', pago: 'EFECTIVO', sec: 'CONSULTA', items: [], aux
 async function iniciar(){
   const { data: { session } } = await sb.auth.getSession();
   if (!session) return mostrarLogin();
+  if (sb.auth.mfa) { try { const a = await sb.auth.mfa.getAuthenticatorAssuranceLevel(); if (a.data && a.data.nextLevel === 'aal2' && a.data.currentLevel !== 'aal2') { const ok = await pedirCodigoMFA(); if (!ok) { await sb.auth.signOut(); return mostrarLogin('Para entrar se necesita el código de 6 dígitos de su celular.'); } } } catch (e) {} }
   const { data: p, error } = await sb.rpc('enlazar_personal');
   if (error || !p || !p.id) { await sb.auth.signOut(); return mostrarLogin('Su correo no está autorizado. Pídale a gerencia que lo agregue en «Personal».'); }
   YO = p; $('login').classList.add('oculto'); $('app').classList.remove('oculto');
@@ -511,7 +536,7 @@ async function iniciar(){
   document.querySelectorAll('.gerencia').forEach(e => e.classList.toggle('oculto', p.rol !== 'GERENCIA'));
   $('fDia').value = hoyISO(); $('fDia').max = hoyISO();
   await cargarServicios(); armarRegistro(); await cargarDia(); escucharCambios(); vigilarAfiliaciones(); vigilarPagosLinea(); vigilarPqrs();
-  let t0 = 'inicio'; try { t0 = localStorage.getItem('ami360_tab') || 'inicio'; } catch (e) {} if (!TITULOS[t0] || (['personal', 'talento', 'cartera', 'th'].indexOf(t0) >= 0 && p.rol !== 'GERENCIA')) t0 = 'inicio'; irA(t0);
+  let t0 = 'inicio'; try { t0 = localStorage.getItem('ami360_tab') || 'inicio'; } catch (e) {} if (!TITULOS[t0] || (['personal', 'talento', 'cartera', 'th', 'conta'].indexOf(t0) >= 0 && p.rol !== 'GERENCIA')) t0 = 'inicio'; irA(t0);
 }
 function mostrarLogin(t){ $('app').classList.add('oculto'); $('login').classList.remove('oculto'); if (t) msg('lMsg', t, 'mal'); }
 $('bEntrar').onclick = async () => {
@@ -531,7 +556,7 @@ $('lClave').addEventListener('keydown', e => { if (e.key === 'Enter') $('bEntrar
 $('bSalir').onclick = async () => { await sb.auth.signOut(); location.reload(); };
 
 /* ===== Pestañas ===== */
-const TITULOS = { inicio: 'Inicio', registrar: 'Registrar paciente', agenda: 'Agenda', pacientes: 'Pacientes', lab: 'Laboratorio', ttp: 'Usuarios TTP', sala: 'Sala de espera', seguimiento: 'Seguimiento posatención', afiliaciones: 'Afiliaciones a la Tarjeta TTP', pagosl: 'Pagos TTP en línea', whatsapp: 'WhatsApp automático', calidad: 'Calidad', ambiente: 'Temperatura y humedad', farmacia: 'Farmacia: inventario por lotes', cumple: 'Cumplimiento normativo', tatama: 'Tatamá', th: 'Talento humano', missol: 'Mis solicitudes', dia: 'Atenciones del día', caja: 'Caja', cierre: 'Cierre del día', informes: 'Informes', especialistas: 'Especialistas', talento: 'Asistencia del personal', cartera: 'Cartera', personal: 'Personal con acceso' };
+const TITULOS = { conta: 'Contabilidad gerencial', seguridad: 'Seguridad', inicio: 'Inicio', registrar: 'Registrar paciente', agenda: 'Agenda', pacientes: 'Pacientes', lab: 'Laboratorio', ttp: 'Usuarios TTP', sala: 'Sala de espera', seguimiento: 'Seguimiento posatención', afiliaciones: 'Afiliaciones a la Tarjeta TTP', pagosl: 'Pagos TTP en línea', whatsapp: 'WhatsApp automático', calidad: 'Calidad', ambiente: 'Temperatura y humedad', farmacia: 'Farmacia: inventario por lotes', cumple: 'Cumplimiento normativo', tatama: 'Tatamá', th: 'Talento humano', missol: 'Mis solicitudes', dia: 'Atenciones del día', caja: 'Caja', cierre: 'Cierre del día', informes: 'Informes', especialistas: 'Especialistas', talento: 'Asistencia del personal', cartera: 'Cartera', personal: 'Personal con acceso' };
 const CON_DIA = ['registrar', 'lab', 'dia', 'caja', 'cierre'];
 function irA(t){
   document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x.dataset.t === t));
@@ -540,7 +565,7 @@ function irA(t){
   $('hTitulo').firstChild.textContent = TITULOS[t] + ' ';
   $('side').classList.remove('abierta'); window.scrollTo(0, 0);
   try { localStorage.setItem('ami360_tab', t); } catch (e) {}
-  if (t === 'inicio') cargarInicio(); if (t === 'cierre') pintarCierre(); if (t === 'agenda') cargarAgenda(); if (t === 'lab') cargarLab(); if (t === 'ttp') $('tBuscar').focus(); if (t === 'personal') cargarPersonal(); if (t === 'pacientes') $('pBuscar').focus(); if (t === 'informes') prepInformes(); if (t === 'sala') cargarSala(); if (t === 'seguimiento') cargarSeguimiento(); if (t === 'afiliaciones') cargarAfiliaciones(); if (t === 'pagosl') cargarPagosLinea(); if (t === 'whatsapp') cargarWhatsapp(); if (t === 'calidad') cargarCalidad(); if (t === 'ambiente') cargarAmbiente(); if (t === 'farmacia') cargarFarmacia(); if (t === 'cumple') cargarCumple(); if (t === 'tatama') cargarTatama(); if (t === 'th') cargarTH(); if (t === 'missol') cargarMisSol(); if (t === 'especialistas') cargarEspecialistas(); if (t === 'talento') cargarTalento(); if (t === 'cartera') cargarCartera();
+  if (t === 'inicio') cargarInicio(); if (t === 'cierre') pintarCierre(); if (t === 'agenda') cargarAgenda(); if (t === 'lab') cargarLab(); if (t === 'ttp') $('tBuscar').focus(); if (t === 'personal') cargarPersonal(); if (t === 'pacientes') $('pBuscar').focus(); if (t === 'informes') prepInformes(); if (t === 'sala') cargarSala(); if (t === 'seguimiento') cargarSeguimiento(); if (t === 'afiliaciones') cargarAfiliaciones(); if (t === 'pagosl') cargarPagosLinea(); if (t === 'whatsapp') cargarWhatsapp(); if (t === 'calidad') cargarCalidad(); if (t === 'ambiente') cargarAmbiente(); if (t === 'farmacia') cargarFarmacia(); if (t === 'cumple') cargarCumple(); if (t === 'tatama') cargarTatama(); if (t === 'th') cargarTH(); if (t === 'missol') cargarMisSol(); if (t === 'especialistas') cargarEspecialistas(); if (t === 'talento') cargarTalento(); if (t === 'cartera') cargarCartera(); if (t === 'conta') cargarConta(); if (t === 'seguridad') cargarSeguridad();
 }
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => irA(b.dataset.t));
 $('bMenu').onclick = () => $('side').classList.toggle('abierta');
@@ -1640,6 +1665,116 @@ async function cargarTalento(){
   $('taLista').innerHTML = nombres.length ? '<table><tr><th>Persona</th><th>Marcas del día</th><th>Estado</th></tr>' + nombres.map(n => { const ms = por[n], u = ms[ms.length - 1]; return '<tr><td><b>' + esc(n) + '</b></td><td>' + ms.map(m => '<span class="est ' + (/entrada|regreso/i.test(m.tipo) ? 'COPIADA' : /salida/i.test(m.tipo) ? 'ANULADA' : 'PENDIENTE') + '">' + esc(m.hora) + ' ' + esc(m.tipo) + '</span>').join(' ') + '</td><td>' + (enTurno.indexOf(n) >= 0 ? '<span class="est COPIADA">En turno</span>' : '<span class="est ANULADA">' + esc(u.tipo) + '</span>') + '</td></tr>'; }).join('') + '</table>' : '<p class="muted">Sin marcas registradas en la nube para este día (la foto de la hoja se toma cada hora en horario de atención).</p>';
 }
 $('taDia').onchange = cargarTalento;
+
+/* ===== Seguridad: verificación en dos pasos (TOTP) y auditoría ===== */
+function pedirCodigoMFA(){
+  return new Promise(res => {
+    const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;background:#0f2a24cc;z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
+    d.innerHTML = '<div class="card" style="max-width:380px;width:100%;text-align:center"><div style="font-size:42px">🔐</div><h3 style="margin:6px 0;color:var(--v)">Verificación en dos pasos</h3><p class="muted">Abra la app de autenticación de su celular (Google Authenticator, Microsoft Authenticator…) y escriba el código de 6 dígitos de AMI SALUD 360.</p><input id="mfaCod" inputmode="numeric" maxlength="6" autocomplete="one-time-code" style="font-size:26px;text-align:center;letter-spacing:6px"><div id="mfaMsg"></div><div style="display:flex;gap:8px;margin-top:10px"><button class="btn sec" id="mfaNo" style="flex:1">Salir</button><button class="btn" id="mfaOk" style="flex:1">Entrar</button></div></div>';
+    document.body.appendChild(d); setTimeout(() => d.querySelector('#mfaCod').focus(), 50);
+    const fin = v => { d.remove(); res(v); };
+    d.querySelector('#mfaNo').onclick = () => fin(false);
+    const ir = async () => { const c = d.querySelector('#mfaCod').value.replace(/\D/g, ''); if (c.length !== 6) return;
+      const f = await sb.auth.mfa.listFactors(), t = ((f.data && f.data.totp) || []).find(x => x.status === 'verified');
+      if (!t) return fin(true);
+      const r = await sb.auth.mfa.challengeAndVerify({ factorId: t.id, code: c });
+      if (r.error) { d.querySelector('#mfaMsg').innerHTML = '<div class="aviso mal">Código incorrecto o vencido. Intente con el código nuevo.</div>'; d.querySelector('#mfaCod').value = ''; return; }
+      fin(true); };
+    d.querySelector('#mfaOk').onclick = ir; d.querySelector('#mfaCod').oninput = e => { if (e.target.value.replace(/\D/g, '').length === 6) ir(); };
+  });
+}
+async function cargarSeguridad(){
+  const box = $('seMfa');
+  if (!sb.auth.mfa) { box.innerHTML = '<p class="muted">No disponible.</p>'; return; }
+  const f = await sb.auth.mfa.listFactors(), ok = ((f.data && f.data.totp) || []).filter(x => x.status === 'verified');
+  if (ok.length) box.innerHTML = '<div class="aviso ok">✅ <b>Activa.</b> Cada vez que entre a la plataforma le pedirá el código de 6 dígitos de su celular. Aunque alguien conozca su clave, sin su celular no puede entrar.</div><p class="muted" style="font-size:13px">¿Cambió de celular? Pídale a gerencia que le reinicie la verificación.</p>';
+  else { box.innerHTML = '<p>Proteja su cuenta: además de la clave, se pedirá un código que cambia cada 30 segundos en su celular.</p><ol style="margin:0 0 8px;padding-left:20px;line-height:1.7"><li>Instale en su celular <b>Google Authenticator</b> o <b>Microsoft Authenticator</b> (gratis).</li><li>Toque el botón y escanee el código con esa app.</li><li>Escriba el código de 6 dígitos que le aparece.</li></ol><button class="btn" id="seAct">Activar verificación en dos pasos</button><div id="seEnr"></div>' + (YO && YO.rol === 'GERENCIA' ? '<div class="aviso nar" style="margin-top:10px">Gerencia ve la contabilidad, la cartera y la nómina: le recomendamos activarla hoy.</div>' : '');
+    $('seAct').onclick = async () => {
+      (((f.data && f.data.all) || []).filter(x => x.status !== 'verified')).forEach(x => sb.auth.mfa.unenroll({ factorId: x.id }));
+      const e = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'AMI SALUD 360 ' + Date.now() });
+      if (e.error) return toast('No se pudo iniciar: ' + e.error.message);
+      $('seAct').classList.add('oculto');
+      $('seEnr').innerHTML = '<div style="text-align:center;margin-top:10px"><img src="' + e.data.totp.qr_code + '" alt="Código QR" style="width:210px;height:210px;background:#fff;border-radius:12px;padding:6px;border:1px solid var(--b)"><p class="muted" style="font-size:12.5px">¿No puede escanear? Escriba esta clave en la app: <code>' + esc(e.data.totp.secret) + '</code></p><input id="seCod" inputmode="numeric" maxlength="6" placeholder="Código de 6 dígitos" style="font-size:22px;text-align:center;letter-spacing:5px;max-width:240px"><br><button class="btn" id="seVer" style="margin-top:8px">Confirmar</button></div>';
+      $('seVer').onclick = async () => { const c = $('seCod').value.replace(/\D/g, ''); if (c.length !== 6) return toast('Escriba los 6 dígitos');
+        const r = await sb.auth.mfa.challengeAndVerify({ factorId: e.data.id, code: c });
+        if (r.error) return toast('Código incorrecto. Use el código que aparece ahora en la app.');
+        toast('✅ Verificación en dos pasos activada'); sb.from('bitacora').insert({ usuario: YO.nombre, accion: 'ACTIVÓ VERIFICACIÓN EN DOS PASOS', tabla: 'auth', registro: YO.correo || '' }); cargarSeguridad(); };
+    };
+  }
+  $('seChk').innerHTML = '<ul style="margin:0;padding-left:20px;line-height:1.8">' + [
+    ['🔒', 'Conexión cifrada (HTTPS) en la app, el portal y las páginas públicas.'],
+    ['🧱', 'Cada tabla tiene reglas de acceso en la base de datos: recepción no ve contabilidad, cartera ni nómina; los pacientes solo ven lo suyo con código por WhatsApp.'],
+    ['👤', 'Solo entran correos autorizados por gerencia en «Personal con acceso».'],
+    ['🔐', 'Verificación en dos pasos con código en el celular.'],
+    ['🕵️', 'Auditoría: queda registrado quién crea, cambia o borra registros de caja, atenciones, pacientes, personal, contratos y pagos.'],
+    ['💾', 'Copia de seguridad diaria automática de la base de datos (plan Pro) y respaldos del código en el Drive.'],
+    ['🗝️', 'Las claves secretas (Mercado Pago, WhatsApp) solo viven en el servidor, nunca en el celular ni en el navegador.'],
+    ['🛡️', 'Formularios públicos con límite de intentos para evitar abusos.']].map(x => '<li>' + x[0] + ' ' + x[1] + '</li>').join('') + '</ul>';
+  if (YO && YO.rol === 'GERENCIA') cargarAuditoria();
+}
+async function cargarAuditoria(){
+  const { data, error } = await sb.from('auditoria').select('creado,correo,tabla,operacion,registro,antes,despues').order('creado', { ascending: false }).limit(300);
+  if (error) { $('seAud').innerHTML = '<p class="muted">' + esc(error.message) + '</p>'; return; }
+  const A = data || [], tablas = [...new Set(A.map(a => a.tabla))].sort();
+  if ($('seTabla').options.length <= 1) { tablas.forEach(t => $('seTabla').insertAdjacentHTML('beforeend', '<option>' + esc(t) + '</option>')); $('seTabla').onchange = cargarAuditoria; $('seBus').oninput = cargarAuditoria; }
+  const t = $('seTabla').value, q = $('seBus').value.trim().toLowerCase();
+  const L = A.filter(a => (!t || a.tabla === t) && (!q || (String(a.correo) + ' ' + String(a.registro)).toLowerCase().includes(q))).slice(0, 120);
+  const cambios = a => { if (a.operacion !== 'UPDATE' || !a.antes || !a.despues) return ''; return Object.keys(a.despues).filter(k => !/^(actualizado|hoja_)/.test(k) && JSON.stringify(a.antes[k]) !== JSON.stringify(a.despues[k])).slice(0, 4).map(k => '<b>' + esc(k) + '</b>: ' + esc(String(a.antes[k] == null ? '—' : typeof a.antes[k] === 'object' ? JSON.stringify(a.antes[k]) : a.antes[k]).slice(0, 40)) + ' → ' + esc(String(a.despues[k] == null ? '—' : typeof a.despues[k] === 'object' ? JSON.stringify(a.despues[k]) : a.despues[k]).slice(0, 40))).join('<br>'); };
+  const OP = { INSERT: ['COPIADA', 'Creó'], UPDATE: ['PENDIENTE', 'Cambió'], DELETE: ['ERROR', 'Borró'] };
+  $('seAud').innerHTML = L.length ? '<div style="overflow-x:auto"><table><tr><th>Cuándo</th><th>Quién</th><th>Qué</th><th>Detalle</th></tr>' + L.map(a => '<tr><td style="white-space:nowrap">' + esc(new Date(a.creado).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' })) + '</td><td>' + esc(String(a.correo || '').replace(/^(service_role|postgres|authenticator)$/, 'Sistema (sincronización)')) + '</td><td><span class="est ' + (OP[a.operacion] || ['', ''])[0] + '">' + (OP[a.operacion] || ['', a.operacion])[1] + '</span> ' + esc(a.tabla) + ' <span class="muted">' + esc(a.registro || '') + '</span></td><td style="font-size:12.5px">' + cambios(a) + '</td></tr>').join('') + '</table></div>' : '<p class="muted">Aún no hay movimientos registrados. Desde hoy queda todo.</p>';
+}
+
+/* ===== Contabilidad gerencial (junto a Manager) ===== */
+const CO_RUBROS = [['INGRESOS', 'Ingresos (efectivo + transferencias)'], ['ESPECIALISTAS', 'Pago a especialistas'], ['GASTOS_CAJA', 'Gastos de caja'], ['NOMINA', 'Nómina y seguridad social'], ['ARRIENDOS', 'Arriendos'], ['PROVEEDORES', 'Proveedores (medicamentos e insumos)'], ['SERVICIOS', 'Servicios públicos e internet'], ['OTROS', 'Otros gastos']];
+const CO_CATS = ['Aseo y cafetería', 'Papelería', 'Transporte y domicilios', 'Mantenimiento', 'Insumos médicos', 'Servicios públicos', 'Honorarios', 'Impuestos', 'Otros'];
+const coCat = d => { const t = String(d || '').toLowerCase(); if (/aseo|cafe|tinto|azucar|jabon|papel higi/.test(t)) return 'Aseo y cafetería'; if (/papel|fotocop|impres|tinta|sobre/.test(t)) return 'Papelería'; if (/taxi|moto|domicil|transp|envio|pasaje|gasolina/.test(t)) return 'Transporte y domicilios'; if (/arregl|mantenim|repar|plomer|electric/.test(t)) return 'Mantenimiento'; if (/guante|jering|alcohol|gasa|insumo|tubo|tapabo/.test(t)) return 'Insumos médicos'; if (/luz|agua|internet|celular|recarga|chec|gas /.test(t)) return 'Servicios públicos'; if (/honorar|doctor|dra |dr /.test(t)) return 'Honorarios'; if (/impuest|dian|ica|retenc/.test(t)) return 'Impuestos'; return 'Otros'; };
+const valNum = v => Number(String(v == null ? 0 : v).replace(/[^\d-]/g, '')) || 0;
+let CO = null;
+async function cargarConta(){
+  if (!$('coMes').options.length) { const h = new Date(hoyISO() + 'T12:00:00'); for (let i = 0; i < 12; i++) { const d = new Date(h.getFullYear(), h.getMonth() - i, 1), v = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2); $('coMes').insertAdjacentHTML('beforeend', '<option value="' + v + '">' + d.toLocaleDateString('es-CO', { month: 'long', year: 'numeric' }) + '</option>'); } $('coMes').onchange = cargarConta; }
+  const per = $('coMes').value, ini = per + '-01', fin = ymd(new Date(Date.UTC(+per.slice(0, 4), +per.slice(5, 7), 0)));
+  const [hd, cj, pr, pu] = await Promise.all([
+    sb.from('hoja_dia').select('fecha,atenciones,liquidacion').gte('fecha', ini).lte('fecha', fin).order('fecha'),
+    sb.from('caja').select('id,fecha,tipo,descripcion,valor,categoria').gte('fecha', ini).lte('fecha', fin),
+    sb.from('cont_presupuesto').select('rubro,valor').eq('periodo', per),
+    sb.from('cont_saldos').select('cuenta,nombre,debito,credito,saldo,actualizado').eq('periodo', per).order('cuenta')]);
+  const D = (hd.data || []).filter(x => x.liquidacion && x.liquidacion.existe);
+  const sum = (a, f) => a.reduce((s, x) => s + (Number(f(x)) || 0), 0);
+  const ing = sum(D, x => (x.liquidacion.efectivo || 0) + (x.liquidacion.transferencias || 0)), esp = sum(D, x => x.liquidacion.pagoEspecialistas), sal = sum(D, x => x.liquidacion.salidas), ttp = sum(D, x => x.liquidacion.ttp && x.liquidacion.ttp.total);
+  const util = ing - esp - sal, marg = ing ? util / ing * 100 : 0, nAt = sum(hd.data || [], x => (x.atenciones || []).length);
+  const G = (cj.data || []).filter(c => c.tipo === 'GASTO');
+  CO = { per, ing, esp, sal, util, ttp, D, G };
+  $('coKpis').innerHTML = [['💰', 'Ingresos del mes', pesos(ing), 'verde'], ['👩‍⚕️', 'Pago a especialistas', pesos(esp), ''], ['🧾', 'Gastos de caja', pesos(sal), ''], ['📈', 'Resultado de caja', pesos(util), util >= 0 ? 'verde' : 'rojo'], ['％', 'Margen de caja', marg.toFixed(1) + '%', marg >= 30 ? 'verde' : marg >= 15 ? 'naranja' : 'rojo'], ['🧑‍🤝‍🧑', 'Atenciones', nAt, ''], ['🎫', 'Ticket promedio', pesos(nAt ? Math.round(ing / nAt) : 0), ''], ['📅', 'Días con cierre', D.length, '']].map(k => '<div class="kpi2 ' + k[3] + '"><i>' + k[0] + '</i><span>' + k[1] + '</span><b>' + k[2] + '</b></div>').join('');
+  const fila = (t, v, b, c) => '<tr' + (b ? ' style="font-weight:800;border-top:2px solid var(--b)"' : '') + '><td>' + t + '</td><td class="der" style="color:' + (c || 'inherit') + '">' + pesos(v) + '</td><td class="der muted">' + (ing ? (v / ing * 100).toFixed(1) + '%' : '') + '</td></tr>';
+  $('coEstado').innerHTML = D.length ? '<table><tr><th></th><th class="der">Valor</th><th class="der">% ingreso</th></tr>' + fila('Ingresos (efectivo + transferencias)', ing, true) + fila('(−) Pago a especialistas', -esp) + fila('= Margen después de especialistas', ing - esp, true) + fila('(−) Gastos pagados por caja', -sal) + fila('= Resultado de caja del mes', util, true, util >= 0 ? 'var(--v)' : 'var(--r)') + '</table>' + (ttp ? '<p class="muted" style="font-size:12.5px">Incluye ' + pesos(ttp) + ' recaudados de cuotas TTP.</p>' : '') + '<div class="aviso info" style="font-size:13px">Es el resultado de la caja diaria. Nómina, arriendos y proveedores pagados por banco salen del PUC de Manager (abajo) y de la Cartera.</div>' : '<p class="muted">No hay cierres de caja en este mes.</p>';
+  grafico('gFlujo', { type: 'bar', data: { labels: D.map(x => fCorta(x.fecha)), datasets: [{ label: 'Entradas', data: D.map(x => (x.liquidacion.efectivo || 0) + (x.liquidacion.transferencias || 0)), backgroundColor: '#13a37f', borderRadius: 5 }, { label: 'Salidas', data: D.map(x => -((x.liquidacion.salidas || 0) + (x.liquidacion.pagoEspecialistas || 0))), backgroundColor: '#e87a1e', borderRadius: 5 }, { type: 'line', label: 'Neto acumulado', data: D.reduce((a, x) => { a.push((a.length ? a[a.length - 1] : 0) + (x.liquidacion.efectivo || 0) + (x.liquidacion.transferencias || 0) - (x.liquidacion.salidas || 0) - (x.liquidacion.pagoEspecialistas || 0)); return a; }, []), borderColor: '#18322c', tension: .3, yAxisID: 'y' }] }, options: { maintainAspectRatio: false, plugins: { tooltip: { callbacks: { label: c => c.dataset.label + ': ' + pesos(c.raw) } } }, scales: { y: { ticks: { callback: v => '$' + (v / 1e6).toFixed(1) + ' M' } } } } });
+  const sv = {}; (hd.data || []).forEach(x => (x.atenciones || []).forEach(a => { const k = a.servicio || 'Otros'; sv[k] = sv[k] || { n: 0, v: 0 }; sv[k].n++; sv[k].v += valNum(a.valor); }));
+  const ks = Object.keys(sv).sort((a, b) => sv[b].v - sv[a].v), mx = Math.max(1, ...ks.map(k => sv[k].v));
+  $('coServ').innerHTML = ks.length ? ks.map(k => '<div style="margin:6px 0"><div style="display:flex;justify-content:space-between;font-size:14px"><span>' + esc(k) + ' <span class="muted">(' + sv[k].n + ')</span></span><b>' + pesos(sv[k].v) + '</b></div><div style="height:8px;background:#e8eeec;border-radius:5px;overflow:hidden"><div style="height:100%;width:' + (sv[k].v / mx * 100) + '%;background:var(--v2)"></div></div></div>').join('') : '<p class="muted">Sin atenciones este mes.</p>';
+  const gc = {}; G.forEach(g => { const k = g.categoria || coCat(g.descripcion); gc[k] = (gc[k] || 0) + Number(g.valor || 0); });
+  const gk = Object.keys(gc).sort((a, b) => gc[b] - gc[a]);
+  $('coGastos').innerHTML = (gk.length ? '<table>' + gk.map(k => '<tr><td>' + esc(k) + '</td><td class="der"><b>' + pesos(gc[k]) + '</b></td></tr>').join('') + '</table>' : '<p class="muted">Sin gastos registrados en la app este mes.</p>') +
+    (G.length ? '<details style="margin-top:8px"><summary class="muted" style="cursor:pointer">Clasificar gastos (' + G.length + ')</summary><table style="margin-top:6px">' + G.slice(0, 80).map(g => '<tr><td style="font-size:13px">' + esc(g.fecha ? fCorta(String(g.fecha)) : '') + ' · ' + esc(g.descripcion) + '<br><b>' + pesos(g.valor) + '</b></td><td><select data-cocat="' + g.id + '">' + CO_CATS.map(c => '<option' + ((g.categoria || coCat(g.descripcion)) === c ? ' selected' : '') + '>' + c + '</option>').join('') + '</select></td></tr>').join('') + '</table></details>' : '') +
+    '<p class="muted" style="font-size:12.5px">Los gastos que se anotan en la hoja también suman en «Gastos de caja» arriba; aquí se clasifican los que se registran en la app.</p>';
+  document.querySelectorAll('[data-cocat]').forEach(s => s.onchange = async () => { const r = await sb.from('caja').update({ categoria: s.value }).eq('id', +s.dataset.cocat); toast(r.error ? 'No se guardó: ' + r.error.message : 'Categoría guardada'); });
+  const P = {}; (pr.data || []).forEach(x => P[x.rubro] = Number(x.valor)); const real = { INGRESOS: ing, ESPECIALISTAS: esp, GASTOS_CAJA: sal };
+  $('coPre').innerHTML = '<table><tr><th>Rubro</th><th class="der">Presupuesto</th><th class="der">Real</th><th class="der">Cumplimiento</th></tr>' + CO_RUBROS.map(([k, t]) => { const p = P[k] || 0, r = real[k], c = p && r != null ? r / p * 100 : null, bueno = k === 'INGRESOS' ? c >= 100 : c <= 100;
+    return '<tr><td>' + t + '</td><td class="der"><input data-copre="' + k + '" inputmode="numeric" value="' + (p ? p.toLocaleString('es-CO') : '') + '" style="max-width:150px;text-align:right" placeholder="$0"></td><td class="der">' + (r == null ? '<span class="muted">del PUC</span>' : pesos(r)) + '</td><td class="der">' + (c == null ? '—' : '<b style="color:' + (bueno ? 'var(--v)' : 'var(--r)') + '">' + c.toFixed(0) + '%</b>') + '</td></tr>'; }).join('') + '</table>';
+  document.querySelectorAll('[data-copre]').forEach(i => i.onblur = () => { const n = valNum(i.value); i.value = n ? n.toLocaleString('es-CO') : ''; });
+  const S = pu.data || [];
+  if (!S.length) $('coPuc').innerHTML = '<div class="aviso nar">Todavía no han llegado los saldos contables de Manager para este mes. Llegan solos cuando el lector de Manager corra con el SQL de lectura encendido (botón ARRANCAR_SQL_LECTURA en el computador de la oficina).</div><p class="muted">Cuando lleguen, aquí verá el <b>balance general</b> (activos, pasivos y patrimonio), el <b>estado de resultados contable</b> (ingresos, gastos y costos por cuenta) y podrá buscar cualquier cuenta del PUC.</p>';
+  else { const cl = { 1: 'Activo', 2: 'Pasivo', 3: 'Patrimonio', 4: 'Ingresos', 5: 'Gastos', 6: 'Costos de ventas', 7: 'Costos de producción' }, tot = {};
+    S.filter(x => String(x.cuenta).length === 1 || String(x.cuenta).length === 2).forEach(x => { const c = String(x.cuenta)[0]; if (String(x.cuenta).length === 1) tot[c] = Number(x.saldo); });
+    const res = Math.abs(tot[4] || 0) - Math.abs(tot[5] || 0) - Math.abs(tot[6] || 0);
+    $('coPuc').innerHTML = '<div class="kpis">' + ['1', '2', '3', '4', '5', '6'].filter(c => tot[c] != null).map(c => '<div class="kpi2"><i>' + c + '</i><span>' + cl[c] + '</span><b>' + pesos(Math.abs(tot[c])) + '</b></div>').join('') + '<div class="kpi2 ' + (res >= 0 ? 'verde' : 'rojo') + '"><i>=</i><span>Utilidad contable del mes</span><b>' + pesos(res) + '</b></div></div>' +
+      '<input id="coBus" placeholder="Buscar cuenta o nombre…" style="margin:8px 0"><div id="coPucT" style="max-height:420px;overflow:auto"></div><p class="muted" style="font-size:12px">Fuente: Manager · actualizado ' + esc(new Date(S[0].actualizado).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' })) + '</p>';
+    const pinta = () => { const q = $('coBus').value.trim().toUpperCase(); $('coPucT').innerHTML = '<table><tr><th>Cuenta</th><th>Nombre</th><th class="der">Débito</th><th class="der">Crédito</th><th class="der">Saldo</th></tr>' + S.filter(x => !q || (x.cuenta + ' ' + x.nombre).toUpperCase().includes(q)).slice(0, 400).map(x => '<tr' + (String(x.cuenta).length <= 2 ? ' style="font-weight:800;background:#f3f7f6"' : '') + '><td>' + esc(x.cuenta) + '</td><td>' + esc(x.nombre || '') + '</td><td class="der">' + pesos(x.debito) + '</td><td class="der">' + pesos(x.credito) + '</td><td class="der"><b>' + pesos(x.saldo) + '</b></td></tr>').join('') + '</table>'; };
+    $('coBus').oninput = pinta; pinta(); }
+}
+$('coPreGu').onclick = async () => { if (!CO) return; const filas = [...document.querySelectorAll('[data-copre]')].map(i => ({ periodo: CO.per, rubro: i.dataset.copre, valor: valNum(i.value) }));
+  const r = await sb.from('cont_presupuesto').upsert(filas, { onConflict: 'periodo,rubro' }); toast(r.error ? 'No se guardó: ' + r.error.message : 'Presupuesto guardado'); cargarConta(); };
+$('coCsv').onclick = () => { if (!CO) return; const L = [['Mes', 'Concepto', 'Valor'], [CO.per, 'Ingresos (efectivo + transferencias)', CO.ing], [CO.per, 'Pago a especialistas', CO.esp], [CO.per, 'Gastos de caja', CO.sal], [CO.per, 'Resultado de caja', CO.util], [CO.per, 'Recaudo TTP incluido', CO.ttp], [], ['Fecha', 'Entradas', 'Salidas', 'Especialistas', 'Neto']].concat(CO.D.map(x => [x.fecha, (x.liquidacion.efectivo || 0) + (x.liquidacion.transferencias || 0), x.liquidacion.salidas || 0, x.liquidacion.pagoEspecialistas || 0, (x.liquidacion.efectivo || 0) + (x.liquidacion.transferencias || 0) - (x.liquidacion.salidas || 0) - (x.liquidacion.pagoEspecialistas || 0)]));
+  const b = new Blob(['﻿' + L.map(r => r.map(x => '"' + String(x == null ? '' : x).replace(/"/g, '""') + '"').join(';')).join('\n')], { type: 'text/csv' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'Contabilidad_caja_' + CO.per + '.csv'; a.click(); };
 
 /* ===== Cartera (solo gerencia) ===== */
 let CARTERA = [];
