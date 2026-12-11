@@ -494,7 +494,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1p
     <h3 style="margin:0 0 8px;color:var(--v)">Personal con acceso</h3>
     <p class="muted">Agregue el correo de la persona. Luego ella entra por «Es mi primera vez: crear mi clave» con ese mismo correo.</p>
     <div class="grid g4" style="align-items:end"><div><label>Correo</label><input id="pCorreo" type="email"></div><div><label>Nombre</label><input id="pNom"></div>
-      <div><label>Rol</label><select id="pRol"><option>RECEPCION</option><option>LABORATORIO</option><option>ENFERMERIA</option><option>ESPECIALISTA</option><option>GERENCIA</option></select></div>
+      <div><label>Rol</label><select id="pRol"><option>RECEPCION</option><option>ADMINISTRATIVO</option><option>LABORATORIO</option><option>ENFERMERIA</option><option>FARMACIA</option><option>MEDICO</option><option>ESPECIALISTA</option><option>CALIDAD</option><option>SERVICIOS GENERALES</option><option>GERENCIA</option></select></div>
       <div><button class="btn" id="bPer">Agregar</button></div></div><div id="pMsg"></div><div id="pLista" style="margin-top:10px"></div>
   </div></section>
 </main>
@@ -534,9 +534,10 @@ async function iniciar(){
   YO = p; $('login').classList.add('oculto'); $('app').classList.remove('oculto');
   $('hUsuario').textContent = p.nombre + ' · ' + p.rol;
   document.querySelectorAll('.gerencia').forEach(e => e.classList.toggle('oculto', p.rol !== 'GERENCIA'));
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('oculto', !puedeVer(b.dataset.t)));
   $('fDia').value = hoyISO(); $('fDia').max = hoyISO();
   await cargarServicios(); armarRegistro(); await cargarDia(); escucharCambios(); vigilarAfiliaciones(); vigilarPagosLinea(); vigilarPqrs();
-  let t0 = 'inicio'; try { t0 = localStorage.getItem('ami360_tab') || 'inicio'; } catch (e) {} if (!TITULOS[t0] || (['personal', 'talento', 'cartera', 'th', 'conta'].indexOf(t0) >= 0 && p.rol !== 'GERENCIA')) t0 = 'inicio'; irA(t0);
+  let t0 = 'inicio'; try { t0 = localStorage.getItem('ami360_tab') || 'inicio'; } catch (e) {} if (!TITULOS[t0] || !puedeVer(t0) || (['personal', 'talento', 'cartera', 'th', 'conta'].indexOf(t0) >= 0 && p.rol !== 'GERENCIA')) t0 = 'inicio'; irA(t0);
 }
 function mostrarLogin(t){ $('app').classList.add('oculto'); $('login').classList.remove('oculto'); if (t) msg('lMsg', t, 'mal'); }
 $('bEntrar').onclick = async () => {
@@ -558,7 +559,21 @@ $('bSalir').onclick = async () => { await sb.auth.signOut(); location.reload(); 
 /* ===== Pestañas ===== */
 const TITULOS = { conta: 'Contabilidad gerencial', seguridad: 'Seguridad', inicio: 'Inicio', registrar: 'Registrar paciente', agenda: 'Agenda', pacientes: 'Pacientes', lab: 'Laboratorio', ttp: 'Usuarios TTP', sala: 'Sala de espera', seguimiento: 'Seguimiento posatención', afiliaciones: 'Afiliaciones a la Tarjeta TTP', pagosl: 'Pagos TTP en línea', whatsapp: 'WhatsApp automático', calidad: 'Calidad', ambiente: 'Temperatura y humedad', farmacia: 'Farmacia: inventario por lotes', cumple: 'Cumplimiento normativo', tatama: 'Tatamá', th: 'Talento humano', missol: 'Mis solicitudes', dia: 'Atenciones del día', caja: 'Caja', cierre: 'Cierre del día', informes: 'Informes', especialistas: 'Especialistas', talento: 'Asistencia del personal', cartera: 'Cartera', personal: 'Personal con acceso' };
 const CON_DIA = ['registrar', 'lab', 'dia', 'caja', 'cierre'];
+/* Qué ve cada cargo (gerencia ve todo). Los datos igual están protegidos en la base. */
+const PERMISOS = {
+  ADMINISTRATIVO: ['inicio','registrar','agenda','pacientes','ttp','pagosl','afiliaciones','sala','seguimiento','whatsapp','dia','caja','cierre','informes','especialistas','cumple','calidad','missol','seguridad'],
+  RECEPCION: ['inicio','registrar','agenda','pacientes','ttp','pagosl','afiliaciones','sala','seguimiento','dia','caja','cierre','especialistas','calidad','missol','seguridad'],
+  LABORATORIO: ['inicio','registrar','agenda','pacientes','lab','sala','ambiente','dia','caja','calidad','missol','seguridad'],
+  ENFERMERIA: ['inicio','registrar','agenda','pacientes','lab','sala','seguimiento','ambiente','dia','caja','calidad','missol','seguridad'],
+  FARMACIA: ['inicio','registrar','pacientes','farmacia','ambiente','tatama','dia','caja','calidad','missol','seguridad'],
+  MEDICO: ['inicio','agenda','pacientes','sala','lab','seguimiento','calidad','missol','seguridad'],
+  ESPECIALISTA: ['inicio','agenda','pacientes','sala','lab','calidad','missol','seguridad'],
+  CALIDAD: ['inicio','calidad','cumple','ambiente','seguimiento','informes','especialistas','missol','seguridad'],
+  'SERVICIOS GENERALES': ['inicio','calidad','missol','seguridad']
+};
+function puedeVer(t){ if (!YO) return false; if (YO.rol === 'GERENCIA') return true; return (PERMISOS[YO.rol] || ['inicio','missol','seguridad']).indexOf(t) >= 0; }
 function irA(t){
+  if (YO && !puedeVer(t)) t = 'inicio';
   document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x.dataset.t === t));
   Object.keys(TITULOS).forEach(k => $('t-' + k).classList.toggle('oculto', k !== t));
   $('barraDia').classList.toggle('oculto', CON_DIA.indexOf(t) < 0);
