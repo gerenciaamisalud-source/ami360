@@ -141,10 +141,20 @@ function pintar(){
     '<div class="card"><h3>⚗ Resultados listos para reclamar</h3>' + (DATA.laboratorio.length ? DATA.laboratorio.map(x => '<div class="item"><span><b>' + esc(x.examen) + '</b><br><span class="muted">' + esc(x.paciente) + ' · toma ' + fecha(x.fecha) + '</span></span><span class="chip ok">Listo</span></div>').join('') + '<p class="muted" style="font-size:13.5px">Reclámelos en la Carrera 4 # 6-23 con el documento del paciente.</p>' : '<p class="muted">No hay resultados pendientes por reclamar.</p>') + '</div></div>' +
     '<div class="card"><h3>🧾 Mis atenciones</h3>' + ((DATA.historial || []).length ? DATA.historial.map(a => '<div class="item"><span><b>' + esc(a.servicios.join(', ') || a.seccion) + '</b><br><span class="muted">' + esc(a.paciente) + ' · ' + fecha(a.fecha) + '</span></span><span>' + (a.valor ? pesos(a.valor) : '<span class="chip ok">Sin costo</span>') + '</span></div>').join('') : '<p class="muted">Aquí verá las atenciones de su núcleo familiar en AMI SALUD.</p>') + '<div class="aviso info" style="margin-top:10px">💚 Muy pronto verá aquí <b>cuánto se ha ahorrado</b> con su Tarjeta TTP frente al precio particular.</div></div>' +
     (DATA.cambios.length ? '<div class="card"><h3>🗂 Mis solicitudes</h3>' + DATA.cambios.map(c => '<div class="item"><span><b>' + esc(TIPO_CAMBIO[c.tipo] || c.tipo) + '</b><br><span class="muted">' + fecha(c.creado) + (c.tarifa_nueva ? ' · tarifa nueva ' + pesos(c.tarifa_nueva) : '') + (c.nota ? ' · ' + esc(c.nota) : '') + '</span></span><span class="chip ' + (c.estado === 'APROBADO' ? 'ok' : c.estado === 'RECHAZADO' ? 'mal' : 'pen') + '">' + (c.estado === 'PENDIENTE' ? 'En revisión' : c.estado === 'APROBADO' ? 'Aprobada' : 'No aprobada') + '</span></div>').join('') + '</div>' : '') +
-    '<p style="text-align:center"><button class="btn sec peq" id="bSalir">Salir</button></p>';
+    '<p style="text-align:center"><button class="btn sec peq" id="bVideo" style="width:auto;margin-right:8px">🎬 Ver video de bienvenida</button><button class="btn sec peq" id="bSalir" style="width:auto">Salir</button></p>';
   $('bSalir').onclick = async () => { await api({ accion: 'salir', token: TOKEN }); TOKEN = null; try { sessionStorage.removeItem('mi_ami_token'); sessionStorage.removeItem('mi_ami_vista'); } catch (e) {} location.hash = 'ttp'; location.reload(); };
   $('bCambio').onclick = formCambio;
   $('bCita').onclick = formCita;
+  $('bVideo').onclick = verVideo;
+  let visto = false; try { visto = localStorage.getItem('ttp_video_visto') === '1'; } catch (e) {}
+  if (!visto && !VISTA) verVideo();
+}
+function verVideo(){
+  if ($('dlgVideo')) return;
+  document.body.insertAdjacentHTML('beforeend', '<div id="dlgVideo" style="position:fixed;inset:0;background:#000c;z-index:999;display:flex;align-items:center;justify-content:center;padding:14px"><div style="background:#fff;border-radius:20px;max-width:760px;width:100%;overflow:hidden"><video id="vBien" src="bienvenida_ttp.mp4" controls playsinline preload="auto" style="width:100%;display:block;background:#000"></video><div style="padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><b style="color:var(--v)">¡Bienvenido a su portal TTP!</b><button class="btn peq" id="bCerrarV" style="margin:0;width:auto">Continuar</button></div></div></div>');
+  const v = $('vBien'); v.play().catch(() => {});
+  const cerrar = () => { try { localStorage.setItem('ttp_video_visto', '1'); } catch (e) {} v.pause(); $('dlgVideo').remove(); };
+  $('bCerrarV').onclick = cerrar; v.onended = cerrar;
 }
 const DIAS_N = { L: 'lunes', M: 'martes', X: 'miércoles', J: 'jueves', V: 'viernes', S: 'sábado' };
 function formCita(){
