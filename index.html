@@ -311,6 +311,9 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1p
       <div class="card"><h3 style="margin:0 0 8px;color:var(--v)">🏛 Habilitación (Resolución 3100)</h3><div id="calHab"></div><h3 style="margin:16px 0 8px;color:var(--v)">🔁 PAMEC</h3><div id="calPamec"></div></div>
     </div>
     <div class="grid g2">
+      <div class="card full" style="grid-column:1/-1"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><h3 style="margin:0;color:var(--v)">⭐ Encuesta de satisfacción del usuario (Res. 256)</h3><button class="btn sec peq" id="encCopiar" style="width:auto">🔗 Copiar enlace de la encuesta</button></div><p class="muted" style="margin:4px 0 8px">Se envía por WhatsApp a TTP, particulares y convenios después de cada atención. Satisfacción y recomendación = respuestas 4 y 5.</p><div id="calEnc"></div></div>
+    </div>
+    <div class="grid g2">
       <div class="card"><h3 style="margin:0 0 8px;color:var(--v)">👥 Comités</h3><div id="calCom"></div></div>
       <div class="card"><h3 style="margin:0 0 8px;color:var(--v)">⚠️ Eventos de seguridad del paciente</h3><div id="calEv"></div><h3 style="margin:16px 0 8px;color:var(--v)">🏆 Liga de la calidad</h3><div id="calLiga"></div></div>
     </div>
@@ -1104,9 +1107,25 @@ let CAL = null, CAL_PQ = [], CAL_EVN = [], CAL_FIL = 'VENCIDA';
 const barra = (p, color) => '<div style="background:#e8efed;border-radius:8px;height:10px;overflow:hidden"><div style="width:' + Math.max(0, Math.min(100, p)) + '%;height:100%;background:' + (color || 'var(--v2)') + ';border-radius:8px"></div></div>';
 const semaforo = p => p >= 85 ? '#13a37f' : p >= 60 ? '#e8a21e' : '#c0392b';
 const diasHasta = f => Math.round((new Date(f + 'T12:00:00') - new Date(hoyISO() + 'T12:00:00')) / 864e5);
+const ENC_URL = 'https://gerenciaamisalud-source.github.io/ami360/encuesta.html';
+async function pintarEncuesta(){
+  $('encCopiar').onclick = async () => { try { await navigator.clipboard.writeText(ENC_URL); toast('✓ Enlace copiado: ' + ENC_URL); } catch (e) { prompt('Copie el enlace:', ENC_URL); } };
+  const [ind, ult] = await Promise.all([sb.rpc('encuesta_indicadores'), sb.from('encuestas_satisfaccion').select('fecha,paciente,tipo_usuario,servicio,p2_experiencia_global,p3_recomendaria,comentarios,p1_hora_cita,p4_calidad_informacion,p5_trato_personal,p6_atencion_medico').order('creado', { ascending: false }).limit(12)]);
+  if (ind.error) { $('calEnc').innerHTML = '<div class="aviso nar">No se pudieron leer las encuestas: ' + esc(ind.error.message) + '</div>'; return; }
+  const I = ind.data || [], tot = I.reduce((a, x) => a + Number(x.encuestas), 0);
+  const pond = k => { const n = I.reduce((a, x) => a + (x[k] != null ? Number(x.encuestas) : 0), 0); return n ? (I.reduce((a, x) => a + (x[k] != null ? Number(x[k]) * Number(x.encuestas) : 0), 0) / n) : null; };
+  const f1 = x => x == null ? '—' : Number(x).toFixed(1), col = x => x == null ? '' : x >= 90 ? 'verde' : x >= 80 ? 'naranja' : 'rojo';
+  const sg = pond('satisfaccion_global_pct'), rc = pond('recomendaria_pct');
+  $('calEnc').innerHTML = '<div class="kpis" style="margin-bottom:10px">' + [['📝', 'Encuestas en total', tot, ''], ['😃', 'Satisfacción global', sg == null ? '—' : sg.toFixed(1) + '%', col(sg)], ['🤝', 'Recomendarían la IPS', rc == null ? '—' : rc.toFixed(1) + '%', col(rc)], ['⚠️', 'Con alguna nota ≤ 3', I.reduce((a, x) => a + Number(x.bajas), 0), '']].map(k => '<div class="kpi2 ' + k[3] + '"><i>' + k[0] + '</i><span>' + k[1] + '</span><b>' + k[2] + '</b></div>').join('') + '</div>' +
+    '<div style="overflow:auto"><table><tr><th>Mes</th><th class="der">Encuestas</th><th class="der">Satisfacción global</th><th class="der">Recomendaría</th><th class="der">A la hora</th><th class="der">Experiencia</th><th class="der">Calidad e información</th><th class="der">Trato</th><th class="der">Especialista</th><th class="der">TTP / otros</th></tr>' +
+    I.slice(0, 12).map(x => '<tr><td>' + esc(x.mes) + '</td><td class="der">' + x.encuestas + '</td><td class="der"><b>' + (x.satisfaccion_global_pct == null ? '—' : x.satisfaccion_global_pct + '%') + '</b></td><td class="der"><b>' + (x.recomendaria_pct == null ? '—' : x.recomendaria_pct + '%') + '</b></td><td class="der">' + f1(x.prom_hora_cita) + '</td><td class="der">' + f1(x.prom_global) + '</td><td class="der">' + f1(x.prom_calidad) + '</td><td class="der">' + f1(x.prom_trato) + '</td><td class="der">' + f1(x.prom_medico) + '</td><td class="der">' + x.ttp + ' / ' + x.particulares + '</td></tr>').join('') + '</table></div>' +
+    '<h4 style="margin:14px 0 6px;color:var(--v)">Últimas respuestas</h4>' + (ult.data || []).map(e => { const min = Math.min(...[e.p1_hora_cita, e.p2_experiencia_global, e.p3_recomendaria, e.p4_calidad_informacion, e.p5_trato_personal, e.p6_atencion_medico].filter(Boolean));
+      return '<div class="item"><span><b>' + esc(e.paciente || 'Sin nombre') + '</b> <span class="muted">· ' + esc(e.fecha) + (e.servicio ? ' · ' + esc(e.servicio) : '') + (e.tipo_usuario ? ' · ' + esc(e.tipo_usuario) : '') + '</span>' + (e.comentarios ? '<br><span class="muted">«' + esc(e.comentarios) + '»</span>' : '') + '</span><span class="chip ' + (min <= 3 ? 'mal' : 'ok') + '">' + (e.p2_experiencia_global || '—') + ' / 5</span></div>'; }).join('');
+}
 async function cargarCalidad(){
   const desde = isoMenos(30);
-  const [m, pq, ev, seg] = await Promise.all([sb.from('meta').select('valor,actualizado').eq('clave', 'calidad_panel').maybeSingle(), sb.from('pqrs').select('*').order('creado', { ascending: false }).limit(200), sb.from('cal_eventos').select('*').order('creado', { ascending: false }).limit(50), sb.from('seguimiento').select('calificacion').gte('fecha_atencion', desde).not('calificacion', 'is', null)]);
+  const [m, pq, ev, seg] = await Promise.all([sb.from('meta').select('valor,actualizado').eq('clave', 'calidad_panel').maybeSingle(), sb.from('pqrs').select('*').order('creado', { ascending: false }).limit(200), sb.from('cal_eventos').select('*').order('creado', { ascending: false }).limit(50), sb.from('encuestas_satisfaccion').select('p2_experiencia_global').gte('fecha', desde)]);
+  pintarEncuesta();
   CAL = (m.data && m.data.valor) || null; CAL_PQ = pq.data || []; CAL_EVN = ev.data || [];
   $('calAct').textContent = m.data ? 'Resumen del libro de Calidad actualizado ' + new Date(m.data.actualizado).toLocaleString('es-CO', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'El resumen del libro de Calidad aún no se ha copiado.';
   const C = CAL || { tareas: [], hab: { total: 0, porEstado: {}, porEstandar: {} }, pamec: [], comites: [], indicadores: [], eventos: [], liga: [] };
@@ -1115,7 +1134,7 @@ async function cargarCalidad(){
   const venc = C.tareas.filter(t => t.estado === 'VENCIDA').length;
   const comAtr = C.comites.filter(c => c.proxima && c.proxima < hoyISO()).length;
   const enMeta = C.indicadores.filter(i => indOk(i) === true).length, conDato = C.indicadores.filter(i => indOk(i) !== null).length;
-  const s = seg.data || [], sat = s.length ? Math.round(s.filter(x => x.calificacion >= 4).length * 100 / s.length) : null;
+  const s = (seg.data || []).map(x => ({ calificacion: x.p2_experiencia_global })).filter(x => x.calificacion), sat = s.length ? Math.round(s.filter(x => x.calificacion >= 4).length * 100 / s.length) : null;
   const pqAb = CAL_PQ.filter(p => /ABIERTA|TRÁMITE/.test(p.estado)), pqVen = pqAb.filter(p => p.vence && diasHasta(p.vence) < 0).length;
   $('calKpis').innerHTML = [['🏛', 'Habilitación que cumple', habP + '%', habP >= 85 ? 'verde' : habP >= 60 ? 'naranja' : 'rojo', (pe['NO CUMPLE'] || 0) + ' no cumple · ' + (pe.PARCIAL || 0) + ' parcial'],
     ['🔁', 'Avance PAMEC', pamP + '%', pamP >= 85 ? 'verde' : pamP >= 50 ? 'naranja' : 'rojo', C.pamec.length + ' pasos'],
@@ -1378,6 +1397,8 @@ async function cargarCumple(){
 async function calc256(){
   const [y, q] = $('cuTrim').value.split('-').map(Number), ini = ymd(new Date(Date.UTC(y, q * 3, 1))), fin = ymd(new Date(Date.UTC(y, q * 3 + 3, 0)));
   const [ci, se] = await Promise.all([sb.from('citas').select('especialidad,fecha,registrada,estado').gte('fecha', ini).lte('fecha', fin).not('estado', 'in', '("CANCELADA")'), sb.from('seguimiento').select('calificacion,quiere_volver,fecha_atencion').gte('fecha_atencion', ini).lte('fecha_atencion', fin)]);
+  const en = await sb.from('encuestas_satisfaccion').select('p2_experiencia_global,p3_recomendaria').gte('fecha', ini).lte('fecha', fin).limit(20000);
+  (en.data || []).forEach(e => { se.data = se.data || []; se.data.push({ calificacion: e.p2_experiencia_global, quiere_volver: e.p3_recomendaria == null ? null : e.p3_recomendaria >= 4 }); });
   const C = (ci.data || []).filter(c => c.registrada && c.fecha), esp = {};
   C.forEach(c => { const d = Math.max(0, Math.round((new Date(c.fecha + 'T12:00:00') - new Date(String(c.registrada).slice(0, 10) + 'T12:00:00')) / 864e5)); const k = c.especialidad || 'Sin especialidad'; esp[k] = esp[k] || { n: 0, s: 0 }; esp[k].n++; esp[k].s += d; });
   const S = (se.data || []).filter(s => s.calificacion), sat = S.length ? (S.filter(s => s.calificacion >= 4).length * 100 / S.length) : null, V = (se.data || []).filter(s => s.quiere_volver != null), rec = V.length ? V.filter(s => s.quiere_volver).length * 100 / V.length : null;
@@ -1941,7 +1962,7 @@ async function cargarSeguimiento(){
   const fechaTxt = new Date(f + 'T12:00:00').toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' });
   $('segLista').innerHTML = docs.length ? '<table><tr><th>Paciente</th><th>Servicio</th><th>Encuesta</th><th>Calificación</th><th>¿Volvería?</th><th>Comentario</th></tr>' + docs.map(d => {
     const p = pac[d], s = S[d] || {}, cel = String(p.celular || '').replace(/\D/g, '').slice(-10);
-    const t = 'Hola ' + String(p.paciente || '').split(' ')[0].toLowerCase().replace(/^./, c => c.toUpperCase()) + ', le saluda AMI SALUD IPS. Gracias por visitarnos el ' + fechaTxt + '. ¿Cómo califica la atención que recibió, de 1 a 5? ¿Volvería con nosotros o nos recomendaría? Su opinión nos ayuda a mejorar. Para su próxima cita escríbale a nuestra asistente al 311 362 0668.';
+    const t = 'Hola ' + String(p.paciente || '').split(' ')[0].toLowerCase().replace(/^./, c => c.toUpperCase()) + ', le saluda AMI SALUD IPS. Gracias por visitarnos el ' + fechaTxt + '. ¿Nos ayuda con una encuesta de 1 minuto sobre su atención? ' + ENC_URL + '#r=SEG-' + d + '-' + f + '&n=' + encodeURIComponent(String(p.paciente || '').split(' ')[0].toLowerCase().replace(/^./, c => c.toUpperCase())) + '&pac=' + encodeURIComponent(p.paciente || '') + '&s=' + encodeURIComponent(p.servicio || '') + '&c=' + cel + ' Su opinión nos ayuda a mejorar. Para su próxima cita escríbale a nuestra asistente al 311 362 0668.';
     return '<tr><td><b>' + esc(p.paciente) + '</b><br><span class="muted">' + esc(d) + '</span></td><td>' + esc(p.servicio || '') + '</td><td>' + (cel.length === 10 ? '<a class="btn peq' + (s.enviado_en ? ' sec' : '') + '" data-segenv="' + d + '" target="_blank" rel="noopener" href="https://wa.me/57' + cel + '?text=' + encodeURIComponent(t) + '">' + (s.enviado_en ? '✔ Enviada' : 'Enviar') + '</a>' : '<span class="muted">Sin celular</span>') + '</td><td><div class="estrellas" data-segcal="' + d + '">' + [1, 2, 3, 4, 5].map(n => '<button class="' + (s.calificacion >= n ? 'on' : '') + '" data-n="' + n + '">★</button>').join('') + '</div></td><td><select data-segvol="' + d + '" style="width:auto"><option value="">—</option><option value="1"' + (s.quiere_volver === true ? ' selected' : '') + '>Sí</option><option value="0"' + (s.quiere_volver === false ? ' selected' : '') + '>No</option></select></td><td><input data-segcom="' + d + '" value="' + esc(s.comentario || '') + '" placeholder="Lo que dijo…"></td></tr>';
   }).join('') + '</table>' : '<p class="muted">No hay pacientes registrados ese día en la nube (el historial de la hoja se está cargando).</p>';
   const guardar = async (d, campos) => { const p = pac[d]; const fila = Object.assign({ documento: d, paciente: p.paciente, celular: p.celular || null, fecha_atencion: f, servicio: p.servicio || '' }, campos); const { error } = await sb.from('seguimiento').upsert(fila, { onConflict: 'documento,fecha_atencion,servicio' }); if (error) toast('No se guardó: ' + error.message); };

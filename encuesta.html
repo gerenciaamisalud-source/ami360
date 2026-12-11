@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Encuesta de satisfacción · AMI SALUD IPS</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0f6f5c">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<style>
+:root{--v:#0f6f5c;--v2:#13a37f;--f:#f3f7f6;--t:#18322c;--g:#6b7f7a;--b:#dfe9e6;--r:#c0392b}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--f);color:var(--t)}
+.hero{background:linear-gradient(135deg,var(--v),var(--v2));color:#fff;padding:26px 18px 66px;text-align:center}
+.hero img{width:56px;height:56px;background:#fff;border-radius:16px;padding:6px}
+.hero h1{margin:10px 0 4px;font-size:24px}
+.hero p{margin:0 auto;max-width:520px;opacity:.92}
+.wrap{max-width:640px;margin:-46px auto 30px;padding:0 14px}
+.card{background:#fff;border:1px solid var(--b);border-radius:18px;padding:18px;margin-bottom:14px;box-shadow:0 6px 24px #0f6f5c14}
+.q{margin-bottom:20px}.q b{display:block;margin-bottom:8px}
+.q small{display:block;color:var(--g);font-size:13px;margin:-4px 0 8px}
+.esc{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.esc button{border:1px solid #c9d8d4;background:#fff;border-radius:12px;padding:10px 2px;font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+.esc button span{font-size:24px}.esc button i{font-style:normal;font-size:11px;color:var(--g)}
+.esc button.on{background:var(--v);border-color:var(--v);color:#fff}.esc button.on i{color:#fff}
+textarea,input{width:100%;padding:12px;border:1px solid #c9d8d4;border-radius:12px;font:inherit}
+.btn{background:var(--v);color:#fff;border:0;border-radius:12px;padding:14px 18px;font-weight:700;cursor:pointer;font-size:16px;width:100%}
+.btn:disabled{opacity:.6}
+.err{color:var(--r);font-size:14px;margin-top:8px;min-height:18px}
+.ok{text-align:center;padding:30px 10px}.ok div{font-size:56px}
+.pie{text-align:center;color:var(--g);font-size:12.5px;margin-top:6px}
+</style>
+</head>
+<body>
+<div class="hero">
+  <img src="icono.svg" alt="AMI SALUD">
+  <h1>¿Cómo lo atendimos?</h1>
+  <p id="saludo">Su opinión nos ayuda a mejorar. Son 6 preguntas rápidas.</p>
+</div>
+<div class="wrap">
+  <div class="card" id="form">
+    <div id="nomBox" class="q" hidden><b>Nombres y apellidos</b><input id="nom" autocomplete="name"></div>
+    <div id="preguntas"></div>
+    <div class="q"><b>Comentarios y sugerencias</b><small>Opcional</small><textarea id="com" rows="3" maxlength="1000" placeholder="Cuéntenos qué podemos mejorar…"></textarea></div>
+    <button class="btn" id="enviar">Enviar encuesta</button>
+    <div class="err" id="err"></div>
+  </div>
+  <div class="card ok" id="gracias" hidden><div>💙</div><h2>¡Muchas gracias!</h2><p>Su respuesta quedó registrada. En AMI SALUD IPS seguimos trabajando para atenderle mejor.</p></div>
+  <p class="pie">AMI SALUD IPS · Carrera 4 # 6-23, Anserma, Caldas<br>Encuesta de satisfacción del usuario · Resolución 256 de 2016</p>
+</div>
+<script>
+const sb = supabase.createClient('https://mxhhkiwnybbdwnabmkbu.supabase.co', 'sb_publishable_g7SF6xNUpJfZgw70BcJ77A_WjcOnylc', { db: { schema: 'ami360' } });
+const P = [
+  ['p1','¿Fue atendido a la hora de su cita?'],
+  ['p2','¿Cómo calificaría su experiencia global respecto a los servicios de salud que ha recibido?'],
+  ['p3','¿Recomendaría AMI SALUD IPS a sus familiares y amigos?'],
+  ['p4','¿Cómo califica la calidad en la atención y la información recibida?'],
+  ['p5','¿Cómo califica el trato del personal?'],
+  ['p6','¿Cómo califica la atención del médico especialista?']
+];
+const CAR = [['😞','Muy malo'],['🙁','Malo'],['😐','Regular'],['🙂','Bueno'],['😃','Excelente']];
+const h = new URLSearchParams(location.hash.slice(1) || location.search.slice(1));
+const ref = h.get('r') || ('WEB-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7));
+const resp = {};
+if (h.get('n')) document.getElementById('saludo').textContent = 'Hola ' + h.get('n') + ', su opinión nos ayuda a mejorar. Son 6 preguntas rápidas.';
+else document.getElementById('nomBox').hidden = false;
+if (h.get('p2')) resp.p2 = Number(h.get('p2'));
+document.getElementById('preguntas').innerHTML = P.map(([k, t], i) => '<div class="q"><b>' + (i + 1) + '. ' + t + '</b><small>1 = muy malo · 5 = excelente</small><div class="esc" data-k="' + k + '">' +
+  CAR.map((c, j) => '<button type="button" data-v="' + (j + 1) + '"' + (resp[k] === j + 1 ? ' class="on"' : '') + '><span>' + c[0] + '</span>' + (j + 1) + '<i>' + c[1] + '</i></button>').join('') + '</div></div>').join('');
+document.querySelectorAll('.esc').forEach(e => e.addEventListener('click', ev => {
+  const b = ev.target.closest('button'); if (!b) return;
+  e.querySelectorAll('button').forEach(x => x.classList.remove('on')); b.classList.add('on');
+  resp[e.dataset.k] = Number(b.dataset.v);
+}));
+document.getElementById('enviar').onclick = async () => {
+  const err = document.getElementById('err'); err.textContent = '';
+  const falta = P.filter(([k]) => !resp[k]).map((x, i) => P.indexOf(x) + 1);
+  if (falta.length) { err.textContent = 'Por favor responda la pregunta ' + falta.join(', ') + '.'; return; }
+  const btn = document.getElementById('enviar'); btn.disabled = true; btn.textContent = 'Enviando…';
+  const p = Object.assign({ ref, paciente: h.get('pac') || document.getElementById('nom').value.trim(), celular: h.get('c') || '', servicio: h.get('s') || '', comentarios: document.getElementById('com').value.trim() }, resp);
+  const { error } = await sb.rpc('registrar_encuesta', { p });
+  if (error) { btn.disabled = false; btn.textContent = 'Enviar encuesta'; err.textContent = 'No se pudo enviar. Intente de nuevo en un momento.'; return; }
+  document.getElementById('form').hidden = true; document.getElementById('gracias').hidden = false; scrollTo(0, 0);
+};
+</script>
+</body>
+</html>
