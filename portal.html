@@ -95,6 +95,9 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 const fecha = f => f ? String(f).slice(0, 10).split('-').reverse().join('/') : '';
 let TOKEN = null, DATA = null;
 try { TOKEN = sessionStorage.getItem('mi_ami_token'); } catch (e) {}
+let VISTA = false;
+(function(){ const m = (location.hash || '').match(/^#vista=([a-f0-9]{64})$/); if (!m) return; TOKEN = m[1]; VISTA = true; try { sessionStorage.setItem('mi_ami_token', TOKEN); sessionStorage.setItem('mi_ami_vista', '1'); } catch (e) {} try { history.replaceState(null, '', '#ttp'); } catch (e) {} })();
+try { if (sessionStorage.getItem('mi_ami_vista') === '1') VISTA = true; } catch (e) {}
 async function api(o){ const r = await fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: KEY, Authorization: 'Bearer ' + KEY }, body: JSON.stringify(o) }); return r.json(); }
 function puerta(p){
   document.querySelectorAll('.puerta').forEach(b => b.classList.toggle('on', b.dataset.p === p));
@@ -129,7 +132,7 @@ const TIPO_CAMBIO = { AGREGAR_BENEFICIARIO: 'Agregar beneficiario', RETIRAR_BENE
 function pintar(){
   const t = DATA.titular, alDia = !t.meses_mora;
   const meses = (t.meses || []).slice().sort((a, b) => clave(a.mes) - clave(b.mes)).slice(-8);
-  $('ttpPanel').innerHTML =
+  $('ttpPanel').innerHTML = (VISTA ? '<div class="aviso nar" style="margin-bottom:12px">👁 <b>Vista del personal.</b> Así ve el usuario su portal. Esta vista se cierra sola en 30 minutos.</div>' : '') +
     '<div class="tarjeta"><small>TARJETA DE SALUD TTP · AMI SALUD IPS</small><h2>' + esc(t.nombre) + '</h2><div class="fila"><span>Titular · CC ' + esc(t.documento) + '</span><span>' + (DATA.beneficiarios.length + 1) + ' persona(s) en el núcleo</span></div><div class="fila"><b style="font-size:20px">' + pesos(t.tarifa) + ' / mes</b><span style="background:#ffffff33;border-radius:20px;padding:4px 12px;font-weight:700">' + (alDia ? '✅ Al día' : '⚠️ ' + t.meses_mora + ' mes(es) pendiente(s)') + '</span></div></div>' +
     '<div class="grid2"><div class="card"><h3>📆 Mis pagos</h3><div class="chips">' + meses.map(m => '<span class="chip ' + (/pagad/i.test(m.estado) ? 'ok' : /mora/i.test(m.estado) ? 'mal' : 'pen') + '">' + esc(m.mes) + (/pagad/i.test(m.estado) ? ' ✓' : '') + '</span>').join('') + '</div><a class="btn" href="pagar.html">💳 Pagar en línea</a>' +
       (DATA.pagos.length ? '<p class="muted" style="font-size:13.5px;margin:10px 0 0">Pagos en línea recientes: ' + DATA.pagos.map(p => fecha(p.creado) + ' ' + pesos(p.valor) + (p.estado === 'approved' ? ' ✓' : ' (en proceso)')).join(' · ') + '</p>' : '') + '</div>' +
@@ -138,7 +141,7 @@ function pintar(){
     '<div class="card"><h3>⚗ Resultados listos para reclamar</h3>' + (DATA.laboratorio.length ? DATA.laboratorio.map(x => '<div class="item"><span><b>' + esc(x.examen) + '</b><br><span class="muted">' + esc(x.paciente) + ' · toma ' + fecha(x.fecha) + '</span></span><span class="chip ok">Listo</span></div>').join('') + '<p class="muted" style="font-size:13.5px">Reclámelos en la Carrera 4 # 6-23 con el documento del paciente.</p>' : '<p class="muted">No hay resultados pendientes por reclamar.</p>') + '</div></div>' +
     (DATA.cambios.length ? '<div class="card"><h3>🗂 Mis solicitudes</h3>' + DATA.cambios.map(c => '<div class="item"><span><b>' + esc(TIPO_CAMBIO[c.tipo] || c.tipo) + '</b><br><span class="muted">' + fecha(c.creado) + (c.tarifa_nueva ? ' · tarifa nueva ' + pesos(c.tarifa_nueva) : '') + (c.nota ? ' · ' + esc(c.nota) : '') + '</span></span><span class="chip ' + (c.estado === 'APROBADO' ? 'ok' : c.estado === 'RECHAZADO' ? 'mal' : 'pen') + '">' + (c.estado === 'PENDIENTE' ? 'En revisión' : c.estado === 'APROBADO' ? 'Aprobada' : 'No aprobada') + '</span></div>').join('') + '</div>' : '') +
     '<p style="text-align:center"><button class="btn sec peq" id="bSalir">Salir</button></p>';
-  $('bSalir').onclick = async () => { await api({ accion: 'salir', token: TOKEN }); TOKEN = null; try { sessionStorage.removeItem('mi_ami_token'); } catch (e) {} location.hash = 'ttp'; location.reload(); };
+  $('bSalir').onclick = async () => { await api({ accion: 'salir', token: TOKEN }); TOKEN = null; try { sessionStorage.removeItem('mi_ami_token'); sessionStorage.removeItem('mi_ami_vista'); } catch (e) {} location.hash = 'ttp'; location.reload(); };
   $('bCambio').onclick = formCambio;
 }
 function formCambio(){
