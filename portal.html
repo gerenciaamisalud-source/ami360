@@ -43,9 +43,9 @@ footer{text-align:center;color:var(--g);font-size:13px;padding:10px 14px 30px}fo
 </style>
 </head>
 <body>
-<div class="hero"><img src="icono.svg" alt="AMI SALUD"><h1>Mi AMI SALUD</h1><p>Atención Médica Integral en Anserma. Elija cómo quiere ingresar.</p></div>
+<div class="hero"><img src="icono.svg" alt="AMI SALUD"><h1>Portal de usuarios TTP</h1><p>Tarjeta de Salud TTP · AMI SALUD IPS · Anserma</p><p style="margin-top:10px"><a href="https://amisaludips.com" style="color:#fff;font-weight:700;text-decoration:none;border:1.5px solid #ffffff88;border-radius:999px;padding:7px 16px;display:inline-block">← Volver a la página</a></p></div>
 <div class="wrap">
-  <div class="puertas">
+  <div class="puertas" style="display:none">
     <button class="puerta" data-p="invitado"><div class="ic">🙋</div><h2>Soy visitante</h2><p>Conozca nuestros servicios, agende su cita, afíliese a la Tarjeta TTP o déjenos su opinión.</p></button>
     <button class="puerta" data-p="ttp"><div class="ic">💳</div><h2>Soy usuario TTP</h2><p>Vea su núcleo familiar, sus pagos, citas y resultados. Pague en línea y pida cambios.</p></button>
     <button class="puerta" data-p="funcionario"><div class="ic">🩺</div><h2>Soy funcionario</h2><p>Ingrese a su pantalla de trabajo en AMI SALUD 360.</p></button>
@@ -104,7 +104,7 @@ function puerta(p){
   ['invitado', 'ttp', 'funcionario'].forEach(k => $('v-' + k).classList.toggle('oculto', k !== p));
   try { history.replaceState(null, '', '#' + p); } catch (e) {}
   if (p === 'ttp' && TOKEN) cargarNucleo();
-  window.scrollTo({ top: document.querySelector('.puertas').offsetTop + 180, behavior: 'smooth' });
+  window.scrollTo({ top: 0 });
 }
 document.querySelectorAll('.puerta').forEach(b => b.onclick = () => puerta(b.dataset.p));
 const err = (t, tipo) => $('lErr').innerHTML = t ? '<div class="aviso ' + (tipo || 'mal') + '">' + t + '</div>' : '';
@@ -170,7 +170,7 @@ function formCambio(){
     setTimeout(cargarNucleo, 1500);
   };
 }
-const ini = (location.hash || '').slice(1); if (['invitado', 'ttp', 'funcionario'].indexOf(ini) >= 0) puerta(ini);
+puerta('ttp');
 </script>
 </body>
 </html>
