@@ -341,6 +341,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1p
     <div class="kpis" id="cuKpis"></div>
     <div class="card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><h3 style="margin:0;color:var(--v)">📅 Calendario de obligaciones</h3><div class="chips" id="cuFil"></div></div><div id="cuLista" style="margin-top:10px"></div></div>
     <div class="card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:end"><div><h3 style="margin:0;color:var(--v)">📊 Indicadores de calidad · Resolución 256</h3><p class="muted" style="margin:4px 0 0">Calculados con los datos de la app (citas y encuestas). Sirven de base para el reporte trimestral en PISIS.</p></div><div style="display:flex;gap:8px;align-items:end"><div><label>Trimestre</label><select id="cuTrim"></select></div><button class="btn sec peq" id="cuCsv">Descargar CSV</button></div></div><div id="cu256" style="margin-top:10px"></div></div>
+    <div class="card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:end"><div><h3 style="margin:0;color:var(--v)">📤 Archivo plano para PISIS · Resolución 256 (MCA195MOCA)</h3><p class="muted" style="margin:4px 0 0">Arma el archivo .txt del trimestre elegido arriba, con la estructura del anexo técnico 2: control (tipo 1), oportunidad de citas (tipo 2), satisfacción (tipo 3) y eventos adversos (tipo 5). Antes de descargarlo, revisa que no falte ningún dato.</p></div><div style="display:flex;gap:8px;align-items:end"><button class="btn peq" id="piGen">Revisar y generar</button><button class="btn sec peq" id="piTxt" disabled>Descargar .txt</button></div></div><div id="piRes" style="margin-top:10px"></div></div>
     <div class="card"><h3 style="margin:0 0 6px;color:var(--v)">🧾 RIPS y factura electrónica · lista de chequeo</h3><div id="cuRips"></div></div>
   </section>
 
@@ -1252,6 +1253,72 @@ async function calc256(){
     '<div class="aviso info">El archivo plano que se carga en PISIS tiene una estructura definida en el anexo técnico 2 de la Resolución 256. Antes del primer cargue confirmamos esa estructura con el validador del Ministerio; estas cifras son el insumo.</div>';
 }
 $('cuCsv').onclick = () => { const c = window.CU256; if (!c) return; const L = [['Periodo', 'Indicador', 'Numerador', 'Denominador', 'Resultado']].concat(c.filas.map(f => [c.periodo, 'Tiempo promedio asignación de cita ' + f[0], f[2], f[1], f[3]])).concat([[c.periodo, 'Satisfacción global (%)', '', c.nS, c.sat == null ? '' : c.sat.toFixed(1)], [c.periodo, 'Recomendaría la IPS (%)', '', c.nV, c.rec == null ? '' : c.rec.toFixed(1)]]); const b = new Blob(['﻿' + L.map(r => r.map(x => '"' + String(x).replace(/"/g, '""') + '"').join(';')).join('\n')], { type: 'text/csv' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'Indicadores_Res256_' + c.periodo + '.csv'; a.click(); };
+/* ---------- Archivo plano PISIS · Res. 256 de 2016, anexo técnico 2 (periodicidad trimestral, art. 9 Res. 3539 de 2019) ---------- */
+const PI = { reps: '170420263901', nit: '901164275', docs: ['RC', 'TI', 'CC', 'CE', 'PA', 'CD'] };
+const piTipo = (esp, mot) => { const t = (String(esp || '') + ' ' + String(mot || '')).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  if (/resonancia/.test(t)) return 9; if (/ecograf/.test(t)) return 8; if (/odontolog/.test(t)) return 2; if (/medicina interna|internista/.test(t)) return 3; if (/pediatr/.test(t)) return 4;
+  if (/obstetr/.test(t)) return 6; if (/ginecolog/.test(t)) return 5; if (/cirugia general|cirujano general/.test(t)) return 7; if (/medicina general|medico general|consulta general/.test(t)) return 1; return 0; };
+const PI_TIPOS = ['', 'Medicina general', 'Odontología general', 'Medicina interna', 'Pediatría', 'Ginecología', 'Obstetricia', 'Cirugía general', 'Ecografía', 'Resonancia magnética'];
+const piTxt = x => String(x == null ? '' : x).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[ñÑ]/g, 'N').toUpperCase().replace(/[^A-Z0-9 \-.:]/g, ' ').replace(/\s+/g, ' ').trim();
+const piDoc = x => String(x || '').replace(/[^0-9A-Za-z]/g, '').toUpperCase();
+const piF = x => x ? String(x).slice(0, 10) : '';
+async function piGenerar(){
+  const [y, q] = $('cuTrim').value.split('-').map(Number), ini = ymd(new Date(Date.UTC(y, q * 3, 1))), fin = ymd(new Date(Date.UTC(y, q * 3 + 3, 0))), anio = y + '-01-01';
+  $('piRes').innerHTML = '<p class="muted">Revisando citas, encuestas y eventos del trimestre…</p>'; $('piTxt').disabled = true;
+  const [ci, se, ev] = await Promise.all([
+    sb.from('citas').select('codigo,especialidad,motivo,documento,paciente,fecha,registrada,estado,fecha_deseada').gte('registrada', anio).lte('registrada', fin + 'T23:59:59').order('registrada').limit(20000),
+    sb.from('seguimiento').select('calificacion,quiere_volver,enviado_en,fecha_atencion').gte('fecha_atencion', ini).lte('fecha_atencion', fin).limit(20000),
+    sb.from('cal_eventos').select('tipo,servicio,que,fecha_evento').gte('fecha_evento', ini).lte('fecha_evento', fin).limit(5000)]);
+  if (ci.error || se.error || ev.error) { $('piRes').innerHTML = '<div class="aviso nar">No se pudieron leer los datos: ' + esc((ci.error || se.error || ev.error).message) + '</div>'; return; }
+  // Tipo 2: primera cita del año por usuario y tipo (ecografía y resonancia: todas), solicitada dentro del trimestre
+  const vistos = new Set(), sel = [];
+  (ci.data || []).forEach(c => { const t = piTipo(c.especialidad, c.motivo), doc = piDoc(c.documento); if (!t || !doc) return; const k = doc + '|' + t;
+    const dia = String(c.registrada).slice(0, 10); if (t < 8 && vistos.has(k)) return; vistos.add(k); if (dia >= ini && dia <= fin) sel.push({ c, t, doc }); });
+  const docs = [...new Set(sel.map(s => s.doc))]; let pac = {};
+  for (let i = 0; i < docs.length; i += 300) { const r = await sb.from('pacientes').select('documento,nombre,tipo_doc,fecha_nac,sexo,apellido1,apellido2,nombre1,nombre2,eapb').in('documento', docs.slice(i, i + 300)); (r.data || []).forEach(p => pac[piDoc(p.documento)] = p); }
+  const falta = {}, reg = [];
+  sel.forEach(s => { const p = pac[s.doc] || { documento: s.doc, nombre: s.c.paciente }, f = [];
+    if (!PI.docs.includes(String(p.tipo_doc || '').toUpperCase())) f.push('tipo de documento'); if (!p.fecha_nac) f.push('fecha de nacimiento'); if (!/^[HMI]$/.test(p.sexo || '')) f.push('sexo');
+    if (!p.apellido1 || !p.nombre1) f.push('nombres y apellidos separados'); if (!p.eapb) f.push('código EAPB');
+    if (f.length) falta[s.doc] = { p, f, n: (falta[s.doc] ? falta[s.doc].n : 0) + 1 };
+    const asig = s.c.fecha && !/CANCEL/i.test(s.c.estado || '');
+    reg.push([2, 0, String(p.tipo_doc || '').toUpperCase(), s.doc, piF(p.fecha_nac), p.sexo || '', piTxt(p.apellido1), piTxt(p.apellido2), piTxt(p.nombre1), piTxt(p.nombre2), piTxt(p.eapb).replace(/ /g, ''), s.t, piF(s.c.registrada), asig ? 1 : 2, asig ? piF(s.c.fecha) : '', piF(s.c.fecha_deseada || s.c.registrada)]); });
+  // Tipo 3: satisfacción global (calificación 5..1) y recomendación (quiere_volver)
+  const S = se.data || [], enc = S.filter(x => x.enviado_en || x.calificacion), cal = n => S.filter(x => x.calificacion === n).length;
+  const r3 = [3, 0, 'NI', PI.nit.padStart(12, '0'), cal(5), cal(4), cal(3), cal(2), cal(1), enc.filter(x => !x.calificacion).length, S.filter(x => x.quiere_volver === true).length, 0, S.filter(x => x.quiere_volver === false).length, 0, enc.filter(x => x.quiere_volver == null).length];
+  // Tipo 5: eventos adversos (la IPS no tiene hospitalización ni urgencias: esos campos van en 0)
+  const E = (ev.data || []).filter(e => /ca[ií]da/i.test(e.que || '')), apoyo = e => /laborat|imagen|ecograf|rayos|apoyo/i.test(e.servicio || ''), ea = e => /Evento adverso/.test(e.tipo);
+  const r5 = [5, 0, 'NI', PI.nit.padStart(12, '0'), 0, 0, E.filter(e => !apoyo(e)).length, E.filter(apoyo).length, E.filter(ea).length, E.filter(e => !ea(e)).length, 0, 0, 0];
+  const det = reg.concat([r3, r5]); det.forEach((r, i) => r[1] = i + 1);
+  const corte = fin.replace(/-/g, ''), nombre = 'MCA195MOCA' + corte + 'NI' + PI.nit.padStart(12, '0') + 'C01.txt';
+  const lineas = [[1, PI.reps, 'NI', PI.nit.padStart(12, '0'), ini, fin, det.length].join('|')].concat(det.map(r => r.join('|')));
+  window.PI_ARCH = { nombre, texto: lineas.join('\r\n') + '\r\n', periodo: y + '-T' + (q + 1), conteo: { t2: reg.length, t3: 1, t5: 1 } };
+  const porTipo = {}; sel.forEach(s => porTipo[s.t] = (porTipo[s.t] || 0) + 1); const nF = Object.keys(falta).length;
+  $('piRes').innerHTML = '<div class="kpis">' + [['📄', 'Registros de citas (tipo 2)', reg.length, ''], ['😊', 'Encuestas del trimestre', S.length, ''], ['🩹', 'Caídas reportadas', E.length, E.length ? 'naranja' : 'verde'], ['⚠️', 'Pacientes con datos incompletos', nF, nF ? 'rojo' : 'verde']].map(k => '<div class="kpi2 ' + k[3] + '"><i>' + k[0] + '</i><span>' + k[1] + '</span><b>' + k[2] + '</b></div>').join('') + '</div>' +
+    '<p style="margin:8px 0"><b>Archivo:</b> <code>' + esc(nombre) + '</code> · ' + (det.length + 1) + ' líneas. Citas por tipo: ' + (Object.keys(porTipo).map(t => PI_TIPOS[t] + ' ' + porTipo[t]).join(' · ') || 'ninguna') + '.</p>' +
+    (nF ? '<div class="aviso nar"><b>Faltan datos de ' + nF + ' paciente(s).</b> El validador del Ministerio rechaza el archivo si falta un dato obligatorio. Complételos aquí (quedan guardados en la ficha del paciente) y vuelva a «Revisar y generar».</div>' +
+      Object.keys(falta).slice(0, 40).map(d => { const x = falta[d], p = x.p, pr = piSugerir(p);
+        return '<div class="rec" style="display:block"><b>' + esc(p.nombre || d) + '</b> · ' + esc(d) + ' <span class="muted">falta: ' + esc(x.f.join(', ')) + '</span><div class="fila" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px;margin-top:6px">' +
+          '<select data-pi="tipo_doc">' + ['', 'CC', 'TI', 'RC', 'CE', 'PA', 'CD'].map(o => '<option' + (String(p.tipo_doc || pr.tipo_doc).toUpperCase() === o ? ' selected' : '') + '>' + o + '</option>').join('') + '</select>' +
+          '<input type="date" data-pi="fecha_nac" value="' + esc(piF(p.fecha_nac)) + '" title="Fecha de nacimiento">' +
+          '<select data-pi="sexo">' + [['', 'Sexo'], ['M', 'Mujer'], ['H', 'Hombre'], ['I', 'Indeterminado']].map(o => '<option value="' + o[0] + '"' + ((p.sexo || '') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select>' +
+          ['apellido1', 'apellido2', 'nombre1', 'nombre2'].map(k => '<input data-pi="' + k + '" placeholder="' + { apellido1: '1er apellido', apellido2: '2º apellido', nombre1: '1er nombre', nombre2: '2º nombre' }[k] + '" value="' + esc(p[k] || pr[k] || '') + '">').join('') +
+          '<input data-pi="eapb" placeholder="Código EAPB" value="' + esc(p.eapb || '') + '">' +
+          '<button class="btn peq" data-pig="' + esc(d) + '">Guardar</button></div></div>'; }).join('') + (nF > 40 ? '<p class="muted">… y ' + (nF - 40) + ' más.</p>' : '')
+      : '<div class="aviso ok">Todos los registros tienen los datos obligatorios. Puede descargar el archivo.</div>') +
+    '<div class="aviso info" style="margin-top:8px"><b>Antes de cargar en PISIS:</b> (1) el archivo se firma digitalmente con el certificado de la IPS en la misma plataforma; (2) confirme con Calidad el código EAPB que se usa para pacientes particulares; (3) la encuesta de la app pregunta «¿volvería?», que se reporta como «definitivamente sí / definitivamente no». Si el validador devuelve errores, tráigalos y los corregimos.</div>';
+  $('piTxt').disabled = false; $('piTxt').textContent = nF ? 'Descargar .txt (incompleto)' : 'Descargar .txt';
+  document.querySelectorAll('[data-pig]').forEach(b => b.onclick = async () => { const box = b.closest('.rec'), o = {}; box.querySelectorAll('[data-pi]').forEach(i => { const v = i.value.trim(); o[i.dataset.pi] = v ? (i.dataset.pi === 'eapb' || i.dataset.pi === 'tipo_doc' || i.dataset.pi === 'sexo' ? v.toUpperCase() : (i.type === 'date' ? v : v.toUpperCase())) : null; });
+    b.disabled = true; const r = await sb.from('pacientes').update(o).eq('documento', b.dataset.pig); b.disabled = false;
+    if (r.error) toast('No se guardó: ' + r.error.message); else { toast('Datos guardados'); box.style.opacity = .5; } });
+}
+function piSugerir(p){ const t = String(p.nombre || '').trim().toUpperCase().split(/\s+/).filter(Boolean), o = {};
+  if (t.length === 4) { o.nombre1 = t[0]; o.nombre2 = t[1]; o.apellido1 = t[2]; o.apellido2 = t[3]; } else if (t.length === 3) { o.nombre1 = t[0]; o.apellido1 = t[1]; o.apellido2 = t[2]; } else if (t.length === 2) { o.nombre1 = t[0]; o.apellido1 = t[1]; }
+  o.tipo_doc = /^[0-9]{6,10}$/.test(String(p.documento || '')) ? 'CC' : ''; return o; }
+$('piGen').onclick = piGenerar;
+$('piTxt').onclick = async () => { const a = window.PI_ARCH; if (!a) return; const bytes = new Uint8Array([...a.texto].map(ch => ch.charCodeAt(0) < 256 ? ch.charCodeAt(0) : 63));
+  const l = document.createElement('a'); l.href = URL.createObjectURL(new Blob([bytes], { type: 'text/plain' })); l.download = a.nombre; l.click();
+  try { await sb.from('pisis_envios').insert({ periodo: a.periodo, archivo: a.nombre, registros: a.conteo, generado_por: (YO && YO.nombre) || '' }); } catch (e) {} };
 async function cargarTatama(){
   await cargarOblig();
   const [al, ve, co] = await Promise.all([sb.from('invima_alertas').select('*').order('creado', { ascending: false }).limit(100), sb.from('vigilancia_eventos').select('*').order('creado', { ascending: false }).limit(100), YO.rol === 'GERENCIA' ? sb.from('contratos').select('*').order('fin') : Promise.resolve({ data: [] })]);
