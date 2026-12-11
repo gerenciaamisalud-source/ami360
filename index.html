@@ -177,18 +177,57 @@ tr.tp-anul td{opacity:.55;text-decoration:line-through}tr.tp-anul td:last-child,
 .tp-bienv{background:linear-gradient(120deg,#e9f8f1,#fff)}
 .rol-desc{font-size:12.5px;color:var(--g);margin-top:4px}
 
+/* ===== v40 · Pantalla de ingreso moderna y «Mi espacio» ===== */
+body:has(#login:not(.oculto)){background:radial-gradient(900px 520px at 100% -10%,#7fe3d0 0,transparent 60%),radial-gradient(800px 500px at -10% 110%,#ffd2a6 0,transparent 55%),linear-gradient(140deg,#0b4f43,#0f6f5c 45%,#13a37f);min-height:100vh}
+#login.lg2{max-width:440px;margin:7vh auto 30px;border:0;border-radius:24px;padding:26px 24px 22px;box-shadow:0 30px 80px #0006;position:relative}
+#login.lg2 .lg-marca{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+#login.lg2 .lg-marca i{width:52px;height:52px;border-radius:16px;background:linear-gradient(135deg,#0f6f5c,#13a37f);color:#fff;display:grid;place-items:center;font-style:normal;font-size:26px;font-weight:900;box-shadow:0 8px 20px #0f6f5c55}
+#login.lg2 .lg-marca b{display:block;font-size:21px;color:var(--v);letter-spacing:-.2px}#login.lg2 .lg-marca small{color:var(--n);font-weight:800;letter-spacing:1px;font-size:11.5px}
+#login.lg2 h2{margin:14px 0 4px;font-size:22px}#login.lg2 .lg-sub{color:var(--g);margin:0 0 6px;font-size:14px}
+#login.lg2 label{display:block;font-size:12px;font-weight:800;color:var(--g);text-transform:uppercase;letter-spacing:.3px;margin:10px 0 4px}
+#login.lg2 input{width:100%;padding:13px;border-radius:12px;font-size:16px}
+#login.lg2 .btn{width:100%;padding:14px;font-size:16px;border-radius:12px;margin-top:12px}
+#login.lg2 .lg-primera{display:block;width:100%;margin-top:12px;background:#fff7ec;color:#9a5b00;border:1.5px dashed #f0b56b;border-radius:12px;padding:12px;font:inherit;font-weight:800;cursor:pointer}
+#login.lg2 .lg-pasos{background:#f3f9f7;border-radius:14px;padding:12px 14px;margin:10px 0 0;font-size:14px}
+#login.lg2 .lg-pasos ol{margin:6px 0 0;padding-left:20px}#login.lg2 .lg-pasos li{margin:4px 0}
+#login.lg2 .lg-pie{text-align:center;color:var(--g);font-size:12.5px;margin-top:14px}#login.lg2 .lg-pie a{color:var(--v);font-weight:700}
+.mi-hero{background:radial-gradient(500px 240px at 100% 0,#ffffff2a 0,transparent 60%),linear-gradient(120deg,#0b4f43,#0f6f5c 45%,#13a37f 85%);color:#fff;border-radius:20px;padding:22px 24px;margin-bottom:14px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.mi-av{width:64px;height:64px;border-radius:20px;background:#ffffff26;display:grid;place-items:center;font-size:26px;font-weight:900;flex:0 0 64px}
+.mi-hero h2{margin:0;font-size:24px}.mi-hero p{margin:4px 0 0;opacity:.92;font-size:14px}
+.mi-chip{display:inline-block;background:#ffffff2e;border-radius:999px;padding:4px 10px;font-size:12.5px;font-weight:800;margin-top:6px}
+.mi-acc{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.mi-acc button{display:flex;flex-direction:column;align-items:flex-start;gap:6px;background:#fff;border:1px solid var(--b);border-radius:14px;padding:12px;cursor:pointer;font:inherit;text-align:left;transition:transform .12s,box-shadow .12s}
+.mi-acc button:hover{transform:translateY(-2px);box-shadow:0 8px 20px #0f6f5c1f}.mi-acc i{font-style:normal;font-size:22px}.mi-acc b{font-size:13.5px;color:var(--t)}
+.mi-com{border:1px solid var(--b);border-left:5px solid var(--v2);border-radius:12px;padding:10px 12px;margin-bottom:8px;background:#fff}.mi-com.imp{border-left-color:var(--n);background:#fffaf2}
+.mi-com b{display:block}.mi-com p{margin:4px 0 0;white-space:pre-wrap;font-size:14px}.mi-com small{color:var(--g);font-size:12px}
+.mi-nota{display:flex;gap:10px;align-items:flex-start;border-bottom:1px solid #edf2f1;padding:8px 0}.mi-nota input[type=checkbox]{width:20px;height:20px;margin-top:2px}
+.mi-nota span{flex:1;font-size:14px}.mi-nota small{display:block;color:var(--g);font-size:12px}.mi-nota.vence small{color:var(--r);font-weight:800}
+.mi-nota button{border:0;background:none;color:var(--g);cursor:pointer;font-size:16px}
+.mi-tuto{background:linear-gradient(120deg,#fff7ec,#fff);border:1px solid #f3d3a6}
+.mi-paso{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px dashed #f0dcc0}.mi-paso:last-of-type{border:0}
+.mi-paso i{font-style:normal;width:28px;height:28px;flex:0 0 28px;border-radius:50%;background:var(--n);color:#fff;display:grid;place-items:center;font-weight:900;font-size:13px}.mi-paso i.ok{background:#13a37f}
+.mi-cum{display:flex;align-items:center;gap:10px;padding:6px 0}.mi-cum b{width:38px;height:38px;border-radius:12px;background:#fff1e1;color:#9a5b00;display:grid;place-items:center;font-size:14px}
+.mi-cum.hoy b{background:var(--n);color:#fff}
+.mi-asis{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:6px 0;border-bottom:1px solid #edf2f1;font-size:13.5px}.mi-asis>b{min-width:92px}
+@media(max-width:760px){.mi-hero{padding:18px}.mi-hero h2{font-size:20px}.mi-acc{grid-template-columns:repeat(2,1fr)}#login.lg2{margin:3vh 12px 20px}}
+
 </style>
 </head>
 <body>
 
-<section id="login" class="card oculto">
-  <div class="logo"><div>AMI SALUD 360</div><small>RECEPCIÓN · EN LA NUBE</small></div>
-  <p class="muted" style="text-align:center">Entre con su correo y su clave.</p>
-  <div class="grid"><div><label>Correo</label><input id="lCorreo" type="email" autocomplete="username"></div>
-  <div><label>Clave</label><input id="lClave" type="password" autocomplete="current-password"></div>
+<section id="login" class="card lg2 oculto">
+  <div class="lg-marca"><i>✚</i><div><b>AMI SALUD 360</b><small>ESPACIO DEL EQUIPO</small></div></div>
+  <h2 id="lgTit">Bienvenido</h2>
+  <p class="lg-sub" id="lgSub">Entre con su correo y su clave personal.</p>
+  <div><label for="lCorreo">Correo</label><input id="lCorreo" type="email" autocomplete="username" placeholder="su.correo@gmail.com">
+  <label for="lClave">Clave</label><input id="lClave" type="password" autocomplete="current-password">
+  <div id="pPrimera" class="oculto"><label for="lClave2">Repita la clave</label><input id="lClave2" type="password" autocomplete="new-password">
+    <div class="lg-pasos"><b>¿Cómo activo mi clave?</b><ol><li>Escriba el <b>mismo correo</b> que le dio a gerencia.</li><li>Invente una clave de <b>mínimo 8 caracteres</b> y repítala.</li><li>Toque «Activar mi clave y entrar».</li><li>Ya adentro, active la verificación en dos pasos en «Seguridad».</li></ol></div></div>
   <button class="btn" id="bEntrar">Entrar</button>
-  <button class="btn sec" id="bCrear">Es mi primera vez: crear mi clave</button>
+  <button class="btn oculto" id="bCrear">Activar mi clave y entrar</button>
+  <button type="button" class="lg-primera" id="bPrimera">🔑 Primera vez: activar mi clave</button>
   <div id="lMsg"></div></div>
+  <div class="lg-pie">Su clave es personal. AMI SALUD nunca se la pedirá por WhatsApp.<br><a href="https://amisaludips.com/acceso/">← Volver a amisaludips.com</a></div>
 </section>
 
 <div id="app" class="oculto layout">
@@ -196,6 +235,7 @@ tr.tp-anul td{opacity:.55;text-decoration:line-through}tr.tp-anul td:last-child,
   <div class="marca"><div class="logo">✚</div><div><b>AMI SALUD 360</b><small>EN LA NUBE</small></div></div>
   <nav id="tabs">
     <div class="grupo">Principal</div>
+    <button data-t="mi"><span class="ico">🏠</span>Mi espacio</button>
     <button data-t="inicio" class="on"><span class="ico">▦</span>Inicio</button>
     <button data-t="registrar"><span class="ico">＋</span>Registrar paciente</button>
     <button data-t="agenda"><span class="ico">📅</span>Agenda</button>
@@ -245,6 +285,27 @@ tr.tp-anul td{opacity:.55;text-decoration:line-through}tr.tp-anul td:last-child,
     <div class="kpi"><span>Pacientes</span><b id="kPac">0</b></div><div class="kpi"><span>Efectivo</span><b id="kEf">$0</b></div><div class="kpi"><span>Transferencias</span><b id="kTr">$0</b></div>
   </div></div>
 
+
+  <!-- MI ESPACIO (v40) -->
+  <section id="t-mi" class="oculto">
+    <div class="mi-hero"><div class="mi-av" id="miAv">·</div><div style="flex:1;min-width:200px"><h2 id="miSaludo">Hola</h2><p id="miRol"></p><span class="mi-chip" id="miFecha"></span></div></div>
+    <div class="card mi-tuto oculto" id="miTuto"></div>
+    <div class="card"><h3 style="margin:0 0 10px;color:var(--v)">🧭 Mis accesos</h3><div class="mi-acc" id="miAcc"></div></div>
+    <div class="grid g2">
+      <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 style="margin:0;color:var(--v)">📣 Comunicados de gerencia</h3><button class="btn sec peq oculto" id="miComNuevo">+ Publicar</button></div><div id="miComForm" class="oculto" style="margin-top:8px"></div><div id="miCom" style="margin-top:10px"></div></div>
+      <div class="card"><h3 style="margin:0 0 8px;color:var(--v)">✅ Mis pendientes y recordatorios</h3><p class="muted" style="margin:0 0 8px">Solo usted los ve.</p><div style="display:flex;gap:6px;flex-wrap:wrap"><input id="miNotaTxt" maxlength="500" placeholder="Ej.: llamar al paciente de las 3 p. m." style="flex:1;min-width:160px"><input type="date" id="miNotaF" style="width:150px" title="Recordarme el día (opcional)"><button class="btn peq" id="miNotaAdd">Agregar</button></div><div id="miNotas" style="margin-top:8px"></div></div>
+    </div>
+    <div class="grid g3">
+      <div class="card"><h3 style="margin:0 0 8px;color:var(--v)">📨 Mis solicitudes</h3><div id="miSol" class="muted">Cargando…</div><button class="btn sec peq" style="margin-top:8px" id="miIrSol">Pedir vacaciones, permiso o dejar una inquietud</button></div>
+      <div class="card"><h3 style="margin:0 0 8px;color:var(--v)">🕘 Mi asistencia (7 días)</h3><div id="miAsis" class="muted">Cargando…</div></div>
+      <div class="card"><h3 style="margin:0 0 8px;color:var(--v)">🎂 Cumpleaños del mes</h3><div id="miCum" class="muted">Cargando…</div><details style="margin-top:8px"><summary class="muted" style="cursor:pointer">Mi cumpleaños (día y mes)</summary><div style="display:flex;gap:6px;margin-top:6px"><select id="miCumD"></select><select id="miCumM"></select><button class="btn peq" id="miCumG">Guardar</button></div></details></div>
+    </div>
+    <div class="grid g2">
+      <div class="card"><h3 style="margin:0 0 6px;color:var(--v)">📘 Manual de normas internas</h3><p class="muted" style="margin:0 0 8px">TH-MN-001 · horarios, permisos, vacaciones, presentación personal, deberes y derechos. Léalo y consúltelo cuando lo necesite.</p><button class="btn peq" id="miManual">Leer el manual</button></div>
+      <div class="card"><h3 style="margin:0 0 6px;color:var(--v)">🎓 Cursos y capacitaciones</h3><div id="miCursos" class="muted"></div></div>
+    </div>
+    <div class="card oculto" id="miDespCard"><h3 style="margin:0 0 8px;color:var(--v)">🧾 Mis desprendibles de nómina</h3><p class="muted" style="margin:0 0 8px">Solo usted ve los suyos.</p><div id="miDesp"></div></div>
+  </section>
 
   <!-- INICIO -->
   <section id="t-inicio">
@@ -615,7 +676,7 @@ async function iniciar(){
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('oculto', !puedeVer(b.dataset.t))); ajustarMenu();
   $('fDia').value = hoyISO(); $('fDia').max = hoyISO();
   await cargarServicios(); armarRegistro(); await cargarDia(); escucharCambios(); vigilarAfiliaciones(); vigilarPagosLinea(); vigilarPqrs(); tpCargarWa();
-  let t0 = 'inicio'; try { t0 = localStorage.getItem('ami360_tab') || 'inicio'; } catch (e) {} if (!TITULOS[t0] || !puedeVer(t0) || (['personal', 'talento', 'cartera', 'th', 'conta'].indexOf(t0) >= 0 && p.rol !== 'GERENCIA')) t0 = 'inicio'; irA(t0);
+  let t0 = 'mi'; try { t0 = localStorage.getItem('ami360_mi_v40') ? (localStorage.getItem('ami360_tab') || 'mi') : 'mi'; localStorage.setItem('ami360_mi_v40', '1'); } catch (e) {} if (!TITULOS[t0] || !puedeVer(t0) || (['personal', 'talento', 'cartera', 'th', 'conta'].indexOf(t0) >= 0 && p.rol !== 'GERENCIA')) t0 = 'inicio'; irA(t0);
   const qh = (location.hash || '').match(/^#ttpqr=([0-9A-Fa-f]{8,24})$/); if (qh) { try { history.replaceState(null, '', location.pathname); } catch (e) {} if (puedeVer('ttp')) { irA('ttp'); tpAbrirQr(qh[1].toUpperCase()); } else toast('Su cargo no tiene acceso a Usuarios TTP.'); }
 }
 function mostrarLogin(t){ $('app').classList.add('oculto'); $('login').classList.remove('oculto'); if (t) msg('lMsg', t, 'mal'); }
@@ -625,6 +686,7 @@ $('bEntrar').onclick = async () => {
 };
 $('bCrear').onclick = async () => {
   const email = $('lCorreo').value.trim(), password = $('lClave').value;
+  if ($('lClave2') && $('lClave2').value !== password) return msg('lMsg', 'Las dos claves no coinciden. Escríbalas otra vez.', 'mal');
   if (!email || password.length < 8) return msg('lMsg', 'Escriba su correo y una clave de mínimo 8 caracteres.', 'mal');
   const { error } = await sb.auth.signUp({ email, password });
   if (error) return msg('lMsg', 'No se pudo crear: ' + error.message, 'mal');
@@ -636,7 +698,7 @@ $('lClave').addEventListener('keydown', e => { if (e.key === 'Enter') $('bEntrar
 $('bSalir').onclick = async () => { await sb.auth.signOut(); location.reload(); };
 
 /* ===== Pestañas ===== */
-const TITULOS = { conta: 'Contabilidad gerencial', seguridad: 'Seguridad', inicio: 'Inicio', registrar: 'Registrar paciente', agenda: 'Agenda', pacientes: 'Pacientes', lab: 'Laboratorio', ttp: 'Usuarios TTP', sala: 'Sala de espera', seguimiento: 'Seguimiento posatención', afiliaciones: 'Afiliaciones a la Tarjeta TTP', pagosl: 'Pagos TTP en línea', whatsapp: 'WhatsApp automático', calidad: 'Calidad', ambiente: 'Temperatura y humedad', farmacia: 'Farmacia: inventario por lotes', cumple: 'Cumplimiento normativo', tatama: 'Tatamá', th: 'Talento humano', missol: 'Mis solicitudes', dia: 'Atenciones del día', caja: 'Caja', cierre: 'Cierre del día', informes: 'Informes', especialistas: 'Especialistas', talento: 'Asistencia del personal', cartera: 'Cartera', personal: 'Personal con acceso' };
+const TITULOS = { mi: 'Mi espacio', conta: 'Contabilidad gerencial', seguridad: 'Seguridad', inicio: 'Inicio', registrar: 'Registrar paciente', agenda: 'Agenda', pacientes: 'Pacientes', lab: 'Laboratorio', ttp: 'Usuarios TTP', sala: 'Sala de espera', seguimiento: 'Seguimiento posatención', afiliaciones: 'Afiliaciones a la Tarjeta TTP', pagosl: 'Pagos TTP en línea', whatsapp: 'WhatsApp automático', calidad: 'Calidad', ambiente: 'Temperatura y humedad', farmacia: 'Farmacia: inventario por lotes', cumple: 'Cumplimiento normativo', tatama: 'Tatamá', th: 'Talento humano', missol: 'Mis solicitudes', dia: 'Atenciones del día', caja: 'Caja', cierre: 'Cierre del día', informes: 'Informes', especialistas: 'Especialistas', talento: 'Asistencia del personal', cartera: 'Cartera', personal: 'Personal con acceso' };
 const CON_DIA = ['registrar', 'lab', 'dia', 'caja', 'cierre'];
 /* Qué ve cada cargo (gerencia ve todo). Los datos igual están protegidos en la base. */
 const PERMISOS = {
@@ -677,7 +739,7 @@ function ajustarMenu(){
   if (ext) { ext.classList.toggle('oculto', !ver); if (ext.previousElementSibling && ext.previousElementSibling.classList.contains('grupo')) ext.previousElementSibling.classList.toggle('oculto', !ver);
     if (YO && YO.rol === 'CALIDAD') ext.querySelectorAll('a').forEach(a => a.classList.toggle('oculto', !/m=(calidad|cursos)/.test(a.href))); }
 }
-function puedeVer(t){ if (!YO) return false; if (YO.rol === 'GERENCIA') return true; return (PERMISOS[YO.rol] || ['inicio','missol','seguridad']).indexOf(t) >= 0; }
+function puedeVer(t){ if (!YO) return false; if (t === 'mi') return true; if (YO.rol === 'GERENCIA') return true; return (PERMISOS[YO.rol] || ['inicio','missol','seguridad']).indexOf(t) >= 0; }
 function irA(t){
   if (YO && !puedeVer(t)) t = 'inicio';
   document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x.dataset.t === t));
@@ -686,7 +748,7 @@ function irA(t){
   $('hTitulo').firstChild.textContent = TITULOS[t] + ' ';
   $('side').classList.remove('abierta'); window.scrollTo(0, 0);
   try { localStorage.setItem('ami360_tab', t); } catch (e) {}
-  if (t === 'inicio') cargarInicio(); if (t === 'cierre') pintarCierre(); if (t === 'agenda') cargarAgenda(); if (t === 'lab') cargarLab(); if (t === 'ttp') tpEntrar(); if (t === 'personal') cargarPersonal(); if (t === 'pacientes') $('pBuscar').focus(); if (t === 'informes') prepInformes(); if (t === 'sala') cargarSala(); if (t === 'seguimiento') cargarSeguimiento(); if (t === 'afiliaciones') cargarAfiliaciones(); if (t === 'pagosl') cargarPagosLinea(); if (t === 'whatsapp') cargarWhatsapp(); if (t === 'calidad') cargarCalidad(); if (t === 'ambiente') cargarAmbiente(); if (t === 'farmacia') cargarFarmacia(); if (t === 'cumple') cargarCumple(); if (t === 'tatama') cargarTatama(); if (t === 'th') cargarTH(); if (t === 'missol') cargarMisSol(); if (t === 'especialistas') cargarEspecialistas(); if (t === 'talento') cargarTalento(); if (t === 'cartera') cargarCartera(); if (t === 'conta') cargarConta(); if (t === 'seguridad') cargarSeguridad();
+  if (t === 'mi') cargarMi(); if (t === 'inicio') cargarInicio(); if (t === 'cierre') pintarCierre(); if (t === 'agenda') cargarAgenda(); if (t === 'lab') cargarLab(); if (t === 'ttp') tpEntrar(); if (t === 'personal') cargarPersonal(); if (t === 'pacientes') $('pBuscar').focus(); if (t === 'informes') prepInformes(); if (t === 'sala') cargarSala(); if (t === 'seguimiento') cargarSeguimiento(); if (t === 'afiliaciones') cargarAfiliaciones(); if (t === 'pagosl') cargarPagosLinea(); if (t === 'whatsapp') cargarWhatsapp(); if (t === 'calidad') cargarCalidad(); if (t === 'ambiente') cargarAmbiente(); if (t === 'farmacia') cargarFarmacia(); if (t === 'cumple') cargarCumple(); if (t === 'tatama') cargarTatama(); if (t === 'th') cargarTH(); if (t === 'missol') cargarMisSol(); if (t === 'especialistas') cargarEspecialistas(); if (t === 'talento') cargarTalento(); if (t === 'cartera') cargarCartera(); if (t === 'conta') cargarConta(); if (t === 'seguridad') cargarSeguridad();
 }
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => irA(b.dataset.t));
 $('bMenu').onclick = () => $('side').classList.toggle('abierta');
@@ -2656,6 +2718,117 @@ setInterval(() => { if (!document.hidden && YO) cargarDia(); }, 60000);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') mostrarLogin(); });
 if (new URLSearchParams(location.search).get('pantalla')) { (async () => { const { data: { session } } = await sb.auth.getSession(); if (session) modoPantalla(); else { mostrarLogin('Entre con una cuenta del personal para abrir la pantalla de la sala.'); sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_IN') location.reload(); }); } })(); } else iniciar();
+
+/* ===== v40 · Pantalla de ingreso: modo «Primera vez» ===== */
+(function(){
+  const b = $('bPrimera'); if (!b) return; let primera = false;
+  b.onclick = () => { primera = !primera;
+    $('pPrimera').classList.toggle('oculto', !primera); $('bCrear').classList.toggle('oculto', !primera); $('bEntrar').classList.toggle('oculto', primera);
+    $('lgTit').textContent = primera ? 'Activar mi clave' : 'Bienvenido';
+    $('lgSub').textContent = primera ? 'Solo la primera vez. Use el correo que registró gerencia.' : 'Entre con su correo y su clave personal.';
+    $('lClave').setAttribute('autocomplete', primera ? 'new-password' : 'current-password');
+    b.textContent = primera ? '← Ya tengo clave: entrar' : '🔑 Primera vez: activar mi clave'; msg('lMsg', ''); $('lCorreo').focus(); };
+})();
+
+/* ===== v40 · Mi espacio: el portal de cada funcionario ===== */
+const MI_ICO = { inicio: '▦', registrar: '＋', agenda: '📅', pacientes: '🧑‍⚕️', lab: '⚗', ttp: '♙', pagosl: '💳', afiliaciones: '📝', sala: '📢', seguimiento: '⭐', farmacia: '💊', ambiente: '🌡', calidad: '🏅', missol: '📨', whatsapp: '💬', dia: '☷', caja: '▣', cierre: '✔', informes: '📈', especialistas: '👩‍⚕️', cumple: '⚖️', tatama: '🏭', th: '👥', talento: '🕘', cartera: '💳', conta: '📒', seguridad: '🔐', personal: '👥' };
+const MI_MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const miNom = () => { const p = String(YO.nombre || '').toLowerCase().split(/\s+/).filter(Boolean); return p.length ? p[0].charAt(0).toUpperCase() + p[0].slice(1) : ''; };
+const miF = f => f ? String(f).slice(0, 10).split('-').reverse().join('/') : '';
+async function cargarMi(){
+  if (!YO) return;
+  const h = new Date(Date.now() - 5 * 3600e3).getUTCHours();
+  $('miSaludo').textContent = (h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches') + ', ' + miNom();
+  $('miAv').textContent = String(YO.nombre || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase();
+  $('miRol').textContent = (YO.rol || '').replace(/_/g, ' ') + ' · ' + (ROLES_DESC[YO.rol] || 'Su espacio de trabajo en AMI SALUD.');
+  $('miFecha').textContent = new Date().toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' });
+  $('miAcc').innerHTML = [...document.querySelectorAll('#tabs button')].filter(b => b.dataset.t !== 'mi' && !b.classList.contains('oculto') && puedeVer(b.dataset.t))
+    .map(b => '<button data-mi="' + b.dataset.t + '"><i>' + (MI_ICO[b.dataset.t] || '•') + '</i><b>' + esc(TITULOS[b.dataset.t] || b.textContent.trim()) + '</b></button>').join('') || '<p class="muted">Gerencia aún no le ha asignado módulos.</p>';
+  document.querySelectorAll('[data-mi]').forEach(b => b.onclick = () => irA(b.dataset.mi));
+  $('miIrSol').onclick = () => irA('missol');
+  $('miManual').onclick = miManual;
+  const verExt = ['GERENCIA', 'ADMINISTRATIVO', 'CALIDAD', 'RECEPCION'].indexOf(YO.rol) >= 0;
+  $('miCursos').innerHTML = verExt ? 'Los cursos vigentes y sus evaluaciones están en el módulo de Cursos del 360.<br><a class="btn sec peq" style="margin-top:8px;display:inline-block" target="_blank" rel="noopener" href="https://script.google.com/macros/s/AKfycbyEjxdumtFFPWLPVrQlARxYCfqAktQzGqo_exdrIJao-CnE8xZJdghTfZdXhTq5Dm9oNg/exec?m=cursos">Abrir Cursos ↗</a>' : 'Cuando haya un curso o capacitación para usted, aparece en los comunicados de gerencia. Pregunte a Calidad por los cursos vigentes.';
+  const dd = $('miCumD'); if (!dd.options.length) { dd.innerHTML = '<option value="">Día</option>' + Array.from({ length: 31 }, (_, i) => '<option>' + (i + 1) + '</option>').join(''); $('miCumM').innerHTML = '<option value="">Mes</option>' + MI_MESES.map((m, i) => '<option value="' + (i + 1) + '">' + m + '</option>').join(''); }
+  if (YO.cumple_dia) dd.value = String(YO.cumple_dia); if (YO.cumple_mes) $('miCumM').value = String(YO.cumple_mes);
+  $('miCumG').onclick = async () => { const d = +dd.value, m = +$('miCumM').value; if (!d || !m) return toast('Escoja el día y el mes.');
+    const { error } = await sb.rpc('fijar_mi_cumple', { p_mes: m, p_dia: d }); if (error) return toast('No se guardó: ' + error.message); YO.cumple_dia = d; YO.cumple_mes = m; toast('✓ Guardado. ¡Gracias!'); miCumple(); };
+  $('miNotaAdd').onclick = miNotaNueva; $('miNotaTxt').onkeydown = e => { if (e.key === 'Enter') miNotaNueva(); };
+  $('miComNuevo').classList.toggle('oculto', YO.rol !== 'GERENCIA'); $('miComNuevo').onclick = miComForm;
+  miTutorial(); miComunicados(); miNotas(); miSolicitudes(); miAsistencia(); miCumple(); miDesprendibles();
+}
+async function miTutorial(){
+  const k = 'ami360_tuto_' + YO.id; let visto = false; try { visto = localStorage.getItem(k) === '1'; } catch (e) {}
+  let mfa = false; try { if (sb.auth.mfa) { const f = await sb.auth.mfa.listFactors(); mfa = !!(f.data && (f.data.totp || []).some(x => x.status === 'verified')); } } catch (e) {}
+  if (visto && mfa) { $('miTuto').classList.add('oculto'); return; }
+  const mods = [...document.querySelectorAll('#tabs button')].filter(b => b.dataset.t !== 'mi' && !b.classList.contains('oculto') && puedeVer(b.dataset.t) && ['seguridad', 'missol', 'inicio'].indexOf(b.dataset.t) < 0).map(b => TITULOS[b.dataset.t]).slice(0, 6);
+  $('miTuto').classList.remove('oculto');
+  $('miTuto').innerHTML = '<h3 style="margin:0 0 6px;color:#9a5b00">👋 Primeros pasos en AMI SALUD 360</h3>' +
+    '<div class="mi-paso"><i class="' + (mfa ? 'ok' : '') + '">' + (mfa ? '✓' : '1') + '</i><div><b>Proteja su cuenta con la verificación en dos pasos.</b><br><span class="muted">Instale Google Authenticator en su celular, entre a «Seguridad», toque activar y escanee el código. Desde ahí, para entrar le pedimos su clave y un código de 6 dígitos.</span>' + (mfa ? '' : '<br><button class="btn peq" style="margin-top:6px" data-mi-ir="seguridad">Activar ahora</button>') + '</div></div>' +
+    '<div class="mi-paso"><i>2</i><div><b>Su trabajo de cada día</b><br><span class="muted">' + (mods.length ? 'Usted tiene: ' + esc(mods.join(', ')) + '. Ábralos desde «Mis accesos» o desde el menú de la izquierda (☰ en el celular).' : 'Gerencia le asignará sus módulos.') + '</span></div></div>' +
+    '<div class="mi-paso"><i>3</i><div><b>Permisos, vacaciones e inquietudes</b><br><span class="muted">Se piden en «Mis solicitudes». La respuesta de gerencia le llega ahí mismo.</span></div></div>' +
+    '<div class="mi-paso"><i>4</i><div><b>Lea el manual de normas internas</b><br><span class="muted">Está abajo, en «Manual de normas internas».</span></div></div>' +
+    '<button class="btn sec peq" id="miTutoOk" style="margin-top:8px">Ya entendí, ocultar</button>';
+  document.querySelectorAll('[data-mi-ir]').forEach(b => b.onclick = () => irA(b.dataset.miIr));
+  $('miTutoOk').onclick = () => { try { localStorage.setItem(k, '1'); } catch (e) {} $('miTuto').classList.add('oculto'); };
+}
+async function miComunicados(){
+  const { data, error } = await sb.from('comunicados').select('id,creado,titulo,cuerpo,importante,vence,autor').eq('activo', true).order('importante', { ascending: false }).order('creado', { ascending: false }).limit(12);
+  const h = hoyISO(), L = (data || []).filter(c => !c.vence || c.vence >= h);
+  $('miCom').innerHTML = error ? '<p class="muted">No se pudieron cargar los comunicados.</p>' : L.length ? L.map(c => '<div class="mi-com' + (c.importante ? ' imp' : '') + '"><b>' + (c.importante ? '📌 ' : '') + esc(c.titulo) + '</b><p>' + esc(c.cuerpo) + '</p><small>' + esc(c.autor || 'Gerencia') + ' · ' + new Date(c.creado).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' }) + (c.vence ? ' · hasta ' + miF(c.vence) : '') + '</small>' + (YO.rol === 'GERENCIA' ? ' <button class="btn sec peq" data-mi-ret="' + c.id + '">Retirar</button>' : '') + '</div>').join('') : '<p class="muted">No hay comunicados por ahora.</p>';
+  document.querySelectorAll('[data-mi-ret]').forEach(b => b.onclick = async () => { if (!confirm('¿Retirar este comunicado? Deja de verse para el equipo.')) return; const { error } = await sb.from('comunicados').update({ activo: false }).eq('id', +b.dataset.miRet); toast(error ? 'No se retiró: ' + error.message : '✓ Comunicado retirado.'); miComunicados(); });
+}
+function miComForm(){
+  const f = $('miComForm'); if (!f.classList.contains('oculto')) { f.classList.add('oculto'); return; }
+  f.classList.remove('oculto');
+  f.innerHTML = '<input id="miComT" maxlength="140" placeholder="Título (ej.: Reunión general el sábado)"><textarea id="miComC" rows="3" maxlength="4000" placeholder="Mensaje para todo el equipo" style="margin-top:6px;width:100%"></textarea><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><label style="display:flex;gap:6px;align-items:center;margin:0;text-transform:none;letter-spacing:0;font-size:13.5px"><input type="checkbox" id="miComI" style="width:18px;height:18px"> Importante (queda arriba)</label><span class="muted">Visible hasta</span><input type="date" id="miComV" style="width:150px" min="' + hoyISO() + '"><button class="btn peq" id="miComPub">Publicar</button></div>';
+  $('miComPub').onclick = async () => { const t = $('miComT').value.trim(), c = $('miComC').value.trim(); if (t.length < 3 || c.length < 3) return toast('Escriba el título y el mensaje.');
+    const { error } = await sb.from('comunicados').insert({ titulo: t, cuerpo: c, importante: $('miComI').checked, vence: $('miComV').value || null, autor: YO.nombre });
+    if (error) return toast('No se publicó: ' + error.message); toast('✓ Publicado para todo el equipo.'); f.classList.add('oculto'); miComunicados(); };
+}
+async function miNotas(){
+  const { data } = await sb.from('mis_notas').select('id,texto,recordar,hecho,creado').eq('hecho', false).order('recordar', { ascending: true, nullsFirst: false }).order('creado', { ascending: false }).limit(50);
+  const h = hoyISO(), L = data || [];
+  $('miNotas').innerHTML = L.length ? L.map(n => '<div class="mi-nota' + (n.recordar && n.recordar <= h ? ' vence' : '') + '"><input type="checkbox" data-mi-ok="' + n.id + '" title="Marcar como hecho"><span>' + esc(n.texto) + (n.recordar ? '<small>' + (n.recordar < h ? '⚠ Vencido: ' : n.recordar === h ? '🔔 Hoy: ' : '📅 ') + miF(n.recordar) + '</small>' : '') + '</span><button data-mi-del="' + n.id + '" title="Borrar">🗑</button></div>').join('') : '<p class="muted">Sin pendientes. Escriba arriba lo que no quiere que se le olvide.</p>';
+  document.querySelectorAll('[data-mi-ok]').forEach(b => b.onchange = async () => { await sb.from('mis_notas').update({ hecho: true }).eq('id', +b.dataset.miOk); toast('✓ ¡Hecho!'); miNotas(); });
+  document.querySelectorAll('[data-mi-del]').forEach(b => b.onclick = async () => { await sb.from('mis_notas').delete().eq('id', +b.dataset.miDel); miNotas(); });
+}
+async function miNotaNueva(){
+  const t = $('miNotaTxt').value.trim(); if (!t) return;
+  const { error } = await sb.from('mis_notas').insert({ texto: t, recordar: $('miNotaF').value || null });
+  if (error) return toast('No se guardó: ' + error.message); $('miNotaTxt').value = ''; $('miNotaF').value = ''; miNotas();
+}
+async function miSolicitudes(){
+  const { data } = await sb.from('th_acciones').select('creado,datos,estado').eq('accion', 'solNueva').eq('creado_por', (await sb.auth.getUser()).data.user.id).order('creado', { ascending: false }).limit(5);
+  const L = data || [];
+  $('miSol').innerHTML = L.length ? L.map(a => { const d = a.datos || {}; return '<div style="padding:4px 0;border-bottom:1px solid #edf2f1"><b>' + esc(d.tipo || 'Solicitud') + '</b> <span class="muted">' + (d.desde ? miF(d.desde) : new Date(a.creado).toLocaleDateString('es-CO')) + '</span></div>'; }).join('') + '<p class="muted" style="margin:6px 0 0">Las respuestas de gerencia aparecen en «Mis solicitudes».</p>' : 'No ha enviado solicitudes.';
+}
+async function miAsistencia(){
+  const { data, error } = await sb.rpc('mi_asistencia', { p_dias: 7 });
+  if (error) { $('miAsis').textContent = 'No disponible por ahora.'; return; }
+  const por = {}; (data || []).forEach(m => { (por[m.fecha] = por[m.fecha] || []).push(m); });
+  const ds = Object.keys(por).sort().reverse();
+  $('miAsis').innerHTML = ds.length ? ds.map(d => '<div class="mi-asis"><b>' + new Date(d + 'T12:00:00').toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric', month: 'short' }) + '</b>' + por[d].map(m => '<span class="est ' + (/entrada|regreso/i.test(m.tipo || '') ? 'COPIADA' : /salida/i.test(m.tipo || '') ? 'ANULADA' : 'PENDIENTE') + '">' + esc(m.hora || '') + ' ' + esc(m.tipo || '') + '</span>').join('') + '</div>').join('') : 'No hay marcas a su nombre en los últimos 7 días.';
+}
+async function miCumple(){
+  const { data, error } = await sb.rpc('cumpleanos_mes', {});
+  if (error) { $('miCum').textContent = 'No disponible por ahora.'; return; }
+  const hoy = new Date(Date.now() - 5 * 3600e3).getUTCDate(), L = data || [];
+  $('miCum').innerHTML = (L.length ? L.map(c => '<div class="mi-cum' + (c.dia === hoy ? ' hoy' : '') + '"><b>' + c.dia + '</b><span>' + esc(c.nombre) + (c.dia === hoy ? ' · <b style="background:none;color:var(--n);width:auto;height:auto;display:inline">¡Hoy! 🎉</b>' : '') + '</span></div>').join('') : '<p class="muted" style="margin:0">Nadie ha registrado cumpleaños en ' + MI_MESES[new Date().getMonth()] + '.</p>') + (YO.cumple_mes ? '' : '<p class="muted" style="margin:6px 0 0">¿Ya puso el suyo? Ábralo abajo.</p>');
+}
+async function miDesprendibles(){
+  const { data } = await sb.from('desprendibles').select('periodo,devengado,deducciones,neto,detalle').eq('personal_id', YO.id).order('periodo', { ascending: false }).limit(6);
+  const L = data || []; $('miDespCard').classList.toggle('oculto', !L.length); if (!L.length) return;
+  const $$ = v => v == null ? '—' : '$' + Math.round(+v).toLocaleString('es-CO');
+  $('miDesp').innerHTML = '<table><tr><th>Periodo</th><th class="der">Devengado</th><th class="der">Deducciones</th><th class="der">Neto</th></tr>' + L.map(x => '<tr><td>' + esc(x.periodo) + '</td><td class="der">' + $$(x.devengado) + '</td><td class="der">' + $$(x.deducciones) + '</td><td class="der"><b>' + $$(x.neto) + '</b></td></tr>').join('') + '</table>';
+}
+async function miManual(){
+  let m = document.getElementById('miModal'); if (m) m.remove();
+  m = document.createElement('div'); m.id = 'miModal'; m.className = 'tp-modal'; m.innerHTML = '<div class="tp-caja" style="max-width:900px"><button class="tp-x" aria-label="Cerrar">✕</button><div id="miManTxt"><p class="muted">Cargando el manual…</p></div></div>';
+  document.body.appendChild(m); m.querySelector('.tp-x').onclick = () => m.remove(); m.onclick = e => { if (e.target === m) m.remove(); };
+  const { data, error } = await sb.from('documentos_internos').select('titulo,codigo,html,actualizado').eq('clave', 'manual_normas').maybeSingle();
+  $('miManTxt').innerHTML = error || !data ? '<p class="muted">No se pudo cargar el manual. Pídalo a gerencia.</p>' : '<p class="muted" style="margin:0 0 8px">📘 Solo lectura · ' + esc(data.codigo || '') + '</p>' + data.html;
+}
 </script>
 </body>
 </html>
