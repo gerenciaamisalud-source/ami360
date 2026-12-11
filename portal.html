@@ -154,7 +154,7 @@ function pintar(){
   $('bCita').onclick = () => formCita();
   document.querySelectorAll('[data-reservar]').forEach(b => b.onclick = () => { formCita(b.dataset.reservar); $('fCita').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
   $('bManual2').onclick = abrirManual;
-  if (!$('bAyudaFlot')) { document.body.insertAdjacentHTML('beforeend', '<button id="bAyudaFlot" aria-label="Cómo usar mi portal" style="position:fixed;right:16px;bottom:16px;z-index:50;background:#0f6f5c;color:#fff;border:0;border-radius:30px;padding:12px 16px;font:700 15px system-ui;box-shadow:0 6px 20px #0004;cursor:pointer">❓ Ayuda</button>'); $('bAyudaFlot').onclick = abrirManual; }
+  if (!$('bAyudaFlot')) { document.body.insertAdjacentHTML('beforeend', '<button id="bAyudaFlot" aria-label="Ayuda y asistente" style="position:fixed;right:16px;bottom:16px;z-index:50;background:#0f6f5c;color:#fff;border:0;border-radius:30px;padding:12px 16px;font:700 15px system-ui;box-shadow:0 6px 20px #0004;cursor:pointer">💬 Ayuda</button>'); $('bAyudaFlot').onclick = abrirManual; }
   $('bPlayV').onclick = () => { $('bPlayV').remove(); $('vBien').play().catch(() => {}); };
   $('vBien').onplay = () => { if ($('bPlayV')) $('bPlayV').remove(); };
 }
@@ -170,12 +170,45 @@ const MANUAL = [
   ['🎁', 'Mis beneficios', 'Médico y psicólogo sin costo, toma de muestras a domicilio, precios preferenciales en especialistas, laboratorio y farmacia, y convenios con IDIME y Óptica Francesa. Vea el video de bienvenida para conocerlos.'],
   ['💬', '¿Necesita ayuda?', 'Escríbale a nuestra asistente al WhatsApp 311 362 0668 o llámenos al 350 344 2907 / 322 906 5743. Atención: lunes a viernes 6:30 a. m. – 5:00 p. m., sábados hasta las 12 m.']
 ];
+
+/* ---------- Chat con la asistente (Recepcionista IA de AMI SALUD) ---------- */
+const CHAT_URL = 'https://script.google.com/macros/s/AKfycbyx74BO3rubfKpSB6uV91_5oalrMj1twI3aykLDFleSUh13VgiBlDRRc3bPjh4kgg_Fpw/exec';
+let CHAT = []; const CHAT_SID = 'p' + Math.random().toString(36).slice(2, 10);
+function chatHtml(t){ return esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(\d{3} \d{3} \d{4})/g, '<b>$1</b>'); }
+function chatContexto(){
+  if (!DATA) return '';
+  const e = (DATA.especialidades || []).map(x => x.nombre + ': ' + (x.fechas && x.fechas.length ? x.fechas.join(', ') : x.dias && x.dias.length ? 'lunes a sábado' : 'fecha por confirmar')).join('; ');
+  const t = DATA.titular || {};
+  return 'Hoy: ' + new Date().toLocaleDateString('es-CO') + '. Agenda: ' + e + '. Usuario ' + (DATA.sesion && DATA.sesion.rol === 'BENEFICIARIO' ? 'beneficiario' : 'titular') + '; meses en mora: ' + (t.meses_mora || 0) + '; citas próximas: ' + (DATA.citas || []).map(c => c.especialidad + ' ' + c.fecha).join(', ') + '.';
+}
+function iniciarChat(){
+  const log = $('chatLog'), inp = $('chatIn'), btn = $('chatEnv');
+  CHAT.forEach(m => log.insertAdjacentHTML('beforeend', '<div class="cb ' + (m.rol === 'usuario' ? 'u' : 'a') + '">' + chatHtml(m.texto) + '</div>'));
+  log.scrollTop = log.scrollHeight;
+  const enviar = async () => {
+    const q = inp.value.trim(); if (!q || btn.disabled) return;
+    inp.value = ''; CHAT.push({ rol: 'usuario', texto: q });
+    log.insertAdjacentHTML('beforeend', '<div class="cb u">' + chatHtml(q) + '</div><div class="cb a" id="chatPens">Escribiendo…</div>'); log.scrollTop = log.scrollHeight;
+    btn.disabled = true;
+    let t = '';
+    try {
+      const r = await fetch(CHAT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ origen: 'chat_portal', sid: CHAT_SID, nombre: DATA && DATA.sesion ? String(DATA.sesion.nombre || '').split(' ')[0] : '', mensajes: CHAT.slice(-12), contexto: chatContexto() }) });
+      const j = await r.json(); t = j.ok ? j.texto : (j.error || 'No pude responder. Escríbanos al 311 362 0668.');
+    } catch (e) { t = 'No hay conexión en este momento. Escríbanos al WhatsApp 311 362 0668.'; }
+    CHAT.push({ rol: 'asistente', texto: t });
+    const pens = $('chatPens'); if (pens) { pens.removeAttribute('id'); pens.innerHTML = chatHtml(t); }
+    btn.disabled = false; log.scrollTop = log.scrollHeight; inp.focus();
+  };
+  btn.onclick = enviar; inp.onkeydown = e => { if (e.key === 'Enter') enviar(); };
+  setTimeout(() => inp.focus(), 300);
+}
 function abrirManual(){
   if ($('dlgManual')) return;
-  document.body.insertAdjacentHTML('beforeend', '<div id="dlgManual" style="position:fixed;inset:0;z-index:998;display:flex;justify-content:flex-end;background:#0006"><aside role="dialog" aria-label="Cómo usar mi portal" style="background:#fff;width:min(420px,100%);height:100%;overflow:auto;box-shadow:-8px 0 30px #0003;animation:manIn .25s ease"><div style="position:sticky;top:0;background:linear-gradient(135deg,#0f6f5c,#13a37f);color:#fff;padding:16px 18px;display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px">❓ Cómo usar mi portal</b><button id="bCerrarMan" aria-label="Cerrar" style="background:#ffffff33;border:0;color:#fff;border-radius:50%;width:34px;height:34px;font-size:18px;cursor:pointer">✕</button></div><div style="padding:14px 18px">' +
+  document.body.insertAdjacentHTML('beforeend', '<div id="dlgManual" style="position:fixed;inset:0;z-index:998;display:flex;justify-content:flex-end;background:#0006"><aside role="dialog" aria-label="Cómo usar mi portal" style="background:#fff;width:min(420px,100%);height:100%;overflow:auto;box-shadow:-8px 0 30px #0003;animation:manIn .25s ease"><div style="position:sticky;top:0;background:linear-gradient(135deg,#0f6f5c,#13a37f);color:#fff;padding:16px 18px;display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px">💬 Ayuda · AMI SALUD</b><button id="bCerrarMan" aria-label="Cerrar" style="background:#ffffff33;border:0;color:#fff;border-radius:50%;width:34px;height:34px;font-size:18px;cursor:pointer">✕</button></div><div style="padding:14px 18px"><div id="chatBox" style="border:1px solid #cfe5df;border-radius:16px;overflow:hidden;margin-bottom:16px"><div style="background:#eef8f5;padding:10px 14px;font-weight:700;color:#0f6f5c">💬 Pregúntele a nuestra asistente</div><div id="chatLog" style="max-height:300px;overflow:auto;padding:10px 12px;display:flex;flex-direction:column;gap:8px"><div class="cb a">¡Hola' + (DATA && DATA.sesion && DATA.sesion.nombre ? ', ' + esc(String(DATA.sesion.nombre).split(' ')[0].toLowerCase().replace(/^./, c => c.toUpperCase())) : '') + '! 👋 Soy la asistente de AMI SALUD. Escríbame lo que necesite: cómo pedir una cita, pagar, sus beneficios…</div></div><div style="display:flex;gap:6px;padding:8px;border-top:1px solid #e3efeb"><input id="chatIn" maxlength="500" placeholder="Escriba su pregunta…" style="flex:1;margin:0"><button class="btn peq" id="chatEnv" style="width:auto;margin:0">Enviar</button></div></div><p style="font-weight:700;color:#0f6f5c;margin:4px 0 8px">📘 Manual de uso</p>' +
     MANUAL.map(m => '<details style="border:1px solid #dfe9e6;border-radius:14px;padding:12px 14px;margin-bottom:10px"><summary style="cursor:pointer;font-weight:700;list-style:none">' + m[0] + ' ' + m[1] + '</summary><p style="margin:8px 0 0;color:#34504a;line-height:1.5">' + m[2] + '</p></details>').join('') +
-    '<button class="btn sec" id="bImpManual" style="margin-top:6px">🖨 Imprimir o guardar en PDF</button></div></aside></div><style>@keyframes manIn{from{transform:translateX(100%)}to{transform:none}}#dlgManual details[open] summary{color:#0f6f5c}</style>');
-  const d = $('dlgManual'); d.querySelector('details').open = true;
+    '<button class="btn sec" id="bImpManual" style="margin-top:6px">🖨 Imprimir o guardar en PDF</button></div></aside></div><style>@keyframes manIn{from{transform:translateX(100%)}to{transform:none}}.cb{padding:9px 12px;border-radius:14px;max-width:88%;line-height:1.45;font-size:14.5px;white-space:pre-wrap}.cb.a{background:#f1f6f5;align-self:flex-start}.cb.u{background:#0f6f5c;color:#fff;align-self:flex-end}#dlgManual details[open] summary{color:#0f6f5c}</style>');
+  const d = $('dlgManual');
+  iniciarChat();
   $('bCerrarMan').onclick = () => d.remove(); d.onclick = e => { if (e.target === d) d.remove(); };
   $('bImpManual').onclick = () => { const w = window.open('', '_blank'); w.document.write('<html><head><meta charset="utf-8"><title>Manual del portal TTP · AMI SALUD IPS</title><style>body{font:15px/1.5 Arial;margin:30px;color:#18322c}h1{color:#0f6f5c}h3{color:#0f6f5c;margin:18px 0 4px}</style></head><body><h1>Portal de usuarios TTP · AMI SALUD IPS</h1><p>Manual de uso</p>' + MANUAL.map(m => '<h3>' + m[0] + ' ' + m[1] + '</h3><p>' + m[2] + '</p>').join('') + '</body></html>'); w.document.close(); setTimeout(() => w.print(), 400); };
 }
