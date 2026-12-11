@@ -107,6 +107,76 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1p
 #pantalla .lista{display:grid;grid-template-columns:repeat(3,1fr);gap:1vw;font-size:1.6vw}
 #pantalla .lista div{background:#ffffff1f;border-radius:1vw;padding:1vw}
 @keyframes latido{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}#pantalla .llamado.nuevo .n{animation:latido 1s 4}
+/* ===== Tarjeta de Salud TTP (11 dic 2026) ===== */
+.tp-barra{display:flex;flex-direction:column;gap:10px}
+.tp-buscar{display:flex;align-items:center;gap:8px;border:2px solid var(--b);border-radius:14px;padding:4px 12px;background:#fff;transition:border-color .2s}.tp-buscar:focus-within{border-color:var(--v2)}
+.tp-buscar span{font-size:20px}.tp-buscar input{border:0;outline:0!important;font-size:17px;padding:10px 4px}
+.tp-acc{display:flex;gap:6px;flex-wrap:wrap}
+.tp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px}
+.tp-item{display:flex;gap:12px;align-items:center;text-align:left;background:#fff;border:1px solid var(--b);border-left:6px solid #9bb;border-radius:14px;padding:12px;cursor:pointer;font:inherit;color:inherit;transition:transform .15s,box-shadow .15s}
+.tp-item:hover{transform:translateY(-2px);box-shadow:0 8px 22px #0f6f5c1f}
+.tp-item.verde{border-left-color:#13a37f}.tp-item.amarillo{border-left-color:#e8b21e}.tp-item.naranja{border-left-color:#e87a1e}.tp-item.rojo{border-left-color:var(--r)}.tp-item.gris{border-left-color:#bbb;opacity:.85}
+.tp-av{flex:0 0 42px;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--v),var(--v2));color:#fff;font-weight:800;font-size:15px}
+.tp-it{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.tp-it b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tp-it small{color:var(--g);font-size:12.5px}
+.tp-tar{font-weight:800;color:var(--v);white-space:nowrap}.tp-tar small{font-weight:600;color:var(--g);font-size:11px}
+.tp-pill{display:inline-block;font-size:12px;font-weight:700;border-radius:20px;padding:3px 9px;margin:2px 0;background:#eef3f2;color:var(--t);white-space:nowrap}
+.tp-pill.verde{background:#e0f5ec;color:#0f6f5c}.tp-pill.amarillo{background:#fff6d6;color:#8a6500}.tp-pill.naranja{background:#fff0e0;color:#b45a0c}.tp-pill.rojo{background:#fde3e0;color:var(--r)}.tp-pill.gris{background:#eee;color:#777}
+.tp-vacio{text-align:center;padding:28px}
+.tp-volver{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap}
+.tp-nube{font-size:12.5px;font-weight:700;background:#eef6ff;color:#1d4f8a;border-radius:20px;padding:4px 10px}.tp-nube.hoja{background:#f3f3f3;color:#666}
+.tp-ficha{display:grid;grid-template-columns:minmax(300px,400px) 1fr;gap:14px;margin-bottom:14px}@media(max-width:900px){.tp-ficha{grid-template-columns:1fr}}
+.tp-tarjeta{position:relative;overflow:hidden;border-radius:22px;padding:20px 22px;color:#fff;min-height:230px;display:flex;flex-direction:column;gap:4px;box-shadow:0 14px 34px #0f6f5c40;background:linear-gradient(135deg,#0b4f43 0%,#0f6f5c 45%,#13a37f 100%)}
+.tp-tarjeta.rojo{background:linear-gradient(135deg,#5a1d16,#a0352a 55%,#e87a1e)}.tp-tarjeta.naranja{background:linear-gradient(135deg,#6b3a0c,#c4610f 55%,#e8b21e)}.tp-tarjeta.gris{background:linear-gradient(135deg,#444,#777 60%,#999);box-shadow:0 10px 24px #0003}
+.tp-tarjeta:before{content:"";position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;background:#ffffff14}.tp-tarjeta:after{content:"";position:absolute;left:-40px;bottom:-80px;width:200px;height:200px;border-radius:50%;background:#ffffff10}
+.tp-tt{display:flex;justify-content:space-between;align-items:flex-start}.tp-tt small{display:block;font-size:10.5px;letter-spacing:1.6px;opacity:.85}.tp-tt b{font-size:17px}
+.tp-chip{width:44px;height:32px;border-radius:7px;background:linear-gradient(135deg,#f6dd8c,#c9a443);box-shadow:inset 0 0 0 1px #0002}
+.tp-num{margin-top:10px;font-family:ui-monospace,Consolas,monospace;letter-spacing:3px;font-size:15px;opacity:.9}
+.tp-tit{font-size:21px;font-weight:800;letter-spacing:.4px;line-height:1.15;position:relative;z-index:1}.tp-doc{font-size:13px;opacity:.85}
+.tp-ben{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;position:relative;z-index:1}.tp-ben span{background:#ffffff26;border:1px solid #ffffff40;border-radius:14px;padding:2px 9px;font-size:12px}
+.tp-pie{margin-top:auto;display:flex;justify-content:space-between;align-items:flex-end;gap:8px;position:relative;z-index:1}.tp-pie b{font-size:20px}.tp-pie small{font-size:11px;opacity:.8}.tp-pie .tp-pill{background:#fff!important}
+.tp-lado{display:flex;flex-direction:column;gap:10px}
+.tp-acciones{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}
+.tp-a{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px;border:1px solid var(--b);background:#fff;border-radius:14px;cursor:pointer;font:inherit;font-size:12.5px;font-weight:700;color:var(--t);text-decoration:none;text-align:center;transition:transform .15s,box-shadow .15s}
+.tp-a i{font-style:normal;font-size:22px}.tp-a:hover{transform:translateY(-2px);box-shadow:0 6px 16px #0f6f5c1f}.tp-a.prim{background:linear-gradient(135deg,var(--v),var(--v2));color:#fff;border:0}.tp-a.off{opacity:.5;cursor:default}
+.tp-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.tp-kpis>div{background:#fff;border:1px solid var(--b);border-radius:14px;padding:10px 12px}.tp-kpis small{display:block;font-size:11px;font-weight:700;color:var(--g);text-transform:uppercase;letter-spacing:.4px}.tp-kpis b{display:block;font-size:20px}.tp-kpis span{font-size:12px;color:var(--g)}
+.tp-kpis .rojo b{color:var(--r)}.tp-kpis .verde b{color:#0f6f5c}.tp-kpis .tp-ahorro{background:linear-gradient(135deg,#e9f9f2,#fff);border-color:#bfe9d6}.tp-kpis .tp-ahorro b{color:#0f6f5c}
+.tp-datos{font-size:13.5px;color:var(--g);background:#fff;border:1px dashed var(--b);border-radius:12px;padding:8px 12px}
+.tp-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}.tp-h h3{margin:0;color:var(--v);font-size:15.5px}
+.tp-linea{display:flex;gap:6px;overflow-x:auto;padding:4px 2px 8px}
+.tp-mes{flex:0 0 84px;border-radius:12px;padding:8px 6px;text-align:center;background:#f3f6f5;border:1px solid var(--b);position:relative}
+.tp-mes i{display:grid;place-items:center;width:24px;height:24px;margin:0 auto 4px;border-radius:50%;font-style:normal;font-weight:800;font-size:13px;background:#dfe9e6;color:#fff}
+.tp-mes b{display:block;font-size:13px;text-transform:capitalize}.tp-mes small{font-size:10.5px;color:var(--g)}
+.tp-mes.PAGADO{background:#e9f8f1;border-color:#bfe9d6}.tp-mes.PAGADO i{background:#13a37f}
+.tp-mes.MORA{background:#fdecea;border-color:#f5c2bc}.tp-mes.MORA i{background:var(--r)}
+.tp-mes.DEL_MES{background:#fff8e1;border-color:#f3dc8f}.tp-mes.DEL_MES i{background:#e8b21e}
+.tp-mes.hoy{box-shadow:0 0 0 2px var(--n)}
+.tp-per{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid #edf2f1}.tp-per b{display:block;font-size:14px}.tp-per small{color:var(--g);font-size:12px}.tp-per .tp-av{flex-basis:34px;width:34px;height:34px;font-size:12px}
+.tp-per.tit .tp-av{background:linear-gradient(135deg,var(--n),#f0a050)}
+.tp-sol{border-left:4px solid #ccc;padding:6px 10px;margin-bottom:6px;background:#fafcfb;border-radius:8px}.tp-sol.PENDIENTE{border-color:var(--n)}.tp-sol.APROBADO{border-color:#13a37f}
+tr.tp-anul td{opacity:.55;text-decoration:line-through}tr.tp-anul td:last-child,tr.tp-anul td:nth-last-child(2){text-decoration:none}
+.tp-modal{position:fixed;inset:0;background:#0b2a2499;backdrop-filter:blur(3px);z-index:60;display:flex;align-items:flex-start;justify-content:center;padding:4vh 12px;overflow-y:auto}
+.tp-caja{position:relative;background:#fff;border-radius:20px;padding:20px 22px;width:100%;max-width:620px;box-shadow:0 24px 60px #0005;animation:tpEntra .2s ease-out}
+@keyframes tpEntra{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
+.tp-caja>.tp-x{position:absolute;right:12px;top:10px;border:0;background:#f1f5f4;border-radius:50%;width:32px;height:32px;cursor:pointer;font-size:15px}
+.tp-mt{margin:0 0 8px;color:var(--v);font-size:20px}
+.tp-grande{font-size:24px!important;font-weight:800;color:var(--v)}
+.tp-msel{display:flex;flex-direction:column;gap:4px;margin-top:8px;max-height:200px;overflow:auto}
+.tp-ck{display:flex!important;align-items:center;gap:8px;text-transform:none!important;letter-spacing:0!important;font-size:14px!important;color:var(--t)!important;font-weight:600!important;flex-wrap:wrap}.tp-ck input[type=checkbox]{width:18px;height:18px}
+.tp-prev{margin-top:10px;background:#f6faf9;border-radius:12px;padding:10px;font-size:13.5px}
+.tp-bf{display:grid;grid-template-columns:2fr .7fr 1.2fr 1.4fr 1.2fr auto;gap:6px;margin-top:6px}@media(max-width:700px){.tp-bf{grid-template-columns:1fr 1fr}}
+.tp-recibo{border:2px dashed #bfe0d6;border-radius:16px;padding:16px}
+.tp-rc-cab{display:flex;justify-content:space-between;gap:8px;border-bottom:2px solid var(--v);padding-bottom:8px}.tp-rc-cab b{color:var(--v)}.tp-rc-cab small{display:block;color:var(--g);font-size:11px}.tp-rc-n{text-align:right;font-size:12px;color:var(--g)}.tp-rc-n b{font-size:14px}
+.tp-rc-ok{width:54px;height:54px;border-radius:50%;margin:14px auto 4px;display:grid;place-items:center;background:linear-gradient(135deg,var(--v),var(--v2));color:#fff;font-size:28px;font-weight:800;animation:tpEntra .4s}
+.tp-rc-val{text-align:center;font-size:34px;font-weight:900;color:var(--v)}
+.tp-recibo th{width:80px}
+.tp-barras{display:flex;align-items:flex-end;gap:8px;height:170px;padding-top:16px}
+.tp-barras div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px}.tp-barras i{width:100%;max-width:52px;border-radius:8px 8px 3px 3px;background:linear-gradient(180deg,#13a37f,#0f6f5c);transition:height .6s}
+.tp-barras span{font-size:10.5px;color:var(--g);white-space:nowrap}.tp-barras b{font-size:12px;text-transform:capitalize;color:var(--g)}
+.tp-ir{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--b);border-radius:14px;padding:12px 14px;cursor:pointer;font:inherit;text-align:left}.tp-ir i{font-style:normal;font-size:22px}.tp-ir span{flex:1;font-size:13px;font-weight:700;color:var(--g)}.tp-ir b{font-size:22px;color:var(--v)}
+.tp-bienv{background:linear-gradient(120deg,#e9f8f1,#fff)}
+.rol-desc{font-size:12.5px;color:var(--g);margin-top:4px}
+
 </style>
 </head>
 <body>
@@ -468,11 +538,14 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1p
   </section>
 
 
-  <!-- USUARIOS TTP -->
+  <!-- USUARIOS TTP (Tarjeta de Salud TTP en la nube) -->
   <section id="t-ttp" class="oculto">
-    <div class="card"><label>Buscar usuario TTP</label><input id="tBuscar" placeholder="Cédula, nombre del cotizante o del beneficiario">
-      <p class="muted" style="margin:6px 0 0">Datos del archivo «Usuarios TTP», actualizados cada hora. Los pagos, facturas y recibos TTP se siguen haciendo en el 360 de siempre.</p></div>
-    <div id="tLista"></div>
+    <div class="card tp-barra">
+      <div class="tp-buscar"><span>🔎</span><input id="tBuscar" autocomplete="off" placeholder="Cédula, nombre, celular o N.º de tarjeta (titular o beneficiario)"></div>
+      <div class="chips" id="tpFiltros"></div>
+      <div class="tp-acc" id="tpAcc"></div>
+    </div>
+    <div id="tpVista"></div>
   </section>
 
   <!-- DIA -->
@@ -497,12 +570,14 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1p
     <h3 style="margin:0 0 8px;color:var(--v)">Personal con acceso</h3>
     <p class="muted">Agregue el correo de la persona. Luego ella entra por «Es mi primera vez: crear mi clave» con ese mismo correo.</p>
     <div class="grid g4" style="align-items:end"><div><label>Correo</label><input id="pCorreo" type="email"></div><div><label>Nombre</label><input id="pNom"></div>
-      <div><label>Rol</label><select id="pRol"><option>RECEPCION</option><option>ADMINISTRATIVO</option><option>LABORATORIO</option><option>ENFERMERIA</option><option>FARMACIA</option><option>MEDICO</option><option>ESPECIALISTA</option><option>CALIDAD</option><option>SERVICIOS GENERALES</option><option>GERENCIA</option></select></div>
+      <div><label>Rol</label><select id="pRol"><option value="ATENCION">ATENCIÓN AL USUARIO</option><option value="ADMINISTRATIVO_TTP">ADMINISTRATIVO TTP</option><option>LABORATORIO</option><option>CALIDAD</option><option>RECEPCION</option><option>ADMINISTRATIVO</option><option>ENFERMERIA</option><option>FARMACIA</option><option>MEDICO</option><option>ESPECIALISTA</option><option>SERVICIOS GENERALES</option><option>GERENCIA</option></select><div class="rol-desc" id="pRolDesc"></div></div>
       <div><button class="btn" id="bPer">Agregar</button></div></div><div id="pMsg"></div><div id="pLista" style="margin-top:10px"></div>
   </div></section>
 </main>
 </div>
 </div>
+
+<div id="tpModal" class="tp-modal oculto"><div class="tp-caja"><button class="tp-x" title="Cerrar">✕</button><div id="tpModalC"></div></div></div>
 
 <script>
 /* ===== Configuración ===== */
@@ -537,7 +612,7 @@ async function iniciar(){
   YO = p; $('login').classList.add('oculto'); $('app').classList.remove('oculto');
   $('hUsuario').textContent = p.nombre + ' · ' + p.rol;
   document.querySelectorAll('.gerencia').forEach(e => e.classList.toggle('oculto', p.rol !== 'GERENCIA'));
-  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('oculto', !puedeVer(b.dataset.t)));
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('oculto', !puedeVer(b.dataset.t))); ajustarMenu();
   $('fDia').value = hoyISO(); $('fDia').max = hoyISO();
   await cargarServicios(); armarRegistro(); await cargarDia(); escucharCambios(); vigilarAfiliaciones(); vigilarPagosLinea(); vigilarPqrs();
   let t0 = 'inicio'; try { t0 = localStorage.getItem('ami360_tab') || 'inicio'; } catch (e) {} if (!TITULOS[t0] || !puedeVer(t0) || (['personal', 'talento', 'cartera', 'th', 'conta'].indexOf(t0) >= 0 && p.rol !== 'GERENCIA')) t0 = 'inicio'; irA(t0);
@@ -566,14 +641,41 @@ const CON_DIA = ['registrar', 'lab', 'dia', 'caja', 'cierre'];
 const PERMISOS = {
   ADMINISTRATIVO: ['inicio','registrar','agenda','pacientes','ttp','pagosl','afiliaciones','sala','seguimiento','whatsapp','dia','caja','cierre','informes','especialistas','cumple','calidad','missol','seguridad'],
   RECEPCION: ['inicio','registrar','agenda','pacientes','ttp','pagosl','afiliaciones','sala','seguimiento','dia','caja','cierre','especialistas','calidad','missol','seguridad'],
-  LABORATORIO: ['inicio','registrar','agenda','pacientes','lab','sala','ambiente','dia','caja','calidad','missol','seguridad'],
+  /* Atención al usuario (regentes que facturan y atienden, auxiliar): pacientes, agenda y TTP (consulta y cobro, sin editar) */
+  ATENCION: ['inicio','registrar','pacientes','agenda','sala','dia','especialistas','ttp','pagosl','afiliaciones','missol','seguridad'],
+  /* Administrativo TTP: lo de atención + editar tarjetas, aprobar solicitudes del portal e indicadores TTP */
+  ADMINISTRATIVO_TTP: ['inicio','registrar','pacientes','agenda','sala','dia','especialistas','ttp','pagosl','afiliaciones','missol','seguridad'],
+  LABORATORIO: ['inicio','lab','ambiente','missol','seguridad'],
   ENFERMERIA: ['inicio','registrar','agenda','pacientes','lab','sala','seguimiento','ambiente','dia','caja','calidad','missol','seguridad'],
   FARMACIA: ['inicio','registrar','pacientes','farmacia','ambiente','tatama','dia','caja','calidad','missol','seguridad'],
   MEDICO: ['inicio','agenda','pacientes','sala','lab','seguimiento','calidad','missol','seguridad'],
   ESPECIALISTA: ['inicio','agenda','pacientes','sala','lab','calidad','missol','seguridad'],
-  CALIDAD: ['inicio','calidad','cumple','ambiente','seguimiento','informes','especialistas','missol','seguridad'],
+  CALIDAD: ['inicio','calidad','cumple','ambiente','seguimiento','missol','seguridad'],
   'SERVICIOS GENERALES': ['inicio','calidad','missol','seguridad']
 };
+const ROLES_DESC = {
+  GERENCIA: 'Ve y administra todo.',
+  ADMINISTRATIVO_TTP: 'Atención al usuario + edita tarjetas TTP (núcleo, tarifa, retiro), aprueba solicitudes del portal e indicadores TTP.',
+  ATENCION: 'Registra pacientes, agenda, sala, atenciones del día y especialistas; consulta TTP y registra pagos (sin editar). Sin caja, cierre ni informes.',
+  RECEPCION: 'Recepción completa con caja y cierre del día.',
+  ADMINISTRATIVO: 'Recepción, caja, informes y cumplimiento.',
+  LABORATORIO: 'Laboratorio, temperatura y humedad.',
+  CALIDAD: 'Calidad, cumplimiento normativo, temperatura y humedad, seguimiento posatención.',
+  ENFERMERIA: 'Registro, agenda, laboratorio, sala y seguimiento.',
+  FARMACIA: 'Farmacia por lotes, ambiente y Tatamá.',
+  MEDICO: 'Agenda, pacientes, sala, laboratorio y seguimiento.',
+  ESPECIALISTA: 'Agenda, pacientes, sala y laboratorio.',
+  'SERVICIOS GENERALES': 'Calidad y solicitudes.'
+};
+/* Oculta los títulos de grupo del menú que quedan vacíos y los enlaces al 360 viejo para quien no los usa */
+function ajustarMenu(){
+  const nav = $('tabs'); let g = null, vis = false;
+  [...nav.children].forEach(el => { if (el.classList.contains('grupo')) { if (g) g.classList.toggle('oculto', !vis); g = el; vis = false; } else if (!el.classList.contains('oculto')) vis = true; });
+  if (g) g.classList.toggle('oculto', !vis);
+  const ext = document.querySelector('.side .ext'), ver = YO && ['GERENCIA','ADMINISTRATIVO','CALIDAD','RECEPCION'].indexOf(YO.rol) >= 0;
+  if (ext) { ext.classList.toggle('oculto', !ver); if (ext.previousElementSibling && ext.previousElementSibling.classList.contains('grupo')) ext.previousElementSibling.classList.toggle('oculto', !ver);
+    if (YO && YO.rol === 'CALIDAD') ext.querySelectorAll('a').forEach(a => a.classList.toggle('oculto', !/m=(calidad|cursos)/.test(a.href))); }
+}
 function puedeVer(t){ if (!YO) return false; if (YO.rol === 'GERENCIA') return true; return (PERMISOS[YO.rol] || ['inicio','missol','seguridad']).indexOf(t) >= 0; }
 function irA(t){
   if (YO && !puedeVer(t)) t = 'inicio';
@@ -583,7 +685,7 @@ function irA(t){
   $('hTitulo').firstChild.textContent = TITULOS[t] + ' ';
   $('side').classList.remove('abierta'); window.scrollTo(0, 0);
   try { localStorage.setItem('ami360_tab', t); } catch (e) {}
-  if (t === 'inicio') cargarInicio(); if (t === 'cierre') pintarCierre(); if (t === 'agenda') cargarAgenda(); if (t === 'lab') cargarLab(); if (t === 'ttp') $('tBuscar').focus(); if (t === 'personal') cargarPersonal(); if (t === 'pacientes') $('pBuscar').focus(); if (t === 'informes') prepInformes(); if (t === 'sala') cargarSala(); if (t === 'seguimiento') cargarSeguimiento(); if (t === 'afiliaciones') cargarAfiliaciones(); if (t === 'pagosl') cargarPagosLinea(); if (t === 'whatsapp') cargarWhatsapp(); if (t === 'calidad') cargarCalidad(); if (t === 'ambiente') cargarAmbiente(); if (t === 'farmacia') cargarFarmacia(); if (t === 'cumple') cargarCumple(); if (t === 'tatama') cargarTatama(); if (t === 'th') cargarTH(); if (t === 'missol') cargarMisSol(); if (t === 'especialistas') cargarEspecialistas(); if (t === 'talento') cargarTalento(); if (t === 'cartera') cargarCartera(); if (t === 'conta') cargarConta(); if (t === 'seguridad') cargarSeguridad();
+  if (t === 'inicio') cargarInicio(); if (t === 'cierre') pintarCierre(); if (t === 'agenda') cargarAgenda(); if (t === 'lab') cargarLab(); if (t === 'ttp') tpEntrar(); if (t === 'personal') cargarPersonal(); if (t === 'pacientes') $('pBuscar').focus(); if (t === 'informes') prepInformes(); if (t === 'sala') cargarSala(); if (t === 'seguimiento') cargarSeguimiento(); if (t === 'afiliaciones') cargarAfiliaciones(); if (t === 'pagosl') cargarPagosLinea(); if (t === 'whatsapp') cargarWhatsapp(); if (t === 'calidad') cargarCalidad(); if (t === 'ambiente') cargarAmbiente(); if (t === 'farmacia') cargarFarmacia(); if (t === 'cumple') cargarCumple(); if (t === 'tatama') cargarTatama(); if (t === 'th') cargarTH(); if (t === 'missol') cargarMisSol(); if (t === 'especialistas') cargarEspecialistas(); if (t === 'talento') cargarTalento(); if (t === 'cartera') cargarCartera(); if (t === 'conta') cargarConta(); if (t === 'seguridad') cargarSeguridad();
 }
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => irA(b.dataset.t));
 $('bMenu').onclick = () => $('side').classList.toggle('abierta');
@@ -910,31 +1012,344 @@ async function guardarRes(id, v){
 }
 
 
-/* ===== Usuarios TTP ===== */
-let tTtp = null;
-$('tBuscar').oninput = () => { clearTimeout(tTtp); tTtp = setTimeout(buscarTtp, 350); };
-const MESES_N = { enero: 1, febrero: 2, marzo: 3, abril: 4, mayo: 5, junio: 6, julio: 7, agosto: 8, septiembre: 9, octubre: 10, noviembre: 11, diciembre: 12 };
-function mesClave(t){ const p = String(t).toLowerCase().split(/\s+/); return (+p[1] || 0) * 100 + (MESES_N[p[0]] || 0); }
-async function buscarTtp(){
-  const q = $('tBuscar').value.trim(); if (q.length < 3) { $('tLista').innerHTML = ''; return; }
-  let r;
-  if (/^\d+$/.test(q)) r = await sb.from('ttp').select('*').or('documento.eq.' + q + ',doc_cotizante.eq.' + q).limit(30);
-  else { const w = q.toUpperCase().replace(/[^A-ZÁÉÍÓÚÑÜ ]/g, '').trim().replace(/\s+/g, '*'); if (!w) return; r = await sb.from('ttp').select('*').or('nombre.ilike.*' + w + '*,cotizante.ilike.*' + w + '*').order('cotizante').limit(30); }
-  const lista = r.data || [];
-  if (!lista.length) { $('tLista').innerHTML = '<div class="card"><p class="muted">No aparece en Usuarios TTP.</p></div>'; return; }
-  const hoy = new Date(Date.now() - 5 * 3600e3), claveHoy = hoy.getUTCFullYear() * 100 + hoy.getUTCMonth() + 1;
-  $('tLista').innerHTML = lista.map(t => {
-    const alDia = String(t.estado).toLowerCase() === 'activos' && !t.meses_mora;
-    const meses = (t.meses || []).filter(m => mesClave(m.mes) <= claveHoy);
-    const cel = String(t.telefono || '').replace(/\D/g, '').slice(-10);
-    return '<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><div><b style="font-size:16px">' + esc(t.nombre) + '</b> <span class="muted">' + esc(t.documento) + '</span><br><span class="muted">' + (t.beneficiario ? 'Beneficiario de ' + esc(t.cotizante) + ' (' + esc(t.doc_cotizante || '') + ')' : 'Cotizante') + ' · Entidad ' + esc(t.entidad || '') + (t.tarifa ? ' · Tarifa ' + esc(t.tarifa) : '') + '</span></div>' +
-      '<div><span class="est ' + (alDia ? 'COPIADA' : 'ERROR') + '" style="font-size:13px">' + (alDia ? 'ACTIVO Y AL DÍA' : esc(String(t.estado || 'SIN ESTADO').toUpperCase()) + (t.meses_mora ? ' · ' + t.meses_mora + ' MES(ES) EN MORA' : '')) + '</span></div></div>' +
-      '<div class="chips" style="margin-top:8px">' + meses.map(m => '<span class="est ' + (/pagad/i.test(m.estado) ? 'COPIADA' : /mora/i.test(m.estado) ? 'ERROR' : 'PENDIENTE') + '" title="' + esc(m.estado) + '">' + esc(m.mes) + ': ' + esc(m.estado) + '</span>').join(' ') + '</div>' +
-      ((t.beneficiarios || []).length ? '<div class="muted" style="margin-top:8px"><b>Beneficiarios:</b> ' + t.beneficiarios.map(b => esc(b.nombre) + (b.documento ? ' (' + esc(b.documento) + ')' : '')).join(' · ') + '</div>' : '') +
-      '<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn peq" data-ttpreg="' + esc(t.documento) + '">Registrar atención</button>' + (['GERENCIA','ADMINISTRATIVO','RECEPCION'].indexOf(YO.rol) >= 0 ? '<button class="btn sec peq" data-ttpver="' + esc(t.beneficiario ? (t.doc_cotizante || '') : t.documento) + '">👁 Ver su portal TTP</button>' : '') + (cel.length === 10 ? '<a class="btn sec peq" target="_blank" rel="noopener" href="https://wa.me/57' + cel + '">WhatsApp ' + cel + '</a>' : '') + (t.direccion ? '<span class="muted" style="align-self:center">' + esc(t.direccion) + '</span>' : '') + '</div></div>';
-  }).join('');
-  document.querySelectorAll('[data-ttpver]').forEach(b => b.onclick = async () => { const w = window.open('', '_blank'); const { data, error } = await sb.rpc('portal_vista', { p_doc: b.dataset.ttpver }); if (error || !data) { if (w) w.close(); return toast('No se pudo abrir el portal: ' + ((error && error.message) || ''), 6000); } const u = 'portal.html#vista=' + data; if (w) w.location = u; else location.href = u; });
-  document.querySelectorAll('[data-ttpreg]').forEach(b => b.onclick = () => { const t = lista.find(x => x.documento === b.dataset.ttpreg); irA('registrar'); limpiar(); $('rDoc').value = t.documento; $('rNom').value = t.nombre; buscarDoc(); });
+/* ===== Tarjeta de Salud TTP · módulo completo en la nube (11 dic 2026) ===== */
+const TP = { filtro: 'TODOS', lista: [], ficha: null, vista: 'inicio', t: null };
+const TP_FILTROS = [['TODOS', 'Todos'], ['ACTIVOS', 'Activos'], ['AL_DIA', '🟢 Al día'], ['MORA', '🟠 En mora'], ['BLOQUEADOS', '🔴 Bloqueados'], ['RETIRADOS', '⚪ Retirados'], ['NUEVOS', '✨ Nuevos del mes']];
+const TP_MEDIOS = [['EFECTIVO', '💵 Efectivo'], ['TRANSFERENCIA', '🏦 Transferencia'], ['NEQUI', '📲 Nequi / llave'], ['EN_LINEA', '💳 En línea'], ['MIXTO', '➗ Mixto']];
+const TP_MEDIO_TXT = { EFECTIVO: 'Efectivo', TRANSFERENCIA: 'Transferencia', NEQUI: 'Nequi / llave', EN_LINEA: 'En línea', MIXTO: 'Efectivo + transferencia' };
+const TP_PARENTESCOS = ['Cónyuge o compañero(a)', 'Hijo(a)', 'Padre', 'Madre', 'Hermano(a)', 'Nieto(a)', 'Abuelo(a)', 'Suegro(a)', 'Tío(a)', 'Sobrino(a)', 'Otro'];
+const tpEditor = () => YO && ['GERENCIA', 'ADMINISTRATIVO_TTP'].indexOf(YO.rol) >= 0;
+const tpCobra = () => YO && ['GERENCIA', 'ADMINISTRATIVO_TTP', 'ATENCION', 'RECEPCION'].indexOf(YO.rol) >= 0;
+const tpVePortal = () => YO && ['GERENCIA', 'ADMINISTRATIVO', 'ADMINISTRATIVO_TTP', 'RECEPCION', 'ATENCION'].indexOf(YO.rol) >= 0;
+const tpCel = c => { const d = String(c || '').replace(/\D/g, '').slice(-10); return /^3\d{9}$/.test(d) ? d : ''; };
+const tpMesCorto = iso => { const m = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']; const p = String(iso).split('-'); return m[+p[1] - 1] + ' ' + String(p[0]).slice(2); };
+const tpMesLargo = iso => { const m = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']; const p = String(iso).split('-'); return m[+p[1] - 1] + ' ' + p[0]; };
+const tpMasMes = (iso, n) => { const p = String(iso).split('-'); const d = new Date(Date.UTC(+p[0], +p[1] - 1 + n, 1)); return d.toISOString().slice(0, 10); };
+const tpFecha = f => f ? new Date(f).toLocaleString('es-CO', { day: '2-digit', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+const tpIni = n => String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('');
+const tpNombre1 = n => { const p = String(n || '').trim().split(/\s+/)[0] || ''; return p.charAt(0) + p.slice(1).toLowerCase(); };
+function tpSemaforo(x){
+  if (x.estado === 'RETIRADO') return ['gris', '⚪ Retirado'];
+  if (x.estado === 'BLOQUEADO') return ['rojo', '🔴 Bloqueado' + (x.mora ? ' · debe ' + x.mora + ' mes' + (x.mora > 1 ? 'es' : '') : '')];
+  if (x.mora > 0) return [x.mora >= 2 ? 'rojo' : 'naranja', '🟠 Debe ' + x.mora + ' mes' + (x.mora > 1 ? 'es' : '') + ' · ' + pesos(x.deuda)];
+  if (x.del_mes > 0) return ['amarillo', '🟡 Al día · falta el mes actual'];
+  return ['verde', '🟢 Al día'];
+}
+async function tpRpc(fn, args){ const { data, error } = await sb.rpc(fn, args || {}); if (error) throw new Error(error.message); return data; }
+function tpModal(html, ancho){ $('tpModalC').innerHTML = html; $('tpModal').querySelector('.tp-caja').style.maxWidth = (ancho || 620) + 'px'; $('tpModal').classList.remove('oculto'); document.body.style.overflow = 'hidden'; }
+function tpCerrar(){ $('tpModal').classList.add('oculto'); $('tpModalC').innerHTML = ''; document.body.style.overflow = ''; }
+$('tpModal').addEventListener('click', e => { if (e.target.id === 'tpModal' || e.target.closest('.tp-x')) tpCerrar(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('tpModal').classList.contains('oculto')) tpCerrar(); });
+
+/* --- Barra superior y vistas --- */
+function tpEntrar(){
+  chips('tpFiltros', TP_FILTROS, TP.filtro, k => { TP.filtro = k; tpBuscar(); });
+  const acc = [];
+  if (tpEditor()) acc.push('<button class="btn peq" data-tpacc="nuevo">＋ Nuevo cotizante</button>', '<button class="btn sec peq" data-tpacc="ind">📊 Indicadores</button>', '<button class="btn sec peq" data-tpacc="sol">📨 Solicitudes del portal <span class="badge oculto" id="tpSolN">0</span></button>', '<button class="btn sec peq" data-tpacc="p360">🔁 Por pasar al 360 <span class="badge oculto" id="tpP360N">0</span></button>');
+  acc.push('<button class="btn sec peq" data-tpacc="hoy">🧾 Pagos de hoy</button>');
+  $('tpAcc').innerHTML = acc.join('');
+  $('tpAcc').querySelectorAll('[data-tpacc]').forEach(b => b.onclick = () => { const a = b.dataset.tpacc; if (a === 'nuevo') tpEditar(null); if (a === 'ind') tpIndicadores(); if (a === 'sol') tpSolicitudes(); if (a === 'p360') tpPendientes360(); if (a === 'hoy') tpPagosHoy(); });
+  tpContadores();
+  if ($('tBuscar').value.trim().length >= 3) tpBuscar(); else if (TP.vista === 'ficha' && TP.ficha) tpPintarFicha(); else (tpEditor() ? tpIndicadores() : tpPagosHoy());
+  setTimeout(() => $('tBuscar').focus(), 50);
+}
+async function tpContadores(){
+  if (!tpEditor()) return;
+  const [a, b] = await Promise.all([sb.from('ttp_cambios').select('id', { count: 'exact', head: true }).eq('estado', 'PENDIENTE'), sb.from('ttp_pagos').select('id', { count: 'exact', head: true }).eq('hoja_estado', 'PENDIENTE').eq('anulado', false)]);
+  [['tpSolN', a.count], ['tpP360N', b.count]].forEach(([id, n]) => { if ($(id)) { $(id).textContent = n || 0; $(id).classList.toggle('oculto', !n); } });
+}
+$('tBuscar').oninput = () => { clearTimeout(TP.t); TP.t = setTimeout(tpBuscar, 300); };
+$('tBuscar').onkeydown = e => { if (e.key === 'Enter') { clearTimeout(TP.t); tpBuscar(); } };
+
+async function tpBuscar(){
+  const q = $('tBuscar').value.trim();
+  if (q.length < 3 && TP.filtro === 'TODOS') { if (TP.vista === 'lista') (tpEditor() ? tpIndicadores() : tpPagosHoy()); return; }
+  TP.vista = 'lista';
+  $('tpVista').innerHTML = '<div class="card"><p class="muted">Buscando…</p></div>';
+  try { TP.lista = await tpRpc('ttp_buscar', { p_q: q.length >= 3 ? q : '', p_filtro: TP.filtro, p_limite: 120 }) || []; }
+  catch (e) { $('tpVista').innerHTML = '<div class="card"><div class="aviso mal">' + esc(e.message) + '</div></div>'; return; }
+  if (!TP.lista.length) { $('tpVista').innerHTML = '<div class="card tp-vacio"><div style="font-size:40px">🔍</div><b>No encontramos usuarios TTP con esa búsqueda.</b><p class="muted">Pruebe con la cédula del titular o de un beneficiario, el celular o el número de tarjeta.</p>' + (tpEditor() ? '<button class="btn" onclick="tpEditar(null)">＋ Crear cotizante nuevo</button>' : '') + '</div>'; return; }
+  $('tpVista').innerHTML = '<p class="muted" style="margin:0 0 8px">' + TP.lista.length + (TP.lista.length >= 120 ? '+' : '') + ' cotizante(s). Toque uno para ver su tarjeta.</p><div class="tp-grid">' + TP.lista.map(x => {
+    const s = tpSemaforo(x);
+    return '<button class="tp-item ' + s[0] + '" data-tpabrir="' + esc(x.documento) + '"><span class="tp-av">' + esc(tpIni(x.nombre)) + '</span><span class="tp-it"><b>' + esc(x.nombre) + '</b><small>CC ' + esc(x.documento) + (x.entidad ? ' · Tarjeta N.º ' + esc(x.entidad) : '') + ' · 👪 ' + (1 + (x.beneficiarios || 0)) + '</small>' +
+      (x.coincide_ben ? '<small>Beneficiario: ' + esc(x.coincide_ben) + '</small>' : '') + '<span class="tp-pill ' + s[0] + '">' + s[1] + '</span></span><span class="tp-tar">' + (x.tarifa ? pesos(x.tarifa) + '<small>/mes</small>' : esc(x.tarifa_texto || 'Sin tarifa')) + '</span></button>';
+  }).join('') + '</div>';
+  $('tpVista').querySelectorAll('[data-tpabrir]').forEach(b => b.onclick = () => tpAbrir(b.dataset.tpabrir));
+}
+
+/* --- Ficha del núcleo --- */
+async function tpAbrir(doc){
+  TP.vista = 'ficha';
+  $('tpVista').innerHTML = '<div class="card"><p class="muted">Abriendo la tarjeta…</p></div>';
+  try { TP.ficha = await tpRpc('ttp_ficha', { p_doc: doc }); } catch (e) { $('tpVista').innerHTML = '<div class="card"><div class="aviso mal">' + esc(e.message) + '</div></div>'; return; }
+  if (!TP.ficha) { $('tpVista').innerHTML = '<div class="card"><div class="aviso nar">No está en la nube todavía. Si es nuevo, créelo con «＋ Nuevo cotizante».</div></div>'; return; }
+  tpPintarFicha(); window.scrollTo(0, 0);
+}
+function tpPintarFicha(){
+  const F = TP.ficha, c = F.cotizante, r = F.resumen, ben = F.beneficiarios.filter(b => b.activo), antes = F.beneficiarios.filter(b => !b.activo);
+  const s = tpSemaforo({ estado: c.estado, mora: r.mora, deuda: r.deuda, del_mes: r.del_mes });
+  const cel = tpCel(c.celular), ed = r.puede_editar && tpEditor(), co = r.puede_cobrar && tpCobra();
+  const meses = F.meses, mesAct = r.mes_actual;
+  const ahorro = F.ahorro || {};
+  const linea = meses.length ? meses.map(m => '<div class="tp-mes ' + m.estado + (m.mes === mesAct ? ' hoy' : '') + '" title="' + esc(m.txt + ' · tarifa ' + pesos(m.tarifa) + ' · pagado ' + pesos(m.pagado)) + '"><i>' + (m.estado === 'PAGADO' ? '✓' : m.estado === 'MORA' ? '!' : m.pagado > 0 ? '½' : m.estado === 'DEL_MES' ? '•' : '') + '</i><b>' + tpMesCorto(m.mes) + '</b><small>' + (m.estado === 'PAGADO' ? 'Pagado' : m.pagado > 0 ? 'Abonó ' + pesos(m.pagado) : m.estado === 'MORA' ? 'En mora' : m.estado === 'DEL_MES' ? 'Este mes' : 'Programado') + '</small></div>').join('') : '<p class="muted">Sin meses programados.</p>';
+  const pagos = F.pagos.map(p => '<tr class="' + (p.anulado ? 'tp-anul' : '') + '"><td style="white-space:nowrap">' + tpFecha(p.fecha) + '</td><td><b>' + esc(p.origen === 'HOJA' ? (p.factura || 'Pago 360') : (p.recibo || '')) + '</b>' + (p.origen === 'HOJA' ? '<br><small class="muted">360 de siempre</small>' : '') + '</td><td>' + esc(TP_MEDIO_TXT[p.medio] || p.medio) + '</td><td>' + (p.aplicacion || []).map(a => tpMesCorto(a.mes) + (a.valor ? ' ' + pesos(a.valor) : '')).join(', ') + '</td><td class="der"><b>' + pesos(p.valor) + '</b></td><td style="white-space:nowrap">' + esc(p.registrado_por || '') + (p.anulado ? '<br><span class="est ANULADA" title="' + esc(p.anulado_motivo || '') + '">Anulado</span>' : p.origen !== 'HOJA' && p.hoja_estado === 'PENDIENTE' ? '<br><span class="est PENDIENTE" title="Falta registrarlo también en el 360 de siempre">Falta en el 360</span>' : '') + '</td><td style="white-space:nowrap">' + (p.anulado ? '' : '<button class="btn sec peq" data-tprec="' + p.id + '">🧾</button>' + (ed ? ' <button class="btn sec peq" data-tpanul="' + p.id + '" title="Anular">✕</button>' : '')) + '</td></tr>').join('');
+  const solP = (F.cambios || []).filter(x => x.estado === 'PENDIENTE');
+  const linP = (F.pagos_linea || []).filter(x => !x.aplicado);
+  $('tpVista').innerHTML =
+    '<div class="tp-volver"><button class="btn sec peq" id="tpVolver">← Volver</button>' + (c.gestion_nube ? '<span class="tp-nube" title="Esta tarjeta ya se maneja en la nube: lo que cambie aquí manda sobre la hoja.">☁️ Gestionada en la nube</span>' : '<span class="tp-nube hoja" title="Los datos llegan de la hoja del 360 cada hora. Al cobrar o editar aquí pasa a manejarse en la nube.">📄 Sincronizada con la hoja</span>') + '</div>' +
+    '<div class="tp-ficha">' +
+      '<div class="tp-tarjeta ' + s[0] + '"><div class="tp-tt"><div><small>AMI SALUD IPS</small><b>Tarjeta de Salud TTP</b></div><div class="tp-chip"></div></div>' +
+        '<div class="tp-num">N.º ' + esc(c.entidad || '—') + '</div><div class="tp-tit">' + esc(c.nombre) + '</div><div class="tp-doc">CC ' + esc(c.documento) + (c.fecha_ingreso ? ' · desde ' + tpMesLargo(c.fecha_ingreso) : '') + '</div>' +
+        '<div class="tp-ben">' + (ben.length ? ben.map(b => '<span>' + esc(b.nombre.split(' ').slice(0, 2).join(' ')) + '</span>').join('') : '<span>Solo titular</span>') + '</div>' +
+        '<div class="tp-pie"><span class="tp-pill ' + s[0] + '">' + s[1] + '</span><b>' + (c.tarifa ? pesos(c.tarifa) + '<small>/mes</small>' : esc(c.tarifa_texto || 'Sin tarifa')) + '</b></div></div>' +
+      '<div class="tp-lado">' +
+        '<div class="tp-acciones">' +
+          (co && c.estado !== 'RETIRADO' || co && r.deuda > 0 ? '<button class="tp-a prim" id="tpBPagar"><i>💵</i>Registrar pago</button>' : '') +
+          (cel ? '<a class="tp-a" target="_blank" rel="noopener" href="https://wa.me/57' + cel + '?text=' + encodeURIComponent('Hola ' + tpNombre1(c.nombre) + ', le saludamos de AMI SALUD IPS. ') + '"><i>💬</i>WhatsApp</a>' : '<span class="tp-a off"><i>💬</i>Sin celular</span>') +
+          (tpVePortal() ? '<button class="tp-a" id="tpBPortal"><i>👁</i>Ver su portal</button>' : '') +
+          '<button class="tp-a" id="tpBAtencion"><i>🩺</i>Registrar atención</button>' +
+          (ed ? '<button class="tp-a" id="tpBEditar"><i>✏️</i>Editar datos</button><button class="tp-a" id="tpBBen"><i>👪</i>Agregar beneficiario</button><button class="tp-a" id="tpBTarifa"><i>💲</i>Cambiar tarifa</button><button class="tp-a" id="tpBEstado"><i>' + (c.estado === 'ACTIVO' ? '🚪</i>Retiro / bloqueo' : '♻️</i>Reactivar') + '</button>' : '') +
+        '</div>' +
+        '<div class="tp-kpis">' +
+          '<div class="' + (r.deuda ? 'rojo' : 'verde') + '"><small>Debe</small><b>' + pesos(r.deuda) + '</b><span>' + (r.mora ? r.mora + ' mes(es) vencido(s)' : 'Nada vencido') + '</span></div>' +
+          '<div><small>Este mes</small><b>' + pesos(r.del_mes) + '</b><span>' + (r.del_mes ? 'por pagar' : 'cubierto ✓') + '</span></div>' +
+          '<div class="verde"><small>Pagado hasta</small><b>' + (r.pagado_hasta ? tpMesCorto(r.pagado_hasta) : '—') + '</b><span>' + pesos(r.pagado_anio) + ' en el año</span></div>' +
+          '<div class="tp-ahorro"><small>💚 Ahorro con la tarjeta</small><b>' + pesos(ahorro.total) + '</b><span>en ' + (ahorro.atenciones || 0) + ' atención(es) del núcleo</span></div>' +
+        '</div>' +
+        '<div class="tp-datos">📱 ' + esc(c.celular || 'Sin celular') + ' · 📍 ' + esc(c.direccion || 'Sin dirección') + (c.correo ? ' · ✉ ' + esc(c.correo) : '') + (c.fecha_retiro ? ' · Retiro: ' + esc(c.fecha_retiro) : '') + (c.observacion ? '<br>🗒 ' + esc(c.observacion) : '') + '</div>' +
+      '</div>' +
+    '</div>' +
+    (linP.length ? '<div class="aviso nar">💳 Tiene ' + linP.length + ' pago(s) en línea aprobado(s) sin aplicar a los meses. <button class="btn peq" id="tpBLinea">Aplicar ahora</button></div>' : '') +
+    (solP.length ? '<div class="aviso info">📨 Tiene ' + solP.length + ' solicitud(es) del portal por revisar. ' + (ed ? '<button class="btn sec peq" id="tpBSolF">Revisar</button>' : 'Las aprueba Adriana o gerencia.') + '</div>' : '') +
+    '<div class="card"><div class="tp-h"><h3>🗓 Línea de tiempo de la tarjeta</h3><span class="muted">✓ pagado · ½ abono · ! en mora · • este mes</span></div><div class="tp-linea">' + linea + '</div></div>' +
+    '<div class="grid g2"><div class="card"><div class="tp-h"><h3>👪 Núcleo familiar (' + (1 + ben.length) + ' personas)</h3></div>' +
+      '<div class="tp-per tit"><span class="tp-av">' + esc(tpIni(c.nombre)) + '</span><div><b>' + esc(c.nombre) + '</b><small>Titular · CC ' + esc(c.documento) + '</small></div></div>' +
+      ben.map(b => '<div class="tp-per"><span class="tp-av">' + esc(tpIni(b.nombre)) + '</span><div><b>' + esc(b.nombre) + '</b><small>' + esc([b.parentesco, (b.tipo_doc || '') + ' ' + (b.documento || 'sin documento')].filter(Boolean).join(' · ')) + '</small></div><span style="margin-left:auto;display:flex;gap:6px"><button class="btn sec peq" data-tpaten="' + esc(b.documento || '') + '" data-n="' + esc(b.nombre) + '" title="Registrar atención">🩺</button>' + (ed ? '<button class="btn sec peq" data-tpquitar="' + b.id + '" title="Retirar del núcleo">✕</button>' : '') + '</span></div>').join('') +
+      (antes.length ? '<details style="margin-top:8px"><summary class="muted">Retirados del núcleo (' + antes.length + ')</summary>' + antes.map(b => '<div class="muted" style="padding:4px 0">' + esc(b.nombre) + ' · ' + esc(b.documento || '') + (b.hasta ? ' · hasta ' + esc(b.hasta) : '') + '</div>').join('') + '</details>' : '') +
+      (r.tarifa_sugerida && c.tarifa && r.tarifa_sugerida !== c.tarifa ? '<p class="muted" style="margin:8px 0 0">Tarifa vigente para ' + (1 + ben.length) + ' persona(s): <b>' + pesos(r.tarifa_sugerida) + '</b> (la de esta tarjeta es ' + pesos(c.tarifa) + '; las tarifas antiguas se respetan).</p>' : '') +
+    '</div><div class="card"><div class="tp-h"><h3>📨 Solicitudes desde su portal</h3></div>' + ((F.cambios || []).length ? F.cambios.map(x => '<div class="tp-sol ' + x.estado + '"><b>' + esc(TIPO_CAMBIO[x.tipo] || x.tipo) + '</b> · <span class="muted">' + tpFecha(x.creado) + '</span><br><small>' + esc(tpDetCambio(x)) + '</small> <span class="est ' + (x.estado === 'PENDIENTE' ? 'PENDIENTE' : x.estado === 'APROBADO' ? 'COPIADA' : 'ANULADA') + '">' + x.estado + '</span></div>').join('') : '<p class="muted">No ha pedido cambios desde el portal.</p>') + '</div></div>' +
+    '<div class="card"><div class="tp-h"><h3>🧾 Pagos</h3><span class="muted">Incluye los del 360 de siempre (desde sept. 2026)</span></div>' + (pagos ? '<div style="overflow:auto"><table><tr><th>Fecha</th><th>Recibo</th><th>Medio</th><th>Meses</th><th class="der">Valor</th><th>Registró</th><th></th></tr>' + pagos + '</table></div>' : '<p class="muted">Aún no hay pagos registrados.</p>') + '</div>';
+  $('tpVolver').onclick = () => { TP.vista = 'lista'; $('tBuscar').value.trim().length >= 3 || TP.filtro !== 'TODOS' ? tpBuscar() : (tpEditor() ? tpIndicadores() : tpPagosHoy()); };
+  if ($('tpBPagar')) $('tpBPagar').onclick = tpPagar;
+  if ($('tpBPortal')) $('tpBPortal').onclick = () => tpPortal(c.documento);
+  $('tpBAtencion').onclick = () => tpAtencion(c.documento, c.nombre);
+  if ($('tpBEditar')) $('tpBEditar').onclick = () => tpEditar(c);
+  if ($('tpBBen')) $('tpBBen').onclick = tpBenAgregar;
+  if ($('tpBTarifa')) $('tpBTarifa').onclick = tpTarifa;
+  if ($('tpBEstado')) $('tpBEstado').onclick = tpEstado;
+  if ($('tpBLinea')) $('tpBLinea').onclick = async () => { for (const l of linP) { try { const rr = await tpRpc('ttp_aplicar_pago_linea', { p_id: l.id }); toast('✓ Pago en línea aplicado: ' + rr.recibo); } catch (e) { toast('No se aplicó: ' + e.message, 6000); } } tpAbrir(c.documento); };
+  if ($('tpBSolF')) $('tpBSolF').onclick = tpSolicitudes;
+  $('tpVista').querySelectorAll('[data-tprec]').forEach(b => b.onclick = async () => { try { tpRecibo(await tpRpc('ttp_recibo', { p_id: +b.dataset.tprec })); } catch (e) { toast(e.message); } });
+  $('tpVista').querySelectorAll('[data-tpanul]').forEach(b => b.onclick = async () => { const m = prompt('¿Por qué se anula este pago? (queda en la auditoría)'); if (m === null) return; try { await tpRpc('ttp_anular_pago', { p_id: +b.dataset.tpanul, p_motivo: m }); toast('Pago anulado y meses devueltos.'); tpAbrir(c.documento); } catch (e) { toast(e.message, 6000); } });
+  $('tpVista').querySelectorAll('[data-tpquitar]').forEach(b => b.onclick = () => tpBenQuitar(+b.dataset.tpquitar));
+  $('tpVista').querySelectorAll('[data-tpaten]').forEach(b => b.onclick = () => tpAtencion(b.dataset.tpaten, b.dataset.n));
+}
+function tpDetCambio(x){ const d = x.detalle || {}; return x.tipo === 'AGREGAR_BENEFICIARIO' ? [d.nombre, d.documento, d.parentesco].filter(Boolean).join(' · ') : x.tipo === 'RETIRAR_BENEFICIARIO' ? (d.nombre || '') : x.tipo === 'CAMBIAR_CELULAR' ? 'Nuevo: ' + (d.celular || '') : x.tipo === 'CAMBIAR_DIRECCION' ? (d.direccion || '') : (d.texto || ''); }
+async function tpPortal(doc){ const w = window.open('', '_blank'); try { const tok = await tpRpc('portal_vista', { p_doc: doc }); const u = 'portal.html#vista=' + tok; if (w) w.location = u; else location.href = u; } catch (e) { if (w) w.close(); toast('No se pudo abrir el portal: ' + e.message, 6000); } }
+function tpAtencion(doc, nombre){ irA('registrar'); limpiar(); $('rDoc').value = doc || ''; $('rNom').value = nombre || ''; if (doc) buscarDoc(); }
+
+/* --- Registrar pago --- */
+function tpPagar(){
+  const F = TP.ficha, c = F.cotizante, r = F.resumen;
+  const pend = F.meses.filter(m => m.falta > 0);
+  const ultimo = F.meses.length ? F.meses[F.meses.length - 1].mes : r.mes_actual;
+  const ponerAlDia = r.deuda + r.del_mes;
+  const sugeridos = [];
+  if (ponerAlDia > 0) sugeridos.push([ponerAlDia, 'Ponerse al día']);
+  if (c.tarifa) [1, 2, 3, 6, 12].forEach(n => { const v = pend.slice(0, n).reduce((s, m) => s + m.falta, 0) + Math.max(0, n - pend.length) * c.tarifa; if (!sugeridos.some(x => x[0] === v)) sugeridos.push([v, n + (n === 1 ? ' mes' : ' meses')]); });
+  const P = { valor: sugeridos.length ? sugeridos[0][0] : c.tarifa, medio: 'EFECTIVO', manual: false, sel: new Set() };
+  tpModal('<h2 class="tp-mt">💵 Registrar pago TTP</h2><p class="muted" style="margin:-4px 0 12px">' + esc(c.nombre) + ' · CC ' + esc(c.documento) + ' · Tarifa ' + (c.tarifa ? pesos(c.tarifa) : '—') + '</p>' +
+    '<label>Valor recibido</label><input id="tpVal" inputmode="numeric" class="tp-grande">' +
+    '<div class="chips" id="tpSug" style="margin-top:8px"></div>' +
+    '<label style="margin-top:14px">Medio de pago</label><div class="chips" id="tpMed"></div><div id="tpMix" class="oculto" style="margin-top:8px"><label>¿Cuánto en efectivo?</label><input id="tpEf" inputmode="numeric"></div>' +
+    '<label style="margin-top:14px">Meses a los que se aplica</label><div class="chips" id="tpModo"></div><div id="tpMeses" class="tp-msel"></div><div id="tpPrev" class="tp-prev"></div>' +
+    '<label style="margin-top:12px">Nota (opcional)</label><input id="tpNota" maxlength="200" placeholder="Ej.: comprobante Nequi 123, pagó el hijo…">' +
+    '<div id="tpPMsg"></div><div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button class="btn" id="tpPOk">✓ Registrar y generar recibo</button><button class="btn sec tp-x">Cancelar</button></div>', 640);
+  const pintarVal = () => { $('tpVal').value = P.valor ? Math.round(P.valor).toLocaleString('es-CO') : ''; prev(); };
+  chips('tpSug', sugeridos.map(x => [x[0], x[1] + ' · ' + pesos(x[0])]), P.valor, k => { P.valor = +k; P.manual = false; chipsModo(); pintarVal(); });
+  chips('tpMed', TP_MEDIOS, P.medio, k => { P.medio = k; $('tpMix').classList.toggle('oculto', k !== 'MIXTO'); });
+  const chipsModo = () => chips('tpModo', [['auto', '✨ Automático (los más antiguos primero)'], ['manual', '☑ Escoger meses']], P.manual ? 'manual' : 'auto', k => { P.manual = k === 'manual'; if (P.manual && !P.sel.size) pend.slice(0, 1).forEach(m => P.sel.add(m.mes)); if (P.manual) { P.valor = pend.filter(m => P.sel.has(m.mes)).reduce((s, m) => s + m.falta, 0); pintarVal(); } prev(); });
+  chipsModo();
+  function prev(){
+    $('tpMeses').innerHTML = P.manual ? pend.map(m => '<label class="tp-ck"><input type="checkbox" value="' + m.mes + '"' + (P.sel.has(m.mes) ? ' checked' : '') + '> ' + tpMesLargo(m.mes) + ' <span class="muted">' + pesos(m.falta) + (m.estado === 'MORA' ? ' · en mora' : '') + '</span></label>').join('') || '<p class="muted">No hay meses pendientes; deje el modo automático para adelantar.</p>' : '';
+    $('tpMeses').querySelectorAll('input').forEach(i => i.onchange = () => { i.checked ? P.sel.add(i.value) : P.sel.delete(i.value); P.valor = pend.filter(m => P.sel.has(m.mes)).reduce((s, m) => s + m.falta, 0); pintarVal(); });
+    // vista previa de cómo queda aplicado
+    let rest = P.valor || 0; const ap = [];
+    const lista = P.manual ? pend.filter(m => P.sel.has(m.mes)) : pend;
+    for (const m of lista) { if (rest <= 0) break; const v = Math.min(rest, m.falta); ap.push([m.mes, v, v >= m.falta]); rest -= v; }
+    let sig = ultimo; let n = 0;
+    while (!P.manual && rest > 0 && c.tarifa > 0 && n < 36) { sig = tpMasMes(sig, 1); const v = Math.min(rest, c.tarifa); ap.push([sig, v, v >= c.tarifa, true]); rest -= v; n++; }
+    $('tpPrev').innerHTML = ap.length ? '<b>Así queda:</b> ' + ap.map(a => '<span class="tp-pill ' + (a[2] ? 'verde' : 'amarillo') + '">' + tpMesCorto(a[0]) + ' ' + pesos(a[1]) + (a[2] ? ' ✓' : ' abono') + (a[3] ? ' ⏩' : '') + '</span>').join(' ') + (rest > 0 ? '<div class="aviso mal" style="margin-top:6px">Sobran ' + pesos(rest) + ': escoja más meses o use el modo automático.</div>' : '') : '<span class="muted">Escriba el valor.</span>';
+  }
+  $('tpVal').oninput = () => { P.valor = +String($('tpVal').value).replace(/\D/g, '') || 0; prev(); };
+  pintarVal();
+  $('tpPOk').onclick = async () => {
+    if (!P.valor) return msg('tpPMsg', 'Escriba el valor recibido.', 'mal');
+    const ef = P.medio === 'MIXTO' ? (+String($('tpEf').value).replace(/\D/g, '') || 0) : null;
+    if (P.medio === 'MIXTO' && (!ef || ef >= P.valor)) return msg('tpPMsg', 'En pago mixto escriba cuánto fue en efectivo (menos que el total).', 'mal');
+    if (!confirm('¿Registrar ' + pesos(P.valor) + ' (' + TP_MEDIO_TXT[P.medio] + ') a ' + c.nombre + '?')) return;
+    $('tpPOk').disabled = true; msg('tpPMsg', 'Registrando…');
+    try {
+      const rec = await tpRpc('ttp_registrar_pago', { p_doc: c.documento, p_valor: P.valor, p_medio: P.medio, p_meses: P.manual ? [...P.sel] : null, p_nota: $('tpNota').value || null, p_efectivo: ef, p_pago_linea: null });
+      sb.from('bitacora').insert({ usuario: YO.nombre, accion: 'PAGO TTP ' + rec.recibo, tabla: 'ttp_pagos', registro: String(rec.id) });
+      tpRecibo(rec); tpAbrir(c.documento); tpContadores();
+    } catch (e) { $('tpPOk').disabled = false; msg('tpPMsg', esc(e.message), 'mal'); }
+  };
+}
+
+/* --- Recibo --- */
+function tpTextoRecibo(r){
+  const meses = (r.aplicacion || []).map(a => tpMesLargo(a.mes) + ' (' + pesos(a.valor) + (a.completo ? '' : ', abono') + ')').join(', ');
+  return '*AMI SALUD IPS · Recibo de pago*\n*Tarjeta de Salud TTP*\n\nRecibo N.º ' + r.recibo + '\nFecha: ' + tpFecha(r.fecha) + '\nTitular: ' + r.cotizante + ' (CC ' + r.documento + ')' + (r.entidad ? '\nTarjeta N.º ' + r.entidad : '') +
+    '\nValor recibido: *' + pesos(r.valor) + '* · ' + (TP_MEDIO_TXT[r.medio] || r.medio) + '\nMeses: ' + meses +
+    '\n' + (r.mora_restante ? '⚠️ Aún quedan ' + r.mora_restante + ' mes(es) vencido(s).' : '✅ Queda al día' + (r.pagado_hasta ? ' hasta ' + tpMesLargo(r.pagado_hasta) : '') + '.') +
+    '\nRecibió: ' + (r.registrado_por || '') + '\n\n¡Gracias por cuidar su salud con nosotros! Para citas escríbale a nuestra asistente al 311 362 0668.';
+}
+function tpRecibo(r){
+  if (!r) return;
+  const cel = tpCel(r.celular), txt = tpTextoRecibo(r);
+  tpModal('<div class="tp-recibo" id="tpRecibo"><div class="tp-rc-cab"><div><b>AMI SALUD IPS</b><small>NIT 901.164.275-0 · Carrera 4 # 6-23, Anserma</small></div><div class="tp-rc-n">Recibo<br><b>' + esc(r.recibo) + '</b></div></div>' +
+    '<div class="tp-rc-ok">✓</div><div class="tp-rc-val">' + pesos(r.valor) + '</div><div class="muted" style="text-align:center">' + esc(TP_MEDIO_TXT[r.medio] || r.medio) + (r.medio === 'MIXTO' ? ' (efectivo ' + pesos(r.efectivo) + ' + transferencia ' + pesos(r.transferencia) + ')' : '') + ' · ' + tpFecha(r.fecha) + '</div>' +
+    '<table style="margin-top:12px"><tr><th>Titular</th><td>' + esc(r.cotizante) + ' · CC ' + esc(r.documento) + (r.entidad ? ' · Tarjeta N.º ' + esc(r.entidad) : '') + '</td></tr>' +
+    '<tr><th>Meses</th><td>' + (r.aplicacion || []).map(a => '<span class="tp-pill ' + (a.completo ? 'verde' : 'amarillo') + '">' + tpMesLargo(a.mes) + ' · ' + pesos(a.valor) + (a.completo ? ' ✓' : ' abono') + '</span>').join(' ') + '</td></tr>' +
+    '<tr><th>Estado</th><td>' + (r.mora_restante ? '⚠️ Quedan ' + r.mora_restante + ' mes(es) vencido(s)' : '✅ Al día' + (r.pagado_hasta ? ' hasta ' + tpMesLargo(r.pagado_hasta) : '')) + '</td></tr>' +
+    '<tr><th>Recibió</th><td>' + esc(r.registrado_por || '') + '</td></tr>' + (r.nota ? '<tr><th>Nota</th><td>' + esc(r.nota) + '</td></tr>' : '') + '</table>' +
+    (r.anulado ? '<div class="aviso mal">Este pago fue anulado.</div>' : '') + '</div>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">' +
+    (cel ? '<a class="btn" id="tpRWa" target="_blank" rel="noopener" href="https://wa.me/57' + cel + '?text=' + encodeURIComponent(txt) + '">💬 Enviar recibo por WhatsApp</a>' : '<span class="aviso nar" style="margin:0">Sin celular registrado: actualícelo para enviar el recibo.</span>') +
+    (cel && window.TP_WA_PLANTILLA ? '<button class="btn sec" id="tpRWa311">📲 Enviar desde la línea 311</button>' : '') +
+    '<button class="btn sec" id="tpRImp">🖨 Imprimir</button><button class="btn sec" id="tpRCop">📋 Copiar texto</button><button class="btn sec tp-x">Cerrar</button></div><div id="tpRMsg"></div>', 560);
+  if ($('tpRWa')) $('tpRWa').addEventListener('click', () => sb.rpc('ttp_marcar_wa', { p_id: r.id, p_estado: 'ENLACE WA.ME' }));
+  $('tpRCop').onclick = async () => { try { await navigator.clipboard.writeText(txt.replace(/\*/g, '')); toast('Recibo copiado.'); } catch (e) { prompt('Copie el recibo:', txt); } };
+  $('tpRImp').onclick = () => { const w = window.open('', '_blank'); if (!w) return; w.document.write('<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Recibo ' + esc(r.recibo) + '</title><style>body{font-family:system-ui,Arial;max-width:380px;margin:20px auto;color:#18322c}.tp-rc-cab{display:flex;justify-content:space-between;border-bottom:2px solid #0f6f5c;padding-bottom:8px}.tp-rc-cab small{display:block;color:#6b7f7a;font-size:11px}.tp-rc-n{text-align:right}.tp-rc-ok{display:none}.tp-rc-val{font-size:34px;font-weight:800;text-align:center;margin:14px 0 4px;color:#0f6f5c}.muted{color:#6b7f7a;font-size:13px}table{width:100%;border-collapse:collapse;margin-top:10px}th,td{text-align:left;padding:6px 4px;border-bottom:1px solid #e3ecea;font-size:13px;vertical-align:top}th{color:#6b7f7a;width:70px}.tp-pill{display:inline-block;border:1px solid #9cc;border-radius:8px;padding:1px 6px;margin:1px;font-size:12px}p{font-size:12px;text-align:center;color:#6b7f7a}</style></head><body>' + $('tpRecibo').innerHTML + '<p>¡Gracias por cuidar su salud con nosotros!<br>Citas: nuestra asistente 311 362 0668</p><script>window.onload=()=>window.print()<\/script></body></html>'); w.document.close(); };
+  if ($('tpRWa311')) $('tpRWa311').onclick = async () => {
+    $('tpRWa311').disabled = true; msg('tpRMsg', 'Enviando por la línea 311…');
+    try { const { data, error } = await sb.functions.invoke('avisos-wa', { body: { accion: 'recibo_ttp', pago: r.id } }); if (error || !data || !data.ok) throw new Error((data && data.error) || (error && error.message) || 'No se envió'); msg('tpRMsg', '✓ Recibo enviado por WhatsApp desde la línea 311.', 'ok'); }
+    catch (e) { $('tpRWa311').disabled = false; msg('tpRMsg', 'No se envió desde la 311: ' + esc(e.message) + '. Use el botón verde (WhatsApp directo).', 'mal'); }
+  };
+}
+
+/* --- Edición (gerencia y administrativo TTP) --- */
+function tpBenFila(i){ return '<div class="tp-bf" data-i="' + i + '"><input placeholder="Nombres y apellidos" class="bn"><select class="bt"><option>CC</option><option>TI</option><option>RC</option><option>CE</option><option>PPT</option><option>PA</option></select><input placeholder="Documento" inputmode="numeric" class="bd"><select class="bp">' + TP_PARENTESCOS.map(p => '<option>' + p + '</option>').join('') + '</select><input type="date" class="bnac" title="Fecha de nacimiento"><button class="btn sec peq" onclick="this.parentNode.remove();tpTarNueva()">✕</button></div>'; }
+async function tpTarNueva(){ if (!$('tpEBen')) return; const n = $('tpEBen').querySelectorAll('.tp-bf').length; try { const t = await tpRpc('ttp_tarifa', { p_benef: n }); $('tpETarS').textContent = (1 + n) + ' persona(s) → tarifa ' + pesos(t); if (!$('tpETar').dataset.tocada) $('tpETar').value = t; } catch (e) {} }
+function tpEditar(c){
+  const nuevo = !c; c = c || {};
+  tpModal('<h2 class="tp-mt">' + (nuevo ? '✨ Nuevo cotizante TTP' : '✏️ Editar datos del titular') + '</h2>' +
+    '<div class="grid g2"><div><label>Cédula del titular</label><input id="tpEDoc" inputmode="numeric" value="' + esc(c.documento || '') + '"' + (nuevo ? '' : ' disabled') + '></div><div><label>Nombres y apellidos</label><input id="tpENom" value="' + esc(c.nombre || '') + '"></div>' +
+    '<div><label>Celular (WhatsApp)</label><input id="tpECel" inputmode="tel" value="' + esc(c.celular || '') + '"></div><div><label>Dirección</label><input id="tpEDir" value="' + esc(c.direccion || '') + '"></div>' +
+    '<div><label>Correo (opcional)</label><input id="tpECor" type="email" value="' + esc(c.correo || '') + '"></div><div><label>N.º de tarjeta</label><input id="tpEEnt" value="' + esc(c.entidad || '') + '" placeholder="' + (nuevo ? 'Se asigna sola' : '') + '"></div>' +
+    '<div><label>Fecha de ingreso</label><input id="tpEFi" type="date" value="' + esc(c.fecha_ingreso || hoyISO()) + '"></div>' +
+    (nuevo ? '<div><label>Tarifa mensual</label><input id="tpETar" inputmode="numeric" oninput="this.dataset.tocada=1"><small class="muted" id="tpETarS"></small></div>' : '<div><label>Observación</label><input id="tpEObs" value="' + esc(c.observacion || '') + '"></div>') + '</div>' +
+    (nuevo ? '<label style="margin-top:14px">Beneficiarios</label><div id="tpEBen"></div><button class="btn sec peq" id="tpEMas" style="margin-top:6px">＋ Agregar beneficiario</button><p class="muted">Tarifas: 1–2 personas ' + pesos(33000) + ' · 3–6 personas ' + pesos(66000) + ' · cada persona adicional ' + pesos(11000) + '. Se programan 12 meses desde el ingreso.</p>' : '') +
+    '<div id="tpEMsg"></div><div style="display:flex;gap:8px;margin-top:12px"><button class="btn" id="tpEOk">Guardar</button><button class="btn sec tp-x">Cancelar</button></div>', 760);
+  if (nuevo) { let i = 0; $('tpEMas').onclick = () => { $('tpEBen').insertAdjacentHTML('beforeend', tpBenFila(i++)); tpTarNueva(); }; tpTarNueva(); }
+  $('tpEOk').onclick = async () => {
+    const p = { documento: $('tpEDoc').value, nombre: $('tpENom').value, celular: $('tpECel').value, direccion: $('tpEDir').value, correo: $('tpECor').value, entidad: $('tpEEnt').value, fecha_ingreso: $('tpEFi').value };
+    if (nuevo) { p.tarifa = String($('tpETar').value).replace(/\D/g, '') || null; p.beneficiarios = [...$('tpEBen').querySelectorAll('.tp-bf')].map(f => ({ nombre: f.querySelector('.bn').value, tipo_doc: f.querySelector('.bt').value, documento: f.querySelector('.bd').value, parentesco: f.querySelector('.bp').value, nacimiento: f.querySelector('.bnac').value || null })).filter(b => b.nombre.trim()); }
+    else p.observacion = $('tpEObs').value;
+    if (p.celular && !tpCel(p.celular)) return msg('tpEMsg', 'El celular debe tener 10 dígitos y empezar por 3.', 'mal');
+    $('tpEOk').disabled = true;
+    try { const r = await tpRpc('ttp_guardar_cotizante', { p }); tpCerrar(); toast(nuevo ? '✓ Cotizante creado con sus meses programados.' : '✓ Datos guardados.'); tpAbrir(r.documento); }
+    catch (e) { $('tpEOk').disabled = false; msg('tpEMsg', esc(e.message), 'mal'); }
+  };
+}
+function tpOpcionesMes(){ const a = TP.ficha.resumen.mes_actual; return [0, 1, 2, 3].map(n => { const m = tpMasMes(a, n); return '<option value="' + m + '">' + tpMesLargo(m) + (n === 0 ? ' (este mes)' : '') + '</option>'; }).join(''); }
+async function tpBenAgregar(){
+  const c = TP.ficha.cotizante, n = TP.ficha.beneficiarios.filter(b => b.activo).length;
+  let sug = null; try { sug = await tpRpc('ttp_tarifa', { p_benef: n + 1 }); } catch (e) {}
+  tpModal('<h2 class="tp-mt">👪 Agregar beneficiario</h2><p class="muted">' + esc(c.nombre) + ' · hoy ' + (1 + n) + ' persona(s), pasa a ' + (2 + n) + '.</p><div id="tpBB">' + tpBenFila(0) + '</div>' +
+    '<label class="tp-ck" style="margin-top:12px"><input type="checkbox" id="tpBAj"' + (sug && sug !== c.tarifa ? ' checked' : '') + '> Ajustar la tarifa a <input id="tpBTar" inputmode="numeric" style="width:120px;display:inline-block" value="' + (sug || c.tarifa) + '"> desde <select id="tpBDes" style="width:auto;display:inline-block">' + tpOpcionesMes() + '</select></label>' +
+    '<p class="muted">Tarifa actual ' + pesos(c.tarifa) + '; tarifa vigente para ' + (2 + n) + ' personas: ' + pesos(sug) + '. Los meses anteriores conservan su tarifa.</p><div id="tpBMsg"></div><div style="display:flex;gap:8px"><button class="btn" id="tpBOk">Agregar</button><button class="btn sec tp-x">Cancelar</button></div>', 760);
+  $('tpBB').querySelector('.tp-bf button').remove();
+  $('tpBOk').onclick = async () => {
+    const f = $('tpBB').querySelector('.tp-bf'); const b = { nombre: f.querySelector('.bn').value, tipo_doc: f.querySelector('.bt').value, documento: f.querySelector('.bd').value, parentesco: f.querySelector('.bp').value, nacimiento: f.querySelector('.bnac').value || null };
+    $('tpBOk').disabled = true;
+    try { await tpRpc('ttp_beneficiario', { p_doc: c.documento, p_accion: 'AGREGAR', p_benef: b, p_tarifa: $('tpBAj').checked ? (+String($('tpBTar').value).replace(/\D/g, '') || null) : null, p_desde: $('tpBDes').value }); tpCerrar(); toast('✓ Beneficiario agregado.'); tpAbrir(c.documento); }
+    catch (e) { $('tpBOk').disabled = false; msg('tpBMsg', esc(e.message), 'mal'); }
+  };
+}
+async function tpBenQuitar(id){
+  const c = TP.ficha.cotizante, b = TP.ficha.beneficiarios.find(x => x.id === id), n = TP.ficha.beneficiarios.filter(x => x.activo).length;
+  let sug = null; try { sug = await tpRpc('ttp_tarifa', { p_benef: Math.max(0, n - 1) }); } catch (e) {}
+  tpModal('<h2 class="tp-mt">Retirar del núcleo</h2><p><b>' + esc(b.nombre) + '</b> deja de estar cubierto(a) por la tarjeta de ' + esc(c.nombre) + '.</p>' +
+    '<label class="tp-ck"><input type="checkbox" id="tpQAj"' + (sug && sug < c.tarifa ? ' checked' : '') + '> Ajustar la tarifa a <input id="tpQTar" inputmode="numeric" style="width:120px;display:inline-block" value="' + (sug || c.tarifa) + '"> desde <select id="tpQDes" style="width:auto;display:inline-block">' + tpOpcionesMes() + '</select></label>' +
+    '<div id="tpQMsg"></div><div style="display:flex;gap:8px;margin-top:10px"><button class="btn roj" id="tpQOk">Retirar</button><button class="btn sec tp-x">Cancelar</button></div>', 560);
+  $('tpQOk').onclick = async () => { $('tpQOk').disabled = true; try { await tpRpc('ttp_beneficiario', { p_doc: c.documento, p_accion: 'QUITAR', p_benef: { id }, p_tarifa: $('tpQAj').checked ? (+String($('tpQTar').value).replace(/\D/g, '') || null) : null, p_desde: $('tpQDes').value }); tpCerrar(); toast('✓ Retirado del núcleo.'); tpAbrir(c.documento); } catch (e) { $('tpQOk').disabled = false; msg('tpQMsg', esc(e.message), 'mal'); } };
+}
+function tpTarifa(){
+  const c = TP.ficha.cotizante, r = TP.ficha.resumen;
+  tpModal('<h2 class="tp-mt">💲 Cambiar tarifa</h2><p class="muted">Tarifa actual: <b>' + (c.tarifa ? pesos(c.tarifa) : esc(c.tarifa_texto || '—')) + '</b>. Vigente para este núcleo: ' + pesos(r.tarifa_sugerida) + '.</p>' +
+    '<div class="grid g2"><div><label>Nueva tarifa mensual</label><input id="tpTVal" inputmode="numeric" class="tp-grande" value="' + (r.tarifa_sugerida || '') + '"></div><div><label>Desde</label><select id="tpTDes">' + tpOpcionesMes() + '</select></div></div>' +
+    '<label style="margin-top:10px">Motivo</label><input id="tpTMot" placeholder="Ej.: ajuste por número de beneficiarios">' +
+    '<p class="muted">Se aplica a ese mes y a todos los meses programados que siguen y no estén pagados. Los meses anteriores conservan su tarifa.</p><div id="tpTMsg"></div><div style="display:flex;gap:8px"><button class="btn" id="tpTOk">Cambiar tarifa</button><button class="btn sec tp-x">Cancelar</button></div>', 560);
+  $('tpTOk').onclick = async () => { const v = +String($('tpTVal').value).replace(/\D/g, ''); if (!v && !confirm('¿Dejar la tarifa en $0 (no paga)?')) return; $('tpTOk').disabled = true;
+    try { const x = await tpRpc('ttp_cambiar_tarifa', { p_doc: c.documento, p_tarifa: v, p_desde: $('tpTDes').value, p_motivo: $('tpTMot').value || null }); tpCerrar(); toast('✓ Tarifa cambiada en ' + x.meses_actualizados + ' mes(es).'); tpAbrir(c.documento); } catch (e) { $('tpTOk').disabled = false; msg('tpTMsg', esc(e.message), 'mal'); } };
+}
+function tpEstado(){
+  const c = TP.ficha.cotizante, act = c.estado === 'ACTIVO';
+  tpModal('<h2 class="tp-mt">' + (act ? '🚪 Retiro o bloqueo de la tarjeta' : '♻️ Reactivar la tarjeta') + '</h2>' +
+    (act ? '<div class="chips" id="tpSE"></div>' : '') + '<div class="grid g2" style="margin-top:10px"><div><label>Fecha</label><input type="date" id="tpSF" value="' + hoyISO() + '"></div><div><label>Motivo</label><input id="tpSM"></div></div>' +
+    '<p class="muted">' + (act ? 'Retiro: desde el mes siguiente ya no se programan cobros (lo que deba hasta ese mes se conserva). Bloqueo: queda suspendida pero se conserva todo.' : 'Se vuelven a programar 12 meses desde la fecha indicada con la tarifa vigente.') + '</p><div id="tpSMsg"></div><div style="display:flex;gap:8px"><button class="btn ' + (act ? 'roj' : '') + '" id="tpSOk">Confirmar</button><button class="btn sec tp-x">Cancelar</button></div>', 560);
+  let e = act ? 'RETIRADO' : 'ACTIVO';
+  if (act) chips('tpSE', [['RETIRADO', '🚪 Retiro'], ['BLOQUEADO', '⛔ Bloqueo']], e, k => e = k);
+  $('tpSOk').onclick = async () => { $('tpSOk').disabled = true; try { await tpRpc('ttp_estado', { p_doc: c.documento, p_estado: e, p_fecha: $('tpSF').value, p_motivo: $('tpSM').value || null }); tpCerrar(); toast('✓ Listo.'); tpAbrir(c.documento); } catch (x) { $('tpSOk').disabled = false; msg('tpSMsg', esc(x.message), 'mal'); } };
+}
+
+/* --- Indicadores (gerencia y administrativo TTP) --- */
+async function tpIndicadores(){
+  if (!tpEditor()) return tpPagosHoy();
+  TP.vista = 'lista';
+  $('tpVista').innerHTML = '<div class="card"><p class="muted">Calculando indicadores…</p></div>';
+  let I; try { I = await tpRpc('ttp_indicadores'); } catch (e) { $('tpVista').innerHTML = '<div class="card"><div class="aviso mal">' + esc(e.message) + '</div></div>'; return; }
+  const pct = I.esperado_mes ? Math.min(100, Math.round(I.cubierto_mes * 100 / I.esperado_mes)) : 0;
+  const max = Math.max(1, ...I.serie.map(s => s.valor));
+  $('tpVista').innerHTML = '<div class="kpis">' + [
+    ['👪', 'Cotizantes activos', I.activos, 'verde', I.personas + ' personas cubiertas'], ['🟢', 'Al día', I.al_dia, 'verde', I.activos ? Math.round(I.al_dia * 100 / I.activos) + ' % de los activos' : ''],
+    ['✨', 'Ingresos del mes', I.ingresos_mes, '', 'nuevos cotizantes'], ['🚪', 'Retiros del mes', I.retiros_mes, I.retiros_mes ? 'naranja' : '', I.bloqueados + ' bloqueados'],
+    ['💵', 'Recaudo del mes', pesos(I.recaudo_mes), 'verde', I.pagos_mes + ' pagos · hoy ' + pesos(I.recaudo_hoy)], ['🟠', 'Cartera en mora', pesos(I.mora_valor), I.mora_valor ? 'rojo' : 'verde', I.mora_cotizantes + ' cotizantes' + (I.mora_retirados ? ' · retirados ' + pesos(I.mora_retirados) : '')]
+  ].map(k => '<div class="kpi2 ' + k[3] + '"><i>' + k[0] + '</i><span>' + k[1] + '</span><b>' + k[2] + '</b><small class="muted">' + k[4] + '</small></div>').join('') + '</div>' +
+  '<div class="grid g2"><div class="card"><div class="tp-h"><h3>🎯 Meta de recaudo de ' + tpMesLargo(I.mes).toLowerCase() + '</h3><b>' + pct + ' %</b></div><div class="barra"><i style="width:' + pct + '%"></i></div><p class="muted" style="margin:6px 0 12px">Cubierto ' + pesos(I.cubierto_mes) + ' de ' + pesos(I.esperado_mes) + ' que se debía cobrar este mes.</p>' +
+    '<div class="tp-h"><h3>📈 Recaudo de los últimos 6 meses</h3></div><div class="tp-barras">' + I.serie.map(s => '<div><span>' + (s.valor ? pesos(s.valor).replace('$', '$ ') : '') + '</span><i style="height:' + Math.max(3, Math.round(s.valor * 100 / max)) + '%"></i><b>' + tpMesCorto(s.mes) + '</b></div>').join('') + '</div>' +
+    '<p class="muted" style="margin-top:10px">Este mes por medio: ' + (Object.entries(I.por_medio || {}).map(([k, v]) => (TP_MEDIO_TXT[k] || k) + ' ' + pesos(v)).join(' · ') || '—') + '</p></div>' +
+    '<div class="card"><div class="tp-h"><h3>🚨 Mayores morosos</h3><button class="btn sec peq" onclick="TP.filtro=\'MORA\';tpEntrar();tpBuscar()">Ver todos</button></div>' + (I.top_morosos.length ? I.top_morosos.map(m => { const cel = tpCel(m.celular); return '<div class="tp-per"><span class="tp-av">' + esc(tpIni(m.nombre)) + '</span><div><b>' + esc(m.nombre) + '</b><small>' + m.meses + ' mes(es) · ' + pesos(m.deuda) + (m.estado === 'BLOQUEADO' ? ' · bloqueado' : '') + '</small></div><span style="margin-left:auto;display:flex;gap:6px">' + (cel ? '<a class="btn sec peq" target="_blank" rel="noopener" title="Recordatorio amable por WhatsApp" href="https://wa.me/57' + cel + '?text=' + encodeURIComponent('Hola ' + tpNombre1(m.nombre) + ', le saludamos de AMI SALUD IPS. Le recordamos que su Tarjeta de Salud TTP tiene ' + m.meses + ' mes(es) pendiente(s) por ' + pesos(m.deuda) + '. Puede pagar en la clínica o en línea. Cualquier inquietud, escríbale a nuestra asistente al 311 362 0668. ¡Gracias!') + '">💬</a>' : '') + '<button class="btn peq" data-tpabrir="' + esc(m.documento) + '">Abrir</button></span></div>'; }).join('') : '<p class="muted">🎉 Nadie está en mora.</p>') + '</div></div>' +
+  '<div class="grid g3">' + [['📨', 'Solicitudes del portal por aprobar', I.cambios_pendientes, 'tpSolicitudes()'], ['🔁', 'Pagos de la nube por pasar al 360 viejo', I.por_pasar_360, 'tpPendientes360()'], ['💳', 'Pagos en línea sin aplicar', I.linea_por_aplicar, "irA('pagosl')"]].map(k => '<button class="tp-ir" onclick="' + k[3] + '"><i>' + k[0] + '</i><span>' + k[1] + '</span><b>' + k[2] + '</b></button>').join('') + '</div>';
+  $('tpVista').querySelectorAll('[data-tpabrir]').forEach(b => b.onclick = () => tpAbrir(b.dataset.tpabrir));
+}
+
+/* --- Pagos de hoy, solicitudes del portal, pendientes por pasar al 360 --- */
+async function tpPagosHoy(){
+  TP.vista = 'lista';
+  const desde = new Date(hoyISO() + 'T00:00:00-05:00').toISOString();
+  const { data, error } = await sb.from('ttp_pagos').select('id,recibo,cotizante,fecha,valor,medio,registrado_por,anulado,aplicacion').gte('fecha', desde).order('fecha', { ascending: false }).limit(200);
+  if (error) { $('tpVista').innerHTML = '<div class="card"><div class="aviso mal">' + esc(error.message) + '</div></div>'; return; }
+  const L = (data || []).filter(p => !p.anulado), tot = L.reduce((s, p) => s + p.valor, 0);
+  const nom = {}; if (L.length) { const { data: cs } = await sb.from('ttp_cotizantes').select('documento,nombre').in('documento', [...new Set(L.map(p => p.cotizante))]); (cs || []).forEach(c => nom[c.documento] = c.nombre); }
+  $('tpVista').innerHTML = '<div class="card tp-bienv"><div><b style="font-size:18px">👋 ' + esc(tpNombre1(YO.nombre)) + ', busque al usuario TTP arriba</b><p class="muted" style="margin:4px 0 0">Por cédula (del titular o de un beneficiario), nombre, celular o número de tarjeta. Desde su tarjeta registra el pago, envía el recibo por WhatsApp y ve su portal.</p></div></div>' +
+    '<div class="card"><div class="tp-h"><h3>🧾 Pagos TTP de hoy</h3><b>' + pesos(tot) + '</b></div>' + (L.length ? '<table><tr><th>Hora</th><th>Recibo</th><th>Titular</th><th>Medio</th><th class="der">Valor</th><th>Registró</th><th></th></tr>' + L.map(p => '<tr><td>' + new Date(p.fecha).toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' }) + '</td><td><b>' + esc(p.recibo || '') + '</b></td><td><a href="#" data-tpabrir="' + esc(p.cotizante) + '">' + esc(nom[p.cotizante] || p.cotizante) + '</a></td><td>' + esc(TP_MEDIO_TXT[p.medio] || p.medio) + '</td><td class="der">' + pesos(p.valor) + '</td><td>' + esc(p.registrado_por || '') + '</td><td><button class="btn sec peq" data-tprec="' + p.id + '">🧾</button></td></tr>').join('') + '</table>' : '<p class="muted">Todavía no hay pagos TTP registrados hoy.</p>') + '</div>';
+  $('tpVista').querySelectorAll('[data-tpabrir]').forEach(b => b.onclick = e => { e.preventDefault(); tpAbrir(b.dataset.tpabrir); });
+  $('tpVista').querySelectorAll('[data-tprec]').forEach(b => b.onclick = async () => { try { tpRecibo(await tpRpc('ttp_recibo', { p_id: +b.dataset.tprec })); } catch (e) { toast(e.message); } });
+}
+async function tpSolicitudes(){
+  TP.vista = 'lista';
+  const { data, error } = await sb.from('ttp_cambios').select('*').order('creado', { ascending: false }).limit(100);
+  if (error) { $('tpVista').innerHTML = '<div class="card"><div class="aviso mal">' + esc(error.message) + '</div></div>'; return; }
+  const L = data || [], P = L.filter(x => x.estado === 'PENDIENTE'), H = L.filter(x => x.estado !== 'PENDIENTE').slice(0, 20);
+  const fila = x => '<div class="sol ' + (x.estado === 'PENDIENTE' ? 'NUEVA' : x.estado === 'APROBADO' ? 'AFILIADA' : 'RECHAZADA') + '"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><div><b>' + esc(TIPO_CAMBIO[x.tipo] || x.tipo) + '</b> · <a href="#" data-tpabrir="' + esc(x.documento) + '">' + esc(x.nombre || x.documento) + '</a> <span class="muted">CC ' + esc(x.documento) + '</span><br>' + esc(tpDetCambio(x)) + (x.tarifa_nueva ? '<br><span class="muted">Tarifa: ' + pesos(x.tarifa_actual) + ' → <b>' + pesos(x.tarifa_nueva) + '</b></span>' : '') + '</div><div style="text-align:right"><span class="est ' + (x.estado === 'PENDIENTE' ? 'PENDIENTE' : x.estado === 'APROBADO' ? 'COPIADA' : 'ANULADA') + '">' + x.estado + '</span><br><span class="muted" style="font-size:12px">' + tpFecha(x.creado) + '</span></div></div>' +
+    (x.estado === 'PENDIENTE' ? (tpEditor() ? '<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn peq" data-tpres="' + x.id + '" data-ok="1">✓ Aprobar y aplicar</button><button class="btn sec peq" data-tpres="' + x.id + '" data-ok="0">No aprobar</button></div>' : '<p class="muted" style="margin:6px 0 0">La aprueba Adriana o gerencia.</p>') : (x.nota || x.revisado_por ? '<p class="muted" style="margin:6px 0 0">' + esc(x.nota || '') + ' — ' + esc(x.revisado_por || '') + '</p>' : '')) + '</div>';
+  $('tpVista').innerHTML = '<div class="card"><div class="tp-h"><h3>📨 Solicitudes del portal por revisar (' + P.length + ')</h3></div><p class="muted" style="margin-top:0">Al aprobar, el cambio se aplica solo a la tarjeta (beneficiarios, tarifa desde el mes siguiente si el actual ya está pagado, celular, dirección o retiro) y el usuario lo ve en su portal.</p>' + (P.length ? P.map(fila).join('') : '<p class="muted">🎉 No hay solicitudes pendientes.</p>') + '</div>' + (H.length ? '<div class="card"><div class="tp-h"><h3>Resueltas recientemente</h3></div>' + H.map(fila).join('') + '</div>' : '');
+  $('tpVista').querySelectorAll('[data-tpabrir]').forEach(b => b.onclick = e => { e.preventDefault(); tpAbrir(b.dataset.tpabrir); });
+  $('tpVista').querySelectorAll('[data-tpres]').forEach(b => b.onclick = async () => {
+    const ok = b.dataset.ok === '1', nota = prompt(ok ? 'Nota para el usuario (opcional):' : '¿Por qué no se aprueba? (el usuario lo verá en su portal)', ''); if (nota === null) return;
+    b.disabled = true; try { await tpRpc('ttp_resolver_cambio', { p_id: +b.dataset.tpres, p_aprobar: ok, p_nota: nota || null }); toast(ok ? '✓ Aprobada y aplicada a la tarjeta.' : 'Listo, no aprobada.'); tpSolicitudes(); tpContadores(); } catch (e) { b.disabled = false; toast(e.message, 7000); }
+  });
+}
+async function tpPendientes360(){
+  TP.vista = 'lista';
+  const { data, error } = await sb.from('ttp_pagos').select('*').eq('hoja_estado', 'PENDIENTE').eq('anulado', false).order('fecha').limit(300);
+  if (error) { $('tpVista').innerHTML = '<div class="card"><div class="aviso mal">' + esc(error.message) + '</div></div>'; return; }
+  const L = data || []; const nom = {}; if (L.length) { const { data: cs } = await sb.from('ttp_cotizantes').select('documento,nombre').in('documento', [...new Set(L.map(p => p.cotizante))]); (cs || []).forEach(c => nom[c.documento] = c.nombre); }
+  $('tpVista').innerHTML = '<div class="card"><div class="tp-h"><h3>🔁 Pagos hechos en la nube que falta pasar al 360 de siempre (' + L.length + ')</h3></div><p class="muted" style="margin-top:0">Mientras dura la marcha blanca, la hoja «Usuarios TTP» sigue siendo la oficial: registre allá estos pagos y márquelos aquí.</p>' + (L.length ? '<table><tr><th>Fecha</th><th>Recibo</th><th>Titular</th><th>Meses</th><th>Medio</th><th class="der">Valor</th><th></th></tr>' + L.map(p => '<tr><td>' + tpFecha(p.fecha) + '</td><td><b>' + esc(p.recibo || '') + '</b></td><td>' + esc(nom[p.cotizante] || '') + ' <span class="muted">' + esc(p.cotizante) + '</span></td><td>' + (p.aplicacion || []).map(a => tpMesCorto(a.mes) + ' ' + pesos(a.valor)).join(', ') + '</td><td>' + esc(TP_MEDIO_TXT[p.medio] || p.medio) + '</td><td class="der">' + pesos(p.valor) + '</td><td><button class="btn peq" data-tp360="' + p.id + '">✓ Ya está en el 360</button></td></tr>').join('') + '</table>' : '<p class="muted">🎉 No hay nada pendiente por pasar.</p>') + '</div>';
+  $('tpVista').querySelectorAll('[data-tp360]').forEach(b => b.onclick = async () => { b.disabled = true; try { await tpRpc('ttp_marcar_hoja', { p_id: +b.dataset.tp360 }); b.closest('tr').remove(); tpContadores(); } catch (e) { b.disabled = false; toast(e.message); } });
 }
 
 
@@ -1517,9 +1932,10 @@ async function cargarPagosLinea(){
   $('plEstado').innerHTML = L.length ? '' : '<div class="aviso nar" style="margin-top:10px">Falta un paso de gerencia para empezar a cobrar: pegar la clave de producción de Mercado Pago (Access Token) en Supabase → Edge Functions → Secrets con el nombre <b>MP_ACCESS_TOKEN</b>.</div>';
   $('plKpis').innerHTML = [['💳', 'Recaudado en línea este mes', pesos(apMes.reduce((s, x) => s + x.valor, 0)), 'verde'], ['✅', 'Pagos aprobados este mes', apMes.length, 'verde'], ['⏳', 'Por aplicar a los meses', ap.filter(x => !x.aplicado).length, ap.some(x => !x.aplicado) ? 'naranja' : ''], ['🔁', 'Con débito automático', sus.length, '']]
     .map(k => '<div class="kpi2 ' + k[3] + '"><i>' + k[0] + '</i><span>' + k[1] + '</span><b>' + k[2] + '</b></div>').join('');
-  $('plLista').innerHTML = L.length ? '<table><tr><th>Fecha</th><th>Titular</th><th>Meses</th><th>Medio</th><th class="der">Valor</th><th>Estado</th><th>En la hoja TTP</th></tr>' + L.map(x => { const e = PL_EST[x.estado] || [x.estado, 'ANULADA'];
+  $('plLista').innerHTML = L.length ? '<table><tr><th>Fecha</th><th>Titular</th><th>Meses</th><th>Medio</th><th class="der">Valor</th><th>Estado</th><th>Aplicado a los meses</th></tr>' + L.map(x => { const e = PL_EST[x.estado] || [x.estado, 'ANULADA'];
     return '<tr><td style="white-space:nowrap">' + new Date(x.pagado_en || x.creado).toLocaleString('es-CO', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) + '</td><td>' + esc(x.nombre || '') + ' <span class="muted">' + esc(x.documento) + '</span></td><td>' + esc((x.meses || []).join(', ') || (x.tipo === 'SUSCRIPCION' ? 'Débito automático' : '')) + '</td><td>' + esc(x.metodo || '') + '</td><td class="der">' + pesos(x.valor) + '</td><td><span class="est ' + e[1] + '">' + e[0] + '</span></td><td>' +
-      (x.estado !== 'approved' ? '' : x.aplicado ? '<span class="est COPIADA">Aplicado</span>' : x.aplicado_error ? '<span class="est ERROR" title="' + esc(x.aplicado_error) + '">Revisar</span>' : '<span class="est PENDIENTE">Por aplicar</span>') + '</td></tr>'; }).join('') + '</table>' : '<p class="muted">Aún no hay pagos en línea.</p>';
+      (x.estado !== 'approved' ? '' : x.aplicado ? '<span class="est COPIADA">Aplicado</span>' + (x.recibo ? ' <span class="muted">' + esc(x.recibo) + '</span>' : '') : (x.aplicado_error ? '<span class="est ERROR" title="' + esc(x.aplicado_error) + '">Revisar</span> ' : '') + (tpCobra() ? '<button class="btn peq" data-plap="' + x.id + '">Aplicar a los meses</button>' : '<span class="est PENDIENTE">Por aplicar</span>')) + '</td></tr>'; }).join('') + '</table>' : '<p class="muted">Aún no hay pagos en línea.</p>';
+  $('plLista').querySelectorAll('[data-plap]').forEach(b => b.onclick = async () => { b.disabled = true; try { const r = await tpRpc('ttp_aplicar_pago_linea', { p_id: +b.dataset.plap }); toast('✓ Aplicado: recibo ' + r.recibo); tpRecibo(r); cargarPagosLinea(); } catch (e) { b.disabled = false; toast('No se aplicó: ' + e.message, 7000); } });
 }
 
 /* ===== Afiliaciones a la Tarjeta TTP (formulario en línea) ===== */
@@ -1593,11 +2009,11 @@ async function cargarCambiosTtp(){
   $('afCambios').innerHTML = L.length ? L.map(x => { const d = x.detalle || {};
     const det = x.tipo === 'AGREGAR_BENEFICIARIO' ? esc(d.nombre) + ' · ' + esc(d.documento) + ' · ' + esc(d.parentesco || '') + (d.nacimiento ? ' · nac. ' + esc(d.nacimiento.split('-').reverse().join('/')) : '') : x.tipo === 'RETIRAR_BENEFICIARIO' ? esc(d.nombre) : x.tipo === 'CAMBIAR_CELULAR' ? 'Nuevo: ' + esc(d.celular) : x.tipo === 'CAMBIAR_DIRECCION' ? esc(d.direccion) : esc(d.texto || '');
     return '<div class="sol ' + (x.estado === 'PENDIENTE' ? 'NUEVA' : x.estado === 'APROBADO' ? 'AFILIADA' : 'RECHAZADA') + '"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><div><b>' + esc(TIPO_CAMBIO[x.tipo] || x.tipo) + '</b> · ' + esc(x.nombre || '') + ' <span class="muted">CC ' + esc(x.documento) + '</span><br>' + det + '</div><div style="text-align:right"><span class="est ' + (x.estado === 'PENDIENTE' ? 'PENDIENTE' : x.estado === 'APROBADO' ? 'COPIADA' : 'ANULADA') + '">' + x.estado + '</span>' + (x.tarifa_nueva ? '<br><span class="muted">Tarifa: ' + pesos(x.tarifa_actual) + ' → <b>' + pesos(x.tarifa_nueva) + '</b></span>' : '') + '<br><span class="muted" style="font-size:12px">' + new Date(x.creado).toLocaleString('es-CO', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) + '</span></div></div>' +
-      (x.estado === 'PENDIENTE' ? '<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn peq" data-cam="' + x.id + '" data-e="APROBADO">✓ Aprobar</button><button class="btn sec peq" data-cam="' + x.id + '" data-e="RECHAZADO">No aprobar</button></div>' : (x.nota ? '<p class="muted" style="margin:6px 0 0">' + esc(x.nota) + ' — ' + esc(x.revisado_por || '') + '</p>' : '')) + '</div>'; }).join('') : '<p class="muted">Aún no hay solicitudes desde el portal.</p>';
+      (x.estado === 'PENDIENTE' ? (tpEditor() ? '<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn peq" data-cam="' + x.id + '" data-e="APROBADO">✓ Aprobar y aplicar</button><button class="btn sec peq" data-cam="' + x.id + '" data-e="RECHAZADO">No aprobar</button></div>' : '<p class="muted" style="margin:6px 0 0">La aprueba Adriana o gerencia.</p>') : (x.nota ? '<p class="muted" style="margin:6px 0 0">' + esc(x.nota) + ' — ' + esc(x.revisado_por || '') + '</p>' : '')) + '</div>'; }).join('') : '<p class="muted">Aún no hay solicitudes desde el portal.</p>';
   document.querySelectorAll('[data-cam]').forEach(b => b.onclick = async () => {
-    const e = b.dataset.e, nota = prompt(e === 'APROBADO' ? 'Nota (opcional), ej.: «Aplicado en el 360, rige desde enero»:' : '¿Por qué no se aprueba? (el usuario lo verá en el portal)', ''); if (nota === null) return;
-    const { error } = await sb.from('ttp_cambios').update({ estado: e, nota: nota.trim() || null, revisado_por: YO.nombre, revisado_en: new Date().toISOString() }).eq('id', +b.dataset.cam);
-    toast(error ? 'No se guardó: ' + error.message : e === 'APROBADO' ? '✓ Aprobado. Recuerde hacer el cambio en Usuarios TTP del 360.' : 'Listo.'); cargarCambiosTtp();
+    const e = b.dataset.e, nota = prompt(e === 'APROBADO' ? 'Nota para el usuario (opcional):' : '¿Por qué no se aprueba? (el usuario lo verá en el portal)', ''); if (nota === null) return;
+    const { error } = await sb.rpc('ttp_resolver_cambio', { p_id: +b.dataset.cam, p_aprobar: e === 'APROBADO', p_nota: nota.trim() || null });
+    toast(error ? 'No se guardó: ' + error.message : e === 'APROBADO' ? '✓ Aprobado y aplicado a la tarjeta en la nube. Mientras dura la marcha blanca, haga el cambio también en el 360.' : 'Listo.', 6000); cargarCambiosTtp();
   });
 }
 async function estadoAf(id, e, silencio){
@@ -2086,8 +2502,10 @@ function pintarCierre(){
 
 /* ===== Personal (gerencia) ===== */
 async function cargarPersonal(){
+  $('pRolDesc').textContent = ROLES_DESC[$('pRol').value] || ''; $('pRol').onchange = () => $('pRolDesc').textContent = ROLES_DESC[$('pRol').value] || '';
   const { data } = await sb.from('personal').select('*').order('nombre');
-  $('pLista').innerHTML = '<table><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Ya entró</th></tr>' + (data||[]).map(p => '<tr><td>'+esc(p.nombre)+'</td><td>'+esc(p.correo)+'</td><td>'+p.rol+'</td><td>'+(p.auth_id?'Sí':'Todavía no')+'</td></tr>').join('') + '</table>';
+  $('pLista').innerHTML = '<table><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Qué puede hacer</th><th>Ya entró</th><th></th></tr>' + (data||[]).map(p => '<tr' + (p.activo ? '' : ' style="opacity:.5"') + '><td>'+esc(p.nombre)+'</td><td>'+esc(p.correo)+'</td><td><b>'+esc(p.rol.replace('_', ' '))+'</b></td><td class="muted">'+esc(ROLES_DESC[p.rol] || '')+'</td><td>'+(p.auth_id?'Sí':'Todavía no')+'</td><td>' + (YO && p.id === YO.id ? '' : '<button class="btn sec peq" data-pact="' + p.id + '" data-v="' + (p.activo ? '0' : '1') + '">' + (p.activo ? 'Quitar acceso' : 'Devolver acceso') + '</button>') + '</td></tr>').join('') + '</table><p class="muted">Para cambiar el rol de alguien, agréguela de nuevo con el mismo correo y el rol nuevo.</p>';
+  $('pLista').querySelectorAll('[data-pact]').forEach(b => b.onclick = async () => { if (!confirm(b.dataset.v === '1' ? '¿Devolverle el acceso?' : '¿Quitarle el acceso a la app? (no se borra nada)')) return; const { error } = await sb.rpc('activar_personal', { p_id: +b.dataset.pact, p_activo: b.dataset.v === '1' }); if (error) return toast(error.message); cargarPersonal(); });
 }
 $('bPer').onclick = async () => {
   const correo = $('pCorreo').value.trim().toLowerCase(), nombre = $('pNom').value.trim().toUpperCase();
