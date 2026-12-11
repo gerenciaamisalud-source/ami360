@@ -41,7 +41,38 @@ input,select{width:100%;padding:12px;border:1px solid #c9d8d4;border-radius:12px
 .codigo{letter-spacing:10px;font-size:26px;text-align:center;font-weight:800}
 footer{text-align:center;color:var(--g);font-size:13px;padding:10px 14px 30px}footer a{color:var(--v)}
 .agenda{display:grid;gap:8px}.ag-ico{width:52px;height:52px;flex:0 0 52px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:28px;box-shadow:0 4px 12px #0f6f5c22}.ag-item{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--b,#dfe9e6);border-radius:14px;padding:10px 12px}.ag-item .chips{margin:0}
+
+/* v39 · panel TTP */
+.pt-top{display:flex;justify-content:space-between;align-items:center;margin:14px 2px 10px}.pt-top h2{margin:0;font-size:24px;color:var(--v)}
+.pt-campana{position:relative;border:1px solid var(--b);background:#fff;border-radius:50%;width:48px;height:48px;font-size:22px;cursor:pointer;box-shadow:0 4px 14px #0f6f5c1a}.pt-campana span{position:absolute;top:-4px;right:-4px;background:var(--r);color:#fff;border-radius:10px;font-size:12px;font-weight:800;padding:1px 6px}
+.pt-tabs{position:sticky;top:0;z-index:20;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;background:#ffffffee;backdrop-filter:blur(8px);border:1px solid var(--b);border-radius:18px;padding:5px;margin-bottom:12px;box-shadow:0 6px 18px #0f6f5c14}
+.pt-tabs button{border:0;background:none;border-radius:13px;padding:8px 2px;font:600 12.5px system-ui;color:var(--g);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}.pt-tabs button i{font-style:normal;font-size:20px}.pt-tabs button.on{background:linear-gradient(135deg,var(--v),var(--v2));color:#fff}
+@media(max-width:720px){.pt-tabs{position:fixed;top:auto;bottom:0;left:0;right:0;border-radius:18px 18px 0 0;margin:0;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}body{padding-bottom:84px}#bAyudaFlot{bottom:92px!important}}
+.pt-sem{display:inline-block;border-radius:20px;padding:4px 12px;font-weight:700;font-size:13.5px;background:#ffffff33}.card .pt-sem.verde,.pt-carne .pt-sem.verde{background:#e0f5ec;color:var(--v)}.card .pt-sem.rojo,.pt-carne .pt-sem.rojo{background:#fde3e0;color:var(--r)}.card .pt-sem.amar,.pt-carne .pt-sem.amar{background:#fff3dd;color:#9a5b00}
+.pt-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}@media(max-width:720px){.pt-kpis{grid-template-columns:1fr 1fr}}
+.pt-kpis>div{background:#fff;border:1px solid var(--b);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:2px}.pt-kpis small{color:var(--g);font-weight:700;font-size:12px;text-transform:uppercase}.pt-kpis b{font-size:21px}.pt-kpis span{font-size:12.5px;color:var(--g)}
+.pt-kpis .verde b{color:var(--v)}.pt-kpis .rojo b{color:var(--r)}.pt-kpis .ahorro{background:linear-gradient(135deg,#e7f8f1,#fff)}.pt-kpis .ahorro b{color:var(--v2)}
+.pt-acc{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:4px 0 6px}@media(max-width:720px){.pt-acc{grid-template-columns:repeat(2,1fr)}}
+.pt-a{display:flex;flex-direction:column;align-items:center;gap:4px;background:#fff;border:1px solid var(--b);border-radius:16px;padding:14px 8px;font:700 14px system-ui;color:var(--v);text-decoration:none;cursor:pointer}.pt-a i{font-style:normal;font-size:26px}.pt-a.prim{background:linear-gradient(135deg,var(--v),var(--v2));color:#fff;border:0}
+.pt-linea{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px}.pt-mes{flex:0 0 86px;border-radius:14px;padding:8px;text-align:center;background:#f1f5f4;border:2px solid transparent;display:flex;flex-direction:column;gap:1px}.pt-mes i{font-style:normal;font-weight:900;font-size:18px}.pt-mes small{font-size:11.5px;color:var(--g)}
+.pt-mes.PAGADO{background:#e0f5ec}.pt-mes.PAGADO i{color:var(--v)}.pt-mes.MORA{background:#fde3e0}.pt-mes.MORA i{color:var(--r)}.pt-mes.DEL_MES{background:#fff3dd}.pt-mes.hoy{border-color:var(--n)}
+.pt-carnes{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.pt-carne{background:#fff;border-radius:20px;overflow:hidden;border:1px solid var(--b);box-shadow:0 10px 26px #0f6f5c1f}.pt-carne-top{display:flex;gap:10px;align-items:center;background:linear-gradient(135deg,#0b4f43,#0f6f5c 50%,#13a37f);color:#fff;padding:12px 14px}.pt-carne-top img{width:38px;height:38px;background:#fff;border-radius:10px;padding:3px}.pt-carne-top small{display:block;opacity:.9;font-size:12px}
+.pt-carne-cuerpo{display:flex;gap:12px;align-items:center;padding:14px}.pt-qr{flex:0 0 120px;width:120px}.pt-qr svg{width:100%;height:auto;display:block}.pt-carne-cuerpo>div:last-child{display:flex;flex-direction:column;gap:2px;min-width:0}.pt-cn{font-size:16px;line-height:1.2}.pt-carne-cuerpo small{color:var(--g)}
+.pt-carne-pie{display:flex;gap:8px;padding:0 14px 14px}.tp-av2{width:34px;height:34px;flex:0 0 34px;border-radius:50%;display:inline-grid;place-items:center;background:linear-gradient(135deg,var(--v),var(--v2));color:#fff;font-weight:800;font-size:13px}
+.pt-menu{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}@media(max-width:720px){.pt-menu{grid-template-columns:repeat(2,1fr)}}
+.pt-menu button{background:#fff;border:1px solid var(--b);border-radius:16px;padding:14px 10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;font:700 14px system-ui;color:var(--t)}.pt-menu button i{font-style:normal;font-size:28px}.pt-menu button.on{outline:3px solid var(--v2)}
+.pt-at{border:1px solid var(--b);border-radius:14px;padding:10px 12px;margin-bottom:8px}.pt-at-c{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px}.pt-at-l{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:3px 0;border-top:1px dashed #e3ecea}.pt-at-l span:last-child{white-space:nowrap}
+.tp-buscar2{display:flex;align-items:center;gap:8px;border:2px solid var(--b);border-radius:14px;padding:2px 10px}.tp-buscar2 input{border:0;outline:0}.chips .chip{border:0;cursor:pointer;font:inherit;font-size:13px;font-weight:700}.chips .chip.on{background:var(--v);color:#fff}
+.pt-precio{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #edf2f1;padding:9px 2px}.pt-precio small{display:block;font-size:12px}.pt-precio .der{text-align:right;white-space:nowrap}
+.pt-ben{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}@media(max-width:720px){.pt-ben{grid-template-columns:1fr}}.pt-ben div{background:var(--f);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:2px}.pt-ben i{font-style:normal;font-size:26px}.pt-ben b{color:var(--v)}.pt-ben span{font-size:13.5px;color:var(--g)}
+.pt-ref{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px}.pt-ref div{background:linear-gradient(135deg,#fff3e6,#fff);border:1px solid #ffd9b0;border-radius:16px;padding:12px;text-align:center}.pt-ref b{display:block;font-size:30px;color:var(--n)}.pt-ref span{font-size:13px}
+.pt-dlg{position:fixed;inset:0;background:#0007;z-index:997;display:flex;align-items:center;justify-content:center;padding:14px}.pt-dlg-c{background:#fff;border-radius:20px;padding:18px;max-width:460px;width:100%;max-height:85vh;overflow:auto}
+.pt-not{border-left:4px solid var(--b);padding:8px 10px;margin:10px 0;display:flex;flex-direction:column;gap:2px;background:#fafcfb;border-radius:8px}.pt-not.nueva{border-left-color:var(--n);background:#fff8f0}.pt-not small{color:var(--g);font-size:12px}
+.pt-play{position:absolute;inset:0;border:0;background:linear-gradient(0deg,#000a,#0000 55%);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#fff;font:inherit}.pt-play span{width:74px;height:74px;border-radius:50%;background:#ffffffe6;color:var(--v);font-size:32px;display:flex;align-items:center;justify-content:center}.pt-play b{font-size:17px;text-shadow:0 2px 8px #000}
+#bAyudaFlot{position:fixed;right:16px;bottom:16px;z-index:50;background:#0f6f5c;color:#fff;border:0;border-radius:30px;padding:12px 16px;font:700 15px system-ui;box-shadow:0 6px 20px #0004;cursor:pointer}
 </style>
+<script src="qr.js"></script>
 </head>
 <body>
 <div class="hero"><img src="icono.svg" alt="AMI SALUD"><h1>Portal de usuarios TTP</h1><p>Tarjeta de Salud TTP · AMI SALUD IPS · Anserma</p><p style="margin-top:10px"><a href="https://amisaludips.com" style="color:#fff;font-weight:700;text-decoration:none;border:1.5px solid #ffffff88;border-radius:999px;padding:7px 16px;display:inline-block">← Volver a la página</a></p></div>
@@ -121,8 +152,8 @@ $('bVerificar').onclick = async () => {
   finally { $('bVerificar').disabled = false; }
 };
 $('lCod').oninput = () => { if ($('lCod').value.replace(/\D/g, '').length === 6) $('bVerificar').click(); };
-async function cargarNucleo(){
-  $('ttpLogin').classList.add('oculto'); $('ttpPanel').classList.remove('oculto'); $('ttpPanel').innerHTML = '<div class="card"><p class="muted">Cargando su información…</p></div>';
+async function cargarNucleo(silencio){
+  $('ttpLogin').classList.add('oculto'); $('ttpPanel').classList.remove('oculto'); if (!silencio || !DATA) $('ttpPanel').innerHTML = '<div class="card"><p class="muted">Cargando su información…</p></div>';
   const r = await api({ accion: 'nucleo', token: TOKEN });
   if (!r.ok) { if (r.sesion) { TOKEN = null; try { sessionStorage.removeItem('mi_ami_token'); } catch (e) {} } $('ttpPanel').classList.add('oculto'); $('ttpLogin').classList.remove('oculto'); return err(r.error); }
   DATA = r; pintar();
@@ -130,44 +161,253 @@ async function cargarNucleo(){
 const MESES_N = { enero: 1, febrero: 2, marzo: 3, abril: 4, mayo: 5, junio: 6, julio: 7, agosto: 8, septiembre: 9, octubre: 10, noviembre: 11, diciembre: 12 };
 const clave = t => { const p = String(t).toLowerCase().split(/\s+/); return (+p[1] || 0) * 100 + (MESES_N[p[0]] || 0); };
 const TIPO_CAMBIO = { AGREGAR_BENEFICIARIO: 'Agregar beneficiario', RETIRAR_BENEFICIARIO: 'Retirar beneficiario', CAMBIAR_CELULAR: 'Cambiar celular', CAMBIAR_DIRECCION: 'Cambiar dirección', RETIRO_TARJETA: 'Retirarme de la tarjeta', OTRO: 'Otra solicitud' };
+/* ================= Panel del usuario TTP (v39 · 11 dic 2026) ================= */
+let TAB = 'inicio';
+const TABS = [['inicio', '🏠', 'Inicio'], ['pagos', '💳', 'Pagos'], ['carne', '🪪', 'Carné'], ['citas', '📅', 'Citas'], ['mas', '☰', 'Más']];
+const MES_L = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+const mesL = iso => { const p = String(iso || '').split('-'); return p.length > 1 ? MES_L[+p[1] - 1] + ' ' + p[0] : ''; };
+const mesC = iso => { const p = String(iso || '').split('-'); return p.length > 1 ? MES_L[+p[1] - 1].slice(0, 3).toLowerCase() + ' ' + p[0].slice(2) : ''; };
+const nom1 = n => { const p = String(n || '').trim().split(/\s+/)[0] || ''; return p.charAt(0) + p.slice(1).toLowerCase(); };
+const ini = n => String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('');
+const MEDIO = { EFECTIVO: 'Efectivo', TRANSFERENCIA: 'Transferencia', NEQUI: 'Nequi / llave', EN_LINEA: 'Pago en línea', MIXTO: 'Efectivo + transferencia' };
+const esTitular = () => !(DATA.sesion && DATA.sesion.rol === 'BENEFICIARIO');
+const CU = () => DATA.cuenta || null;
+const urlBase = () => location.origin + location.pathname.replace(/[^/]*$/, '');
+const urlVerif = k => urlBase() + 'verificar.html?c=' + encodeURIComponent(k);
+function qrSvg(texto, celda){ try { const q = qrcode(0, 'M'); q.addData(texto); q.make(); return q.createSvgTag(celda || 4, 2); } catch (e) { return ''; } }
+
 function pintar(){
-  const t = DATA.titular, alDia = !t.meses_mora;
-  const meses = (t.meses || []).slice().sort((a, b) => clave(a.mes) - clave(b.mes)).slice(-8);
-  $('ttpPanel').innerHTML = (DATA.sesion && DATA.sesion.rol === 'BENEFICIARIO' ? '<div class="aviso info" style="margin-bottom:12px">👋 Hola, <b>' + esc(DATA.sesion.nombre) + '</b>. Usted entró como beneficiario de esta tarjeta.</div>' : '') + (VISTA ? '<div class="aviso nar" style="margin-bottom:12px">👁 <b>Vista del personal.</b> Así ve el usuario su portal. Esta vista se cierra sola en 30 minutos.</div>' : '') +
-    '<div class="tarjeta"><small>TARJETA DE SALUD TTP · AMI SALUD IPS</small><h2>' + esc(t.nombre) + '</h2><div class="fila"><span>Titular · CC ' + esc(t.documento) + '</span><span>' + (DATA.beneficiarios.length + 1) + ' persona(s) en el núcleo</span></div><div class="fila"><b style="font-size:20px">' + pesos(t.tarifa) + ' / mes</b><span style="background:#ffffff33;border-radius:20px;padding:4px 12px;font-weight:700">' + (alDia ? '✅ Al día' : '⚠️ ' + t.meses_mora + ' mes(es) pendiente(s)') + '</span></div></div>' +
-    '<div class="grid2"><div class="card"><h3>📆 Mis pagos</h3><div class="chips">' + meses.map(m => '<span class="chip ' + (/pagad/i.test(m.estado) ? 'ok' : /mora/i.test(m.estado) ? 'mal' : 'pen') + '">' + esc(m.mes) + (/pagad/i.test(m.estado) ? ' ✓' : '') + '</span>').join('') + '</div><a class="btn" href="pagar.html">💳 Pagar en línea</a>' +
-      (DATA.pagos.length ? '<p class="muted" style="font-size:13.5px;margin:10px 0 0">Pagos en línea recientes: ' + DATA.pagos.map(p => fecha(p.creado) + ' ' + pesos(p.valor) + (p.estado === 'approved' ? ' ✓' : ' (en proceso)')).join(' · ') + '</p>' : '') + '</div>' +
-    '<div class="card"><h3>👨‍👩‍👧 Mi núcleo</h3><div class="item"><span><b>' + esc(t.nombre) + '</b><br><span class="muted">Titular</span></span></div>' + DATA.beneficiarios.map(b => '<div class="item"><span><b>' + esc(b.nombre) + '</b><br><span class="muted">Beneficiario · ' + esc(b.documento) + '</span></span></div>').join('') + (DATA.sesion && DATA.sesion.rol === 'BENEFICIARIO' ? '<p class="muted" style="font-size:13.5px;margin:10px 0 0">Los cambios del núcleo los solicita el titular, que es quien paga la tarjeta.</p><div id="fCambio"></div><span id="bCambio"></span>' : '<button class="btn sec" id="bCambio">✏️ Solicitar un cambio</button><div id="fCambio"></div>') + '</div></div>' +
-    '<div class="card" style="padding:0;overflow:hidden"><div style="position:relative;background:#000"><video id="vBien" src="bienvenida_ttp.mp4" poster="bienvenida_ttp.jpg" controls playsinline preload="metadata" style="width:100%;display:block;max-height:420px;background:#000"></video><button id="bPlayV" aria-label="Reproducir video" style="position:absolute;inset:0;border:0;background:linear-gradient(0deg,#000a,#0000 55%);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#fff;font:inherit"><span style="width:74px;height:74px;border-radius:50%;background:#ffffffe6;color:var(--v);font-size:32px;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 24px #0006">▶</span><b style="font-size:17px;text-shadow:0 2px 8px #000">Conozca los beneficios de su Tarjeta TTP</b></button></div></div>' +
-    '<div class="card"><h3>🗓 Agenda de especialistas</h3><p class="muted" style="font-size:13.5px;margin:0 0 10px">Escoja la especialidad y toque «Reservar». La recepción le confirma la hora por WhatsApp.</p><div class="agenda">' +
-      (DATA.especialidades || []).map(e => '<div class="ag-item"><div class="ag-ico" style="background:' + icoEsp(e.nombre)[1] + '">' + icoEsp(e.nombre)[0] + '</div><div style="flex:1"><b>' + esc(e.nombre) + '</b>' + (e.profesional ? '<br><span class="muted" style="font-size:13px">' + esc(e.profesional) + '</span>' : '') + '<div class="chips" style="margin-top:6px">' +
-        (e.fechas && e.fechas.length ? e.fechas.map(d => '<span class="chip ok">' + fecha(d) + '</span>').join('') : e.dias && e.dias.length ? '<span class="chip ok">' + (e.dias.length >= 6 ? 'Lunes a sábado' : e.dias.map(x => DIAS_N[x] || x).join(', ')) + '</span>' : '<span class="chip pen">Próxima fecha por confirmar</span>') +
-        '</div></div><button class="btn peq" data-reservar="' + e.id + '" style="width:auto;margin:0">Reservar</button></div>').join('') + '</div></div>' +
-    '<div class="grid2"><div class="card"><h3>📅 Próximas citas</h3>' + (DATA.citas.length ? DATA.citas.map(c => '<div class="item"><span><b>' + esc(c.especialidad) + '</b><br><span class="muted">' + esc(c.paciente) + '</span></span><span>' + fecha(c.fecha) + '<br><span class="muted">' + esc(c.hora || '') + '</span></span></div>').join('') : '<p class="muted">No tiene citas próximas.</p>') + ((DATA.solicitudes_cita || []).length ? '<p class="muted" style="font-size:13.5px;margin:8px 0 4px"><b>Solicitudes por confirmar:</b></p>' + DATA.solicitudes_cita.map(c => '<div class="item"><span><b>' + esc(c.especialidad) + '</b><br><span class="muted">' + esc(c.paciente) + (c.fecha_deseada ? ' · desea el ' + fecha(c.fecha_deseada) : '') + '</span></span><span class="chip pen">Por confirmar</span></div>').join('') : '') + '<button class="btn" id="bCita">📅 Solicitar una cita</button><div id="fCita"></div><a class="btn sec" target="_blank" rel="noopener" href="https://wa.me/573113620668?text=Hola%2C%20soy%20usuario%20TTP%20y%20quiero%20agendar%20una%20cita">O escríbale a nuestra asistente</a></div>' +
-    '<div class="card"><h3>⚗ Resultados listos para reclamar</h3>' + (DATA.laboratorio.length ? DATA.laboratorio.map(x => '<div class="item"><span><b>' + esc(x.examen) + '</b><br><span class="muted">' + esc(x.paciente) + ' · toma ' + fecha(x.fecha) + '</span></span><span class="chip ok">Listo</span></div>').join('') + '<p class="muted" style="font-size:13.5px">Reclámelos en la Carrera 4 # 6-23 con el documento del paciente.</p>' : '<p class="muted">No hay resultados pendientes por reclamar.</p>') + '</div></div>' +
-    '<div class="card"><h3>🧾 Mis atenciones</h3>' + (DATA.ahorro_total > 0 ? '<div class="aviso ok" style="margin-bottom:10px;font-size:15px">💚 Con su Tarjeta TTP su familia se ha ahorrado <b style="font-size:19px">' + pesos(DATA.ahorro_total) + '</b> frente al precio particular.</div>' : '') +
-      ((DATA.historial || []).length ? DATA.historial.map(a => '<div class="item"><span><b>' + esc(a.servicios.join(', ') || a.seccion) + '</b><br><span class="muted">' + esc(a.paciente) + ' · ' + fecha(a.fecha) + (a.ahorro > 0 ? ' · particular ' + pesos(a.particular) : '') + '</span></span><span style="text-align:right">' + (a.valor ? pesos(a.valor) : '<span class="chip ok">Sin costo</span>') + (a.ahorro > 0 ? '<br><span class="chip ok">Ahorró ' + pesos(a.ahorro) + '</span>' : '') + '</span></div>').join('') : '<p class="muted">Aquí verá las atenciones de su núcleo familiar en AMI SALUD y cuánto se ha ahorrado con su Tarjeta TTP frente al precio particular.</p>') + '</div>' +
-    (DATA.cambios.length ? '<div class="card"><h3>🗂 Mis solicitudes</h3>' + DATA.cambios.map(c => '<div class="item"><span><b>' + esc(TIPO_CAMBIO[c.tipo] || c.tipo) + '</b><br><span class="muted">' + fecha(c.creado) + (c.tarifa_nueva ? ' · tarifa nueva ' + pesos(c.tarifa_nueva) : '') + (c.nota ? ' · ' + esc(c.nota) : '') + '</span></span><span class="chip ' + (c.estado === 'APROBADO' ? 'ok' : c.estado === 'RECHAZADO' ? 'mal' : 'pen') + '">' + (c.estado === 'PENDIENTE' ? 'En revisión' : c.estado === 'APROBADO' ? 'Aprobada' : 'No aprobada') + '</span></div>').join('') + '</div>' : '') +
-    '<p style="text-align:center"><button class="btn sec peq" id="bManual2" style="width:auto;margin-right:8px">❓ Cómo usar mi portal</button><button class="btn sec peq" id="bSalir" style="width:auto">Salir</button></p>';
+  const t = DATA.titular, c = CU();
+  const r = c ? c.resumen : { mora: t.meses_mora || 0, deuda: 0, del_mes: 0 };
+  const noLeidas = c ? (c.notificaciones || []).filter(n => !n.leida).length : 0;
+  $('ttpPanel').innerHTML =
+    (VISTA ? '<div class="aviso nar" style="margin-bottom:12px">👁 <b>Vista del personal.</b> Así ve el usuario su portal. Esta vista se cierra sola en 30 minutos.</div>' : '') +
+    '<div class="pt-top"><div><small class="muted">Hola,</small><h2>' + esc(nom1(DATA.sesion && DATA.sesion.nombre || t.nombre)) + ' 👋</h2>' + (esTitular() ? '' : '<small class="muted">Entró como beneficiario de la tarjeta de ' + esc(nom1(t.nombre)) + '</small>') + '</div>' +
+      '<button class="pt-campana" id="bNotif" aria-label="Notificaciones">🔔' + (noLeidas ? '<span>' + noLeidas + '</span>' : '') + '</button></div>' +
+    '<nav class="pt-tabs" id="ptTabs">' + TABS.map(x => '<button data-tab="' + x[0] + '" class="' + (TAB === x[0] ? 'on' : '') + '"><i>' + x[1] + '</i>' + x[2] + '</button>').join('') + '</nav>' +
+    '<div id="ptVista"></div>' +
+    '<p style="text-align:center;margin-top:18px"><button class="btn sec peq" id="bManual2" style="width:auto;margin-right:8px">❓ Cómo usar mi portal</button><button class="btn sec peq" id="bSalir" style="width:auto">Salir</button></p>';
+  $('ptTabs').querySelectorAll('[data-tab]').forEach(b => b.onclick = () => irTab(b.dataset.tab));
+  $('bNotif').onclick = verNotif;
   $('bSalir').onclick = async () => { await api({ accion: 'salir', token: TOKEN }); TOKEN = null; try { sessionStorage.removeItem('mi_ami_token'); sessionStorage.removeItem('mi_ami_vista'); } catch (e) {} location.hash = 'ttp'; location.reload(); };
-  $('bCambio').onclick = formCambio;
-  $('bCita').onclick = () => formCita();
-  document.querySelectorAll('[data-reservar]').forEach(b => b.onclick = () => { formCita(b.dataset.reservar); $('fCita').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
   $('bManual2').onclick = abrirManual;
-  if (!$('bAyudaFlot')) { document.body.insertAdjacentHTML('beforeend', '<button id="bAyudaFlot" aria-label="Ayuda y asistente" style="position:fixed;right:16px;bottom:16px;z-index:50;background:#0f6f5c;color:#fff;border:0;border-radius:30px;padding:12px 16px;font:700 15px system-ui;box-shadow:0 6px 20px #0004;cursor:pointer">💬 Ayuda</button>'); $('bAyudaFlot').onclick = abrirManual; }
+  if (!$('bAyudaFlot')) { document.body.insertAdjacentHTML('beforeend', '<button id="bAyudaFlot" aria-label="Ayuda y asistente">💬 Ayuda</button>'); $('bAyudaFlot').onclick = abrirManual; }
+  irTab(TAB, true);
+}
+function irTab(k, sinScroll){
+  TAB = k; document.querySelectorAll('#ptTabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === k));
+  ({ inicio: vInicio, pagos: vPagos, carne: vCarne, citas: vCitas, mas: vMas })[k]();
+  if (!sinScroll) { const y = $('ptTabs').getBoundingClientRect().top + window.scrollY - 8; window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' }); }
+}
+function semaforo(){
+  const t = DATA.titular, c = CU(), r = c ? c.resumen : { mora: t.meses_mora || 0 };
+  if (c && c.titular.estado === 'BLOQUEADO') return ['rojo', '⛔ Tarjeta suspendida'];
+  if (r.mora > 0) return ['rojo', '⚠️ ' + r.mora + ' mes' + (r.mora > 1 ? 'es' : '') + ' pendiente' + (r.mora > 1 ? 's' : '')];
+  if (r.del_mes > 0) return ['amar', '🟡 Falta pagar este mes'];
+  return ['verde', '✅ Al día'];
+}
+function tarjetaHtml(){
+  const t = DATA.titular, c = CU(), s = semaforo(), per = c ? c.personas : [{ nombre: t.nombre }].concat(DATA.beneficiarios);
+  const tar = c ? c.titular.tarifa : t.tarifa;
+  return '<div class="tarjeta"><small>TARJETA DE SALUD TTP · AMI SALUD IPS</small><div class="fila" style="margin-top:4px"><span style="font-family:ui-monospace,monospace;letter-spacing:2px">N.º ' + esc(t.entidad || '—') + '</span><span class="pt-sem ' + s[0] + '">' + s[1] + '</span></div><h2>' + esc(t.nombre) + '</h2>' +
+    '<div class="fila"><span>Titular · CC ' + esc(t.documento) + '</span><span>👪 ' + per.length + ' persona' + (per.length > 1 ? 's' : '') + '</span></div><div class="fila"><b style="font-size:20px">' + (tar ? pesos(tar) + ' / mes' : esc((c && c.titular.tarifa_texto) || '')) + '</b>' +
+    (c && c.resumen.pagado_hasta ? '<span>Pagado hasta <b>' + mesL(c.resumen.pagado_hasta) + '</b></span>' : '') + '</div></div>';
+}
+
+/* ---------- INICIO ---------- */
+function vInicio(){
+  const c = CU(), r = c ? c.resumen : null, ah = c ? c.ahorro : null;
+  const prox = (DATA.mis_citas || DATA.citas || []).filter(x => x.fecha).slice(0, 3);
+  $('ptVista').innerHTML = tarjetaHtml() +
+    (r ? '<div class="pt-kpis"><div class="' + (r.deuda ? 'rojo' : 'verde') + '"><small>Debe</small><b>' + pesos(r.deuda) + '</b><span>' + (r.mora ? r.mora + ' mes(es) vencido(s)' : 'Nada vencido') + '</span></div>' +
+      '<div><small>Este mes</small><b>' + pesos(r.del_mes) + '</b><span>' + (r.del_mes ? 'por pagar' : 'cubierto ✓') + '</span></div>' +
+      '<div class="verde"><small>Pagado hasta</small><b>' + (r.pagado_hasta ? mesC(r.pagado_hasta) : '—') + '</b><span>' + pesos(r.pagado_anio) + ' pagado este año</span></div>' +
+      '<div class="ahorro"><small>💚 Su familia ahorró</small><b>' + pesos(ah.doce_meses) + '</b><span>en los últimos 12 meses</span></div></div>' : '') +
+    '<div class="pt-acc"><a href="pagar.html" class="pt-a prim"><i>💳</i>Pagar en línea</a><button class="pt-a" data-ir="carne"><i>🪪</i>Mi carné</button><button class="pt-a" data-ir="citas"><i>📅</i>Pedir cita</button><button class="pt-a" data-ir="precios"><i>🏷</i>Mis precios</button></div>' +
+    (r && (r.deuda + r.del_mes) > 0 ? '<div class="aviso ' + (r.deuda ? 'mal' : 'nar') + '">' + (r.deuda ? 'Tiene ' + pesos(r.deuda) + ' vencidos. ' : 'Falta la cuota de este mes (' + pesos(r.del_mes) + '). ') + 'Póngase al día en segundos con <a href="pagar.html"><b>Pagar en línea</b></a>: el pago se aplica solo.</div>' : '') +
+    '<div class="grid2"><div class="card"><h3>📅 Próximas citas</h3>' + (prox.length ? prox.map(x => '<div class="item"><span><b>' + esc(x.especialidad) + '</b><br><span class="muted">' + esc(x.paciente) + '</span></span><span style="text-align:right">' + fecha(x.fecha) + '<br><span class="muted">' + esc(x.hora || '') + '</span></span></div>').join('') : '<p class="muted">No tiene citas programadas.</p>') + '<button class="btn sec" data-ir="citas">Ver mis citas o pedir una</button></div>' +
+    '<div class="card"><h3>⚗ Resultados listos</h3>' + (DATA.laboratorio.length ? DATA.laboratorio.map(x => '<div class="item"><span><b>' + esc(x.examen) + '</b><br><span class="muted">' + esc(x.paciente) + ' · toma ' + fecha(x.fecha) + '</span></span><span class="chip ok">Listo</span></div>').join('') + '<p class="muted" style="font-size:13.5px">Reclámelos en la Carrera 4 # 6-23. Si se los hizo con nosotros, el médico se los lee sin costo.</p>' : '<p class="muted">No hay resultados pendientes por reclamar.</p>') + '</div></div>' +
+    '<div class="card" style="padding:0;overflow:hidden"><div style="position:relative;background:#000"><video id="vBien" src="bienvenida_ttp.mp4" poster="bienvenida_ttp.jpg" controls playsinline preload="metadata" style="width:100%;display:block;max-height:420px;background:#000"></video><button id="bPlayV" aria-label="Reproducir video" class="pt-play"><span>▶</span><b>Conozca los beneficios de su Tarjeta TTP</b></button></div></div>';
+  enlazarIr();
   $('bPlayV').onclick = () => { $('bPlayV').remove(); $('vBien').play().catch(() => {}); };
   $('vBien').onplay = () => { if ($('bPlayV')) $('bPlayV').remove(); };
+}
+function enlazarIr(){ $('ptVista').querySelectorAll('[data-ir]').forEach(b => b.onclick = () => { const k = b.dataset.ir; if (k === 'precios') { irTab('mas'); setTimeout(() => abrirMas('precios'), 50); } else irTab(k); }); }
+
+/* ---------- PAGOS / ESTADO DE CUENTA ---------- */
+function vPagos(){
+  const c = CU();
+  if (!c) { $('ptVista').innerHTML = '<div class="card"><p class="muted">Su estado de cuenta se está actualizando. Intente más tarde.</p><a class="btn" href="pagar.html">💳 Pagar en línea</a></div>'; return; }
+  const r = c.resumen, ma = r.mes_actual;
+  const meses = c.meses.slice(-14);
+  $('ptVista').innerHTML =
+    '<div class="card"><h3>📒 Mi estado de cuenta</h3><div class="pt-kpis" style="margin:0 0 12px">' +
+      '<div class="' + (r.deuda ? 'rojo' : 'verde') + '"><small>Vencido</small><b>' + pesos(r.deuda) + '</b><span>' + r.mora + ' mes(es)</span></div><div><small>Este mes</small><b>' + pesos(r.del_mes) + '</b><span>' + mesL(ma) + '</span></div>' +
+      '<div class="verde"><small>Pagado hasta</small><b>' + (r.pagado_hasta ? mesC(r.pagado_hasta) : '—') + '</b><span>incluido</span></div><div><small>Total para quedar al día</small><b>' + pesos(r.deuda + r.del_mes) + '</b><span>' + (r.deuda + r.del_mes ? 'hasta ' + mesL(ma) : '¡Está al día!') + '</span></div></div>' +
+      '<div class="pt-linea">' + meses.map(m => '<div class="pt-mes ' + m.estado + (m.mes === ma ? ' hoy' : '') + '"><i>' + (m.estado === 'PAGADO' ? '✓' : m.estado === 'MORA' ? '!' : m.pagado > 0 ? '½' : m.estado === 'DEL_MES' ? '•' : '') + '</i><b>' + mesC(m.mes) + '</b><small>' + (m.estado === 'PAGADO' ? 'Pagado' : m.pagado > 0 ? 'Abonó ' + pesos(m.pagado) : m.estado === 'MORA' ? 'Pendiente' : m.estado === 'DEL_MES' ? 'Este mes' : 'Próximo') + '</small><small>' + pesos(m.tarifa) + '</small></div>').join('') + '</div>' +
+      '<p class="muted" style="font-size:13px;margin:8px 0 0">✓ pagado · ½ abono · ! pendiente · • este mes. El cobro es por mes adelantado.</p><a class="btn" href="pagar.html">💳 Pagar en línea (tarjeta, PSE, Nequi…)</a></div>' +
+    ((c.facturas || []).length ? '<div class="card"><h3>🧾 Mis cobros mensuales</h3>' + c.facturas.map(f => '<div class="item"><span><b>Cobro de ' + esc(f.cobra) + '</b><br><span class="muted">' + esc(f.numero || '') + (f.ahorro ? ' · ahorro del mes ' + pesos(f.ahorro) : '') + '</span></span><span style="text-align:right"><b>' + pesos(f.total) + '</b><br><span class="chip ' + (f.estado === 'PAGADA' ? 'ok' : 'pen') + '">' + (f.estado === 'PAGADA' ? 'Pagado' : 'Por pagar') + '</span></span></div>').join('') + '</div>' : '') +
+    '<div class="card"><h3>💵 Mis pagos y recibos</h3>' + (c.pagos.length ? c.pagos.map((p, i) => '<div class="item"><span><b>' + pesos(p.valor) + '</b> · <span class="muted">' + esc(MEDIO[p.medio] || p.medio) + '</span><br><span class="muted" style="font-size:13px">' + fecha(p.fecha) + ' · ' + (p.aplicacion || []).map(a => esc(a.txt)).join(', ') + '</span></span><button class="btn sec peq" data-rec="' + i + '" style="width:auto;margin:0">🧾 Recibo</button></div>').join('') : '<p class="muted">Aún no hay pagos registrados.</p>') +
+      (DATA.pagos.length ? '<p class="muted" style="font-size:13px;margin:8px 0 0">Pagos en línea recientes: ' + DATA.pagos.map(p => fecha(p.creado) + ' ' + pesos(p.valor) + (p.estado === 'approved' ? ' ✓' : ' (en proceso)')).join(' · ') + '</p>' : '') + '</div>';
+  $('ptVista').querySelectorAll('[data-rec]').forEach(b => b.onclick = () => reciboPortal(c.pagos[+b.dataset.rec]));
+}
+function ventanaImprimir(titulo, html){
+  const w = window.open('', '_blank'); if (!w) { alert('Permita las ventanas emergentes para ver el documento.'); return; }
+  w.document.write('<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(titulo) + '</title><style>body{font-family:system-ui,Arial,sans-serif;color:#18322c;margin:0;background:#eef3f2}.hoja{background:#fff;max-width:720px;margin:16px auto;padding:28px 30px;border-radius:14px;box-shadow:0 6px 24px #0002}.cab{display:flex;align-items:center;gap:14px;border-bottom:3px solid #0f6f5c;padding-bottom:12px}.cab img{width:58px;height:58px}.cab b{font-size:20px;color:#0f6f5c}.cab small{display:block;color:#6b7f7a}.muted{color:#6b7f7a}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{text-align:left;padding:8px;border-bottom:1px solid #e3ecea;font-size:14px;vertical-align:top}th{width:34%;color:#6b7f7a;font-weight:600}.grande{font-size:34px;font-weight:800;color:#0f6f5c}.sello{display:inline-block;border:2px solid #0f6f5c;color:#0f6f5c;border-radius:10px;padding:4px 10px;font-weight:800}.barra{text-align:center;margin:14px}.barra button{background:#0f6f5c;color:#fff;border:0;border-radius:10px;padding:12px 18px;font-size:15px;font-weight:700;cursor:pointer;margin:4px}@media print{body{background:#fff}.hoja{box-shadow:none;margin:0;max-width:none}.barra{display:none}}</style></head><body><div class="barra"><button onclick="print()">🖨 Imprimir o guardar en PDF</button><button onclick="close()">Cerrar</button></div><div class="hoja">' + html + '</div></body></html>');
+  w.document.close();
+}
+const cabDoc = sub => '<div class="cab"><img src="' + urlBase() + 'icono.svg" alt=""><div><b>AMI SALUD IPS</b><small>AMI SALUD I.P.S. S.A.S. · NIT 901.164.275-0</small><small>Carrera 4 # 6-23, Anserma, Caldas · WhatsApp 311 362 0668</small></div><div style="margin-left:auto;text-align:right">' + sub + '</div></div>';
+function reciboPortal(p){
+  const t = DATA.titular;
+  ventanaImprimir('Recibo ' + p.recibo, cabDoc('<small class="muted">RECIBO DE PAGO</small><br><b>' + esc(p.recibo) + '</b>') +
+    '<p style="margin:18px 0 2px" class="muted">Tarjeta de Salud TTP</p><div class="grande">' + pesos(p.valor) + '</div><p class="muted" style="margin:2px 0 0">' + esc(MEDIO[p.medio] || p.medio) + ' · ' + new Date(p.fecha).toLocaleString('es-CO') + '</p>' +
+    '<table><tr><th>Titular</th><td>' + esc(t.nombre) + ' · CC ' + esc(t.documento) + '</td></tr><tr><th>Tarjeta N.º</th><td>' + esc(t.entidad || '—') + '</td></tr><tr><th>Meses</th><td>' + (p.aplicacion || []).map(a => esc(a.txt) + ' (' + pesos(a.valor) + (a.completo === false ? ', abono' : '') + ')').join('<br>') + '</td></tr><tr><th>Recibió</th><td>' + esc(p.registrado_por || 'AMI SALUD') + '</td></tr></table>' +
+    '<p style="margin-top:18px"><span class="sello">✓ PAGO REGISTRADO</span></p><p class="muted" style="font-size:12px;margin-top:20px">Recibo generado desde el portal de usuarios TTP el ' + new Date().toLocaleString('es-CO') + '. No reemplaza la factura electrónica.</p>');
+}
+
+/* ---------- CARNÉ Y CERTIFICADO ---------- */
+function vCarne(){
+  const c = CU();
+  if (!c) { $('ptVista').innerHTML = '<div class="card"><p class="muted">Su carné se está preparando. Intente más tarde.</p></div>'; return; }
+  const s = semaforo(), t = DATA.titular;
+  $('ptVista').innerHTML = '<div class="aviso info">🪪 Muestre el código QR en recepción: el personal ve al instante su núcleo y su estado. También puede descargar el <b>certificado de afiliación</b> de cada persona.</div>' +
+    '<div class="pt-carnes">' + c.personas.map((p, i) => '<div class="pt-carne"><div class="pt-carne-top"><img src="icono.svg" alt=""><div><b>AMI SALUD IPS</b><small>Tarjeta de Salud TTP · N.º ' + esc(t.entidad || '—') + '</small></div></div>' +
+      '<div class="pt-carne-cuerpo"><div class="pt-qr">' + (p.qr ? qrSvg(urlVerif(p.qr), 4) : '<span class="muted">QR no disponible</span>') + '</div><div><span class="tp-av2">' + esc(ini(p.nombre)) + '</span><b class="pt-cn">' + esc(p.nombre) + '</b><small>' + esc(p.rol === 'Titular' ? 'Titular' : (p.parentesco || 'Beneficiario')) + ' · CC ' + esc(p.soy || esTitular() ? p.documento : p.doc_vis) + '</small><span class="pt-sem ' + s[0] + '" style="margin-top:6px">' + s[1] + '</span></div></div>' +
+      '<div class="pt-carne-pie"><button class="btn peq" data-cert="' + i + '" style="width:auto;margin:0">📄 Certificado</button><button class="btn sec peq" data-zoom="' + i + '" style="width:auto;margin:0">🔍 Agrandar QR</button></div></div>').join('') + '</div>';
+  $('ptVista').querySelectorAll('[data-cert]').forEach(b => b.onclick = () => certificado(c.personas[+b.dataset.cert]));
+  $('ptVista').querySelectorAll('[data-zoom]').forEach(b => b.onclick = () => { const p = c.personas[+b.dataset.zoom]; if (!p.qr) return; document.body.insertAdjacentHTML('beforeend', '<div id="dlgQr" class="pt-dlg"><div class="pt-dlg-c" style="text-align:center"><b>' + esc(p.nombre) + '</b><div style="margin:12px auto;max-width:300px">' + qrSvg(urlVerif(p.qr), 8) + '</div><p class="muted">Muéstrelo en recepción de AMI SALUD.</p><button class="btn" id="bQrX">Cerrar</button></div></div>'); $('bQrX').onclick = () => $('dlgQr').remove(); $('dlgQr').onclick = e => { if (e.target.id === 'dlgQr') $('dlgQr').remove(); }; });
+}
+function certificado(p){
+  const c = CU(), t = DATA.titular, s = semaforo(), r = c.resumen, hoy = new Date();
+  const desde = p.rol === 'Titular' ? c.titular.fecha_ingreso : p.desde;
+  const vigente = c.titular.estado === 'ACTIVO';
+  ventanaImprimir('Certificado de afiliación TTP · ' + p.nombre, cabDoc('<small class="muted">Expedido</small><br><b>' + hoy.toLocaleDateString('es-CO', { day: '2-digit', month: 'long', year: 'numeric' }) + '</b>') +
+    '<h2 style="text-align:center;color:#0f6f5c;letter-spacing:1px;margin:24px 0 4px">CERTIFICADO DE AFILIACIÓN</h2><p style="text-align:center;margin:0" class="muted">Tarjeta de Salud TTP</p>' +
+    '<p style="line-height:1.7;margin-top:20px">AMI SALUD I.P.S. S.A.S., identificada con NIT 901.164.275-0, con domicilio en la Carrera 4 # 6-23 de Anserma, Caldas, <b>certifica</b> que <b>' + esc(p.nombre) + '</b>, identificado(a) con documento N.º <b>' + esc(p.soy || esTitular() ? p.documento : p.doc_vis) + '</b>, ' + (vigente ? 'se encuentra afiliado(a)' : 'estuvo afiliado(a)') + ' a la Tarjeta de Salud TTP N.º <b>' + esc(t.entidad || '—') + '</b> en calidad de <b>' + (p.rol === 'Titular' ? 'titular (cotizante)' : 'beneficiario(a)' + (p.parentesco ? ' (' + esc(p.parentesco) + ')' : '') + ' del titular ' + esc(t.nombre)) + '</b>' + (desde ? ', desde el ' + fecha(desde) : '') + '.</p>' +
+    '<table><tr><th>Estado</th><td><b>' + (vigente ? s[1].replace(/^\S+\s/, '') : 'No vigente') + '</b>' + (vigente && r.pagado_hasta ? ' · pagado hasta ' + mesL(r.pagado_hasta) : '') + '</td></tr><tr><th>Titular</th><td>' + esc(t.nombre) + '</td></tr><tr><th>Núcleo familiar</th><td>' + c.personas.map(x => esc(x.nombre) + ' <span class="muted">(' + esc(x.rol === 'Titular' ? 'Titular' : (x.parentesco || 'Beneficiario')) + ')</span>').join('<br>') + '</td></tr></table>' +
+    '<div style="display:flex;gap:18px;align-items:center;margin-top:22px"><div style="width:150px">' + (p.qr ? qrSvg(urlVerif(p.qr), 4) : '') + '</div><p class="muted" style="font-size:13px;margin:0">Verifique la validez de este certificado escaneando el código QR o en<br><b>' + esc(urlBase()) + 'verificar.html</b> con el código <b>' + esc(p.qr || '') + '</b>.<br>La verificación muestra solo si el certificado es válido y el estado de la afiliación.</p></div>' +
+    '<p style="margin-top:28px">Se expide a solicitud del interesado el ' + hoy.toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' }) + '.</p><p style="margin-top:30px"><b>AMI SALUD I.P.S. S.A.S.</b><br><span class="muted">Atención Médica Integral · Anserma, Caldas · 350 344 2907 · 322 906 5743</span></p>' +
+    '<p class="muted" style="font-size:11px;margin-top:22px">Documento generado electrónicamente desde el portal de usuarios TTP. Válido con verificación del código QR.</p>');
+}
+
+/* ---------- CITAS ---------- */
+function vCitas(){
+  const mis = DATA.mis_citas || DATA.citas || [];
+  $('ptVista').innerHTML = '<div class="card"><h3>📅 Mis citas</h3>' + (mis.length ? mis.map(x => '<div class="item"><span><b>' + esc(x.especialidad) + '</b><br><span class="muted">' + esc(x.paciente) + '</span><br>' +
+      (x.fecha ? '<span class="chip ok">' + fecha(x.fecha) + ' · ' + esc(x.hora || '') + '</span>' : '<span class="chip pen">Por confirmar' + (x.fecha_deseada ? ' · desea el ' + fecha(x.fecha_deseada) : '') + '</span>') + '</span>' +
+      '<button class="btn sec peq" data-cancel="' + esc(x.codigo) + '" style="width:auto;margin:0">Cancelar</button></div>').join('') : '<p class="muted">No tiene citas programadas ni solicitudes por confirmar.</p>') +
+    '<button class="btn" id="bCita">📅 Solicitar una cita</button><div id="fCita"></div></div>' +
+    '<div class="card"><h3>🗓 Agenda de especialistas</h3><p class="muted" style="font-size:13.5px;margin:0 0 10px">Medicina general, psicología y laboratorio todos los días. Especialistas en las fechas que se ven. Toque «Reservar».</p><div class="agenda">' +
+      (DATA.especialidades || []).map(e => '<div class="ag-item"><div class="ag-ico" style="background:' + icoEsp(e.nombre)[1] + '">' + icoEsp(e.nombre)[0] + '</div><div style="flex:1"><b>' + esc(e.nombre) + '</b>' + (e.profesional ? '<br><span class="muted" style="font-size:13px">' + esc(e.profesional) + '</span>' : '') + '<div class="chips" style="margin-top:6px">' +
+        (e.fechas && e.fechas.length ? e.fechas.map(d => '<span class="chip ok">' + fecha(d) + '</span>').join('') : e.dias && e.dias.length ? '<span class="chip ok">' + (e.dias.length >= 6 ? 'Lunes a sábado' : e.dias.map(x => DIAS_N[x] || x).join(', ')) + '</span>' : '<span class="chip pen">Próxima fecha por confirmar</span>') +
+        '</div></div><button class="btn peq" data-reservar="' + e.id + '" style="width:auto;margin:0">Reservar</button></div>').join('') + '</div>' +
+    '<a class="btn sec" target="_blank" rel="noopener" href="https://wa.me/573113620668?text=Hola%2C%20soy%20usuario%20TTP%20y%20quiero%20agendar%20una%20cita">O escríbale a nuestra asistente</a></div>';
+  $('bCita').onclick = () => formCita();
+  document.querySelectorAll('[data-reservar]').forEach(b => b.onclick = () => { formCita(b.dataset.reservar); $('fCita').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+  document.querySelectorAll('[data-cancel]').forEach(b => b.onclick = async () => {
+    const x = mis.find(y => y.codigo === b.dataset.cancel); if (!confirm('¿Cancelar la cita de ' + (x ? x.especialidad + ' para ' + x.paciente : '') + '?')) return;
+    b.disabled = true; const r = await api({ accion: 'cancelar_cita', token: TOKEN, codigo: b.dataset.cancel });
+    if (!r.ok) { b.disabled = false; return alert(r.error); }
+    b.closest('.item').innerHTML = '<span class="aviso ok" style="margin:0;width:100%">Cita cancelada. Si quiere otra fecha, pídala aquí mismo.</span>'; setTimeout(cargarNucleo, 1500);
+  });
+}
+
+/* ---------- MÁS ---------- */
+const MAS = [['atenciones', '🧾', 'Mis atenciones y ahorro'], ['precios', '🏷', 'Mis precios TTP'], ['beneficios', '🎁', 'Beneficios y convenios'], ['referidos', '🤝', 'Referir y ganar 20 %'], ['solicitudes', '✏️', 'Cambios en mi tarjeta'], ['nucleo', '👨‍👩‍👧', 'Mi núcleo familiar']];
+function vMas(){
+  $('ptVista').innerHTML = '<div class="pt-menu">' + MAS.map(m => '<button data-mas="' + m[0] + '"><i>' + m[1] + '</i><span>' + m[2] + '</span></button>').join('') + '</div><div id="ptMas"></div>';
+  $('ptVista').querySelectorAll('[data-mas]').forEach(b => b.onclick = () => abrirMas(b.dataset.mas));
+}
+function abrirMas(k){
+  document.querySelectorAll('[data-mas]').forEach(b => b.classList.toggle('on', b.dataset.mas === k));
+  ({ atenciones: mAtenciones, precios: mPrecios, beneficios: mBeneficios, referidos: mReferidos, solicitudes: mSolicitudes, nucleo: mNucleo })[k]();
+  setTimeout(() => $('ptMas').scrollIntoView({ behavior: 'smooth', block: 'start' }), 30);
+}
+function mAtenciones(){
+  const c = CU();
+  const L = c ? c.consumo : (DATA.historial || []).map(a => ({ fecha: a.fecha, paciente: a.paciente, servicio: a.servicios.join(', '), valor: a.valor, particular: a.particular, ahorro: a.ahorro, tipo: 'SERVICIO' }));
+  const grupos = {}; L.forEach(x => { const k = x.fecha + '|' + x.paciente; (grupos[k] = grupos[k] || []).push(x); });
+  const ah = c ? c.ahorro : { doce_meses: DATA.ahorro_total, por_persona: [] };
+  $('ptMas').innerHTML = '<div class="card"><h3>🧾 Atenciones de mi núcleo</h3>' +
+    '<div class="aviso ok" style="font-size:15px">💚 En los últimos 12 meses su familia se ahorró <b style="font-size:19px">' + pesos(ah.doce_meses) + '</b> frente al precio particular' + (ah.anio != null ? ' (' + pesos(ah.anio) + ' este año)' : '') + '.</div>' +
+    ((ah.por_persona || []).length > 1 ? '<div class="chips" style="margin-bottom:10px">' + ah.por_persona.map(p => '<span class="chip ok">' + esc(nom1(p.paciente)) + ': ahorró ' + pesos(p.ahorro) + '</span>').join('') + '</div>' : '') +
+    (Object.keys(grupos).length ? Object.entries(grupos).map(([k, xs]) => { const [f, pac] = k.split('|'); const srv = xs.filter(x => x.tipo === 'SERVICIO'), med = xs.filter(x => x.tipo === 'MEDICAMENTO');
+      const v = xs.reduce((s, x) => s + (x.valor || 0), 0), a = xs.reduce((s, x) => s + (x.ahorro || 0), 0);
+      return '<div class="pt-at"><div class="pt-at-c"><b>' + fecha(f) + '</b> · ' + esc(pac) + '<span>' + (v ? pesos(v) : '<span class="chip ok">Sin costo</span>') + (a ? ' <span class="chip ok">Ahorró ' + pesos(a) + '</span>' : '') + '</span></div>' +
+        srv.map(x => '<div class="pt-at-l"><span>' + esc(x.servicio) + (x.cantidad > 1 ? ' × ' + x.cantidad : '') + '</span><span>' + (x.particular && x.ahorro ? '<s class="muted">' + pesos(x.particular * (x.cantidad || 1)) + '</s> ' : '') + (x.valor ? pesos(x.valor) : 'Incluido') + '</span></div>').join('') +
+        (med.length ? '<div class="pt-at-l"><span>💊 Medicamentos (' + med.length + ')</span><span>' + pesos(med.reduce((s, x) => s + x.valor, 0)) + '</span></div>' : '') + '</div>'; }).join('')
+      : '<p class="muted">Aquí verá las atenciones de su núcleo en AMI SALUD y cuánto se ha ahorrado con su Tarjeta TTP.</p>') +
+    (c && c.corte ? '<p class="muted" style="font-size:12.5px">Actualizado con la facturación hasta el ' + fecha(c.corte) + '. La referencia de ahorro en medicamentos llegará pronto.</p>' : '') + '</div>';
+}
+let PRECIOS_T = null;
+function mPrecios(){
+  $('ptMas').innerHTML = '<div class="card"><h3>🏷 Mis precios como usuario TTP</h3><p class="muted" style="font-size:13.5px;margin:0 0 8px">Información exclusiva para usuarios TTP. Compare su precio con el precio particular.</p>' +
+    '<div class="tp-buscar2"><span>🔎</span><input id="prQ" placeholder="Busque: hemograma, ecografía, consulta…" autocomplete="off"></div><div class="chips" id="prSec" style="margin:8px 0"></div><div id="prLista"><p class="muted">Cargando…</p></div></div>';
+  let sec = '';
+  const cargar = async () => {
+    const r = await api({ accion: 'precios', token: TOKEN, q: $('prQ').value.trim(), seccion: sec });
+    if (!r.ok) return $('prLista').innerHTML = '<div class="aviso mal">' + esc(r.error) + '</div>';
+    if (!$('prSec').innerHTML) $('prSec').innerHTML = ['<button class="chip on" data-sec="">Todas</button>'].concat((r.secciones || []).map(s => '<button class="chip" data-sec="' + esc(s) + '">' + esc(s.charAt(0) + s.slice(1).toLowerCase()) + '</button>')).join('');
+    $('prSec').querySelectorAll('[data-sec]').forEach(b => b.onclick = () => { sec = b.dataset.sec; $('prSec').querySelectorAll('[data-sec]').forEach(x => x.classList.toggle('on', x === b)); cargar(); });
+    $('prLista').innerHTML = (r.lista || []).length ? r.lista.map(x => '<div class="pt-precio"><div><b>' + esc(x.nombre.replace(/^"|"$/g, '')) + '</b><small class="muted">' + esc(String(x.seccion || '').toLowerCase()) + '</small></div><div class="der">' +
+        (x.ttp <= 1 ? '<span class="chip ok">Incluido · gratis</span>' : '<b>' + pesos(x.ttp) + '</b>') + '<br><s class="muted">' + pesos(x.particular) + '</s>' + (x.ahorro > 0 ? ' <span class="chip ok">−' + pesos(x.ahorro) + '</span>' : '') + '</div></div>').join('') +
+      ((r.lista || []).length >= 80 ? '<p class="muted" style="font-size:13px">Se muestran 80. Escriba para buscar uno en particular.</p>' : '') : '<p class="muted">No encontramos ese servicio. Pregúntele a nuestra asistente al 311 362 0668.</p>';
+  };
+  let tm = null; $('prQ').oninput = () => { clearTimeout(tm); tm = setTimeout(cargar, 350); };
+  cargar();
+}
+function mBeneficios(){
+  const B = [['🩺', 'Médico general sin costo', 'Consulta de medicina general para todo su núcleo.'], ['🧠', 'Psicólogo sin costo', 'Acompañamiento psicológico para usted y su familia.'], ['🏠', 'Toma de muestras a domicilio', 'Para su comodidad, pregunte por el servicio a domicilio.'],
+    ['💉', 'Descuentos en procedimientos', 'Precio preferencial en todos los procedimientos. Vea «Mis precios TTP».'], ['👩‍⚕️', 'Especialistas con descuento', 'Dermatología, ginecología, medicina interna, ortopedia y más.'], ['✨', 'Línea estética con descuento', 'Procedimientos estéticos con valoración previa.'],
+    ['⚗', 'Laboratorio clínico', 'Exámenes con tarifa TTP y lectura sin costo por el médico.'], ['💊', 'Farmacia', 'Precios preferenciales en medicamentos.'], ['🩻', 'Convenio IDIME', 'Descuentos en imágenes y procedimientos de segundo y tercer nivel.'], ['👓', 'Convenio Óptica Francesa', 'Descuentos para usted y su familia. ¡Pronto más convenios!']];
+  $('ptMas').innerHTML = '<div class="card"><h3>🎁 Beneficios de su Tarjeta TTP</h3><div class="pt-ben">' + B.map(b => '<div><i>' + b[0] + '</i><b>' + b[1] + '</b><span>' + b[2] + '</span></div>').join('') + '</div><p class="muted" style="font-size:13px">Los controles de programas crónicos tienen precio diferencial exclusivo. Presente su carné en cada atención.</p></div>';
+}
+function mReferidos(){
+  const c = CU(), R = c ? c.referidos : [];
+  const EST = { REGISTRADO: ['pen', 'Por contactar'], AFILIADO: ['pen', 'Afiliado · en revisión'], APROBADO: ['ok', 'Descuento aprobado'], RECHAZADO: ['mal', 'No aplica'] };
+  $('ptMas').innerHTML = '<div class="card"><h3>🤝 Refiera a un amigo y ganen los dos</h3><div class="pt-ref"><div><b>20 %</b><span>de descuento en su próxima cuota cuando su referido se afilie</span></div><div><b>20 %</b><span>de descuento para su referido en sus primeras 6 cuotas</span></div></div>' +
+    (esTitular() ? '<label>Nombre completo de la persona</label><input id="rfN" maxlength="100"><div class="grid2"><div><label>Celular</label><input id="rfC" inputmode="tel" maxlength="14"></div><div><label>Cédula (opcional)</label><input id="rfD" inputmode="numeric" maxlength="15"></div></div>' +
+      '<label style="display:flex;gap:8px;text-transform:none;font-weight:400;color:var(--t);margin-top:12px"><input type="checkbox" id="rfA" style="width:20px;height:20px;flex:none"> Esta persona me autorizó a darle su nombre y celular a AMI SALUD para que la contacten (Ley 1581 de 2012).</label><div id="rfMsg"></div><button class="btn" id="rfOk">Registrar referido</button>'
+      : '<p class="muted">Los referidos los registra el titular de la tarjeta.</p>') +
+    '<p class="muted" style="font-size:12.5px">El descuento lo aprueba la gerencia cuando el referido queda afiliado y se ve en sus próximas cuotas.</p>' +
+    (R.length ? '<h3 style="margin-top:14px">Mis referidos</h3>' + R.map(x => '<div class="item"><span><b>' + esc(x.nombre) + '</b><br><span class="muted">' + fecha(x.creado) + '</span></span><span class="chip ' + (EST[x.estado] || ['pen'])[0] + '">' + (EST[x.estado] || [0, x.estado])[1] + '</span></div>').join('') : '') + '</div>';
+  if ($('rfOk')) $('rfOk').onclick = async () => {
+    $('rfOk').disabled = true; const r = await api({ accion: 'referir', token: TOKEN, nombre: $('rfN').value, celular: $('rfC').value, documento: $('rfD').value, autoriza: $('rfA').checked }); $('rfOk').disabled = false;
+    if (!r.ok) return $('rfMsg').innerHTML = '<div class="aviso mal">' + esc(r.error) + '</div>';
+    $('rfMsg').innerHTML = '<div class="aviso ok">✅ ¡Gracias! Registramos a su referido. La clínica lo contactará.</div>'; ['rfN', 'rfC', 'rfD'].forEach(i => $(i).value = ''); $('rfA').checked = false; setTimeout(async () => { await cargarNucleo(true); irTab('mas'); abrirMas('referidos'); }, 1200);
+  };
+}
+function mSolicitudes(){
+  $('ptMas').innerHTML = '<div class="card"><h3>✏️ Cambios en mi tarjeta</h3>' + (esTitular() ? '<p class="muted" style="font-size:13.5px;margin:0 0 8px">Agregar o retirar beneficiarios, cambiar celular o dirección, o retirarse. Nada cambia hasta que la clínica lo apruebe; al aprobarlo se aplica solo.</p><button class="btn sec" id="bCambio">✏️ Solicitar un cambio</button><div id="fCambio"></div>' : '<p class="muted">Los cambios del núcleo los solicita el titular, que es quien paga la tarjeta.</p><div id="fCambio"></div><span id="bCambio"></span>') +
+    (DATA.cambios.length ? '<h3 style="margin-top:14px">Mis solicitudes</h3>' + DATA.cambios.map(c => '<div class="item"><span><b>' + esc(TIPO_CAMBIO[c.tipo] || c.tipo) + '</b><br><span class="muted">' + fecha(c.creado) + (c.tarifa_nueva ? ' · tarifa nueva ' + pesos(c.tarifa_nueva) : '') + (c.nota ? ' · ' + esc(c.nota) : '') + '</span></span><span class="chip ' + (c.estado === 'APROBADO' ? 'ok' : c.estado === 'RECHAZADO' ? 'mal' : 'pen') + '">' + (c.estado === 'PENDIENTE' ? 'En revisión' : c.estado === 'APROBADO' ? 'Aprobada' : 'No aprobada') + '</span></div>').join('') : '') + '</div>';
+  if (esTitular()) $('bCambio').onclick = formCambio;
+}
+function mNucleo(){
+  const c = CU(), per = c ? c.personas : [];
+  $('ptMas').innerHTML = '<div class="card"><h3>👨‍👩‍👧 Mi núcleo familiar (' + per.length + ')</h3>' + per.map(p => '<div class="item"><span style="display:flex;gap:10px;align-items:center"><span class="tp-av2">' + esc(ini(p.nombre)) + '</span><span><b>' + esc(p.nombre) + '</b><br><span class="muted">' + esc(p.rol === 'Titular' ? 'Titular' : (p.parentesco || 'Beneficiario')) + ' · ' + esc(p.soy || esTitular() ? p.documento : p.doc_vis) + '</span></span></span>' + (p.soy ? '<span class="chip ok">Usted</span>' : '') + '</div>').join('') +
+    '<p class="muted" style="font-size:13px">Dirección registrada: ' + esc((c && c.titular.direccion) || DATA.titular.direccion || '—') + ' · Celular: ' + esc(DATA.titular.telefono) + '</p></div>';
+}
+async function verNotif(){
+  const c = CU(), N = c ? c.notificaciones : [];
+  document.body.insertAdjacentHTML('beforeend', '<div id="dlgN" class="pt-dlg"><div class="pt-dlg-c"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px">🔔 Notificaciones</b><button class="btn sec peq" id="bNX" style="width:auto;margin:0">✕</button></div>' +
+    (N.length ? N.map(n => '<div class="pt-not ' + (n.leida ? '' : 'nueva') + '"><b>' + esc(n.titulo) + '</b><span>' + esc(n.texto || '') + '</span><small>' + new Date(n.creado).toLocaleString('es-CO', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) + '</small></div>').join('') : '<p class="muted">Aquí le avisaremos de sus pagos, citas, solicitudes y beneficios.</p>') +
+    (c && c.resumen.deuda ? '<div class="aviso mal">Recuerde: tiene ' + pesos(c.resumen.deuda) + ' vencidos.</div>' : '') + '</div></div>');
+  const cerrar = () => $('dlgN').remove(); $('bNX').onclick = cerrar; $('dlgN').onclick = e => { if (e.target.id === 'dlgN') cerrar(); };
+  if (N.some(n => !n.leida) && !VISTA) { await api({ accion: 'leer_notif', token: TOKEN }); N.forEach(n => n.leida = true); const s = $('bNotif').querySelector('span'); if (s) s.remove(); }
 }
 
 /* ---------- Manual de uso del portal (panel lateral) ---------- */
 const MANUAL = [
   ['👋', 'Entrar a su portal', 'Escriba su cédula (titular o beneficiario) y toque «Enviarme el código». Le llega un código de 6 números al WhatsApp registrado. Escríbalo y listo. Por seguridad, la sesión se cierra sola después de un rato.'],
-  ['💳', 'Ver y pagar mis cuotas', 'En «Mis pagos» los meses en verde ✓ están pagados; en rojo, pendientes. Toque «Pagar en línea» para pagar con tarjeta o PSE. El pago se refleja solo, sin que tenga que mandar comprobante.'],
-  ['👨‍👩‍👧', 'Mi núcleo familiar', 'Aquí ve a las personas que cubre su tarjeta. Para agregar o retirar a alguien, cambiar teléfono o dirección, el titular toca «Solicitar un cambio». La clínica lo revisa y, si lo aprueba, lo actualiza y usted lo ve en «Mis solicitudes». Los beneficiarios pueden ver, pero los cambios los pide el titular.'],
-  ['📅', 'Pedir una cita', 'Toque «Solicitar una cita», elija la especialidad, para quién es, el día que prefiere (mañana o tarde) y el motivo. La solicitud queda «Por confirmar». Cuando la clínica la programe, le llega un WhatsApp con el día y la hora.'],
-  ['⚗', 'Mis resultados', 'Cuando sus exámenes de laboratorio estén listos aparecen aquí. Reclámelos en la Carrera 4 # 6-23 con el documento del paciente. Si se los hizo con nosotros, el médico se los lee sin costo.'],
-  ['💚', 'Mis atenciones y mi ahorro', 'Aquí aparecen las atenciones de su familia en AMI SALUD y cuánto se ha ahorrado con la Tarjeta TTP frente al precio particular.'],
-  ['🎁', 'Mis beneficios', 'Médico y psicólogo sin costo, toma de muestras a domicilio, precios preferenciales en especialistas, laboratorio y farmacia, y convenios con IDIME y Óptica Francesa. Vea el video de bienvenida para conocerlos.'],
+  ['🧭', 'Moverse por el portal', 'Abajo (en el celular) o arriba (en el computador) están las pestañas: Inicio, Pagos, Carné, Citas y Más. La campana 🔔 le muestra sus avisos: pagos recibidos, citas programadas y solicitudes aprobadas.'],
+  ['💳', 'Mi estado de cuenta y mis recibos', 'En «Pagos» ve cuánto debe, el mes actual, hasta qué mes tiene pagado y cada mes en colores (verde pagado, rojo pendiente). Toque «Recibo» en cualquier pago para verlo, imprimirlo o guardarlo en PDF. «Pagar en línea» acepta tarjeta, PSE y Nequi; el pago se aplica solo.'],
+  ['🪪', 'Mi carné y certificado', 'En «Carné» está el carné digital de cada persona de su núcleo con un código QR. Muéstrelo en recepción y el personal verá su estado al instante. Toque «Certificado» para descargar o imprimir el certificado de afiliación (sirve para trámites; se verifica con el QR).'],
+  ['📅', 'Mis citas', 'En «Citas» ve sus citas programadas y las solicitudes por confirmar. Toque «Reservar» en una especialidad o «Solicitar una cita»; la recepción le confirma el día y la hora. Si no puede asistir, toque «Cancelar».'],
+  ['🧾', 'Mis atenciones y mi ahorro', 'En «Más → Mis atenciones» aparecen las atenciones de toda su familia con lo que pagó y cuánto se ahorró frente al precio particular.'],
+  ['🏷', 'Mis precios TTP', 'En «Más → Mis precios TTP» busque cualquier servicio y compare su precio de usuario TTP con el precio particular. Los marcados «Incluido» son gratis para usted.'],
+  ['🤝', 'Referir y ganar', 'En «Más → Referir» registre a un amigo o familiar. Cuando se afilie, usted recibe 20 % de descuento en su próxima cuota y su referido 20 % en sus primeras 6 cuotas (lo aprueba la gerencia).'],
+  ['✏️', 'Cambios en mi tarjeta', 'El titular pide agregar o retirar beneficiarios, cambiar celular o dirección. Al aprobarlo la clínica, se aplica solo y le llega el aviso.'],
+  ['🎁', 'Mis beneficios', 'Médico general y psicólogo sin costo, toma de muestras a domicilio, descuentos en procedimientos, especialistas y línea estética, y convenios con IDIME y Óptica Francesa.'],
   ['💬', '¿Necesita ayuda?', 'Escríbale a nuestra asistente al WhatsApp 311 362 0668 o llámenos al 350 344 2907 / 322 906 5743. Atención: lunes a viernes 6:30 a. m. – 5:00 p. m., sábados hasta las 12 m.']
 ];
 

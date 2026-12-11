@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verificar certificado TTP · AMI SALUD IPS</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0f6f5c">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<style>
+body{margin:0;font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:#f3f7f6;color:#18322c}
+.hero{background:linear-gradient(135deg,#0f6f5c,#13a37f);color:#fff;text-align:center;padding:26px 16px 70px}.hero img{width:58px;height:58px;background:#fff;border-radius:16px;padding:6px}.hero h1{margin:8px 0 2px;font-size:22px}
+.card{max-width:440px;margin:-50px auto 20px;background:#fff;border-radius:20px;padding:22px;box-shadow:0 10px 30px #0f6f5c22;text-align:center}
+.icono{font-size:64px;line-height:1}.ok{color:#0f6f5c}.mal{color:#c0392b}.nar{color:#9a5b00}
+input{width:100%;box-sizing:border-box;padding:12px;border:1px solid #c9d8d4;border-radius:12px;font:inherit;text-align:center;letter-spacing:3px;text-transform:uppercase}
+button,a.btn{display:block;width:100%;box-sizing:border-box;background:#0f6f5c;color:#fff;border:0;border-radius:12px;padding:13px;font-weight:700;font-size:16px;margin-top:10px;cursor:pointer;text-decoration:none}
+a.sec{background:#fff;color:#0f6f5c;border:1px solid #0f6f5c}.muted{color:#6b7f7a;font-size:13.5px}
+footer{text-align:center;color:#6b7f7a;font-size:12.5px;padding:0 14px 24px}
+</style>
+</head>
+<body>
+<div class="hero"><img src="icono.svg" alt="AMI SALUD"><h1>Verificación de afiliación TTP</h1><div>AMI SALUD IPS · Anserma, Caldas</div></div>
+<div class="card" id="c"><p class="muted">Verificando…</p></div>
+<footer>AMI SALUD I.P.S. S.A.S. · NIT 901.164.275-0 · Carrera 4 # 6-23, Anserma, Caldas<br>Esta página solo indica si el certificado o carné es válido y el estado de la afiliación.</footer>
+<script>
+const FN = 'https://mxhhkiwnybbdwnabmkbu.supabase.co/functions/v1/portal-ttp', KEY = 'sb_publishable_g7SF6xNUpJfZgw70BcJ77A_WjcOnylc';
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const cod = (new URLSearchParams(location.search).get('c') || '').replace(/[^0-9A-Fa-f]/g, '').toUpperCase().slice(0, 24);
+function pedir(){ document.getElementById('c').innerHTML = '<div class="icono">🔎</div><h2>Verificar un certificado</h2><p class="muted">Escriba el código que aparece debajo del QR del certificado.</p><input id="k" maxlength="24" placeholder="CÓDIGO"><button id="b">Verificar</button>';
+  document.getElementById('b').onclick = () => { const k = document.getElementById('k').value.replace(/[^0-9A-Fa-f]/g, ''); if (k) location.search = '?c=' + k; }; }
+async function verificar(){
+  if (!cod) return pedir();
+  let r; try { r = await (await fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: KEY, Authorization: 'Bearer ' + KEY }, body: JSON.stringify({ accion: 'verificar_qr', codigo: cod }) })).json(); }
+  catch (e) { document.getElementById('c').innerHTML = '<p class="mal">No hay conexión. Intente de nuevo.</p>'; return; }
+  const v = r && r.ok && r.valido, conocido = r && r.ok && r.estado;
+  document.getElementById('c').innerHTML = (v ? '<div class="icono ok">✅</div><h2 class="ok">Certificado válido</h2>' : conocido ? '<div class="icono nar">⚠️</div><h2 class="nar">Afiliación no vigente</h2>' : '<div class="icono mal">❌</div><h2 class="mal">Código no válido</h2>') +
+    (conocido ? '<p style="font-size:17px"><b>' + esc(r.estado) + '</b></p>' + (r.iniciales ? '<p class="muted">Afiliado(a): ' + esc(r.iniciales) + '</p>' : '') + (r.pagado_hasta ? '<p class="muted">Pagado hasta ' + esc(r.pagado_hasta) + '</p>' : '') : '<p class="muted">No encontramos un certificado con ese código.</p>') +
+    '<p class="muted">Código ' + esc(cod) + ' · consultado el ' + new Date().toLocaleString('es-CO') + '</p>' +
+    '<a class="btn sec" href="index.html#ttpqr=' + encodeURIComponent(cod) + '">Soy personal de AMI SALUD: ver el núcleo en la app</a>';
+}
+verificar();
+</script>
+</body>
+</html>
