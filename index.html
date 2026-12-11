@@ -720,7 +720,7 @@ function filaCita(c, conFecha){
   const est = String(c.estado || '').toUpperCase();
   const fin = /CANCEL|ATENDIDA|REASIGN/.test(est);
   const wa = c.celular ? '<a class="btn sec peq" target="_blank" rel="noopener" href="https://wa.me/57' + String(c.celular).replace(/\D/g, '').slice(-10) + '">WhatsApp</a> ' : '';
-  return '<tr><td><b>' + (conFecha ? esc(c.fecha ? c.fecha.split('-').reverse().join('/') + ' ' + (c.hora || '') : 'Fecha por confirmar') : esc(c.hora || '')) + '</b><br><span class="muted">' + esc(c.codigo) + '</span></td><td><b>' + esc(c.paciente) + '</b>' + chipRiesgo(c) + '<br><span class="muted">' + esc(c.documento || '') + ' · ' + esc(c.celular || '') + '</span></td><td>' + esc(c.especialidad) + (c.profesional ? '<br><span class="muted">' + esc(c.profesional) + '</span>' : '') + '</td><td>' + esc(c.tipo_usuario || '') + '</td><td><span class="est ' + (fin ? (est === 'ATENDIDA' ? 'COPIADA' : 'ANULADA') : 'PENDIENTE') + '">' + esc(est) + '</span>' + (c.hoja_estado === 'PENDIENTE' ? '<br><span class="muted">pasando a la hoja…</span>' : '') + (c.motivo ? '<br><span class="muted">' + esc(c.motivo) + '</span>' : '') + '</td><td style="white-space:nowrap">' + wa + (!fin && c.fecha ? '<button class="btn peq" data-asis="' + esc(c.codigo) + '">Asistió</button> ' : '') + (!fin ? '<button class="btn sec peq" data-can="' + esc(c.codigo) + '">Cancelar</button>' : '') + '</td></tr>';
+  return '<tr><td><b>' + (conFecha ? esc(c.fecha ? c.fecha.split('-').reverse().join('/') + ' ' + (c.hora || '') : 'Fecha por confirmar') : esc(c.hora || '')) + '</b><br><span class="muted">' + esc(c.codigo) + '</span></td><td><b>' + esc(c.paciente) + '</b>' + chipRiesgo(c) + '<br><span class="muted">' + esc(c.documento || '') + ' · ' + esc(c.celular || '') + '</span></td><td>' + esc(c.especialidad) + (c.profesional ? '<br><span class="muted">' + esc(c.profesional) + '</span>' : '') + '</td><td>' + esc(c.tipo_usuario || '') + '</td><td><span class="est ' + (fin ? (est === 'ATENDIDA' ? 'COPIADA' : 'ANULADA') : 'PENDIENTE') + '">' + esc(est) + '</span>' + (c.hoja_estado === 'PENDIENTE' ? '<br><span class="muted">pasando a la hoja…</span>' : '') + (c.motivo ? '<br><span class="muted">' + esc(c.motivo) + '</span>' : '') + '</td><td style="white-space:nowrap">' + wa + (!fin && c.fecha ? '<button class="btn peq" data-asis="' + esc(c.codigo) + '">Asistió</button> ' : '') + (!fin && !c.fecha ? '<button class="btn peq" data-prog="' + esc(c.codigo) + '">📅 Programar</button> ' : '') + (!fin ? '<button class="btn sec peq" data-can="' + esc(c.codigo) + '">Cancelar</button>' : '') + '</td></tr>';
 }
 function pintarAgenda(){
   const fe = $('aFiltro').value, q = $('aBuscar').value.trim().toUpperCase();
@@ -739,6 +739,27 @@ function pintarAgenda(){
   document.querySelectorAll('[data-asis]').forEach(b => b.onclick = () => asistio(b.dataset.asis));
   if ($('bCupoOk')) $('bCupoOk').onclick = () => { CUPO_LIBRE = null; pintarAgenda(); };
   document.querySelectorAll('[data-can]').forEach(b => b.onclick = () => cancelarCita(b.dataset.can));
+  document.querySelectorAll('[data-prog]').forEach(b => b.onclick = () => programarCita(b.dataset.prog));
+}
+function programarCita(cod){
+  const c = citaPor(cod); if (!c) return;
+  const v = document.getElementById('dlgProg'); if (v) v.remove();
+  const desea = c.fecha_deseada && c.fecha_deseada >= hoyISO() ? c.fecha_deseada : '';
+  document.body.insertAdjacentHTML('beforeend', '<div id="dlgProg" style="position:fixed;inset:0;background:#0008;z-index:999;display:flex;align-items:center;justify-content:center;padding:16px"><div class="card" style="max-width:420px;width:100%;margin:0"><h3 style="margin:0 0 6px;color:var(--v)">Programar cita</h3><p class="muted" style="margin:0 0 10px"><b>' + esc(c.paciente) + '</b> · ' + esc(c.especialidad) + (c.origen === 'PORTAL TTP' ? ' · pedida desde el portal TTP' : '') + (desea ? '<br>Fecha que pidió: <b>' + desea.split('-').reverse().join('/') + '</b>' : '') + (c.notas ? '<br>' + esc(c.notas) : '') + '</p><label>Fecha</label><input type="date" id="pgFecha" min="' + hoyISO() + '" value="' + desea + '"><label>Hora</label><input type="time" id="pgHora" value="07:00"><label style="display:flex;gap:8px;align-items:center;text-transform:none;font-weight:600;margin-top:10px"><input type="checkbox" id="pgAvisar" style="width:auto" ' + (c.celular ? 'checked' : 'disabled') + '> Avisarle por WhatsApp' + (c.celular ? ' al ' + esc(c.celular) : ' (no tiene celular)') + '</label><div id="pgMsg"></div><div style="display:flex;gap:8px;margin-top:12px"><button class="btn" id="pgOk">Guardar</button><button class="btn sec" id="pgNo">Cerrar</button></div></div></div>');
+  $('pgNo').onclick = () => $('dlgProg').remove();
+  $('pgOk').onclick = async () => {
+    const f = $('pgFecha').value, h = $('pgHora').value;
+    if (!f || !h) return msg('pgMsg', 'Escoja fecha y hora.', 'mal');
+    $('pgOk').disabled = true;
+    const ok = await cambiarCita(c, { fecha: f, hora: h, estado: 'AGENDADA', asignada_por: YO.nombre }, { estado: 'AGENDADA', fecha: f, hora: h });
+    if (!ok) { $('pgOk').disabled = false; return; }
+    let aviso = '';
+    if ($('pgAvisar').checked) {
+      try { const { data, error } = await sb.functions.invoke('avisos-wa', { body: { accion: 'cita_programada', codigo: c.codigo } }); aviso = (!error && data && data.ok) ? ' · WhatsApp enviado ✔' : ' · ⚠️ WhatsApp no enviado: ' + ((data && data.error) || (error && error.message) || ''); }
+      catch (e) { aviso = ' · ⚠️ WhatsApp no enviado'; }
+    }
+    $('dlgProg').remove(); toast('✔ Cita programada ' + f.split('-').reverse().join('/') + ' ' + h + aviso, 7000); cargarAgenda();
+  };
 }
 $('bQrLleg').onclick = () => { const u = location.origin + location.pathname.replace(/[^/]*$/, '') + 'llegue.html?o=qr', w = window.open('', '_blank'); if (!w) return toast('Permita las ventanas emergentes');
   w.document.write('<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>QR Ya llegué</title><style>body{font-family:system-ui,Arial;text-align:center;margin:0;padding:40px 30px;color:#18322c}h1{color:#0f6f5c;font-size:46px;margin:0 0 6px}p{font-size:22px;margin:6px 0}img{width:420px;height:420px;margin:24px auto;display:block;border:10px solid #0f6f5c;border-radius:24px;padding:10px}.pasos{display:flex;gap:18px;justify-content:center;font-size:20px;margin-top:10px}.pasos div{background:#e9f7f2;border-radius:16px;padding:14px 18px;max-width:220px}small{color:#6b7f7a;font-size:15px}</style></head><body><h1>¿Tiene cita hoy?</h1><p><b>Avísenos que llegó sin hacer fila</b></p><img src="https://api.qrserver.com/v1/create-qr-code/?size=600x600&margin=8&data=' + encodeURIComponent(u) + '" alt="QR"><div class="pasos"><div>1️⃣ Escanee el código con la cámara de su celular</div><div>2️⃣ Escriba su documento y los 4 últimos números de su celular</div><div>3️⃣ Tome asiento: le llamamos en la pantalla</div></div><p style="margin-top:26px"><small>AMI SALUD IPS · ' + u + '</small></p><script>setTimeout(()=>print(),900)<\/script></body></html>'); w.document.close(); };
