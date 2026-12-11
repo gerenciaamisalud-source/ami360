@@ -178,6 +178,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1p
   <section id="t-inicio">
     <div class="hero"><h2 id="iSaludo">Buen día</h2><p id="iFrase">Centro de control de AMI SALUD IPS · todo en la nube, al instante.</p></div>
     <div class="kpis" id="iKpis"></div>
+    <div id="iPulso"></div>
     <div class="grid g2">
       <div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0;color:var(--v)">Meta del mes</h3><button class="btn sec peq gerencia oculto" id="bMeta">Fijar meta</button></div><div id="iMeta" style="margin-top:10px"></div></div>
       <div class="card"><h3 style="margin:0 0 8px;color:var(--v)">Alertas inteligentes</h3><div id="iAlertas"></div></div>
@@ -405,7 +406,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1p
       <div><label>Fecha de la agenda</label><input type="date" id="aFecha"></div>
       <div><label>Especialidad</label><select id="aFiltro"><option value="">Todas</option></select></div>
       <div><label>Buscar</label><input id="aBuscar" placeholder="Paciente o documento"></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="bNuevaCita">+ Nueva cita</button><button class="btn sec" id="bRecord">📲 Recordar citas de mañana</button><div class="chips" id="aVista"><button class="chip on" data-v="dia">Día</button><button class="chip" data-v="semana">Semana</button></div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="bNuevaCita">+ Nueva cita</button><button class="btn sec" id="bRecord">📲 Recordar citas de mañana</button><button class="btn sec" id="bQrLleg" title="Cartel con código QR para la entrada: el paciente avisa desde su celular que ya llegó">🔳 QR «Ya llegué»</button><div class="chips" id="aVista"><button class="chip on" data-v="dia">Día</button><button class="chip" data-v="semana">Semana</button></div></div>
     </div></div>
     <div class="card oculto" id="aSemana"></div>
     <div class="card oculto" id="aRecord"></div>
@@ -649,24 +650,52 @@ async function cargarAgenda(){
   ]);
   CITAS = a.data || []; ESPERA = (b.data || []).filter(c => !c.fecha || c.fecha >= hoyISO() || /PENDIENTE/i.test(c.estado));
   pintarAgenda();
+  calcRiesgo(CITAS).then(pintarAgenda);
 }
 $('aFecha').onchange = () => { cargarAgenda(); if (VISTA === 'semana') cargarSemana(); }; $('aFiltro').onchange = () => { pintarAgenda(); if (VISTA === 'semana') cargarSemana(); }; $('aBuscar').oninput = pintarAgenda;
+/* ---------- Riesgo de inasistencia: historial del paciente + factores de la cita (novedad AMI 360) ---------- */
+let RIESGO = {};
+async function calcRiesgo(lista){
+  const hoy = hoyISO(), pend = lista.filter(c => c.fecha >= hoy && !/CANCEL|ATENDIDA|REASIGN/i.test(c.estado || '') && !/LLEG|ASIST/i.test(c.asistencia || ''));
+  const docs = [...new Set(pend.map(c => String(c.documento || '').trim()).filter(Boolean))]; if (!pend.length) { RIESGO = {}; return; }
+  let H = [];
+  for (let i = 0; i < docs.length; i += 200) { const r = await sb.from('citas').select('documento,fecha,estado,asistencia').in('documento', docs.slice(i, i + 200)).lt('fecha', hoy).limit(5000); H = H.concat(r.data || []); }
+  const R = {};
+  pend.forEach(c => { const h = H.filter(x => String(x.documento).trim() === String(c.documento || '').trim() && !/CANCEL|REASIGN/i.test(x.estado || ''));
+    const fallo = h.filter(x => /NO ASIST|NO VINO|INASIST/i.test(x.asistencia || '') || (!/ATENDIDA/i.test(x.estado || '') && !/ASIST|LLEG/i.test(x.asistencia || ''))).length;
+    let p = (fallo + 0.6) / (h.length + 3), por = [];
+    if (fallo) por.push('faltó ' + fallo + ' de ' + h.length + ' cita(s)'); if (!h.length) por.push('primera vez');
+    const ant = c.registrada ? Math.round((new Date(c.fecha + 'T12:00:00') - new Date(String(c.registrada).slice(0, 10) + 'T12:00:00')) / 864e5) : 0;
+    if (ant > 14) { p += .1; por.push('la pidió hace ' + ant + ' días'); }
+    if (!c.celular) { p += .1; por.push('sin celular'); }
+    if (/^0?7|^06/.test(String(c.hora || '')) ) { p += .04; }
+    if (/CONFIRM/i.test(c.estado || '')) { p -= .15; por.push('confirmó'); }
+    p = Math.max(.02, Math.min(.95, p)); R[c.codigo] = { p, nivel: p >= .4 ? 'ALTO' : p >= .25 ? 'MEDIO' : 'BAJO', por: por.join(', ') }; });
+  RIESGO = R;
+}
+function chipRiesgo(c){ const r = RIESGO[c.codigo]; if (/LLEG/i.test(c.asistencia || '')) return ' <span class="est COPIADA" title="El paciente avisó su llegada con el código QR">🟢 Llegó (QR)</span>'; if (!r || r.nivel === 'BAJO') return '';
+  return ' <span class="est ' + (r.nivel === 'ALTO' ? 'ERROR' : 'PENDIENTE') + '" title="' + esc('Probabilidad de no asistir: ' + Math.round(r.p * 100) + '% · ' + r.por) + '">' + (r.nivel === 'ALTO' ? '⚠️ Riesgo alto de no venir' : 'Riesgo medio') + '</span>'; }
 function filaCita(c, conFecha){
   const est = String(c.estado || '').toUpperCase();
   const fin = /CANCEL|ATENDIDA|REASIGN/.test(est);
   const wa = c.celular ? '<a class="btn sec peq" target="_blank" rel="noopener" href="https://wa.me/57' + String(c.celular).replace(/\D/g, '').slice(-10) + '">WhatsApp</a> ' : '';
-  return '<tr><td><b>' + (conFecha ? esc(c.fecha ? c.fecha.split('-').reverse().join('/') + ' ' + (c.hora || '') : 'Fecha por confirmar') : esc(c.hora || '')) + '</b><br><span class="muted">' + esc(c.codigo) + '</span></td><td><b>' + esc(c.paciente) + '</b><br><span class="muted">' + esc(c.documento || '') + ' · ' + esc(c.celular || '') + '</span></td><td>' + esc(c.especialidad) + (c.profesional ? '<br><span class="muted">' + esc(c.profesional) + '</span>' : '') + '</td><td>' + esc(c.tipo_usuario || '') + '</td><td><span class="est ' + (fin ? (est === 'ATENDIDA' ? 'COPIADA' : 'ANULADA') : 'PENDIENTE') + '">' + esc(est) + '</span>' + (c.hoja_estado === 'PENDIENTE' ? '<br><span class="muted">pasando a la hoja…</span>' : '') + (c.motivo ? '<br><span class="muted">' + esc(c.motivo) + '</span>' : '') + '</td><td style="white-space:nowrap">' + wa + (!fin && c.fecha ? '<button class="btn peq" data-asis="' + esc(c.codigo) + '">Asistió</button> ' : '') + (!fin ? '<button class="btn sec peq" data-can="' + esc(c.codigo) + '">Cancelar</button>' : '') + '</td></tr>';
+  return '<tr><td><b>' + (conFecha ? esc(c.fecha ? c.fecha.split('-').reverse().join('/') + ' ' + (c.hora || '') : 'Fecha por confirmar') : esc(c.hora || '')) + '</b><br><span class="muted">' + esc(c.codigo) + '</span></td><td><b>' + esc(c.paciente) + '</b>' + chipRiesgo(c) + '<br><span class="muted">' + esc(c.documento || '') + ' · ' + esc(c.celular || '') + '</span></td><td>' + esc(c.especialidad) + (c.profesional ? '<br><span class="muted">' + esc(c.profesional) + '</span>' : '') + '</td><td>' + esc(c.tipo_usuario || '') + '</td><td><span class="est ' + (fin ? (est === 'ATENDIDA' ? 'COPIADA' : 'ANULADA') : 'PENDIENTE') + '">' + esc(est) + '</span>' + (c.hoja_estado === 'PENDIENTE' ? '<br><span class="muted">pasando a la hoja…</span>' : '') + (c.motivo ? '<br><span class="muted">' + esc(c.motivo) + '</span>' : '') + '</td><td style="white-space:nowrap">' + wa + (!fin && c.fecha ? '<button class="btn peq" data-asis="' + esc(c.codigo) + '">Asistió</button> ' : '') + (!fin ? '<button class="btn sec peq" data-can="' + esc(c.codigo) + '">Cancelar</button>' : '') + '</td></tr>';
 }
 function pintarAgenda(){
   const fe = $('aFiltro').value, q = $('aBuscar').value.trim().toUpperCase();
   const ok = c => (!fe || c.especialidad === fe) && (!q || (c.paciente + ' ' + c.documento).toUpperCase().includes(q));
   const l = CITAS.filter(ok);
-  $('aLista').innerHTML = '<h3 style="margin:0 0 8px;color:var(--v)">Citas del ' + $('aFecha').value.split('-').reverse().join('/') + ' (' + l.length + ')</h3>' + (l.length ? '<table><tr><th>Hora</th><th>Paciente</th><th>Especialidad</th><th>Usuario</th><th>Estado</th><th></th></tr>' + l.map(c => filaCita(c)).join('') + '</table>' : '<p class="muted">No hay citas este día.</p>');
+  const alto = l.filter(c => RIESGO[c.codigo] && RIESGO[c.codigo].nivel === 'ALTO'), lleg = l.filter(c => /LLEG/i.test(c.asistencia || ''));
+  const avisoR = (lleg.length ? '<div class="aviso ok">🟢 <b>' + lleg.length + ' paciente(s) ya avisaron que llegaron</b> (código QR de la entrada): ' + lleg.map(c => esc(c.paciente.split(' ')[0]) + ' ' + esc(c.hora || '')).join(' · ') + '</div>' : '') +
+    (alto.length ? '<div class="aviso nar">⚠️ <b>' + alto.length + ' cita(s) con riesgo alto de que el paciente no venga.</b> Una llamada o un WhatsApp hoy evita el cupo perdido: ' + alto.map(c => c.celular ? '<a target="_blank" rel="noopener" href="https://wa.me/57' + String(c.celular).replace(/\D/g, '').slice(-10) + '?text=' + encodeURIComponent('Hola ' + String(c.paciente).split(' ')[0] + ', le saludamos de AMI SALUD IPS. Le recordamos su cita de ' + c.especialidad + ' el ' + String(c.fecha).split('-').reverse().join('/') + ' a las ' + (c.hora || '') + '. ¿Nos confirma su asistencia? Si no puede venir, con gusto la reprogramamos.') + '">' + esc(c.paciente) + '</a>' : esc(c.paciente) + ' (sin celular)').join(' · ') + '</div>' : '');
+  $('aLista').innerHTML = avisoR + '<h3 style="margin:0 0 8px;color:var(--v)">Citas del ' + $('aFecha').value.split('-').reverse().join('/') + ' (' + l.length + ')</h3>' + (l.length ? '<table><tr><th>Hora</th><th>Paciente</th><th>Especialidad</th><th>Usuario</th><th>Estado</th><th></th></tr>' + l.map(c => filaCita(c)).join('') + '</table>' : '<p class="muted">No hay citas este día.</p>');
   const e = ESPERA.filter(ok);
   $('aEspera').innerHTML = e.length ? '<table><tr><th>Fecha</th><th>Paciente</th><th>Especialidad</th><th>Usuario</th><th>Estado</th><th></th></tr>' + e.map(c => filaCita(c, true)).join('') + '</table>' : '<p class="muted">Nada pendiente.</p>';
   document.querySelectorAll('[data-asis]').forEach(b => b.onclick = () => asistio(b.dataset.asis));
   document.querySelectorAll('[data-can]').forEach(b => b.onclick = () => cancelarCita(b.dataset.can));
 }
+$('bQrLleg').onclick = () => { const u = location.origin + location.pathname.replace(/[^/]*$/, '') + 'llegue.html?o=qr', w = window.open('', '_blank'); if (!w) return toast('Permita las ventanas emergentes');
+  w.document.write('<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>QR Ya llegué</title><style>body{font-family:system-ui,Arial;text-align:center;margin:0;padding:40px 30px;color:#18322c}h1{color:#0f6f5c;font-size:46px;margin:0 0 6px}p{font-size:22px;margin:6px 0}img{width:420px;height:420px;margin:24px auto;display:block;border:10px solid #0f6f5c;border-radius:24px;padding:10px}.pasos{display:flex;gap:18px;justify-content:center;font-size:20px;margin-top:10px}.pasos div{background:#e9f7f2;border-radius:16px;padding:14px 18px;max-width:220px}small{color:#6b7f7a;font-size:15px}</style></head><body><h1>¿Tiene cita hoy?</h1><p><b>Avísenos que llegó sin hacer fila</b></p><img src="https://api.qrserver.com/v1/create-qr-code/?size=600x600&margin=8&data=' + encodeURIComponent(u) + '" alt="QR"><div class="pasos"><div>1️⃣ Escanee el código con la cámara de su celular</div><div>2️⃣ Escriba su documento y los 4 últimos números de su celular</div><div>3️⃣ Tome asiento: le llamamos en la pantalla</div></div><p style="margin-top:26px"><small>AMI SALUD IPS · ' + u + '</small></p><script>setTimeout(()=>print(),900)<\/script></body></html>'); w.document.close(); };
 function citaPor(cod){ return CITAS.concat(ESPERA).find(c => c.codigo === cod); }
 async function cambiarCita(c, campos, cambio){
   const hc = Object.assign({}, c.hoja_cambio || {}, cambio);
@@ -877,6 +906,22 @@ async function historia(desde, hasta){
 }
 
 /* ===== Inicio ===== */
+/* ---------- Pulso del día: hoy contra el promedio del mismo día de la semana, con proyección al cierre ---------- */
+function pulsoDia(hist, d, nApp){
+  const hoy = hoyISO(), dow = new Date(hoy + 'T12:00:00').getDay(); if (dow === 0) { $('iPulso').innerHTML = ''; return; }
+  const ing = x => x && x.liquidacion && x.liquidacion.existe ? (x.liquidacion.efectivo || 0) + (x.liquidacion.transferencias || 0) : 0;
+  const ref = hist.filter(x => x.fecha !== hoy && new Date(x.fecha + 'T12:00:00').getDay() === dow && (x.atenciones || []).length);
+  if (ref.length < 2) { $('iPulso').innerHTML = ''; return; }
+  const prA = ref.reduce((s, x) => s + (x.atenciones || []).length, 0) / ref.length, prI = ref.reduce((s, x) => s + ing(x), 0) / ref.length;
+  const ahora = new Date(Date.now() - 5 * 3600e3), min = ahora.getUTCHours() * 60 + ahora.getUTCMinutes(), ab = 390, ci = dow === 6 ? 720 : 1020;
+  const frac = Math.max(.08, Math.min(1, (min - ab) / (ci - ab))), hA = (d ? (d.atenciones || []).length : 0) + nApp, hI = ing(d);
+  const proyA = frac >= 1 ? hA : Math.round(hA / frac), proyI = frac >= 1 ? hI : hI / frac, varA = prA ? (proyA - prA) / prA * 100 : 0;
+  const nom = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'][dow], col = varA >= 5 ? 'var(--v)' : varA <= -10 ? 'var(--r)' : '#b26a00', fl = varA >= 5 ? '▲' : varA <= -10 ? '▼' : '●';
+  const consejo = min < ab ? 'Aún no abrimos: así suele ir un ' + nom + '.' : varA <= -10 ? 'Vamos por debajo de un ' + nom + ' normal. Buen momento para llamar a la lista de espera, a los pacientes con controles pendientes o publicar en redes.' : varA >= 5 ? 'Día fuerte: revise que la sala de espera y el laboratorio no se congestionen.' : 'Vamos dentro de lo normal para un ' + nom + '.';
+  $('iPulso').innerHTML = '<div class="card" style="border-left:6px solid ' + col + '"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><div><h3 style="margin:0;color:var(--v)">💓 Pulso del día</h3><p class="muted" style="margin:4px 0 0">Comparado con los últimos ' + ref.length + ' ' + nom + (/s$/.test(nom) ? '' : 's') + '.</p></div>' +
+    '<div style="display:flex;gap:18px;flex-wrap:wrap;text-align:center"><div><div class="muted" style="font-size:12px">ATENCIONES HASTA AHORA</div><b style="font-size:22px">' + hA + '</b></div><div><div class="muted" style="font-size:12px">PROYECCIÓN AL CIERRE</div><b style="font-size:22px;color:' + col + '">' + fl + ' ' + proyA + '</b></div><div><div class="muted" style="font-size:12px">UN ' + nom.toUpperCase() + ' NORMAL</div><b style="font-size:22px">' + Math.round(prA) + '</b></div><div><div class="muted" style="font-size:12px">INGRESO PROYECTADO</div><b style="font-size:22px">' + pesos(Math.round(proyI)) + '</b><div class="muted" style="font-size:11px">normal ' + pesos(Math.round(prI)) + '</div></div></div></div>' +
+    '<div style="height:8px;background:#e8eeec;border-radius:6px;margin:10px 0 4px;overflow:hidden"><div style="height:100%;width:' + Math.round(frac * 100) + '%;background:' + col + '"></div></div><div class="muted" style="font-size:12.5px">' + Math.round(frac * 100) + '% de la jornada · ' + esc(consejo) + '</div></div>';
+}
 async function cargarInicio(){
   const h = new Date(Date.now() - 5 * 3600e3).getUTCHours();
   $('iSaludo').textContent = (h < 12 ? 'Buenos días' : h < 18 ? 'Buenas tardes' : 'Buenas noches') + ', ' + String(YO.nombre || '').split(' ')[0].toLowerCase().replace(/^./, c => c.toUpperCase());
@@ -902,6 +947,7 @@ async function cargarInicio(){
     k('⚠', 'Cotizantes TTP en mora', mora.count || 0, (mora.count ? 'rojo' : ''), 'ttp') +
     k('✔', 'Saldo final hoy', L ? pesos(L.saldoFinal) : '—', 'verde', 'cierre');
   const dias = hist.filter(x => x.liquidacion && x.liquidacion.existe);
+  pulsoDia(hist, d, ateApp.count || 0);
   grafico('gIngresos', { type: 'bar', data: { labels: dias.map(x => fCorta(x.fecha)), datasets: [
     { label: 'Efectivo', data: dias.map(x => x.liquidacion.efectivo || 0), backgroundColor: '#0f6f5c', borderRadius: 6, stack: 's' },
     { label: 'Transferencias', data: dias.map(x => x.liquidacion.transferencias || 0), backgroundColor: '#e87a1e', borderRadius: 6, stack: 's' }] },
@@ -1832,7 +1878,7 @@ function escucharCambios(){
     .on('postgres_changes', { event: '*', schema: 'ami360', table: 'caja' }, () => cargarDia())
     .on('postgres_changes', { event: '*', schema: 'ami360', table: 'lab_examenes' }, () => { if (!$('t-lab').classList.contains('oculto')) cargarLab(); })
     .on('postgres_changes', { event: '*', schema: 'ami360', table: 'hoja_dia' }, () => cargarHoja())
-    .on('postgres_changes', { event: '*', schema: 'ami360', table: 'citas' }, () => { if (!$('t-agenda').classList.contains('oculto')) cargarAgenda(); }).subscribe();
+    .on('postgres_changes', { event: '*', schema: 'ami360', table: 'citas' }, ev => { const n = ev.new || {}, o = ev.old || {}; if (/LLEG/i.test(n.asistencia || '') && !/LLEG/i.test(o.asistencia || '')) { toast('🟢 ' + String(n.paciente || 'Un paciente') + ' llegó para ' + (n.especialidad || 'su cita') + ' ' + (n.hora || ''), 8000); try { new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=').play(); } catch (e) {} } if (!$('t-agenda').classList.contains('oculto')) cargarAgenda(); }).subscribe();
 }
 setInterval(() => { if (!document.hidden && YO) cargarDia(); }, 60000);
 

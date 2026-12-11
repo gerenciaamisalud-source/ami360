@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>¡Ya llegué! · AMI SALUD IPS</title>
+<meta name="theme-color" content="#0f6f5c">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<style>
+:root{--v:#0f6f5c;--v2:#13a37f;--f:#f3f7f6;--t:#18322c;--g:#6b7f7a;--r:#c0392b;--b:#dfe9e6}
+*{box-sizing:border-box}body{margin:0;font:17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--f);color:var(--t)}
+.hero{background:radial-gradient(circle at 85% 0%,#ffffff22 0,transparent 45%),linear-gradient(135deg,var(--v),var(--v2));color:#fff;padding:30px 18px 74px;text-align:center}
+.hero img{width:62px;height:62px;background:#fff;border-radius:16px;padding:6px}.hero h1{margin:10px 0 4px;font-size:28px}.hero p{margin:0 auto;max-width:460px;opacity:.93}
+.wrap{max-width:480px;margin:-50px auto 30px;padding:0 14px}
+.card{background:#fff;border:1px solid var(--b);border-radius:20px;padding:20px;box-shadow:0 6px 24px #0f6f5c14}
+label{display:block;font-size:13px;font-weight:700;color:var(--g);margin:14px 0 6px;text-transform:uppercase;letter-spacing:.3px}
+input{width:100%;padding:16px;border:1px solid #c9d8d4;border-radius:14px;font:inherit;font-size:22px;letter-spacing:1px;text-align:center;background:#fff}
+.btn{background:var(--v);color:#fff;border:0;border-radius:14px;padding:16px;font-weight:800;cursor:pointer;font-size:19px;width:100%;margin-top:18px}.btn:disabled{opacity:.6}
+.aviso{padding:12px;border-radius:12px;margin:12px 0 0;font-size:15px;background:#fde3e0;color:var(--r)}
+.ok{text-align:center}.ok .ic{font-size:64px;animation:pop .5s}.ok h2{margin:6px 0;color:var(--v);font-size:26px}
+.cita{background:var(--f);border-radius:14px;padding:14px;margin:14px 0;font-size:17px}.cita b{color:var(--v)}
+@keyframes pop{0%{transform:scale(.3)}80%{transform:scale(1.15)}100%{transform:scale(1)}}
+.oculto{display:none}footer{text-align:center;color:var(--g);font-size:13px;padding:14px}
+</style>
+</head>
+<body>
+<div class="hero"><img src="icono.svg" alt="AMI SALUD"><h1>¡Bienvenido!</h1><p>Avísenos que ya llegó a su cita. No tiene que hacer fila en recepción para anunciarse.</p></div>
+<div class="wrap">
+  <div class="card" id="form">
+    <label for="doc">Número de documento</label>
+    <input id="doc" inputmode="numeric" autocomplete="off" placeholder="Ej. 1053123456">
+    <label for="cel">4 últimos números de su celular</label>
+    <input id="cel" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="• • • •">
+    <button class="btn" id="bOk">✋ Ya llegué</button>
+    <div class="aviso oculto" id="err"></div>
+  </div>
+  <div class="card ok oculto" id="listo">
+    <div class="ic">✅</div>
+    <h2 id="hola"></h2>
+    <p>Recepción ya sabe que usted está aquí.</p>
+    <div class="cita" id="cita"></div>
+    <p id="turno" style="color:var(--g)"></p>
+    <p style="font-size:15px;color:var(--g)">Tome asiento. Le llamaremos por su nombre en la pantalla de la sala de espera.<br>Si va a pagar o necesita algo, acérquese a recepción con su documento.</p>
+  </div>
+</div>
+<footer>AMI SALUD IPS · Carrera 4 # 6-23, Anserma · ¿Dudas? Escríbale a nuestra asistente: 311 362 0668</footer>
+<script>
+const $ = id => document.getElementById(id);
+const sb = supabase.createClient('https://mxhhkiwnybbdwnabmkbu.supabase.co', 'sb_publishable_g7SF6xNUpJfZgw70BcJ77A_WjcOnylc', { db: { schema: 'ami360' }, auth: { persistSession: false } });
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+$('cel').oninput = () => { $('cel').value = $('cel').value.replace(/\D/g, '').slice(0, 4); };
+$('bOk').onclick = async () => {
+  const doc = $('doc').value.replace(/[^0-9A-Za-z]/g, ''), cel = $('cel').value;
+  const falla = t => { $('err').textContent = t; $('err').classList.remove('oculto'); };
+  $('err').classList.add('oculto');
+  if (doc.length < 4) return falla('Escriba su número de documento.');
+  if (cel.length !== 4) return falla('Escriba los 4 últimos números de su celular.');
+  $('bOk').disabled = true; $('bOk').textContent = 'Un momento…';
+  const { data, error } = await sb.rpc('autollegada', { p_doc: doc, p_cel4: cel });
+  $('bOk').disabled = false; $('bOk').textContent = '✋ Ya llegué';
+  if (error) return falla('No pudimos confirmar. Por favor acérquese a recepción.');
+  if (!data || !data.ok) return falla((data && data.msg) || 'No encontramos su cita de hoy. Por favor acérquese a recepción.');
+  $('form').classList.add('oculto'); $('listo').classList.remove('oculto');
+  $('hola').textContent = '¡Gracias, ' + (data.nombre || '') + '!';
+  $('cita').innerHTML = 'Su cita de <b>' + esc(data.especialidad) + '</b>' + (data.hora ? ' a las <b>' + esc(data.hora) + '</b>' : '') + (data.profesional ? '<br>con ' + esc(data.profesional) : '');
+  $('turno').textContent = data.antes ? 'Antes de usted hay ' + data.antes + ' paciente(s) de esta especialidad que ya llegaron.' : '';
+  if (navigator.vibrate) navigator.vibrate(120);
+};
+</script>
+</body>
+</html>
