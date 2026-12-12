@@ -714,7 +714,7 @@ const sb = supabase.createClient(SB_URL, SB_KEY, { db: { schema: 'ami360' }, aut
   function alertaSalida(){ try { sessionStorage.setItem('ami360-salida','1'); } catch (e) {} location.reload(); }
 })();
 
-const SECCIONES = [['CONSULTA','Consulta médica'],['LABORATORIO','Laboratorio'],['PROCEDIMIENTOS','Procedimientos'],['RADIOLOGIA','Radiología'],['DERMATOLOGIA','Dermatología'],['GINECOLOGIA','Ginecología'],['MEDICINA_INTERNA','Medicina interna'],['OTORRINOLARINGOLOGIA','Otorrino'],['MEDICINA_LABORAL','Medicina laboral']];
+const SECCIONES = [['CONSULTA','Consulta médica'],['LABORATORIO','Laboratorio'],['PROCEDIMIENTOS','Procedimientos'],['RADIOLOGIA','Radiología'],['DERMATOLOGIA','Dermatología'],['GINECOLOGIA','Ginecología'],['MEDICINA_INTERNA','Medicina interna'],['OTORRINOLARINGOLOGIA','Otorrino'],['MEDICINA_LABORAL','Medicina laboral'],['MEDICAMENTOS','Medicamentos e insumos']];
 const USUARIOS = [['PARTICULAR','Particular'],['PARTICULAR_10','Particular 10%'],['TTP','TTP'],['CONVENIO','Convenio']];
 const PAGOS = [['EFECTIVO','Efectivo'],['TRANSFERENCIA','Transferencia']];
 const AUXILIARES = ['JULIETH ESTRADA','LINA MARIA OSSA'];
@@ -810,7 +810,7 @@ function ajustarMenu(){
   if (ext) { ext.classList.toggle('oculto', !ver); if (ext.previousElementSibling && ext.previousElementSibling.classList.contains('grupo')) ext.previousElementSibling.classList.toggle('oculto', !ver);
     if (YO && YO.rol === 'CALIDAD') ext.querySelectorAll('a').forEach(a => a.classList.toggle('oculto', !/m=(calidad|cursos)/.test(a.href))); }
 }
-function puedeVer(t){ if (!YO) return false; if (t === 'mi' || t === 'mensajes' || t === 'tareas') return true; if (t === 'procs') return ['GERENCIA','ATENCION','ADMINISTRATIVO_TTP','RECEPCION','ADMINISTRATIVO'].indexOf(YO.rol) >= 0; if (YO.rol === 'GERENCIA') return true; return (PERMISOS[YO.rol] || ['inicio','missol','seguridad']).indexOf(t) >= 0; }
+function puedeVer(t){ if (!YO) return false; if (t === 'mi' || t === 'mensajes' || t === 'tareas') return true; if (t === 'procs') return ['PENDIENTE','SERVICIOS GENERALES'].indexOf(YO.rol) < 0; if (YO.rol === 'GERENCIA') return true; return (PERMISOS[YO.rol] || ['inicio','missol','seguridad']).indexOf(t) >= 0; }
 function irA(t){
   if (YO && !puedeVer(t)) t = puedeVer('inicio') ? 'inicio' : 'mi';
   document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x.dataset.t === t));
@@ -850,7 +850,15 @@ async function pintarServicios(){
   const q = $('rBuscar').value.trim().toUpperCase();
   const palabras = q.split(/\s+/).filter(Boolean);
   const lista = SERVICIOS.filter(s => s.seccion === R.sec && s.tipo_usuario === R.usu && palabras.every(w => s.nombre.toUpperCase().includes(w))).slice(0, 80);
-  $('rLista').innerHTML = lista.length ? lista.map((s, i) => '<div data-i="'+i+'"><span>'+esc(s.nombre)+'</span><b>'+(s.precio!=null?pesos(s.precio):'')+'</b></div>').join('') : '<div class="muted">No hay servicios para este tipo de usuario.</div>';
+  $('rLista').innerHTML = (lista.length ? lista.map((s, i) => '<div data-i="'+i+'"><span>'+esc(s.nombre)+'</span><b>'+(s.precio!=null?pesos(s.precio):'')+'</b></div>').join('') : '<div class="muted">No hay servicios para este tipo de usuario.</div>') +
+    (window.procNuevo ? '<div class="muted" style="cursor:default;display:block;padding:8px 6px;border-top:1px dashed #ccd">¿No está en la lista? <button type="button" class="btn sec peq" id="rMano">✍️ Agregar a mano</button></div>' : '');
+  if ($('rMano')) $('rMano').onclick = () => procNuevo({ nombre: $('rBuscar').value.trim().toUpperCase(), seccion: R.sec }, async d => {
+    Object.keys(CACHE_SERV).forEach(k => delete CACHE_SERV[k]); $('rBuscar').value = '';
+    await pintarServicios();
+    const nom = String(d.nombre || '').trim().toUpperCase().replace(/\s+/g, ' ');
+    const it = SERVICIOS.find(x => x.nombre === nom && x.tipo_usuario === R.usu && x.seccion === R.sec);
+    if (it && R.items.length < 30) { R.items.push(it); pintarSel(); } else if (!it) toast('Quedó guardado en «' + ((SECCIONES.find(x => x[0] === (d.seccion || R.sec)) || [, d.seccion])[1]) + '». Búsquelo allí.');
+  });
   [...$('rLista').querySelectorAll('[data-i]')].forEach(d => d.onclick = () => { const s = lista[+d.dataset.i]; if (R.items.length >= 30) return; R.items.push(s); pintarSel(); });
   pintarSel();
 }
@@ -2916,10 +2924,10 @@ async function miManual(){
 <script src="mod_tablero.js?v=43"></script>
 <script src="mod_mensajes.js?v=43"></script>
 <script src="mod_tareas.js?v=43"></script>
-<script src="mod_procedimientos.js?v=43"></script>
+<script src="mod_procedimientos.js?v=57"></script>
 <script src="mod_mejoras.js?v=47"></script>
 <script src="mod_perfil.js?v=55"></script>
-<script src="mod_cursos.js?v=56"></script>
+<script src="mod_cursos.js?v=57"></script>
 <script src="mod_acceso.js?v=51"></script>
 <script src="mod_capacitacion.js?v=56"></script>
 <script src="mod_res256.js?v=45"></script>

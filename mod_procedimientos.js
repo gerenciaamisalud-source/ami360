@@ -12,7 +12,7 @@
 (function () {
   const P = { vista: 'cat', L: [], R: [], ESP: [] };
   const ger = () => typeof YO !== 'undefined' && YO && YO.rol === 'GERENCIA';
-  const crea = () => typeof YO !== 'undefined' && YO && ['GERENCIA', 'ATENCION', 'ADMINISTRATIVO_TTP', 'RECEPCION', 'ADMINISTRATIVO'].indexOf(YO.rol) >= 0;
+  const crea = () => typeof YO !== 'undefined' && YO && YO.rol && ['PENDIENTE', 'SERVICIOS GENERALES'].indexOf(YO.rol) < 0; /* v57: todos los que manejan módulos */
   const SEC_ESP = ['RADIOLOGIA', 'DERMATOLOGIA', 'GINECOLOGIA', 'MEDICINA_INTERNA', 'OTORRINOLARINGOLOGIA', 'MEDICINA_LABORAL'];
   const secTxt = s => ((typeof SECCIONES !== 'undefined' && SECCIONES.find(x => x[0] === s)) || [s, s])[1];
   const n = v => Number(v) || 0;
@@ -66,27 +66,29 @@
     if (!crea()) return;
     const v = $('prDlg'); if (v) v.remove(); p = p || {}; const nuevo = !p.codigo, r = p.codigo ? regla(p.seccion, p.nombre, p.profesional) : null;
     const secs = (typeof SECCIONES !== 'undefined' ? SECCIONES : [['PROCEDIMIENTOS', 'Procedimientos']]).filter(s => s[0] !== 'CONSULTA');
-    document.body.insertAdjacentHTML('beforeend', '<div id="prDlg" class="prm"><div class="card"><h3 style="margin:0 0 6px;color:var(--v)">' + (nuevo ? '+ Crear procedimiento propio' : 'Editar ' + esc(p.codigo)) + '</h3>' +
-      '<p class="muted" style="font-size:12.5px;margin:0 0 8px">Antes de crearlo, búsquelo al registrar la atención: si ya está en Manager, use ese. ' + (ger() ? '' : 'Queda «por revisar» hasta que gerencia lo apruebe.') + '</p>' +
-      '<label>Nombre del procedimiento</label><input id="pfN" maxlength="120" value="' + esc(p.nombre || '') + '"' + (nuevo ? '' : ' disabled') + ' placeholder="Ej.: LIMPIEZA FACIAL PROFUNDA">' +
+    document.body.insertAdjacentHTML('beforeend', '<div id="prDlg" class="prm"><div class="card"><h3 style="margin:0 0 6px;color:var(--v)">' + (nuevo ? '✍️ Agregar a mano (no está en Manager)' : 'Editar ' + esc(p.codigo)) + '</h3>' +
+      '<p class="muted" style="font-size:12.5px;margin:0 0 8px">Para procedimientos, servicios o medicamentos que no estén en Manager. Antes, búsquelo en la lista: si ya existe, use ese. Gerencia lo cuadra después con el CUPS o el código de Manager. ' + (ger() ? '' : 'Queda «por revisar» hasta que gerencia lo apruebe.') + '</p>' +
+      '<label>Nombre del procedimiento, servicio o medicamento</label><input id="pfN" maxlength="120" value="' + esc(p.nombre || '') + '"' + (nuevo ? '' : ' disabled') + ' placeholder="Ej.: LIMPIEZA FACIAL PROFUNDA · DICLOFENACO AMPOLLA 75 MG">' +
       '<div class="grid g3"><div><label>Sección donde se registra</label><select id="pfS"' + (nuevo ? '' : ' disabled') + '>' + secs.map(s => '<option value="' + s[0] + '"' + ((p.seccion || 'PROCEDIMIENTOS') === s[0] ? ' selected' : '') + '>' + esc(s[1]) + '</option>').join('') + '</select></div>' +
       '<div><label>Especialidad / línea (agenda)</label><input id="pfE" list="pfEL" value="' + esc(p.especialidad || '') + '" placeholder="Ej.: Línea estética"><datalist id="pfEL">' + P.ESP.map(e => '<option>' + esc(e.nombre) + '</option>').join('') + '<option>Línea estética</option></datalist></div>' +
-      '<div><label>Profesional / especialista</label><input id="pfP" value="' + esc(p.profesional || '') + '"></div></div>' +
+      '<div><label>Profesional que lo hace</label><input id="pfP" value="' + esc(p.profesional || '') + '"></div></div>' +
       '<div class="grid g3"><div><label>Código interno</label><input id="pfC" value="' + esc(p.codigo || '') + '" placeholder="AMI-0001 (automático)"' + (nuevo ? '' : ' disabled') + '></div><div><label>CUPS (opcional)</label><input id="pfCu" value="' + esc(p.cups || '') + '"></div><div></div></div>' +
-      '<div class="grid g3"><div><label>Precio particular</label><input id="pfPP" inputmode="numeric" value="' + (p.precio ? Math.round(p.precio) : '') + '"></div><div><label>Precio TTP (opcional)</label><input id="pfPT" inputmode="numeric" value="' + (p.ttp && p.ttp !== p.precio ? Math.round(p.ttp) : '') + '" placeholder="igual al particular"></div><div><label>Precio convenio (opcional)</label><input id="pfPC" inputmode="numeric" value="' + (p.conv && p.conv !== p.precio ? Math.round(p.conv) : '') + '" placeholder="igual al particular"></div></div>' +
-      (nuevo ? '<label style="margin-top:8px">¿Se le liquida al especialista?</label><div class="grid g3"><div><select id="pfLT"><option value="">Definir después</option><option value="FIJO">Sí, valor fijo</option><option value="PORC">Sí, porcentaje</option><option value="NO">No se le liquida</option></select></div><div><input id="pfLV" inputmode="decimal" placeholder="Valor $ o %"></div><div></div></div>' : '<p class="muted" style="font-size:12.5px">Liquidación al especialista: ' + reglaTxt(r) + ' (se cambia en «Tarifas del especialista»).</p>') +
+      '<div class="grid g3"><div><label>Valor cobrado particular</label><input id="pfPP" inputmode="numeric" value="' + (p.precio ? Math.round(p.precio) : '') + '"></div><div><label>Valor cobrado TTP</label><input id="pfPT" inputmode="numeric" value="' + (p.ttp && p.ttp !== p.precio ? Math.round(p.ttp) : '') + '" placeholder="igual al particular"></div><div><label>Valor cobrado convenio</label><input id="pfPC" inputmode="numeric" value="' + (p.conv && p.conv !== p.precio ? Math.round(p.conv) : '') + '" placeholder="igual al particular"></div></div>' +
+      (nuevo ? '<label style="margin-top:8px">Valor pagado al profesional (obligatorio)</label><div class="grid g3"><div><select id="pfLT"><option value="">— Escoja —</option><option value="FIJO">Valor fijo en pesos</option><option value="PORC">Porcentaje del valor cobrado</option><option value="NO">No se le paga a nadie (medicamento, insumo o lo hace la clínica)</option></select></div><div><input id="pfLV" inputmode="decimal" placeholder="Valor $ o %"></div><div></div></div>' : '<p class="muted" style="font-size:12.5px">Liquidación al especialista: ' + reglaTxt(r) + ' (se cambia en «Tarifas del especialista»).</p>') +
       '<div id="pfMsg"></div><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn sec" id="pfNo">Cerrar</button><button class="btn" id="pfOk">Guardar</button></div></div></div>');
     $('pfNo').onclick = () => $('prDlg').remove();
     $('pfOk').onclick = async () => {
       const d = { nombre: $('pfN').value, seccion: $('pfS').value, especialidad: $('pfE').value, profesional: $('pfP').value, codigo: $('pfC').value, cups: $('pfCu').value, precio: $('pfPP').value, precio_ttp: $('pfPT').value, precio_convenio: $('pfPC').value };
-      if (nuevo) { d.liq_tipo = $('pfLT').value; d.liq_valor = $('pfLV').value; if ((d.liq_tipo === 'FIJO' || d.liq_tipo === 'PORC') && !n(d.liq_valor)) return msg('pfMsg', 'Escriba el valor o el porcentaje que se le liquida.', 'mal'); }
+      if (nuevo) { d.liq_tipo = $('pfLT').value; d.liq_valor = $('pfLV').value; if (!d.liq_tipo && !ger()) return msg('pfMsg', 'Escoja cuánto se le paga al profesional (o «No se le paga a nadie»).', 'mal'); if ((d.liq_tipo === 'FIJO' || d.liq_tipo === 'PORC') && !n(d.liq_valor)) return msg('pfMsg', 'Escriba el valor o el porcentaje que se le paga al profesional.', 'mal'); if ((d.liq_tipo === 'FIJO' || d.liq_tipo === 'PORC') && !String(d.profesional || '').trim()) return msg('pfMsg', 'Escriba el nombre del profesional que lo hace.', 'mal'); }
       $('pfOk').disabled = true;
       const { data, error } = nuevo ? await sb.rpc('proc_crear', { p: d }) : await sb.rpc('proc_editar', { p_codigo: p.codigo, p: d });
       $('pfOk').disabled = false;
       if (error) return msg('pfMsg', esc(error.message), 'mal');
-      toast(nuevo ? '✓ Procedimiento ' + (data && data.codigo) + ' creado' + (ger() ? '' : ' · queda por revisar') : '✓ Guardado'); $('prDlg').remove(); limpiarCache(); await cargar(); pintar();
+      toast(nuevo ? '✓ ' + (data && data.codigo) + ' agregado' + (ger() ? '' : ' · gerencia lo cuadra con el CUPS') : '✓ Guardado'); $('prDlg').remove(); limpiarCache(); if (typeof p.__cb === 'function') { try { await p.__cb(Object.assign({}, d, data || {})); } catch (e) {} } if ($('prCuerpo')) { await cargar(); pintar(); }
     };
   }
+  /* v57: abrir «Agregar a mano» desde Registrar paciente u otra pantalla */
+  window.procNuevo = function (pre, cb) { form(Object.assign({}, pre || {}, { codigo: '', __cb: cb })); };
   function limpiarCache() { try { if (typeof CACHE_SERV !== 'undefined') Object.keys(CACHE_SERV).forEach(k => delete CACHE_SERV[k]); } catch (e) {} }
   function pTar() {
     const R = P.R;

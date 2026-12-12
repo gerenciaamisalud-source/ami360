@@ -21,8 +21,9 @@
       ['Documento primero', 'Escriba el documento del paciente: si ya existe, el sistema trae su nombre y datos. Si es nuevo, escriba el nombre completo.'],
       ['Tipo de usuario y pago', 'Escoja bien el tipo de usuario (Particular, Particular 10%, TTP o Convenio) y la forma de pago: de eso sale la tarifa.'],
       ['Servicio y exámenes', 'Escoja el servicio y los exámenes o servicios. El valor estimado se calcula solo. Indique el auxiliar que aplica.'],
+      ['Si no está en la lista: a mano', 'Si un procedimiento, servicio o medicamento no aparece (no está en Manager), toque «✍️ Agregar a mano»: escriba el nombre, el valor cobrado a particular, TTP y convenio, y el valor pagado al profesional. Queda agregado a la atención y gerencia lo cuadra después con el CUPS.'],
       ['Guardar', 'Revise todo y toque «Guardar atención». Si se equivocó antes de guardar, use «Limpiar» y empiece de nuevo.']],
-      preguntas: [['¿Qué escribe primero al registrar un paciente?', ['El documento', 'El valor', 'La nota'], 0], ['¿De qué depende la tarifa?', ['Del color de la pantalla', 'Del tipo de usuario y la forma de pago', 'De la hora del día'], 1]] },
+      preguntas: [['¿Qué escribe primero al registrar un paciente?', ['El documento', 'El valor', 'La nota'], 0], ['¿De qué depende la tarifa?', ['Del color de la pantalla', 'Del tipo de usuario y la forma de pago', 'De la hora del día'], 1], ['Un medicamento o procedimiento no está en la lista. ¿Qué hace?', ['Lo agrega a mano con sus valores y el pago al profesional', 'No lo cobra', 'Lo escribe en un papel'], 0]] },
     citas: { titulo: 'Agenda de citas', pasos: [
       ['Citas por gestionar', 'Aquí llegan las citas pedidas por la página web, nuestra asistente y el portal. Hay que gestionarlas: llamar, confirmar y asignar fecha y hora.'],
       ['Semáforo', 'Las citas que llevan más de 2 horas sin gestionar se marcan para actuar hoy. Atienda primero las más viejas.'],
@@ -175,7 +176,16 @@
       ['Permisos', 'Con 3 días hábiles de anticipación, salvo calamidad o urgencia.'],
       ['Respuesta', 'La respuesta de gerencia le llega aquí mismo, en el historial.']],
       preguntas: [['¿Con cuánta anticipación pide vacaciones?', ['Al menos 15 días hábiles', 'El mismo día', '1 hora'], 0], ['¿Dónde le llega la respuesta?', ['Aquí mismo, en el historial', 'No llega', 'Por carta'], 0]] },
-    mensajes: GEN('Mensajes'), tareas: GEN('Tareas'), tablero: GEN('Tablero de gerencia'), procs: GEN('Procedimientos propios'), nomina: GEN('Nómina'), personal: GEN('Personal con acceso')
+    mensajes: GEN('Mensajes'), tareas: GEN('Tareas'), tablero: GEN('Tablero de gerencia'), procs: { titulo: 'Procedimientos, servicios y medicamentos a mano', pasos: [
+      ['Para qué sirve', 'Aquí quedan los procedimientos, servicios y medicamentos que hacemos o vendemos y que NO están en Manager. Así nada se queda sin cobrar ni sin pagar al profesional.'],
+      ['Buscar primero', 'Antes de agregar, búsquelo en la lista al registrar: si ya existe (de Manager o agregado antes), use ese. No lo cree dos veces.'],
+      ['Agregar a mano', 'Toque «✍️ Agregar a mano» (aquí o en Registrar paciente). Escriba el nombre claro, la sección (Procedimientos, Medicamentos e insumos, Dermatología…), el profesional que lo hace y el valor cobrado a particular, a TTP y a convenio.'],
+      ['Valor pagado al profesional', 'Es obligatorio: valor fijo en pesos, porcentaje del valor cobrado, o «No se le paga a nadie» si es un medicamento, un insumo o lo hace la clínica.'],
+      ['Gerencia lo cuadra', 'Lo que usted agrega queda «Por revisar». Gerencia lo cuadra con el CUPS o con el código de Manager y lo aprueba. Mientras tanto ya lo puede usar al registrar.']],
+      preguntas: [
+        ['¿Qué hace antes de agregar algo a mano?', ['Buscarlo en la lista para no repetirlo', 'Nada, lo crea de una vez', 'Llamar al proveedor'], 0],
+        ['Es un medicamento que no lo aplica ningún profesional. ¿Qué escoge en «valor pagado al profesional»?', ['No se le paga a nadie', 'Valor fijo de $50.000', 'Lo deja en blanco'], 0],
+        ['¿Quién lo cuadra con el CUPS?', ['Gerencia', 'El paciente', 'Nadie'], 0]] }, nomina: GEN('Nómina'), personal: GEN('Personal con acceso')
   };
   /* Cursos más completos según el cargo */
   const C_ROL = {
