@@ -1,4 +1,4 @@
-/* AMI SALUD 360 Nube · HERRAMIENTAS DE GERENCIA (v44, 12 dic 2026)
+/* AMI SALUD 360 Nube · HERRAMIENTAS DE GERENCIA (v44–v46, 12 dic 2026)
    Se agregan debajo del Tablero de gerencia, en pestañas:
    - 🔁 Pacientes que deben volver: controles de especialista (75–150 días) y laboratorios anuales, sin cita futura. Botón WhatsApp y marcar gestión.
    - 📈 Rentabilidad: ingreso por servicio (Manager) − liquidación al especialista o costo de laboratorio; ocupación de agendas.
@@ -19,7 +19,7 @@
 .mj-p{display:inline-block;border-radius:999px;padding:2px 8px;font-size:11.5px;font-weight:800;background:#eef6f3;color:#0f6f5c}.mj-p.r{background:#fdecea;color:#c0392b}.mj-p.a{background:#fef5e7;color:#b9770e}
 .mj-bar{height:8px;border-radius:6px;background:#e6efed;overflow:hidden;min-width:80px}.mj-bar i{display:block;height:100%;background:#13a37f}`;
   function estilos() { if ($('mjCss')) return; const s = document.createElement('style'); s.id = 'mjCss'; s.textContent = CSS; document.head.appendChild(s); }
-  const TABS = [['vuelven', '🔁 Pacientes que deben volver'], ['renta', '📈 Rentabilidad'], ['cobro', '💳 Cobro TTP'], ['pedido', '💊 Pedido y vencimientos'], ['cierre', '🌙 Cierre del día']];
+  const TABS = [['vuelven', '🔁 Pacientes que deben volver'], ['recompra', '💊 Recompra de medicamentos'], ['criticos', '🧪 Resultados críticos'], ['video', '🎥 Lectura por video'], ['semana', '🔮 Predicción de la semana'], ['paquetes', '🎁 Paquetes'], ['renta', '📈 Rentabilidad'], ['glosas', '🧾 Cuentas a entidades'], ['cobro', '💳 Cobro TTP'], ['pedido', '📦 Pedido y vencimientos'], ['cierre', '🌙 Cierre del día']];
   const SECC = t => /Radiolog/.test(t) ? 'RADIOLOGIA' : /Dermat|Est[ée]tica/.test(t) ? 'DERMATOLOGIA' : /Ginecol/.test(t) ? 'GINECOLOGIA' : /interna/.test(t) ? 'MEDICINA_INTERNA' : /Otorrino/.test(t) ? 'OTORRINOLARINGOLOGIA' : /laboral/.test(t) ? 'MEDICINA_LABORAL' : /general/.test(t) ? 'CONSULTA' : /Laboratorio/.test(t) ? 'LABORATORIO' : 'PROCEDIMIENTOS';
   const cel10 = c => String(c || '').replace(/\D/g, '').slice(-10);
   const wa = (cel, txt) => 'https://wa.me/57' + cel10(cel) + '?text=' + encodeURIComponent(txt);
@@ -38,7 +38,7 @@
   function pintar() {
     $('mjTabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.mj === MJ.tab));
     const c = $('mjCuerpo'); c.innerHTML = '<p class="muted">Cargando…</p>';
-    ({ vuelven, renta, cobro, pedido, cierre })[MJ.tab](c).catch(e => { c.innerHTML = '<div class="aviso mal">No se pudo cargar: ' + esc(e.message || e) + '</div>'; });
+    ({ vuelven, recompra, criticos, video, semana, paquetes, renta, glosas, cobro, pedido, cierre })[MJ.tab](c).catch(e => { c.innerHTML = '<div class="aviso mal">No se pudo cargar: ' + esc(e.message || e) + '</div>'; });
   }
 
   /* ---------- Pacientes que deben volver ---------- */
@@ -63,6 +63,89 @@
     const marcar = async (x, est) => { await rpc('control_marcar', { p_doc: x.documento, p_grupo: x.grupo, p_ultima: x.ultima, p_estado: est, p_nota: null }); };
     c.querySelectorAll('[data-mjw]').forEach(a => a.addEventListener('click', () => { const x = L[+a.dataset.mjw]; if (!x.estado || x.estado === 'PENDIENTE') marcar(x, 'LLAMADO').catch(() => {}); }));
     c.querySelectorAll('[data-mjm]').forEach(s => s.onchange = async () => { if (!s.value) return; try { await marcar(L[+s.dataset.mjm], s.value); toast('✓ Gestión guardada'); pintar(); } catch (e) { toast(e.message); } });
+  }
+
+
+  /* ---------- Recompra de medicamentos ---------- */
+  async function recompra(c) {
+    const d = await rpc('farm_recompra', { p_dias: 7 });
+    if (d.ok === false) { c.innerHTML = '<div class="aviso">' + esc(d.error) + '</div>'; return; }
+    const L = d.lista || [];
+    c.innerHTML = '<div class="mj-k"><div><span>Clientes que compran cada mes</span><b>' + n(d.clientes_fijos) + '</b></div><div><span>Se les acaba esta semana</span><b>' + L.length + '</b></div><div><span>Ya avisados</span><b>' + L.filter(x => x.estado).length + '</b></div></div>' +
+      '<p class="muted" style="font-size:12.5px;margin:0 0 8px">Pacientes que compran el mismo medicamento cada 20 a 45 días (ventas FVE de Manager). Se muestran los que deberían volver a comprar entre hace 5 días y los próximos 7.</p>' +
+      '<div class="mj-t"><table><tr><th>Paciente</th><th>Medicamento</th><th class="n">Veces</th><th>Última compra</th><th>Le toca</th><th>Gestión</th><th></th></tr>' +
+      L.map((x, i) => {
+        const txt = 'Hola ' + (String(x.nombre).split(/\s+/)[0] || '') + ', le saludamos de la Droguería AMI SALUD de Anserma, Caldas. Por estos días se le estaría acabando su ' + String(x.producto).toLowerCase() + '. ¿Se lo dejamos listo para recoger o se lo enviamos a domicilio? Responda este mensaje o escríbale a nuestra asistente al 311 362 0668.';
+        return '<tr><td style="white-space:normal;min-width:170px"><b>' + esc(x.nombre) + '</b><br><span class="muted" style="font-size:12px">' + esc(x.documento) + (x.celular ? ' · 📱 ' + esc(x.celular) : ' · sin celular') + '</span></td><td style="white-space:normal;min-width:200px">' + esc(x.producto) + '<br><span class="muted" style="font-size:11.5px">cada ' + x.intervalo + ' días · ' + n(x.cant_prom) + ' und · ' + pesos(x.valor_prom) + '</span></td><td class="n">' + x.veces + '</td><td>' + fec(x.ultima) + '</td><td><b>' + fec(x.proxima) + '</b></td><td>' + (x.estado ? '<span class="mj-p">' + esc(x.estado.replace('_', ' ')) + '</span>' : '<span class="mj-p a">Por avisar</span>') + '</td><td>' +
+          (x.celular ? '<a class="btn sec peq" target="_blank" rel="noopener" href="' + wa(x.celular, txt) + '" data-mjr="' + i + '">WhatsApp</a> ' : '') + '<select data-mjrs="' + i + '"><option value="">Marcar…</option><option value="PEDIDO">Lo pidió</option><option value="YA_COMPRO">Ya compró</option><option value="NO_CONTESTA">No contesta</option><option value="NO_DESEA">No desea</option></select></td></tr>';
+      }).join('') + '</table></div>' + (L.length ? '' : '<p class="muted">Nadie para avisar esta semana.</p>');
+    const marcar = (x, e) => rpc('recompra_marcar', { p_doc: x.documento, p_producto: x.producto, p_proxima: x.proxima, p_estado: e });
+    c.querySelectorAll('[data-mjr]').forEach(a => a.addEventListener('click', () => { const x = L[+a.dataset.mjr]; if (!x.estado) marcar(x, 'AVISADO').catch(() => {}); }));
+    c.querySelectorAll('[data-mjrs]').forEach(sl => sl.onchange = async () => { if (!sl.value) return; try { await marcar(L[+sl.dataset.mjrs], sl.value); toast('✓ Guardado'); pintar(); } catch (e) { toast(e.message); } });
+  }
+
+  /* ---------- Resultados críticos ---------- */
+  async function criticos(c) {
+    const d = await rpc('lab_criticos', { p_dias: 7 });
+    if (d.ok === false) { c.innerHTML = '<div class="aviso">' + esc(d.error) + '</div>'; return; }
+    const L = d.lista || [], pend = L.filter(x => !x.estado || x.estado === 'AVISADO');
+    c.innerHTML = '<div class="mj-k"><div><span>Posibles críticos (7 días)</span><b>' + L.length + '</b></div><div><span>Sin gestionar</span><b style="color:' + (pend.length ? '#c0392b' : 'var(--v)') + '">' + pend.length + '</b></div></div>' +
+      '<div class="aviso">Lista de apoyo para la bacterióloga y el médico: glucosa, creatinina, potasio, sodio y hemograma (hemoglobina, plaquetas, leucocitos) fuera de los límites de alarma. Cada caso se confirma con el resultado en Manager antes de llamar al paciente.</div>' +
+      '<div class="mj-t"><table><tr><th>Fecha</th><th>Paciente</th><th>Examen</th><th class="n">Resultado</th><th>Por qué</th><th>Gestión</th><th></th></tr>' +
+      L.map((x, i) => '<tr><td>' + fec(x.fecha) + '</td><td style="white-space:normal;min-width:160px"><b>' + esc(x.paciente || 'Sin identificar') + '</b><br><span class="muted" style="font-size:12px">' + esc(x.cedula || '') + (x.celular ? ' · 📱 ' + esc(x.celular) : '') + '</span></td><td>' + esc(x.examen) + '</td><td class="n"><b style="color:#c0392b">' + esc(String(x.resultado).replace('.', ',')) + '</b> ' + esc(x.unidad || '') + (x.maximo != null ? '<br><span class="muted" style="font-size:11px">máx. ' + esc(x.maximo) + '</span>' : '') + '</td><td style="white-space:normal;min-width:180px;font-size:12.5px">' + esc(x.motivo) + '</td><td>' + (x.estado ? '<span class="mj-p' + (x.estado === 'AVISADO' ? ' a' : '') + '">' + esc(x.estado.replace('_', ' ')) + '</span><br><span class="muted" style="font-size:11px">' + esc(x.por || '') + '</span>' : '<span class="mj-p r">Sin gestionar</span>') + '</td><td>' +
+        (x.celular ? '<a class="btn sec peq" href="tel:+57' + esc(x.celular) + '">📞 Llamar</a> ' : '') + '<select data-mjk="' + i + '"><option value="">Marcar…</option><option value="LLAMADO">Llamado</option><option value="ATENDIDO">Ya lo vio el médico</option><option value="NO_CONTESTA">No contesta</option><option value="FALSO">No era crítico</option></select></td></tr>').join('') + '</table></div>' + (L.length ? '' : '<p class="muted">No hay resultados críticos en los últimos 7 días.</p>');
+    c.querySelectorAll('[data-mjk]').forEach(sl => sl.onchange = async () => { if (!sl.value) return; const x = L[+sl.dataset.mjk]; const nota = sl.value === 'ATENDIDO' || sl.value === 'LLAMADO' ? prompt('Nota (opcional):') : null; try { await rpc('lab_critico_marcar', { p_clave: x.clave, p_estado: sl.value, p_nota: nota }); toast('✓ Guardado'); pintar(); } catch (e) { toast(e.message); } });
+  }
+
+  /* ---------- Lectura de resultados por videollamada ---------- */
+  async function video(c) {
+    const L = await rpc('lecturas_lista') || [];
+    c.innerHTML = '<p class="muted" style="font-size:12.5px;margin:0 0 8px">Para los pacientes que se hicieron los exámenes con nosotros: se crea una sala de video gratuita (Jitsi, sin instalar nada) y se le manda el enlace por WhatsApp. El médico entra al mismo enlace a la hora acordada.</p>' +
+      '<div class="card"><div class="grid g2"><label>Paciente<input id="lvP" placeholder="Nombre completo"></label><label>Cédula<input id="lvD" inputmode="numeric"></label><label>Celular<input id="lvC" inputmode="tel" placeholder="3xx xxx xxxx"></label><label>Médico<input id="lvM" placeholder="Dr. Juan Pablo Cárdenas"></label><label>Fecha<input id="lvF" type="date" value="' + hoyISO() + '"></label><label>Hora<input id="lvH" type="time" value="16:00"></label></div><button class="btn" id="lvCrear" style="margin-top:8px">🎥 Crear sala y preparar WhatsApp</button><div id="lvRes"></div></div>' +
+      '<div class="mj-t card"><h3 style="margin:0 0 6px;color:var(--v)">Programadas (últimos 30 días)</h3>' + (L.length ? '<table><tr><th>Fecha</th><th>Paciente</th><th>Médico</th><th>Sala</th></tr>' + L.map(x => '<tr><td>' + fec(x.fecha) + ' ' + esc(x.hora) + '</td><td>' + esc(x.paciente) + '</td><td>' + esc(x.medico || '') + '</td><td><a href="' + esc(x.sala) + '" target="_blank" rel="noopener">Entrar</a></td></tr>').join('') + '</table>' : '<p class="muted">Aún no hay lecturas programadas.</p>') + '</div>';
+    $('lvCrear').onclick = async () => {
+      try {
+        const r = await rpc('lectura_crear', { p: { paciente: $('lvP').value, documento: $('lvD').value, celular: $('lvC').value, medico: $('lvM').value, fecha: $('lvF').value, hora: $('lvH').value } });
+        const txt = 'Hola ' + (String(r.paciente).split(/\s+/)[0] || '').replace(/^./, m => m.toUpperCase()) + ', le saludamos de AMI SALUD IPS de Anserma, Caldas. Su lectura de resultados con el médico por videollamada quedó para el ' + fec(r.fecha) + ' a las ' + r.hora + '. A esa hora entre a este enlace desde el celular (no tiene que instalar nada): ' + r.sala + ' . Tenga sus exámenes a la mano.';
+        $('lvRes').innerHTML = '<div class="aviso" style="margin-top:8px">✓ Sala creada: <a href="' + esc(r.sala) + '" target="_blank" rel="noopener">' + esc(r.sala) + '</a><br>' + (r.celular ? '<a class="btn peq" style="margin-top:6px" target="_blank" rel="noopener" href="' + wa(r.celular, txt) + '">Enviar por WhatsApp</a>' : 'Sin celular: copie el enlace y envíelo.') + '</div>';
+      } catch (e) { toast(e.message); }
+    };
+  }
+
+  /* ---------- Predicción de la semana ---------- */
+  async function semana(c) {
+    const d = await rpc('prediccion_semana');
+    const D = d.dias || [], A = d.agotan || [];
+    const DIA = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+    const max = Math.max(1, ...D.map(x => n(x.pacientes)));
+    c.innerHTML = '<p class="muted" style="font-size:12.5px;margin:0 0 8px">' + esc(d.base || '') + ' Las citas son las que ya están en la agenda del 360.</p>' +
+      '<div class="mj-t card"><table><tr><th>Día</th><th>Pacientes esperados</th><th class="n">Facturas</th><th class="n">Servicios</th><th class="n">Medicamentos</th><th class="n">Citas agendadas</th></tr>' +
+      D.map(x => '<tr><td><b>' + DIA[x.dw] + ' ' + fec(x.fecha).slice(0, 5) + '</b></td><td><div class="mj-bar" style="display:inline-block;width:120px;vertical-align:middle"><i style="width:' + Math.round(n(x.pacientes) * 100 / max) + '%"></i></div> ' + n(x.pacientes) + '</td><td class="n">' + n(x.facturas) + '</td><td class="n">' + pesos(x.servicios) + '</td><td class="n">' + pesos(x.medicamentos) + '</td><td class="n">' + n(x.citas) + (x.por_esp ? '<br><span class="muted" style="font-size:11px">' + x.por_esp.map(e => esc(e.e) + ' ' + e.n).join(' · ') + '</span>' : '') + '</td></tr>').join('') +
+      '<tr><th>Semana</th><th>' + D.reduce((a, x) => a + n(x.pacientes), 0) + '</th><th class="n">' + D.reduce((a, x) => a + n(x.facturas), 0) + '</th><th class="n">' + pesos(D.reduce((a, x) => a + n(x.servicios), 0)) + '</th><th class="n">' + pesos(D.reduce((a, x) => a + n(x.medicamentos), 0)) + '</th><th class="n">' + D.reduce((a, x) => a + n(x.citas), 0) + '</th></tr></table></div>' +
+      '<div class="mj-t card"><h3 style="margin:0 0 6px;color:var(--v)">Medicamentos que se agotan esta semana (' + A.length + ')</h3>' + (A.length ? '<table><tr><th>Producto</th><th class="n">Existencia</th><th class="n">Venta diaria</th><th class="n">Alcanza para</th></tr>' + A.map(x => '<tr><td style="white-space:normal;min-width:220px">' + esc(x.nombre) + '</td><td class="n">' + n(x.existen_total) + '</td><td class="n">' + String(n(x.prom_dia)).replace('.', ',') + '</td><td class="n"><span class="mj-p ' + (n(x.dias) <= 2 ? 'r' : 'a') + '">' + String(n(x.dias)).replace('.', ',') + ' días</span></td></tr>').join('') + '</table>' : '<p class="muted">Ninguno.</p>') + '</div>';
+  }
+
+  /* ---------- Paquetes sugeridos ---------- */
+  async function paquetes(c) {
+    const d = await rpc('paquetes_sugeridos', { p_dias: 180 });
+    const L = d.lista || [];
+    c.innerHTML = '<p class="muted" style="font-size:12.5px;margin:0 0 8px">Servicios que los pacientes se hacen juntos el mismo día (últimos 6 meses). Precio sugerido = suma con 10 % de descuento, redondeado. Sirven para campañas (chequeo navideño, empresarial) y para la página, sin publicar precios en redes.</p>' +
+      '<div class="mj-t"><table><tr><th>Paquete</th><th class="n">Veces juntos</th><th class="n">Por separado</th><th class="n">Precio paquete</th></tr>' +
+      L.map(x => '<tr><td style="white-space:normal;min-width:280px"><b>' + esc(x.s1) + '</b><br>+ ' + esc(x.s2) + '</td><td class="n">' + x.veces + '</td><td class="n">' + pesos(x.suma) + '</td><td class="n"><b>' + pesos(x.precio_paquete) + '</b></td></tr>').join('') + '</table></div>';
+  }
+
+  /* ---------- Cuentas a entidades (antes de radicar) ---------- */
+  async function glosas(c) {
+    const hoy = hoyISO(), ini = MJ.gDesde || (hoy.slice(0, 8) + '01'), fin = MJ.gHasta || hoy;
+    const d = await rpc('glosas_revision', { p_desde: ini, p_hasta: fin });
+    if (d.ok === false) { c.innerHTML = '<div class="aviso">' + esc(d.error) + '</div>'; return; }
+    const E = d.entidades || [], P = d.pendientes || [];
+    c.innerHTML = '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">Desde <input type="date" id="mjGd" value="' + ini + '"> hasta <input type="date" id="mjGh" value="' + fin + '"><button class="btn sec peq" id="mjGv">Ver</button></div>' +
+      '<p class="muted" style="font-size:12.5px;margin:0 0 8px">Servicios registrados en Manager a nombre de una entidad o convenio. Antes de radicar, cada uno debe tener diagnóstico CIE-10, número de autorización y valor, y no estar repetido el mismo día.</p>' +
+      '<div class="mj-t card"><table><tr><th>Entidad</th><th class="n">Servicios</th><th class="n">Pacientes</th><th class="n">Sin diagnóstico</th><th class="n">Sin autorización</th><th class="n">Repetidos</th><th class="n">Sin valor</th></tr>' +
+      E.map(x => '<tr><td><b>' + esc(x.nombre) + '</b></td><td class="n">' + x.items + '</td><td class="n">' + x.pacientes + '</td><td class="n">' + (x.sin_dx ? '<span class="mj-p r">' + x.sin_dx + '</span>' : '0') + '</td><td class="n">' + (x.sin_aut ? '<span class="mj-p r">' + x.sin_aut + '</span>' : '0') + '</td><td class="n">' + (x.duplicados ? '<span class="mj-p a">' + x.duplicados + '</span>' : '0') + '</td><td class="n">' + (x.sin_valor ? '<span class="mj-p a">' + x.sin_valor + '</span>' : '0') + '</td></tr>').join('') + '</table>' + (E.length ? '' : '<p class="muted">No hay servicios a entidades en ese periodo.</p>') + '</div>' +
+      (P.length ? '<div class="mj-t card"><h3 style="margin:0 0 6px;color:var(--v)">Para corregir en Manager (' + P.length + ')</h3><table><tr><th>Fecha</th><th>Entidad</th><th>Paciente</th><th>Servicio</th><th>Qué falta</th></tr>' + P.map(x => '<tr><td>' + fec(x.fecha) + '<br><span class="muted" style="font-size:11px">' + esc(x.nro) + '</span></td><td>' + esc(x.nombre_entidad) + '</td><td>' + esc(x.paciente) + '<br><span class="muted" style="font-size:11px">' + esc(x.cedula) + '</span></td><td style="white-space:normal;min-width:180px">' + esc(x.servicio) + '</td><td style="white-space:normal;min-width:180px">' + (x.problemas || []).map(t => '<span class="mj-p r" style="margin:1px">' + esc(t) + '</span>').join(' ') + '</td></tr>').join('') + '</table></div>' : '');
+    $('mjGv').onclick = () => { MJ.gDesde = $('mjGd').value; MJ.gHasta = $('mjGh').value; pintar(); };
   }
 
   /* ---------- Rentabilidad ---------- */
