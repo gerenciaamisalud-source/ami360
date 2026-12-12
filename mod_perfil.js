@@ -47,6 +47,9 @@
     });
   }
 
+  const MODAL = [['', 'Seleccione'], ['TERMINO_FIJO', 'Contrato a término fijo'], ['TERMINO_INDEFINIDO', 'Contrato a término indefinido'], ['PRESTACION_SERVICIOS', 'Prestación de servicios']];
+  const MODAL_TXT = { TERMINO_FIJO: 'Término fijo', TERMINO_INDEFINIDO: 'Término indefinido', PRESTACION_SERVICIOS: 'Prestación de servicios' };
+  let PLANILLA = null;
   const SANGRE = ['', 'O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-'];
   const CIVIL = ['', 'Soltero(a)', 'Casado(a)', 'Unión libre', 'Separado(a)', 'Viudo(a)'];
   const ESTUD = ['', 'Bachiller', 'Técnico', 'Tecnólogo', 'Profesional', 'Especialización', 'Maestría'];
@@ -75,6 +78,10 @@
       '<div><label>Estado civil <i>*</i></label><select id="pf_estado_civil">' + opt(CIVIL, p.estado_civil) + '</select></div>' +
       '<div><label>Número de hijos <i>*</i></label><input id="pf_hijos" type="number" min="0" max="20" value="' + E(p.hijos) + '"></div>' +
       '<div><label>Nivel de estudios <i>*</i></label><select id="pf_estudios">' + opt(ESTUD, p.estudios) + '</select></div>' +
+      '<div class="pf-sec">Contrato con AMI SALUD</div>' +
+      '<div><label>Modalidad de contrato <i>*</i></label><select id="pf_modalidad">' + MODAL.map(o => '<option value="' + o[0] + '"' + (o[0] === (p.modalidad || '') ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></div>' +
+      '<div id="pfPlan" class="pf-full' + (p.modalidad === 'PRESTACION_SERVICIOS' ? '' : ' oculto') + '" style="background:#fff7ec;border:1.5px dashed #f0b56b;border-radius:12px;padding:10px 12px"><b>📄 Planilla de seguridad social pagada <i style="color:#c0392b;font-style:normal">*</i></b><p class="muted" style="margin:4px 0 8px">Como contratista por prestación de servicios, suba la planilla (PILA) pagada del último mes, en PDF o foto. Queda guardada en Talento humano.</p>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><select id="pfPlanMes" style="max-width:200px"></select><label class="btn sec peq" style="display:inline-block;cursor:pointer;margin:0">📎 Escoger archivo<input type="file" id="pfPlanArc" accept="application/pdf,image/*" style="display:none"></label><span id="pfPlanNom" class="muted"></span></div></div>' +
       '<div class="pf-sec">Salud y seguridad social</div>' +
       '<div><label>Tipo de sangre (RH) <i>*</i></label><select id="pf_tipo_sangre">' + opt(SANGRE, p.tipo_sangre) + '</select></div>' +
       '<div><label>EPS <i>*</i></label><input id="pf_eps" maxlength="60" value="' + E(p.eps) + '"></div>' +
@@ -93,6 +100,12 @@
     const tomar = async ev => { const fl = ev.target.files && ev.target.files[0]; if (!fl) return;
       try { FOTO_NUEVA = await reducir(fl); const im = document.getElementById('pfImg'); im.style.backgroundImage = 'url(' + FOTO_NUEVA + ')'; im.textContent = ''; } catch (e) { toast('No se pudo leer la foto. Intente con otra.'); } };
     document.getElementById('pfCam').onchange = tomar; document.getElementById('pfSub').onchange = tomar;
+    PLANILLA = null;
+    const hoy = new Date(Date.now() - 5 * 3600e3); const meses = [];
+    for (let i = 1; i <= 3; i++) { const d = new Date(Date.UTC(hoy.getUTCFullYear(), hoy.getUTCMonth() - i, 1)); meses.push([d.toISOString().slice(0, 7), MI_MESES[d.getUTCMonth()] + ' ' + d.getUTCFullYear()]); }
+    document.getElementById('pfPlanMes').innerHTML = meses.map(m => '<option value="' + m[0] + '">Mes pagado: ' + m[1] + '</option>').join('');
+    document.getElementById('pf_modalidad').onchange = e => document.getElementById('pfPlan').classList.toggle('oculto', e.target.value !== 'PRESTACION_SERVICIOS');
+    document.getElementById('pfPlanArc').onchange = e => { const fl = e.target.files && e.target.files[0]; if (!fl) return; if (fl.size > 8 * 1024 * 1024) { toast('El archivo pesa más de 8 MB. Tome una foto o use un PDF más liviano.'); return; } PLANILLA = fl; document.getElementById('pfPlanNom').textContent = '✓ ' + fl.name; };
     if (obligatorio) document.getElementById('pfSalir').onclick = async () => { await sb.auth.signOut(); location.reload(); };
     else document.getElementById('pfCerrar').onclick = () => f.remove();
     document.getElementById('pfGuardar').onclick = guardar;
@@ -112,8 +125,23 @@
     if (d.emergencia_nombre.length < 3 || d.emergencia_tel.replace(/\D/g, '').length < 7) return m('Escriba a quién avisar en caso de emergencia y su teléfono.');
     const falta = [['municipio','el municipio'],['estado_civil','el estado civil'],['hijos','el número de hijos (si no tiene, escriba 0)'],['estudios','el nivel de estudios'],['tipo_sangre','el tipo de sangre'],['eps','la EPS'],['afp','el fondo de pensiones'],['emergencia_parentesco','el parentesco del contacto de emergencia'],['talla_camisa','la talla de camisa'],['talla_pantalon','la talla de pantalón'],['talla_zapato','la talla de zapatos']].find(x => !String(d[x[0]]).trim());
     if (falta) return m('Falta ' + falta[1] + '.');
+    d.modalidad = v('modalidad');
+    if (!d.modalidad) return m('Escoja la modalidad de contrato.');
+    if (d.modalidad === 'PRESTACION_SERVICIOS' && !PLANILLA) {
+      const { data: ya } = await sb.from('th_planillas').select('id').gte('subido', new Date(Date.now() - 45 * 864e5).toISOString()).limit(1);
+      if (!ya || !ya.length) return m('Suba la planilla de seguridad social pagada del último mes.');
+    }
     if (FOTO_NUEVA) d.foto = FOTO_NUEVA;
     const b = document.getElementById('pfGuardar'); b.disabled = true; b.textContent = 'Guardando…';
+    if (d.modalidad === 'PRESTACION_SERVICIOS' && PLANILLA) {
+      const per = document.getElementById('pfPlanMes').value, ext = (PLANILLA.name.split('.').pop() || 'pdf').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const ruta = YO.id + '/planilla_' + per + '_' + Date.now() + '.' + ext;
+      const up = await sb.storage.from('th_docs').upload(ruta, PLANILLA, { contentType: PLANILLA.type || 'application/pdf', upsert: false });
+      if (up.error) { b.disabled = false; b.textContent = 'Guardar mis datos'; return m('No se pudo subir la planilla: ' + up.error.message); }
+      const rg = await sb.rpc('planilla_registrar', { p_periodo: per, p_ruta: ruta, p_nombre: PLANILLA.name });
+      if (rg.error) { b.disabled = false; b.textContent = 'Guardar mis datos'; return m('No se registró la planilla: ' + rg.error.message); }
+      PLANILLA = null;
+    }
     const { data, error } = await sb.rpc('guardar_mi_perfil', { p: d });
     b.disabled = false; b.textContent = 'Guardar mis datos';
     if (error) return m('No se guardó: ' + error.message);
@@ -133,13 +161,15 @@
     const { data, error } = await sb.rpc('ger_perfiles');
     if (error) { card.innerHTML = '<h3 style="margin:0;color:var(--v)">🪪 Fichas del personal</h3><p class="muted">No se pudieron cargar: ' + E(error.message) + '</p>'; return; }
     const L = data || [], ok = L.filter(x => x.completo).length;
+    const pl = {}; try { const r = await sb.rpc('ger_planillas'); (r.data || []).forEach(x => pl[x.personal_id] = x); } catch (e) {}
     const ini = n => String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase();
     card.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3 style="margin:0;color:var(--v)">🪪 Fichas del personal</h3><span><b>' + ok + '</b> de ' + L.length + ' completas <button class="btn sec peq" id="pfCsv">⬇ Excel</button> <button class="btn sec peq" id="pfVer">' + 'Ver lista' + '</button></span></div>' +
-      '<div id="pfTabla" class="oculto" style="overflow:auto;margin-top:8px"><table class="pf-lista"><tr><th></th><th>Nombre</th><th>Cargo</th><th>Cumpleaños</th><th>Edad</th><th>Celular</th><th>Emergencia</th><th>RH</th><th>Estado</th></tr>' +
-      L.map(x => '<tr><td><div class="pf-mini" style="' + (x.foto ? 'background-image:url(' + x.foto + ');color:transparent' : '') + '">' + ini(x.nombre) + '</div></td><td><b>' + E(x.nombre_completo || x.nombre) + '</b><br><small class="muted">' + E(x.cedula ? 'C.C. ' + x.cedula : x.correo) + '</small></td><td>' + E((x.rol || '').replace(/_/g, ' ')) + '</td><td>' + (x.fecha_nac ? E(+x.fecha_nac.slice(8, 10) + ' de ' + MI_MESES[+x.fecha_nac.slice(5, 7) - 1]) : '—') + '</td><td>' + (x.edad == null ? '—' : x.edad) + '</td><td>' + E(x.celular || '—') + '</td><td>' + E(x.emergencia_nombre ? x.emergencia_nombre + ' · ' + (x.emergencia_tel || '') : '—') + '</td><td>' + E(x.tipo_sangre || '—') + '</td><td>' + (x.completo ? '<span style="color:#0f6f5c;font-weight:800">✓ Completa</span>' : '<span style="color:#c0392b;font-weight:800">Pendiente</span>') + '</td></tr>').join('') + '</table></div>';
+      '<div id="pfTabla" class="oculto" style="overflow:auto;margin-top:8px"><table class="pf-lista"><tr><th></th><th>Nombre</th><th>Cargo</th><th>Contrato</th><th>Cumpleaños</th><th>Edad</th><th>Celular</th><th>Emergencia</th><th>RH</th><th>Estado</th></tr>' +
+      L.map(x => '<tr><td><div class="pf-mini" style="' + (x.foto ? 'background-image:url(' + x.foto + ');color:transparent' : '') + '">' + ini(x.nombre) + '</div></td><td><b>' + E(x.nombre_completo || x.nombre) + '</b><br><small class="muted">' + E(x.cedula ? 'C.C. ' + x.cedula : x.correo) + '</small></td><td>' + E((x.rol || '').replace(/_/g, ' ')) + '</td><td>' + E(MODAL_TXT[x.modalidad] || '—') + (x.modalidad === 'PRESTACION_SERVICIOS' ? (pl[x.personal_id] ? '<br><button class="btn sec peq" data-pf-plan="' + E(pl[x.personal_id].ruta) + '">📄 Planilla ' + E(pl[x.personal_id].periodo) + '</button>' : '<br><small style="color:#c0392b;font-weight:800">Sin planilla</small>') : '') + '</td><td>' + (x.fecha_nac ? E(+x.fecha_nac.slice(8, 10) + ' de ' + MI_MESES[+x.fecha_nac.slice(5, 7) - 1]) : '—') + '</td><td>' + (x.edad == null ? '—' : x.edad) + '</td><td>' + E(x.celular || '—') + '</td><td>' + E(x.emergencia_nombre ? x.emergencia_nombre + ' · ' + (x.emergencia_tel || '') : '—') + '</td><td>' + E(x.tipo_sangre || '—') + '</td><td>' + (x.completo ? '<span style="color:#0f6f5c;font-weight:800">✓ Completa</span>' : '<span style="color:#c0392b;font-weight:800">Pendiente</span>') + '</td></tr>').join('') + '</table></div>';
     document.getElementById('pfVer').onclick = () => document.getElementById('pfTabla').classList.toggle('oculto');
+    card.querySelectorAll('[data-pf-plan]').forEach(b => b.onclick = async () => { const { data: u, error } = await sb.storage.from('th_docs').createSignedUrl(b.dataset.pfPlan, 300); if (error) return toast('No se pudo abrir: ' + error.message); window.open(u.signedUrl, '_blank', 'noopener'); });
     document.getElementById('pfCsv').onclick = () => {
-      const cols = [['nombre_completo','Nombre completo'],['nombre','Nombre en el sistema'],['rol','Cargo'],['cedula','Cédula'],['fecha_nac','Fecha de nacimiento'],['edad','Edad'],['celular','Celular'],['correo_personal','Correo'],['direccion','Dirección'],['municipio','Municipio'],['estado_civil','Estado civil'],['hijos','Hijos'],['estudios','Estudios'],['tipo_sangre','RH'],['eps','EPS'],['afp','Pensiones'],['emergencia_nombre','Emergencia: nombre'],['emergencia_tel','Emergencia: teléfono'],['emergencia_parentesco','Emergencia: parentesco'],['talla_camisa','Talla camisa'],['talla_pantalon','Talla pantalón'],['talla_zapato','Talla zapatos'],['completo','Ficha completa']];
+      const cols = [['nombre_completo','Nombre completo'],['nombre','Nombre en el sistema'],['rol','Cargo'],['modalidad','Modalidad de contrato'],['cedula','Cédula'],['fecha_nac','Fecha de nacimiento'],['edad','Edad'],['celular','Celular'],['correo_personal','Correo'],['direccion','Dirección'],['municipio','Municipio'],['estado_civil','Estado civil'],['hijos','Hijos'],['estudios','Estudios'],['tipo_sangre','RH'],['eps','EPS'],['afp','Pensiones'],['emergencia_nombre','Emergencia: nombre'],['emergencia_tel','Emergencia: teléfono'],['emergencia_parentesco','Emergencia: parentesco'],['talla_camisa','Talla camisa'],['talla_pantalon','Talla pantalón'],['talla_zapato','Talla zapatos'],['completo','Ficha completa']];
       const q = s => '"' + String(s == null ? '' : s === true ? 'Sí' : s === false ? 'No' : s).replace(/"/g, '""') + '"';
       const csv = '﻿' + cols.map(c => q(c[1])).join(';') + '\n' + L.map(x => cols.map(c => q(x[c[0]])).join(';')).join('\n');
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = 'Fichas_personal_AMI_SALUD_' + new Date().toISOString().slice(0, 10) + '.csv'; a.click();

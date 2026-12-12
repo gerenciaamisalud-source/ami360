@@ -162,20 +162,59 @@
   };
   /* Cursos más completos según el cargo */
   const C_ROL = {
+    CALIDAD: {
+      calidad: { titulo: 'Calidad y seguridad del paciente · jefe de calidad', pasos: [
+        ['Su pantalla de trabajo', 'Calidad reúne todo el sistema en una sola pantalla: lo que va bien, lo que toca hacer y lo que está atrasado. Usted y gerencia son las únicas que pueden editar aquí.'],
+        ['Eventos de seguridad del paciente', 'Con «⚠️ Reportar un evento» se registra cualquier incidente o evento adverso. En «Eventos de seguridad del paciente» les hace el análisis y el seguimiento. Reportar es aprender, no castigar.'],
+        ['PQRS', '«🗣 Registrar PQRS» para peticiones, quejas, reclamos y sugerencias. El plazo de respuesta es de 15 días hábiles. Semáforo: verde a tiempo, naranja vence en 3 días o menos, rojo vencida. El «📬 Buzón para pacientes» recibe las que llegan por la página.'],
+        ['Lo que toca hacer', '«✅ Lo que toca hacer» le muestra las tareas y obligaciones de calidad con su fecha: reportes, autoevaluación, PAMEC, residuos, alertas INVIMA, temperatura. Atienda primero las vencidas.'],
+        ['Habilitación y PAMEC', '«🏛 Habilitación (Resolución 3100)» muestra cuánto cumple la clínica (cumple, parcial, no cumple) por estándar. «🔁 PAMEC» lleva el ciclo de auditoría para el mejoramiento.'],
+        ['Encuesta de satisfacción (Res. 256)', 'La encuesta se envía por WhatsApp a TTP, particulares y convenios después de cada atención. Con «🔗 Copiar enlace de la encuesta» la puede compartir. Satisfacción y recomendación = respuestas 4 y 5.'],
+        ['Comités y Liga de la calidad', 'En «👥 Comités» ve los comités programados y sus actas. La «🏆 Liga de la calidad» muestra cómo va cada área.'],
+        ['Indicadores de la Resolución 256', 'Al final de Calidad está la tarjeta de indicadores por semestre: oportunidad de citas, inasistencia, satisfacción, PQRS y eventos. Escoja el semestre y descárguela en Excel o PDF para el reporte.'],
+        ['Documentos y soportes', 'Todo queda en una sola carpeta del Drive: «CALIDAD AMI SALUD 2025». No cree carpetas aparte: así todos trabajan sobre lo mismo.'],
+        ['Mientras se pasa todo', 'Las actas, las tareas detalladas y la calificación de criterios de habilitación siguen en el módulo completo de Calidad del 360. El enlace está al final de esta pantalla.']],
+        preguntas: [
+          ['¿Cuál es el plazo para responder una PQRS?', ['15 días hábiles', '30 días calendario', 'Un año'], 0],
+          ['En la encuesta de satisfacción, ¿qué respuestas cuentan como satisfecho?', ['Las respuestas 4 y 5', 'Solo la 5', 'De la 1 a la 3'], 0],
+          ['Una PQRS aparece en naranja. ¿Qué significa?', ['Vence en 3 días o menos', 'Ya está vencida', 'Está cerrada'], 0],
+          ['¿Dónde se guardan los documentos del programa de calidad?', ['En una sola carpeta del Drive: CALIDAD AMI SALUD 2025', 'Cada quien en su carpeta', 'En el escritorio del computador'], 0],
+          ['Reportar un evento adverso sirve para…', ['Aprender y evitar que se repita', 'Buscar a quién castigar', 'Nada'], 0]] },
+      tcal: { titulo: 'Tablero de calidad', pasos: [
+        ['Para qué sirve', 'El tablero calcula solo los indicadores de la Resolución 256 de 2016 con los datos de la plataforma: satisfacción global, recomendaría, oportunidad de la cita por especialidad, PQRS respondidas a tiempo y eventos adversos.'],
+        ['Metas y semáforo', 'Cada tarjeta muestra el valor y su semáforo frente a la meta: satisfacción y recomendación 90 %, oportunidad de medicina general 3 días, especialistas 15 días y PQRS a tiempo 100 %.'],
+        ['Oportunidad de la cita', 'Se calcula con los días entre la solicitud y la cita. Mire el detalle por especialidad para saber cuál se está demorando.'],
+        ['Gráficas y ficha mensual', 'Las gráficas muestran la tendencia mes a mes. La «Ficha de indicadores (Res. 256) por mes» se descarga en Excel para el reporte.'],
+        ['Plan de mejora', 'Cuando un indicador no cumple, abra una acción en «🛠 Plan de mejora» con responsable y fecha, y vaya marcando el avance hasta cerrarla.'],
+        ['Recordatorios y documentos', '«🔔 Recordatorios de calidad» le avisa las obligaciones que vencen. En «📁 Documentos del programa de calidad» están los documentos vigentes del Drive.']],
+        preguntas: [
+          ['¿Cuál es la meta de oportunidad para medicina general?', ['3 días', '30 días', '1 día'], 0],
+          ['Un indicador no cumple la meta. ¿Qué hace?', ['Abro una acción en el plan de mejora con responsable y fecha', 'Lo dejo así', 'Borro el indicador'], 0],
+          ['¿Con qué se calcula la oportunidad de la cita?', ['Con los días entre la solicitud y la cita', 'Con la edad del paciente', 'Con el valor de la consulta'], 0]] },
+      cumple: { titulo: 'Cumplimiento normativo', pasos: [
+        ['Calendario de obligaciones', 'Todos los reportes y obligaciones de AMI SALUD y Tatamá en un calendario: qué toca, cuándo vence, cómo se hace y dónde queda la evidencia.'],
+        ['Cumplir una obligación', 'Al cumplirla, márquela y deje la evidencia (archivo o enlace). Sin evidencia no cuenta como cumplida ante una visita.'],
+        ['Resolución 256 y PISIS', 'Los indicadores de calidad del trimestre se calculan aquí y se descarga el archivo plano para cargarlo en PISIS.'],
+        ['Vencimientos', 'Revise cada semana lo que vence. Si algo no alcanza, avise a gerencia antes de la fecha.']],
+        preguntas: [
+          ['¿Qué necesita una obligación para contar como cumplida?', ['Su evidencia guardada', 'Solo marcarla', 'Nada'], 0],
+          ['¿Para qué sirve el archivo plano de la Resolución 256?', ['Para cargarlo en PISIS', 'Para la nómina', 'Para imprimir recibos'], 0]] }
+    },
     ADMINISTRATIVO_TTP: {
       ttp: { titulo: 'Usuarios TTP · administración de tarjetas', pasos: [
         ['Su papel', 'Usted administra las tarjetas TTP: además de registrar pagos, crea cotizantes, edita datos, maneja el núcleo familiar, cambia tarifas, retira o bloquea y aprueba lo que piden los usuarios desde el portal. Solo usted y gerencia pueden hacerlo.'],
         ['Buscar, filtrar y leer la ficha', 'Busque por cédula o nombre y use los filtros (Al día, En mora, Bloqueados, Retirados, Nuevos del mes). En la ficha mire la deuda, los meses vencidos, «Pagado hasta», el ahorro del núcleo y la línea de tiempo (✓ pagado, ½ abono, ! en mora).'],
-        ['Nuevo cotizante', 'Con «＋ Nuevo cotizante» registre: cédula, nombre completo, celular (con WhatsApp), dirección, correo y tarifa. Revise que la cédula no exista ya: no cree tarjetas repetidas.'],
+        ['Nuevo cotizante', 'Con «＋ Nuevo cotizante» llene: cédula del titular, nombres y apellidos, celular (WhatsApp), dirección, correo (opcional), número de tarjeta, fecha de ingreso, tarifa mensual y beneficiarios. Tarifas: 1 a 2 personas $33.000, 3 a 6 personas $66.000 y cada persona adicional $11.000. Se programan 12 meses desde el ingreso. Antes, busque la cédula: no cree tarjetas repetidas.'],
         ['Núcleo familiar', '«👪 Agregar beneficiario» con nombre, documento y parentesco. Para sacar a alguien use «✕ Retirar del núcleo»: queda en «Retirados del núcleo» con la fecha, no se borra.'],
         ['Cambiar tarifa', '«💲 Cambiar tarifa» aplica la nueva tarifa de ahí en adelante a los meses programados. El sistema le muestra la tarifa vigente según el número de personas; las tarifas antiguas se respetan salvo orden de gerencia.'],
         ['Retiro, bloqueo y reactivación', '«🚪 Retiro / bloqueo» deja la fecha de retiro (sirve para saber cuántos se retiran cada mes). «♻️ Reactivar» vuelve a activar la tarjeta. Nunca borre una tarjeta.'],
         ['Registrar pagos', '«💵 Registrar pago»: valor, medio (efectivo, transferencia, Nequi o mixto) y meses (automático = los más antiguos primero, o escoger meses). Revise «Así queda» y confirme. Envíe el recibo por WhatsApp.'],
         ['Pagos en línea', 'Si la ficha dice que tiene pagos en línea aprobados sin aplicar, toque «Aplicar ahora» para que queden en los meses.'],
-        ['Solicitudes del portal', 'En «📨 Solicitudes del portal» llegan los cambios que piden los usuarios (datos, beneficiarios). Nada cambia en la tarjeta hasta que usted los apruebe. Verifique con el titular antes de aprobar; si algo no cuadra, recházelo y llámelo.'],
+        ['Solicitudes del portal', 'En «📨 Solicitudes del portal» llegan los cambios que piden los usuarios (datos, beneficiarios). Nada cambia en la tarjeta hasta que usted toque «Aprobar y aplicar». Verifique con el titular antes de aprobar; si algo no cuadra, toque «No aprobar» y llámelo.'],
         ['Indicadores y reportes', '«📊 Indicadores», «🧾 Facturación del mes», «📒 Cartera por edades», «🎁 Referidos» y «📤 Reportes» le muestran cómo va la tarjeta: recaudo, mora, nuevos y retiros. «🔁 Por pasar al 360» muestra lo que falta copiar a la hoja vieja mientras se usen las dos.']],
         preguntas: [
-          ['Un usuario pidió desde el portal agregar a su hija. ¿Cuándo queda en la tarjeta?', ['Cuando usted aprueba la solicitud', 'De inmediato, solo', 'Nunca'], 0],
+          ['Un usuario pidió desde el portal agregar a su hija. ¿Cuándo queda en la tarjeta?', ['Cuando usted toca «Aprobar y aplicar»', 'De inmediato, solo', 'Nunca'], 0],
+          ['Una familia de 4 personas se afilia. ¿Qué tarifa mensual le corresponde?', ['$66.000', '$33.000', '$11.000'], 0],
           ['Al retirar a un beneficiario del núcleo…', ['Queda en «Retirados del núcleo» con la fecha, no se borra', 'Se borra para siempre', 'Se le cobra una multa'], 0],
           ['Al cambiar la tarifa de un cotizante…', ['La nueva tarifa se aplica de ahí en adelante a los meses programados', 'Cambia todos los meses ya pagados', 'No cambia nada'], 0],
           ['Antes de crear un cotizante nuevo, ¿qué revisa?', ['Que la cédula no exista ya', 'Que tenga carro', 'Nada'], 0],
