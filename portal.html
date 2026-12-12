@@ -86,11 +86,13 @@ footer{text-align:center;color:var(--g);font-size:13px;padding:10px 14px 30px}fo
   <!-- VISITANTE -->
   <div id="v-invitado" class="oculto">
     <div class="card"><h3>¿Qué quiere hacer?</h3><div class="acciones">
-      <a class="acc" target="_blank" rel="noopener" href="https://wa.me/573113620668?text=Hola%2C%20quiero%20agendar%20una%20cita"><b>📅</b>Agendar cita</a>
+      <a class="acc" href="#" id="vCitaBtn"><b>📅</b>Pedir cita aquí</a>
+      <a class="acc" target="_blank" rel="noopener" href="https://wa.me/573113620668?text=Hola%2C%20quiero%20agendar%20una%20cita"><b>💬</b>Agendar con nuestra asistente</a>
       <a class="acc" href="afiliacion.html"><b>📝</b>Afiliarme a la TTP</a>
       <a class="acc" href="pqrs.html"><b>🗣</b>Opinar o reclamar</a>
       <a class="acc" target="_blank" rel="noopener" href="https://maps.google.com/?q=Carrera+4+%23+6-23+Anserma+Caldas"><b>📍</b>Cómo llegar</a>
     </div></div>
+    <div class="card oculto" id="vCita"><h3>📅 Pedir una cita</h3><p class="muted" style="font-size:13.5px;margin:0 0 8px">Déjenos sus datos: la recepción lo llama o le escribe para darle el día y la hora. Si el especialista aún no tiene fecha, queda en lista de espera con <b>fecha pendiente</b> y le avisamos.</p><div id="vCitaF"></div></div>
     <div class="card"><h3>Nuestros servicios</h3><div class="serv">
       <div><b>🩺 Medicina general</b><span>Consulta y programas de control.</span></div>
       <div><b>👩‍⚕️ Especialistas</b><span>Consulte con nuestra asistente las especialidades y fechas disponibles.</span></div>
@@ -130,6 +132,31 @@ try { TOKEN = sessionStorage.getItem('mi_ami_token'); } catch (e) {}
 let VISTA = false;
 (function(){ const m = (location.hash || '').match(/^#vista=([a-f0-9]{64})$/); if (!m) return; TOKEN = m[1]; VISTA = true; try { sessionStorage.setItem('mi_ami_token', TOKEN); sessionStorage.setItem('mi_ami_vista', '1'); } catch (e) {} try { history.replaceState(null, '', '#ttp'); } catch (e) {} })();
 try { if (sessionStorage.getItem('mi_ami_vista') === '1') VISTA = true; } catch (e) {}
+/* Cita de visitante (sin tarjeta TTP): especialidades públicas y solicitud con «fecha pendiente» si el especialista no tiene fecha */
+async function vCitaAbrir(){
+  const c = document.getElementById('vCita'), f = document.getElementById('vCitaF'); c.classList.remove('oculto'); c.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (f.dataset.ok) return; f.innerHTML = '<p class="muted">Cargando especialidades…</p>';
+  const r = await api({ accion: 'especialidades' }); const E = (r && r.especialidades) || [];
+  if (!E.length) { f.innerHTML = '<div class="aviso info">Por ahora pida su cita con nuestra asistente al 311 362 0668.</div>'; return; }
+  f.dataset.ok = '1';
+  f.innerHTML = '<label>Especialidad</label><select id="vEsp">' + E.map(e => '<option value="' + e.id + '">' + esc(e.nombre) + (e.profesional ? ' · ' + esc(e.profesional) : '') + '</option>').join('') + '</select><div id="vInfo"></div>' +
+    '<label>Nombre y apellidos</label><input id="vNom" maxlength="100" autocomplete="name"><label>Documento (opcional)</label><input id="vDoc" inputmode="numeric" maxlength="15"><label>Celular (WhatsApp)</label><input id="vCel" inputmode="numeric" maxlength="13" placeholder="3XX XXX XXXX" autocomplete="tel">' +
+    '<label>Motivo (opcional)</label><input id="vMot" maxlength="300"><input id="vWeb" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">' +
+    '<label style="text-transform:none;font-weight:600;display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="vAcepta" style="width:auto;margin-top:3px"> Autorizo a AMI SALUD IPS a tratar mis datos para contactarme por esta solicitud (Ley 1581 de 2012).</label>' +
+    '<div id="vErr"></div><button class="btn" id="vEnviar">Enviar solicitud</button>';
+  const info = () => { const e = E.find(x => String(x.id) === document.getElementById('vEsp').value) || {};
+    document.getElementById('vInfo').innerHTML = (e.fechas && e.fechas.length ? '<label>Próximas fechas</label><div class="chips">' + e.fechas.map(d => '<label class="chip" style="cursor:pointer;text-transform:none"><input type="radio" name="vFecha" value="' + d + '" style="width:auto;margin:0 6px 0 0">' + fecha(d) + '</label>').join('') + '<label class="chip" style="cursor:pointer;text-transform:none"><input type="radio" name="vFecha" value="" checked style="width:auto;margin:0 6px 0 0">La más pronta</label></div>'
+      : (e.dias && e.dias.length ? '<p class="muted" style="font-size:13.5px;margin:6px 0">Atiende de lunes a sábado.</p>' : '<p class="muted" style="font-size:13.5px;margin:6px 0">⏸ Este especialista aún no tiene fecha: su solicitud queda con <b>fecha pendiente</b> y le avisamos apenas haya agenda.</p>')); };
+  document.getElementById('vEsp').onchange = info; info();
+  document.getElementById('vEnviar').onclick = async () => {
+    const g = id => document.getElementById(id), sel = document.querySelector('input[name=vFecha]:checked'); g('vEnviar').disabled = true;
+    const r = await api({ accion: 'cita_visitante', especialidad: g('vEsp').value, nombre: g('vNom').value, documento: g('vDoc').value, celular: g('vCel').value, motivo: g('vMot').value.trim(), fecha: sel ? sel.value : '', acepta: g('vAcepta').checked, web: g('vWeb').value });
+    g('vEnviar').disabled = false;
+    if (!r.ok) { g('vErr').innerHTML = '<div class="aviso mal">' + esc(r.error || 'No se pudo enviar.') + '</div>'; return; }
+    f.innerHTML = '<div class="aviso ok">✅ Solicitud recibida (código ' + esc(r.codigo) + ').' + (r.fecha_pendiente ? ' Quedó en lista de espera con fecha pendiente: le avisamos cuando el especialista dé fecha.' : ' La recepción lo llama o le escribe para darle el día y la hora.') + ' Si tiene dudas, escríbale a nuestra asistente al 311 362 0668.</div>'; delete f.dataset.ok;
+  };
+}
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#vCitaBtn'); if (b) { e.preventDefault(); vCitaAbrir(); } });
 async function api(o){ const r = await fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: KEY, Authorization: 'Bearer ' + KEY }, body: JSON.stringify(o) }); return r.json(); }
 function puerta(p){
   document.querySelectorAll('.puerta').forEach(b => b.classList.toggle('on', b.dataset.p === p));
@@ -482,7 +509,7 @@ function formCita(espId){
   const info = () => { const e = E.find(x => String(x.id) === $('ciEsp').value) || {};
     $('ciInfo').innerHTML = (e.descripcion ? '<p class="muted" style="font-size:13.5px;margin:6px 0">' + esc(e.descripcion) + '</p>' : '') +
       (e.fechas && e.fechas.length ? '<label>Próximas fechas del especialista</label><div class="chips">' + e.fechas.map(d => '<label class="chip" style="cursor:pointer;text-transform:none"><input type="radio" name="ciFecha" value="' + d + '" style="width:auto;margin:0 6px 0 0">' + fecha(d) + '</label>').join('') + '<label class="chip" style="cursor:pointer;text-transform:none"><input type="radio" name="ciFecha" value="" checked style="width:auto;margin:0 6px 0 0">La más pronta</label></div>'
-      : (e.dias && e.dias.length ? '<p class="muted" style="font-size:13.5px;margin:6px 0">Atiende: ' + e.dias.map(x => DIAS_N[x] || x).join(', ') + '.</p>' : '<p class="muted" style="font-size:13.5px;margin:6px 0">Le avisamos apenas el especialista confirme su próxima fecha.</p>')); };
+      : (e.dias && e.dias.length ? '<p class="muted" style="font-size:13.5px;margin:6px 0">Atiende: ' + e.dias.map(x => DIAS_N[x] || x).join(', ') + '.</p>' : '<p class="muted" style="font-size:13.5px;margin:6px 0">⏸ Este especialista aún no tiene fecha: su solicitud queda con <b>fecha pendiente</b> y le avisamos apenas confirme.</p>')); };
   if (espId) $('ciEsp').value = String(espId);
   $('ciEsp').onchange = info; info();
   $('ciEnviar').onclick = async () => {
@@ -491,7 +518,7 @@ function formCita(espId){
     const r = await api({ accion: 'pedir_cita', token: TOKEN, especialidad: $('ciEsp').value, quien: $('ciQuien').value, jornada: $('ciJor').value, fecha: sel ? sel.value : '', motivo: $('ciMot').value.trim() });
     $('ciEnviar').disabled = false;
     if (!r.ok) return $('ciErr').innerHTML = '<div class="aviso mal">' + esc(r.error) + '</div>';
-    f.innerHTML = '<div class="aviso ok">✅ Solicitud enviada (código ' + esc(r.codigo) + '). La recepción le confirma el día y la hora por WhatsApp.</div>';
+    f.innerHTML = '<div class="aviso ok">✅ Solicitud enviada (código ' + esc(r.codigo) + ').' + (r.fecha_pendiente ? ' Quedó con fecha pendiente: le avisamos cuando el especialista dé fecha.' : ' La recepción le confirma el día y la hora por WhatsApp.') + '</div>';
     setTimeout(cargarNucleo, 1800);
   };
 }

@@ -1,7 +1,8 @@
 /* AMI SALUD 360 Nube · Módulo AGENDA DE CITAS (11 dic 2026)
    - Bandeja única «Citas por gestionar»: página web, portada, Recepcionista IA (WhatsApp), portal TTP y recepción.
    - Agenda por especialista y día: medicina general, psicología y laboratorio de lunes a sábado; especialistas en las fechas que den.
-     Turnos de 20 min desde las 7:00 a. m.; ecografías cada 10 min hasta las 3:00 p. m.; «fecha pendiente» si el especialista no ha dado fecha.
+     Todo el día: lunes a viernes de 7:00 a. m. a 5:00 p. m. y sábados de 7:00 a. m. a 12:00 m. (v43); turnos de 20 min, ecografías cada 10 min.
+     «Fecha pendiente» desde la bandeja, el calendario, el portal (visitantes y TTP) si el especialista no ha dado fecha.
    - Todas las citas nuevas quedan como Particular; la clínica verifica el tipo después.
    - Confirmar → botón WhatsApp (wa.me) con día y hora; envío automático solo si gerencia lo prendió (wa_auto.cita_ttp, plantilla aprobada en Meta).
    - Recordatorio del día anterior: lista con WhatsApp uno a uno.
@@ -48,6 +49,7 @@
   function fuente(c) {
     const o = String(c.origen || '');
     if (/PORTAL TTP/i.test(o)) return ['🪪', 'Portal TTP'];
+    if (/PORTAL VISITANTE/i.test(o)) return ['🙋', 'Portal (visitante)'];
     if (/WHATSAPP/i.test(o)) return ['🤖', 'Asistente IA (WhatsApp)'];
     if (/FACEBOOK/i.test(o)) return ['📘', 'Web · Facebook'];
     if (/amisaludips|web|visit|portada/i.test(o)) return ['🌐', 'Página web'];
@@ -63,7 +65,7 @@
     if (FEST.indexOf(fecha) >= 0) return { ok: false, msg: 'Es festivo: no hay servicio.', horas: [] };
     const filas = AG.ESP.filter(e => e.nombre === espNombre), fechas = [].concat(...filas.map(e => e.fechas || []));
     if (!esDiario(espNombre) && fechas.indexOf(fecha) < 0) return { ok: false, msg: espNombre + ' no tiene agenda ese día. Use una de las fechas que dio el especialista' + (fechas.filter(f => f >= hoyISO()).length ? ' (' + fechas.filter(f => f >= hoyISO()).slice(0, 6).map(fCorta).join(', ') + ')' : '') + ' o deje la cita con «fecha pendiente».', horas: [] };
-    const paso = esEco(espNombre) ? 10 : 20, fin = esEco(espNombre) ? (w === 6 ? 12 * 60 : 15 * 60) : (w === 6 ? 12 * 60 : 17 * 60);
+    const paso = esEco(espNombre) ? 10 : 20, fin = w === 6 ? 12 * 60 : 17 * 60; /* todo el día: L-V hasta 5:00 p. m., sábado hasta 12 m */
     const horas = []; for (let m = 7 * 60; m + paso <= fin; m += paso) horas.push(hhmm(m));
     return { ok: true, paso, horas };
   }
@@ -151,7 +153,9 @@
     AG.L.filter(vis).forEach(c => cuenta[grupo(c)]++);
     const esps = [...new Set(AG.L.map(c => c.especialidad))].sort();
     let h = '<div class="ag-k">' + Object.keys(GR).map(k => '<button data-agf="' + k + '" class="' + (AG.filtro === k ? 'on' : '') + '" style="--c:' + GR[k][2] + '"><span>' + GR[k][0] + ' ' + GR[k][1] + '</span><b style="color:' + GR[k][2] + '">' + cuenta[k] + '</b></button>').join('') + '</div>';
-    h += '<div class="card" style="padding:10px 14px"><div class="grid g3" style="align-items:end"><div><label>De dónde llegó</label><select id="agFu"><option value="">Todas las fuentes</option>' + ['Página web', 'Asistente IA (WhatsApp)', 'Portal TTP', 'Recepción', 'Web · Facebook'].map(x => '<option' + (AG.fuente === x ? ' selected' : '') + '>' + x + '</option>').join('') + '</select></div>' +
+    const ext = c => !/recepci|app nube|360/i.test(c.origen || ''), sg = AG.L.filter(c => ext(c) && ['LLAMAR', 'CONFIRMAR'].indexOf(grupo(c)) >= 0 && !/FECHA PENDIENTE/i.test(c.estado || '') && (Date.now() - new Date(grupo(c) === 'LLAMAR' ? c.registrada : (c.actualizado || c.registrada))) / 36e5 >= 2);
+    if (sg.length) h += '<div class="aviso mal" style="margin:0 0 10px">⏱ <b>' + sg.length + ' cita(s) de la web, la asistente o el portal sin gestionar hace más de 2 horas</b> (' + sg.filter(c => grupo(c) === 'LLAMAR').length + ' por llamar · ' + sg.filter(c => grupo(c) === 'CONFIRMAR').length + ' por confirmar). Gerencia recibe el resumen a las 7:00 p. m.</div>';
+    h += '<div class="card" style="padding:10px 14px"><div class="grid g3" style="align-items:end"><div><label>De dónde llegó</label><select id="agFu"><option value="">Todas las fuentes</option>' + ['Página web', 'Asistente IA (WhatsApp)', 'Portal TTP', 'Portal (visitante)', 'Recepción', 'Web · Facebook'].map(x => '<option' + (AG.fuente === x ? ' selected' : '') + '>' + x + '</option>').join('') + '</select></div>' +
       '<div><label>Especialidad</label><select id="agEs"><option value="">Todas</option>' + esps.map(x => '<option' + (AG.esp === x ? ' selected' : '') + '>' + esc(x) + '</option>').join('') + '</select></div>' +
       '<div><label>Buscar</label><input id="agQ" placeholder="Nombre, documento o celular" value="' + esc(AG.q) + '"></div></div>' +
       '<p class="muted" style="margin:8px 0 0;font-size:13px">' + ayuda(AG.filtro) + '</p></div>';
@@ -172,6 +176,9 @@
     const g = grupo(c), f = fuente(c), cel = cel10(c.celular), ed = puedeAgendar();
     const fechaTxt = c.fecha ? '📅 <b>' + fCorta(c.fecha) + '</b> · ' + esc(hora12(c.hora)) : (/FECHA PENDIENTE/i.test(c.estado || '') ? '<span class="ag-pill n">Fecha pendiente: esperando al especialista</span>' : '<span class="ag-pill r">Sin fecha: por llamar</span>');
     const hace = c.registrada ? Math.max(0, Math.round((Date.now() - new Date(c.registrada)) / 864e5)) : null;
+    const desde = g === 'LLAMAR' ? c.registrada : (g === 'CONFIRMAR' ? (c.actualizado || c.registrada) : null), horasE = desde ? (Date.now() - new Date(desde)) / 36e5 : 0;
+    const resp = c.confirmada_por || c.asignada_por || c.gestion_por || '';
+    const espera = desde && !/FECHA PENDIENTE/i.test(c.estado || '') ? '<div class="m" style="margin-top:2px">' + (horasE >= 2 ? '<span class="ag-pill r">⏱ Sin gestionar hace ' + tEspera(horasE) + '</span>' : '<span class="ag-pill n">⏱ Hace ' + tEspera(horasE) + '</span>') + (resp ? '<span class="ag-pill">👤 ' + esc(resp.split(' ').slice(0, 2).join(' ')) + '</span>' : '<span class="ag-pill r">👤 Sin responsable</span>') + '</div>' : (resp ? '<div class="m" style="margin-top:2px"><span class="ag-pill">👤 ' + esc(resp.split(' ').slice(0, 2).join(' ')) + '</span></div>' : '');
     const tipo = String(c.tipo_usuario || 'Particular');
     let acc = '';
     if (cel) acc += '<a class="btn sec peq" href="tel:+57' + cel + '">📞 Llamar</a><a class="btn sec peq" target="_blank" rel="noopener" href="' + wa(cel, txtSaludo(c)) + '">WhatsApp</a>';
@@ -186,11 +193,12 @@
     return '<div class="ag-c" style="--c:' + GR[g][2] + '"><div style="display:flex;justify-content:space-between;gap:8px"><h4>' + esc(c.paciente) + '</h4><span class="ag-pill" title="De dónde llegó">' + f[0] + ' ' + esc(f[1]) + '</span></div>' +
       '<div class="m"><b style="color:#18322c">' + esc(c.especialidad) + '</b>' + (c.profesional ? ' · ' + esc(c.profesional) : '') + '</div><div style="margin:4px 0">' + fechaTxt + '</div>' +
       '<div class="m">' + (c.documento ? 'Doc. ' + esc(c.documento) + ' · ' : '') + (cel ? '📱 ' + cel : '<span style="color:#c0392b">sin celular</span>') + (hace != null ? ' · pidió hace ' + (hace ? hace + ' día(s)' : 'hoy') : '') + '</div>' +
-      (c.fecha_deseada && !c.fecha ? '<div class="m">Fecha que desea: <b>' + fCorta(c.fecha_deseada) + '</b></div>' : '') +
+      espera + (c.fecha_deseada && !c.fecha ? '<div class="m">Fecha que desea: <b>' + fCorta(c.fecha_deseada) + '</b></div>' : '') +
       (c.motivo || c.notas ? '<div class="m" style="margin-top:3px">💬 ' + esc(String(c.motivo || c.notas).slice(0, 220)) + '</div>' : '') +
       '<div style="margin-top:4px">' + verif + (c.confirmada_por ? '<span class="ag-pill">Confirmó ' + esc(c.confirmada_por.split(' ')[0]) + '</span>' : '') + (c.recordada_en ? '<span class="ag-pill">🔔 Recordada</span>' : '') + (c.gestion === 'WHATSAPP ENVIADO' ? '<span class="ag-pill">📲 WhatsApp automático enviado</span>' : '') + '</div>' +
       (acc ? '<div class="acc">' + acc + '</div>' : '') + '</div>';
   }
+  const tEspera = h => h < 1 ? Math.max(1, Math.round(h * 60)) + ' min' : h < 48 ? (Math.round(h * 10) / 10).toString().replace('.', ',') + ' h' : Math.round(h / 24) + ' días';
   const txtSaludo = c => 'Hola ' + nombre1(c.paciente) + ', le saludamos de AMI SALUD IPS por su solicitud de cita de ' + c.especialidad + (c.fecha ? ' para el ' + fechaLarga(c.fecha) + ' a las ' + hora12(c.hora) : '') + '. ';
   const txtConfirma = c => 'Hola ' + nombre1(c.paciente) + ', su cita de ' + c.especialidad + ' en AMI SALUD IPS quedó CONFIRMADA para el ' + fechaLarga(c.fecha) + ' a las ' + hora12(c.hora) + '. Lo esperamos en la Carrera 4 # 6-23, Anserma; por favor llegue 15 minutos antes. Si necesita reprogramar, escríbale a nuestra asistente ' + ASISTENTE + '.';
   const txtRecuerda = c => 'Hola ' + nombre1(c.paciente) + ', le recordamos su cita de ' + c.especialidad + ' en AMI SALUD IPS mañana ' + fechaLarga(c.fecha) + ' a las ' + hora12(c.hora) + '. Carrera 4 # 6-23, Anserma. Por favor confírmenos su asistencia respondiendo este mensaje; si no puede venir, avísenos para darle el cupo a otro paciente.';
@@ -261,6 +269,7 @@
       document.querySelectorAll('#dgHoras [data-h]').forEach(b => b.onclick = () => { horaSel = b.dataset.h; document.querySelectorAll('#dgHoras button').forEach(x => x.classList.toggle('on', x === b)); });
     };
     $('dgEsp').onchange = refrescar; $('dgFecha').onchange = refrescar; $('dgPend').onchange = refrescar;
+    if (pre.pend) $('dgPend').checked = true;
     $('dgNo').onclick = () => $('agDlg').remove();
     if (!c) $('dgDoc').oninput = async () => {
       const doc = $('dgDoc').value.replace(/\D/g, ''); if (doc.length < 5) return;
@@ -307,11 +316,12 @@
     const nombres = [...new Set(AG.ESP.map(e => e.nombre))].sort();
     $('agCuerpo').innerHTML = '<div class="card" style="padding:10px 14px"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;justify-content:space-between"><div style="display:flex;gap:6px;align-items:center"><button class="btn sec peq" id="cwAnt">◀</button><b style="min-width:180px;text-align:center">' + fCorta(ini) + ' – ' + fCorta(fin) + '</b><button class="btn sec peq" id="cwSig">▶</button><button class="btn sec peq" id="cwHoy">Hoy</button></div>' +
       '<div style="min-width:220px"><label>Especialista</label><select id="cwEsp"' + (soloVer() ? ' disabled' : '') + '><option value="">Todas (solo citas)</option>' + nombres.map(n => '<option' + (AG.esp === n ? ' selected' : '') + '>' + esc(n) + '</option>').join('') + '</select></div></div>' +
-      '<p class="muted" style="margin:6px 0 0;font-size:13px">' + (AG.esp ? 'Toque un turno <b>libre</b> para agendar ahí. Colores: rojo por confirmar, verde confirmada, azul atendida, gris no vino.' : 'Escoja un especialista para ver sus turnos libres.') + '</p></div><div class="ag-sem" id="cwSem"><p class="muted">Cargando…</p></div>';
+      (AG.esp && !esDiario(AG.esp) && puedeAgendar() ? '<div style="margin-top:8px"><button class="btn sec peq" id="cwPend">⏸ Agendar con fecha pendiente (' + esc(AG.esp) + ')</button> <span class="muted" style="font-size:12.5px">Para cuando el especialista aún no da fecha.</span></div>' : '') + '<p class="muted" style="margin:6px 0 0;font-size:13px">' + (AG.esp ? 'Toque un turno <b>libre</b> para agendar ahí. Colores: rojo por confirmar, verde confirmada, azul atendida, gris no vino.' : 'Escoja un especialista para ver sus turnos libres.') + '</p></div><div class="ag-sem" id="cwSem"><p class="muted">Cargando…</p></div>';
     $('cwAnt').onclick = () => { AG.semana = sumaDias(AG.semana, -7); pCalendario(); };
     $('cwSig').onclick = () => { AG.semana = sumaDias(AG.semana, 7); pCalendario(); };
     $('cwHoy').onclick = () => { AG.semana = null; pCalendario(); };
     $('cwEsp').onchange = e => { AG.esp = e.target.value; pCalendario(); };
+    if ($('cwPend')) $('cwPend').onclick = () => dlgCita(null, { esp: AG.esp, pend: true });
     let qy = sb.from('citas').select('*').gte('fecha', ini).lte('fecha', fin).order('hora').limit(1000);
     if (AG.esp) qy = qy.eq('especialidad', AG.esp);
     const { data } = await qy;
@@ -364,7 +374,7 @@
   /* ---------- Fechas de especialistas ---------- */
   function pFechas() {
     const filas = AG.ESP.filter(e => !esDiario(e.nombre));
-    $('agCuerpo').innerHTML = '<div class="card"><h3 style="margin:0 0 4px;color:var(--v)">👩‍⚕️ Fechas que dan los especialistas</h3><p class="muted" style="margin:0">Medicina general, psicología y laboratorio atienden de lunes a sábado. Los demás solo tienen agenda en las fechas que se ponen aquí. Ecografías: cada 10 min de 7:00 a. m. a 3:00 p. m.; el resto cada 20 min desde las 7:00 a. m.</p></div>' +
+    $('agCuerpo').innerHTML = '<div class="card"><h3 style="margin:0 0 4px;color:var(--v)">👩‍⚕️ Fechas que dan los especialistas</h3><p class="muted" style="margin:0">Medicina general, psicología y laboratorio atienden de lunes a sábado. Los demás solo tienen agenda en las fechas que se ponen aquí. Todos atienden todo el día: lunes a viernes de 7:00 a. m. a 5:00 p. m. y sábados hasta las 12 m. Ecografías cada 10 min; el resto cada 20 min.</p></div>' +
       '<div class="ag-lista">' + filas.map(e => {
         const fs = (e.fechas || []).filter(f => f >= hoyISO()).sort(), esperan = AG.L.filter(c => c.especialidad === e.nombre && grupo(c) === 'LLAMAR').length;
         return '<div class="ag-c" style="--c:#13a37f"><h4>' + esc(e.nombre) + '</h4><div class="m">' + esc(e.profesional || 'Especialista') + ' · ' + (esperan ? '<b style="color:#c0392b">' + esperan + ' paciente(s) esperando fecha</b>' : 'nadie esperando') + '</div>' +
