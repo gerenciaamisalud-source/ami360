@@ -264,6 +264,7 @@ body:has(#login:not(.oculto)){background:radial-gradient(900px 520px at 100% -10
     <div class="grupo">Gerencia</div>
     <button data-t="informes"><span class="ico">📈</span>Informes</button>
     <button data-t="especialistas"><span class="ico">👩‍⚕️</span>Especialistas</button>
+    <button data-t="procs"><span class="ico">🧴</span>Procedimientos propios <span class="badge oculto" id="prBadge">0</span></button>
     <button data-t="cumple"><span class="ico">⚖️</span>Cumplimiento normativo</button>
     <button data-t="tatama"><span class="ico">🏭</span>Tatamá</button>
     <button data-t="th" class="gerencia oculto"><span class="ico">👥</span>Talento humano</button>
@@ -577,6 +578,7 @@ body:has(#login:not(.oculto)){background:radial-gradient(900px 520px at 100% -10
   <section id="t-tablero" class="oculto"></section>
   <section id="t-mensajes" class="oculto"></section>
   <section id="t-tareas" class="oculto"></section>
+  <section id="t-procs" class="oculto"></section>
   <section id="t-tcal" class="oculto"></section>
   <section id="t-nomina" class="oculto"></section>
 
@@ -718,7 +720,7 @@ $('lClave').addEventListener('keydown', e => { if (e.key === 'Enter') $('bEntrar
 $('bSalir').onclick = async () => { await sb.auth.signOut(); location.reload(); };
 
 /* ===== Pestañas ===== */
-const TITULOS = { tablero: 'Tablero de gerencia', mensajes: 'Mensajes', tareas: 'Tareas', citas: 'Agenda de citas', tcal: 'Tablero de calidad', nomina: 'Nómina', mi: 'Mi espacio', conta: 'Contabilidad gerencial', seguridad: 'Seguridad', inicio: 'Inicio', registrar: 'Registrar paciente', agenda: 'Agenda (lista del día)', pacientes: 'Pacientes', lab: 'Laboratorio', ttp: 'Usuarios TTP', sala: 'Sala de espera', seguimiento: 'Seguimiento posatención', afiliaciones: 'Afiliaciones a la Tarjeta TTP', pagosl: 'Pagos TTP en línea', whatsapp: 'WhatsApp automático', calidad: 'Calidad', ambiente: 'Temperatura y humedad', farmacia: 'Farmacia', liquida: 'Liquidación diaria', cumple: 'Cumplimiento normativo', tatama: 'Tatamá', th: 'Talento humano', missol: 'Mis solicitudes', dia: 'Atenciones del día', caja: 'Caja', cierre: 'Cierre del día', informes: 'Informes', especialistas: 'Especialistas', talento: 'Asistencia del personal', cartera: 'Cartera', personal: 'Personal con acceso' };
+const TITULOS = { procs: 'Procedimientos propios y liquidación al especialista', tablero: 'Tablero de gerencia', mensajes: 'Mensajes', tareas: 'Tareas', citas: 'Agenda de citas', tcal: 'Tablero de calidad', nomina: 'Nómina', mi: 'Mi espacio', conta: 'Contabilidad gerencial', seguridad: 'Seguridad', inicio: 'Inicio', registrar: 'Registrar paciente', agenda: 'Agenda (lista del día)', pacientes: 'Pacientes', lab: 'Laboratorio', ttp: 'Usuarios TTP', sala: 'Sala de espera', seguimiento: 'Seguimiento posatención', afiliaciones: 'Afiliaciones a la Tarjeta TTP', pagosl: 'Pagos TTP en línea', whatsapp: 'WhatsApp automático', calidad: 'Calidad', ambiente: 'Temperatura y humedad', farmacia: 'Farmacia', liquida: 'Liquidación diaria', cumple: 'Cumplimiento normativo', tatama: 'Tatamá', th: 'Talento humano', missol: 'Mis solicitudes', dia: 'Atenciones del día', caja: 'Caja', cierre: 'Cierre del día', informes: 'Informes', especialistas: 'Especialistas', talento: 'Asistencia del personal', cartera: 'Cartera', personal: 'Personal con acceso' };
 const CON_DIA = ['registrar', 'lab', 'dia', 'caja', 'cierre'];
 /* Qué ve cada cargo (gerencia ve todo). Los datos igual están protegidos en la base. */
 const PERMISOS = {
@@ -759,7 +761,7 @@ function ajustarMenu(){
   if (ext) { ext.classList.toggle('oculto', !ver); if (ext.previousElementSibling && ext.previousElementSibling.classList.contains('grupo')) ext.previousElementSibling.classList.toggle('oculto', !ver);
     if (YO && YO.rol === 'CALIDAD') ext.querySelectorAll('a').forEach(a => a.classList.toggle('oculto', !/m=(calidad|cursos)/.test(a.href))); }
 }
-function puedeVer(t){ if (!YO) return false; if (t === 'mi' || t === 'mensajes' || t === 'tareas') return true; if (YO.rol === 'GERENCIA') return true; return (PERMISOS[YO.rol] || ['inicio','missol','seguridad']).indexOf(t) >= 0; }
+function puedeVer(t){ if (!YO) return false; if (t === 'mi' || t === 'mensajes' || t === 'tareas') return true; if (t === 'procs') return ['GERENCIA','ATENCION','ADMINISTRATIVO_TTP','RECEPCION','ADMINISTRATIVO'].indexOf(YO.rol) >= 0; if (YO.rol === 'GERENCIA') return true; return (PERMISOS[YO.rol] || ['inicio','missol','seguridad']).indexOf(t) >= 0; }
 function irA(t){
   if (YO && !puedeVer(t)) t = 'inicio';
   document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x.dataset.t === t));
@@ -768,7 +770,7 @@ function irA(t){
   $('hTitulo').firstChild.textContent = TITULOS[t] + ' ';
   $('side').classList.remove('abierta'); window.scrollTo(0, 0);
   try { localStorage.setItem('ami360_tab', t); } catch (e) {}
-  if (t === 'mi') cargarMi(); if (t === 'inicio') cargarInicio(); if (t === 'cierre') pintarCierre(); if (t === 'agenda') cargarAgenda(); if (t === 'lab') cargarLab(); if (t === 'ttp') tpEntrar(); if (t === 'personal') cargarPersonal(); if (t === 'pacientes') $('pBuscar').focus(); if (t === 'informes') prepInformes(); if (t === 'sala') cargarSala(); if (t === 'seguimiento') cargarSeguimiento(); if (t === 'afiliaciones') cargarAfiliaciones(); if (t === 'pagosl') cargarPagosLinea(); if (t === 'whatsapp') cargarWhatsapp(); if (t === 'calidad') cargarCalidad(); if (t === 'ambiente') cargarAmbiente(); if (t === 'farmacia') (window.farmEntrar || cargarFarmacia)(); if (t === 'liquida' && window.liqEntrar) liqEntrar(); if (t === 'cumple') cargarCumple(); if (t === 'tatama') cargarTatama(); if (t === 'th') cargarTH(); if (t === 'missol') cargarMisSol(); if (t === 'especialistas') cargarEspecialistas(); if (t === 'talento') cargarTalento(); if (t === 'cartera') cargarCartera(); if (t === 'conta') cargarConta(); if (t === 'seguridad') cargarSeguridad(); if (t === 'citas' && window.agCargar) agCargar(); if (t === 'tcal' && window.cqCargar) cqCargar(); if (t === 'nomina' && window.nomCargar) nomCargar(); if (t === 'tablero' && window.tbCargar) tbCargar(); if (t === 'mensajes' && window.msgEntrar) msgEntrar(); if (t === 'tareas' && window.tarEntrar) tarEntrar();
+  if (t === 'mi') cargarMi(); if (t === 'inicio') cargarInicio(); if (t === 'cierre') pintarCierre(); if (t === 'agenda') cargarAgenda(); if (t === 'lab') cargarLab(); if (t === 'ttp') tpEntrar(); if (t === 'personal') cargarPersonal(); if (t === 'pacientes') $('pBuscar').focus(); if (t === 'informes') prepInformes(); if (t === 'sala') cargarSala(); if (t === 'seguimiento') cargarSeguimiento(); if (t === 'afiliaciones') cargarAfiliaciones(); if (t === 'pagosl') cargarPagosLinea(); if (t === 'whatsapp') cargarWhatsapp(); if (t === 'calidad') cargarCalidad(); if (t === 'ambiente') cargarAmbiente(); if (t === 'farmacia') (window.farmEntrar || cargarFarmacia)(); if (t === 'liquida' && window.liqEntrar) liqEntrar(); if (t === 'cumple') cargarCumple(); if (t === 'tatama') cargarTatama(); if (t === 'th') cargarTH(); if (t === 'missol') cargarMisSol(); if (t === 'especialistas') cargarEspecialistas(); if (t === 'talento') cargarTalento(); if (t === 'cartera') cargarCartera(); if (t === 'conta') cargarConta(); if (t === 'seguridad') cargarSeguridad(); if (t === 'citas' && window.agCargar) agCargar(); if (t === 'tcal' && window.cqCargar) cqCargar(); if (t === 'nomina' && window.nomCargar) nomCargar(); if (t === 'tablero' && window.tbCargar) tbCargar(); if (t === 'mensajes' && window.msgEntrar) msgEntrar(); if (t === 'tareas' && window.tarEntrar) tarEntrar(); if (t === 'procs' && window.procEntrar) procEntrar();
 }
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => irA(b.dataset.t));
 $('bMenu').onclick = () => $('side').classList.toggle('abierta');
@@ -844,6 +846,7 @@ $('bGuardar').onclick = async () => {
     servicios: R.items.map(s => s.nombre), items: R.items.map(s => ({ nombre: s.nombre, precio: s.precio, valor_hoja: s.valor_hoja })),
     valor, efectivo: R.pago === 'EFECTIVO' ? valor : 0, transferencia: R.pago === 'TRANSFERENCIA' ? valor : 0,
     ttp_pendiente: ttpPend, ttp_motivo: motivo, auxiliar: enf ? R.aux : null, cita_codigo: R.cita ? R.cita.codigo : null, nota: $('rNota').value.trim() || null, registrado_por: YO.nombre };
+  if (window.procAntesDeGuardar && !(await procAntesDeGuardar(fila))) return; /* v43: liquidación al especialista */
   $('bGuardar').disabled = true;
   const { error } = await sb.from('atenciones').insert(fila);
   $('bGuardar').disabled = false;
@@ -2860,9 +2863,10 @@ async function miManual(){
 <script src="mod_calidad.js?v=41"></script>
 <script src="mod_nomina.js?v=43"></script>
 <script src="mod_farmacia.js?v=42"></script>
-<script src="mod_liquidacion.js?v=43"></script>
+<script src="mod_liquidacion.js?v=43b"></script>
 <script src="mod_tablero.js?v=43"></script>
 <script src="mod_mensajes.js?v=43"></script>
 <script src="mod_tareas.js?v=43"></script>
+<script src="mod_procedimientos.js?v=43"></script>
 </body>
 </html>
