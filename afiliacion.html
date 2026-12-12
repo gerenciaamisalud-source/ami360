@@ -3,171 +3,365 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Afiliación · Tarjeta de Salud TTP · AMI SALUD IPS</title>
-<meta name="description" content="Afíliese a la Tarjeta de Salud TTP de AMI SALUD IPS: tarifas preferenciales para usted y su familia en Anserma, Caldas.">
-<meta name="theme-color" content="#0f6f5c">
+<title>Afíliese a la TTP · Tarjeta de Tarifa Preferencial · AMI SALUD IPS</title>
+<meta name="description" content="TTP, Tarjeta de Tarifa Preferencial de AMI SALUD IPS en Anserma: tarifas preferenciales y descuentos para usted y su familia. Afíliese y firme desde su celular.">
 <link rel="icon" href="icono.svg" type="image/svg+xml">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<meta name="theme-color" content="#0f6f5c">
 <style>
 :root{--v:#0f6f5c;--v2:#13a37f;--n:#e87a1e;--f:#f3f7f6;--t:#18322c;--g:#6b7f7a;--r:#c0392b;--b:#dfe9e6}
 *{box-sizing:border-box}
 body{margin:0;font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--f);color:var(--t)}
-.hero{background:radial-gradient(circle at 85% 0%,#ffffff22 0,transparent 45%),linear-gradient(135deg,var(--v),var(--v2));color:#fff;padding:28px 18px 70px;text-align:center}
-.hero img{width:58px;height:58px;background:#fff;border-radius:16px;padding:6px}
-.hero h1{margin:10px 0 4px;font-size:26px;letter-spacing:-.3px}
-.hero p{margin:0 auto;max-width:520px;opacity:.92}
-.wrap{max-width:680px;margin:-48px auto 30px;padding:0 14px}
+.hero{background:radial-gradient(circle at 85% 0%,#ffffff22 0,transparent 45%),linear-gradient(135deg,var(--v),var(--v2));color:#fff;padding:26px 18px 70px;text-align:center}
+.hero .logo{width:58px;height:58px;background:#fff;border-radius:16px;display:inline-flex;align-items:center;justify-content:center;font-size:30px}
+.hero h1{margin:10px 0 4px;font-size:25px;letter-spacing:-.3px}
+.hero p{margin:0 auto;max-width:540px;opacity:.93}
+.wrap{max-width:700px;margin:-50px auto 30px;padding:0 14px}
 .card{background:#fff;border:1px solid var(--b);border-radius:18px;padding:18px;margin-bottom:14px;box-shadow:0 6px 24px #0f6f5c14}
 .card h2{margin:0 0 4px;font-size:18px;color:var(--v)}
-.card .sub{color:var(--g);font-size:14px;margin:0 0 14px}
-.ben{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.ben div{background:var(--f);border-radius:12px;padding:10px 12px;font-size:14px}
-.ben b{display:block;color:var(--v)}
-.grid{display:grid;gap:12px;grid-template-columns:1fr 1fr}
-.full{grid-column:1/-1}
-@media(max-width:560px){.grid,.ben{grid-template-columns:1fr}}
+.sub{color:var(--g);font-size:14px;margin:0 0 14px}
+.legal{background:#fff7ec;border:1.5px solid #f0b56b;border-radius:16px;padding:14px 16px;margin-bottom:14px;font-size:14.5px}
+.legal b.t{display:block;color:#9a5b00;font-size:15.5px;margin-bottom:6px}
+.legal ul{margin:6px 0 0;padding-left:20px}.legal li{margin:2px 0}
+.pasos{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:6px}
+.pasos div{background:var(--f);border-radius:12px;padding:10px;font-size:13px;text-align:center}
+.pasos b{display:block;font-size:20px}
+@media(max-width:560px){.pasos{grid-template-columns:1fr 1fr}}
+.planes{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:560px){.planes{grid-template-columns:1fr}}
+.plan{border:2px solid var(--b);border-radius:16px;padding:14px;cursor:pointer;position:relative;background:#fff}
+.plan.on{border-color:var(--v);background:#eefaf5;box-shadow:0 0 0 3px #13a37f22}
+.plan h3{margin:0;font-size:16px}.plan .p{font-size:26px;font-weight:800;color:var(--v);margin:6px 0 2px}.plan .p small{font-size:13px;color:var(--g);font-weight:600}
+.plan ul{margin:6px 0 0;padding-left:18px;font-size:13.5px;color:#36514b}
+.plan .tag{position:absolute;top:-10px;right:12px;background:var(--n);color:#fff;font-size:11.5px;font-weight:800;border-radius:999px;padding:2px 9px}
+.adic{margin-top:10px;font-size:13.5px;color:#36514b;background:var(--f);border-radius:12px;padding:10px 12px}
+.grid{display:grid;gap:12px;grid-template-columns:1fr 1fr}.full{grid-column:1/-1}
+@media(max-width:560px){.grid{grid-template-columns:1fr}}
 label{display:block;font-size:12.5px;font-weight:700;color:var(--g);margin-bottom:4px;text-transform:uppercase;letter-spacing:.3px}
 input,select{width:100%;padding:12px;border:1px solid #c9d8d4;border-radius:12px;font:inherit;background:#fff}
 input:focus,select:focus{outline:2px solid var(--v2);border-color:transparent}
+input[type=file]{padding:9px;background:var(--f)}
 .btn{background:var(--v);color:#fff;border:0;border-radius:12px;padding:14px 18px;font-weight:700;cursor:pointer;font-size:16px;width:100%}
 .btn.sec{background:#fff;color:var(--v);border:1px dashed var(--v);font-weight:600}
-.btn:disabled{opacity:.6}
-.benef{border:1px solid var(--b);border-radius:14px;padding:12px;margin-bottom:10px;position:relative;background:#fbfdfc}
-.benef .x{position:absolute;top:8px;right:10px;background:none;border:0;color:var(--r);font-size:20px;cursor:pointer}
-.benef h4{margin:0 0 8px;color:var(--v);font-size:15px}
-.tarifa{position:sticky;bottom:10px;background:linear-gradient(90deg,var(--n),#f0a04b);color:#fff;border-radius:16px;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 8px 24px #e87a1e55;margin-bottom:14px}
-.tarifa b{font-size:26px}.tarifa small{display:block;opacity:.9}
-.chk{display:flex;gap:10px;align-items:flex-start;font-size:14px;margin:10px 0;text-transform:none;font-weight:400;letter-spacing:0;color:var(--t)}
-.chk input{width:22px;height:22px;flex:none;margin-top:1px}
-.aviso{padding:12px;border-radius:12px;margin:10px 0;font-size:14px}.aviso.mal{background:#fde3e0;color:var(--r)}.aviso.ok{background:#e0f5ec;color:var(--v)}
-.ok-final{text-align:center;padding:30px 18px}
-.ok-final .ic{font-size:54px}
-.oculto{display:none}
-.hp{position:absolute;left:-5000px}
-footer{text-align:center;color:var(--g);font-size:13px;padding:10px 14px 30px}
-footer a{color:var(--v)}
+.btn.peq{width:auto;padding:9px 14px;font-size:14px}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.benef{border:1px solid var(--b);border-radius:14px;padding:12px;margin-bottom:10px;position:relative}
+.benef .x{position:absolute;top:8px;right:8px;border:0;background:#fdecea;color:var(--r);border-radius:8px;padding:4px 9px;cursor:pointer;font-weight:700}
+.benef h4{margin:0 0 8px;font-size:14.5px;color:var(--v)}
+.total{background:linear-gradient(135deg,var(--v),var(--v2));color:#fff;border-radius:16px;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.total b{font-size:26px}.total small{display:block;opacity:.9;font-size:13px}
+.chk{display:flex;gap:10px;align-items:flex-start;text-transform:none;letter-spacing:0;font-size:14px;font-weight:500;color:var(--t);margin:10px 0;line-height:1.4}
+.chk input{width:22px;height:22px;flex:0 0 22px;margin-top:1px;accent-color:var(--v)}
+.firma{border:2px dashed #9fc3b9;border-radius:14px;background:#fbfefd;touch-action:none;width:100%;height:170px;display:block}
+.otp{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.otp input{max-width:170px;font-size:22px;letter-spacing:6px;text-align:center}
+.ok{color:var(--v);font-weight:700}.mal{color:var(--r);font-weight:700}
+.err{background:#fdecea;color:var(--r);border-radius:12px;padding:10px 12px;margin:10px 0;font-weight:600;font-size:14px}
+.muestra{background:#18322c;color:#fff;text-align:center;font-size:13px;padding:7px;font-weight:700;position:sticky;top:0;z-index:5}
+.final{text-align:center}.final .ic{font-size:52px}
+footer{text-align:center;color:var(--g);font-size:13px;padding:10px 14px 30px}footer a{color:var(--v)}
+.video{position:relative;border-radius:18px;overflow:hidden;background:#000;aspect-ratio:16/9;box-shadow:0 10px 30px #0f6f5c33}
+.video video{width:100%;height:100%;display:block;object-fit:cover}
+.video .play{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:linear-gradient(180deg,#0000 30%,#0f6f5ccc);color:#fff;border:0;cursor:pointer;font:inherit}
+.video .play span{width:78px;height:78px;border-radius:50%;background:#fff;color:var(--v);font-size:34px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 10px #ffffff40;animation:lat 1.8s infinite}
+.video .play b{font-size:18px;text-shadow:0 2px 8px #0008}
+@keyframes lat{50%{box-shadow:0 0 0 18px #ffffff20}}
+.bens{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media(max-width:620px){.bens{grid-template-columns:1fr 1fr}}
+.bn{border-radius:16px;padding:14px 12px;color:#fff;position:relative;overflow:hidden;min-height:118px}
+.bn .i{font-size:30px}.bn b{display:block;font-size:15.5px;margin-top:6px;line-height:1.2}.bn small{display:block;opacity:.92;font-size:12.5px;margin-top:3px}
+.bn .s{position:absolute;top:10px;right:10px;background:#fff;color:#0f6f5c;font-weight:900;font-size:10.5px;border-radius:999px;padding:2px 7px;letter-spacing:.3px}
+.c1{background:linear-gradient(135deg,#0f6f5c,#13a37f)}.c2{background:linear-gradient(135deg,#6c3483,#a569bd)}.c3{background:linear-gradient(135deg,#1f6fb2,#4aa3df)}
+.c4{background:linear-gradient(135deg,#c0392b,#e8735f)}.c5{background:linear-gradient(135deg,#d35400,#f0a04b)}.c6{background:linear-gradient(135deg,#117a65,#48c9b0)}
+.cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.cta .btn{flex:1;min-width:200px}
+.btn.nar{background:linear-gradient(135deg,#e87a1e,#f0a04b)}
+.contrato{max-height:300px;overflow:auto;border:1px solid var(--b);border-radius:14px;padding:12px 14px;background:#fbfefd;font-size:13.5px;line-height:1.5}.contrato h4{margin:6px 0;color:var(--v)}.contrato p{margin:0 0 8px}
+.prog{height:8px;background:#e5efec;border-radius:9px;overflow:hidden;margin-top:8px}.prog div{height:100%;background:var(--v2);width:0;transition:width .3s}
+.oculto{display:none!important}
 </style>
 </head>
 <body>
 <div class="hero">
-  <img src="icono.svg" alt="AMI SALUD">
-  <h1>Tarjeta de Salud TTP</h1>
-  <p>Afíliese en 3 minutos desde su celular. Usted y su familia con tarifas preferenciales en AMI SALUD IPS, Anserma.</p>
+  <div class="logo" style="width:auto;padding:6px 10px"><img src="logo_ami.png" alt="AMI SALUD IPS" style="height:56px;display:block"></div>
+  <h1>TTP · Tarjeta de Tarifa Preferencial</h1>
+  <p>Tarifas preferenciales en consultas, especialistas, laboratorio y medicamentos para usted y su familia. <b>Afíliese y firme desde su celular, sin papeles.</b></p>
 </div>
+
 <div class="wrap">
-  <div id="form">
-  <div class="card">
-    <h2>¿Qué incluye?</h2>
-    <div class="ben">
-      <div><b>👨‍👩‍👧 Para toda la familia</b>El titular y sus beneficiarios.</div>
-      <div><b>💲 Tarifas preferenciales</b>En consultas, especialistas y laboratorio.</div>
-      <div><b>🧠 Psicología</b>Y servicios incluidos sin costo.</div>
-      <div><b>🩺 Jornadas de salud</b>Programas de control y prevención.</div>
-    </div>
+<div id="form">
+
+  <div class="card" style="padding:12px">
+    <div class="video"><video id="vid" src="bienvenida_ttp.mp4" poster="bienvenida_ttp.jpg" playsinline preload="metadata"></video>
+      <button class="play" id="bPlay" type="button"><span>▶</span><b>Conozca la TTP</b></button></div>
   </div>
 
   <div class="card">
-    <h2>1. Datos del titular</h2>
-    <p class="sub">La persona que paga la tarjeta cada mes.</p>
+    <h2>💙 Lo que usted y su familia reciben</h2>
+    <p class="sub">En AMI SALUD IPS, Anserma, mientras esté al día con su membresía.</p>
+    <div class="bens">
+      <div class="bn c1"><span class="s">TARIFA TTP $0</span><div class="i">🩺</div><b>Médico general</b><small>Consulta con descuento total</small></div>
+      <div class="bn c2"><span class="s">TARIFA TTP $0</span><div class="i">🧠</div><b>Psicología</b><small>Consulta con descuento total</small></div>
+      <div class="bn c3"><div class="i">🏠</div><b>Toma de muestras a domicilio</b><small>Laboratorio sin salir de casa</small></div>
+      <div class="bn c4"><span class="s">TARIFA TTP $0</span><div class="i">💉</div><b>Procedimientos</b><small>Algunos, con descuento total</small></div>
+      <div class="bn c5"><div class="i">💊</div><b>Medicamentos a muy bajo costo</b><small>Todo tipo de medicamentos</small></div>
+      <div class="bn c6"><div class="i">👩‍⚕️</div><b>Especialistas y laboratorio</b><small>Con tarifas preferenciales</small></div>
+    </div>
+    <p class="sub" style="margin:10px 0 0;font-size:12.5px">La tarifa TTP $0 es un descuento promocional de fidelización. Las tarifas TTP vigentes aparecen en el plan de beneficios.</p>
+    <div class="cta"><button class="btn nar" id="bPdf" type="button">📄 Ver el plan de beneficios (PDF)</button><button class="btn" id="bIr" type="button">✍️ Quiero afiliarme ya</button></div>
+  </div>
+
+  <div class="legal" id="ancla">
+    <b class="t">⚠️ Antes de empezar, lea esto con atención</b>
+    La TTP es un <b>programa de descuentos y fidelización de AMI SALUD I.P.S. S.A.S.</b>: le da tarifas preferenciales en <b>nuestros propios servicios</b>, en nuestra sede de Anserma. La mensualidad es una <b>membresía</b>, no un pago anticipado de servicios. Por eso:
+    <ul>
+      <li><b>NO es una EPS</b> ni lo afilia al Sistema General de Seguridad Social en Salud.</li>
+      <li><b>NO es medicina prepagada</b>, ni un plan voluntario, complementario o adicional de salud, ni un plan de beneficios en salud.</li>
+      <li><b>NO es un seguro</b> ni una póliza.</li>
+      <li><b>NO reemplaza su EPS:</b> usted y su familia deben seguir afiliados a su EPS o régimen especial.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>¿Cómo funciona?</h2>
+    <div class="pasos">
+      <div><b>📝</b>1. Llena y firma esta solicitud</div>
+      <div><b>🔎</b>2. La revisamos y la aprobamos</div>
+      <div><b>💳</b>3. Le enviamos por WhatsApp el enlace de pago</div>
+      <div><b>✅</b>4. Le confirmamos por WhatsApp que ya puede usar sus beneficios</div>
+    </div>
+    <p class="sub" style="margin:10px 0 0">Después del pago, la activación tarda <b>hasta 15 días</b> mientras configuramos su cuenta. Su primer mes empieza a contar el día en que le confirmamos la activación. <b>No tiene cláusula de permanencia</b>: se puede retirar cuando quiera.</p>
+  </div>
+
+  <div class="card">
+    <h2>1. Escoja su plan</h2>
+    <p class="sub">Valor mensual de la membresía al programa. Cada servicio se paga con la tarifa TTP vigente.</p>
+    <div class="planes">
+      <div class="plan" data-plan="P33">
+        <h3>Plan 1 a 2 personas</h3>
+        <div class="p">$33.000 <small>al mes</small></div>
+        <ul><li>El titular solo, o</li><li>El titular y 1 beneficiario</li><li>No admite usuarios adicionales</li></ul>
+      </div>
+      <div class="plan" data-plan="P66"><span class="tag">Familiar</span>
+        <h3>Plan 3 a 6 personas</h3>
+        <div class="p">$66.000 <small>al mes</small></div>
+        <ul><li>El titular y hasta 5 beneficiarios</li><li>Admite usuarios adicionales</li></ul>
+      </div>
+    </div>
+    <div class="adic">➕ <b>Usuario adicional: $11.000 al mes por persona.</b> Solo aplica con el plan de $66.000, a partir de la séptima persona.</div>
+  </div>
+
+  <div class="card">
+    <h2>2. Datos del titular</h2>
+    <p class="sub">La persona mayor de edad que solicita, firma y paga la membresía.</p>
     <div class="grid">
       <div><label>Tipo de documento</label><select id="tipo"><option value="CC">Cédula de ciudadanía</option><option value="CE">Cédula de extranjería</option><option value="PPT">Permiso por protección temporal</option><option value="PA">Pasaporte</option></select></div>
-      <div><label>Número de documento</label><input id="doc" inputmode="numeric" autocomplete="off" maxlength="15"></div>
-      <div><label>Nombres</label><input id="nom" autocomplete="given-name" maxlength="80"></div>
-      <div><label>Apellidos</label><input id="ape" autocomplete="family-name" maxlength="80"></div>
+      <div><label>Número de documento</label><input id="doc" inputmode="numeric" maxlength="15"></div>
+      <div><label>Nombres</label><input id="nom" maxlength="80"></div>
+      <div><label>Apellidos</label><input id="ape" maxlength="80"></div>
       <div><label>Fecha de nacimiento</label><input id="nac" type="date"></div>
       <div><label>Sexo</label><select id="sexo"><option value="">—</option><option value="F">Femenino</option><option value="M">Masculino</option><option value="O">Otro</option></select></div>
-      <div><label>Celular (WhatsApp)</label><input id="cel" inputmode="tel" autocomplete="tel" placeholder="3xx xxx xxxx" maxlength="14"></div>
-      <div><label>Correo (opcional)</label><input id="correo" type="email" autocomplete="email" maxlength="120"></div>
-      <div class="full"><label>Dirección</label><input id="dir" autocomplete="street-address" maxlength="150"></div>
+      <div><label>Celular con WhatsApp</label><input id="cel" inputmode="tel" placeholder="3xx xxx xxxx" maxlength="14"></div>
+      <div><label>Correo (opcional)</label><input id="correo" type="email" maxlength="120"></div>
+      <div class="full"><label>Dirección</label><input id="dir" maxlength="150"></div>
       <div><label>Barrio o vereda</label><input id="barrio" maxlength="80"></div>
       <div><label>Municipio</label><input id="muni" value="Anserma" maxlength="60"></div>
-      <div><label>EPS</label><input id="eps" list="epsL" maxlength="60"><datalist id="epsL"><option>Nueva EPS</option><option>Salud Total</option><option>Sanitas</option><option>Sura</option><option>Asmet Salud</option><option>Coosalud</option><option>Famisanar</option><option>Medimás</option><option>FOMAG (Magisterio)</option><option>Policía</option><option>Ninguna</option></datalist></div>
+      <div><label>EPS o régimen al que está afiliado</label><input id="eps" list="epsL" maxlength="60"><datalist id="epsL"><option>Nueva EPS</option><option>Salud Total</option><option>Sanitas</option><option>Sura</option><option>Asmet Salud</option><option>Coosalud</option><option>Famisanar</option><option>FOMAG (Magisterio)</option><option>Policía</option></datalist></div>
       <div><label>Ocupación</label><input id="ocu" maxlength="60"></div>
+      <div class="full"><label>Foto de su documento (por ambos lados) · obligatoria</label><input type="file" id="docTit" accept="image/*,application/pdf" multiple></div>
     </div>
   </div>
 
   <div class="card">
-    <h2>2. Beneficiarios</h2>
-    <p class="sub">Su familia: cónyuge, hijos, padres… Agregue a cada uno.</p>
+    <h2>3. Beneficiarios</h2>
+    <p class="sub">Su familia. Para cada persona anexe la foto de su documento: cédula, tarjeta de identidad o registro civil.</p>
     <div id="benefs"></div>
     <button class="btn sec" id="bAdd" type="button">＋ Agregar beneficiario</button>
   </div>
 
-  <div class="tarifa"><div><small>Su tarifa mensual</small><b id="valor">—</b></div><div style="text-align:right"><small id="quien">Solo titular</small><small>Pago mes anticipado</small></div></div>
-  <p style="font-size:13px;color:#5b6f6b;text-align:center;margin:-4px 0 14px">Tarifas: 1 a 2 personas $33.000 · 3 a 6 personas $66.000 · cada persona adicional $11.000 al mes.</p>
+  <div class="total"><div><small>Su valor mensual</small><b id="valor">$33.000</b></div><div style="text-align:right"><small id="quien">Titular solo</small><small id="planTxt">Plan 1 a 2 personas</small></div></div>
 
   <div class="card">
-    <h2>3. Para terminar</h2>
-    <div class="grid">
-      <div><label>¿Cómo nos conoció?</label><select id="como"><option value="">—</option><option>Recomendación de un usuario TTP</option><option>Facebook o Instagram</option><option>WhatsApp</option><option>En la clínica</option><option>Otro</option></select></div>
-      <div><label>¿Quién lo refirió? (opcional)</label><input id="ref" maxlength="80" placeholder="Nombre o cédula"></div>
-    </div>
-    <input class="hp" id="web" tabindex="-1" autocomplete="off" aria-hidden="true">
-    <label class="chk"><input type="checkbox" id="aut"><span>Autorizo a AMI SALUD I.P.S. S.A.S. (NIT 901.164.275-0) a tratar mis datos personales y los de mis beneficiarios para la afiliación y administración de la Tarjeta de Salud TTP, conforme a la Ley 1581 de 2012 y su política de tratamiento de datos. Declaro que tengo autorización de mis beneficiarios (o soy su representante) para entregar sus datos.</span></label>
-    <label class="chk"><input type="checkbox" id="wa" checked><span>Acepto recibir por WhatsApp información de mi afiliación, mis pagos, mis citas y mis resultados.</span></label>
-    <div id="err"></div>
-    <button class="btn" id="bEnviar" type="button">Enviar solicitud de afiliación</button>
-  </div>
+    <h2>4. Lea su contrato</h2>
+    <p class="sub">Contrato de vinculación al programa de descuentos y fidelización TTP (versión GER-CT-TTP-2026 v2). Deslícelo hasta el final para poder aceptarlo. <a href="contrato_ttp.pdf" target="_blank" rel="noopener">⬇ Descargar en PDF</a></p>
+    <div id="contrato" class="contrato"><h4>CONSIDERACIONES</h4><p>1. LA IPS presta directamente, en su sede de Anserma, los servicios de salud que tiene habilitados, y vende medicamentos en su droguería, a precios particulares publicados.</p><p>2. Con el fin de fidelizar a sus clientes particulares y a sus familias, LA IPS creó un programa comercial de descuentos denominado «TTP – Tarjeta de Tarifa Preferencial», que otorga tarifas preferenciales sobre sus propios precios.</p><p>3. Las partes declaran conocer que el programa no es medicina prepagada en los términos del Decreto 1570 de 1993 (compilado en el Decreto 780 de 2016), ni un plan voluntario de salud de los previstos en el artículo 169 de la Ley 100 de 1993, modificado por el artículo 37 de la Ley 1438 de 2011, ni un seguro, ni una afiliación al Sistema General de Seguridad Social en Salud.</p><h4>CLÁUSULAS</h4><p><b>PRIMERA. Objeto.</b> Por este contrato EL TITULAR y los beneficiarios inscritos se vinculan al programa de descuentos y fidelización «TTP – Tarjeta de Tarifa Preferencial», que les da derecho a recibir, en los servicios que presta LA IPS y en su droguería, la tarifa preferencial TTP publicada en la tabla de tarifas vigente, en lugar del precio particular. Cada servicio o producto se paga con la tarifa TTP en el momento de la atención o de la compra.</p><p><b>SEGUNDA. Descuentos promocionales.</b> LA IPS podrá fijar para algunos servicios una tarifa TTP con descuento total (tarifa TTP $0) como beneficio promocional de fidelización. Esos descuentos son una decisión comercial de LA IPS, se publican en la tabla de tarifas TTP, aplican según la disponibilidad de agenda y pueden modificarse en los términos de la cláusula décima segunda. Ningún servicio se entiende cubierto, garantizado ni prepagado por la membresía.</p><p><b>TERCERA. Naturaleza del programa y lo que no incluye.</b> El programa (a) no es una Entidad Promotora de Salud ni afilia al Sistema General de Seguridad Social en Salud; (b) no es medicina prepagada, ni plan complementario, ni plan voluntario de salud, ni póliza o seguro; (c) LA IPS no asume el riesgo de salud de EL TITULAR ni de sus beneficiarios, ni garantiza la prestación de servicios que no tenga habilitados; (d) las urgencias, hospitalizaciones, cirugías y demás servicios que LA IPS no presta deben ser atendidos por la EPS o el régimen de cada persona. EL TITULAR se obliga a mantener su afiliación y la de sus beneficiarios a una EPS o régimen especial.</p><p><b>CUARTA. Membresía mensual.</b> EL TITULAR pagará una membresía mensual por la administración del programa de fidelización, que no constituye pago anticipado de servicios de salud, según el plan escogido: Plan 1 a 2 personas: treinta y tres mil pesos ($33.000) al mes. Plan 3 a 6 personas: sesenta y seis mil pesos ($66.000) al mes. Usuario adicional: once mil pesos ($11.000) al mes por persona, solo con el plan de $66.000 y a partir de la séptima persona. La membresía se paga por mes anticipado, por el enlace de pago que envía LA IPS, por transferencia o en la caja de LA IPS. Si EL TITULAR no paga, los beneficios se suspenden hasta que se ponga al día, sin que LA IPS cobre intereses ni sanciones.</p><p><b>QUINTA. Ajuste del valor.</b> LA IPS podrá ajustar el valor de la membresía una vez al año, avisando a EL TITULAR con al menos treinta (30) días calendario de anticipación por WhatsApp o por el portal. Si EL TITULAR no está de acuerdo, puede retirarse sin costo antes de que el ajuste empiece a regir.</p><p><b>SEXTA. Solicitud, aprobación y activación.</b> La vinculación empieza con la solicitud firmada por EL TITULAR, con los documentos de identidad de cada persona. LA IPS la revisa y, si la aprueba, envía por WhatsApp el enlace de pago. Recibido el pago, LA IPS activa la tarjeta en un plazo de hasta quince (15) días calendario y lo confirma por WhatsApp. El primer mes de membresía cuenta desde la fecha de activación. LA IPS puede negar la solicitud cuando la información o los documentos no sean verdaderos o estén incompletos, caso en el cual devolverá cualquier valor recibido.</p><p><b>SÉPTIMA. Beneficiarios.</b> EL TITULAR podrá inscribir como beneficiarios a personas de su núcleo familiar, según el plan escogido. Los cambios (agregar, retirar o reemplazar beneficiarios, cambiar de plan) se piden por el portal del usuario y se aplican cuando LA IPS los aprueba; la nueva tarifa rige desde la siguiente factura. El reemplazo de un beneficiario por otro se puede hacer una vez cada sesenta (60) días. EL TITULAR declara tener autorización de los beneficiarios mayores de edad y ser representante legal de los menores que inscriba.</p><p><b>OCTAVA. Uso de los beneficios.</b> Los beneficios aplican solo en la sede de LA IPS en Anserma, Caldas, y en su droguería, para las personas inscritas que estén al día, presentando su carné, el código QR del portal o su documento de identidad. Los servicios se agendan según la disponibilidad de LA IPS. La tarjeta es personal e intransferible.</p><p><b>NOVENA. Duración y sin cláusula de permanencia.</b> Este contrato es de duración indefinida, mes a mes, y no tiene cláusula de permanencia mínima. EL TITULAR puede retirarse en cualquier momento por el portal, por WhatsApp o por escrito en la sede de LA IPS. El retiro tiene efecto al terminar el último mes pagado, sin penalidad, y desde ese momento no se cobran más meses.</p><p><b>DÉCIMA. Derecho de retracto.</b> Por tratarse de una contratación a distancia, EL TITULAR podrá retractarse dentro de los cinco (5) días hábiles siguientes a la confirmación de la activación, siempre que no haya usado ningún beneficio, conforme al artículo 47 de la Ley 1480 de 2011. LA IPS devolverá la totalidad de lo pagado dentro de los treinta (30) días calendario siguientes.</p><p><b>DÉCIMA PRIMERA. Obligaciones de las partes.</b> LA IPS se obliga a aplicar la tarifa TTP vigente a las personas inscritas que estén al día, a informar con claridad la tabla de tarifas y sus cambios, a mantener disponible el portal del usuario con su estado de cuenta, pagos y solicitudes, y a responder las peticiones, quejas y reclamos dentro de los quince (15) días hábiles siguientes. EL TITULAR se obliga a entregar información verdadera, a mantener actualizados sus datos y los de sus beneficiarios, a pagar la membresía en las fechas acordadas y a no prestar ni ceder la tarjeta.</p><p><b>DÉCIMA SEGUNDA. Cambios en el programa.</b> LA IPS podrá modificar la tabla de tarifas TTP, los descuentos promocionales o las condiciones del programa, avisando a EL TITULAR con al menos treinta (30) días calendario de anticipación por WhatsApp o por el portal. Si EL TITULAR no acepta los cambios, puede retirarse sin costo.</p><p><b>DÉCIMA TERCERA. Terminación por LA IPS.</b> LA IPS podrá terminar el contrato cuando EL TITULAR o un beneficiario entregue información falsa, use la tarjeta para personas no inscritas o la use de forma fraudulenta. También podrá terminar el programa para todos los usuarios, avisando con al menos treinta (30) días calendario de anticipación y devolviendo la parte proporcional de la membresía pagada por anticipado y no usada.</p><p><b>DÉCIMA CUARTA. Tratamiento de datos personales.</b> EL TITULAR autoriza a LA IPS para tratar sus datos personales y los de sus beneficiarios con la finalidad de administrar el programa, gestionar pagos, citas y comunicaciones, y enviar información de sus servicios, conforme a la Ley 1581 de 2012, el Decreto 1377 de 2013 (compilado en el Decreto 1074 de 2015) y la política de tratamiento de datos de LA IPS. Los titulares de los datos pueden conocer, actualizar, rectificar y pedir la supresión de sus datos, y revocar la autorización, a través de los canales de LA IPS. La historia clínica se rige por las normas especiales que la regulan y no se usa para fines comerciales.</p><p><b>DÉCIMA QUINTA. Firma electrónica.</b> Las partes acuerdan que la solicitud y este contrato se pueden firmar electrónicamente. La firma de EL TITULAR queda conformada por su nombre completo, su firma trazada en la pantalla y la verificación de un código de un solo uso enviado por WhatsApp al celular registrado, con el registro de la fecha, la hora y el número verificado. Esta firma tiene la misma validez y efectos que la firma manuscrita, conforme a la Ley 527 de 1999 y al Decreto 2364 de 2012 (compilado en el Decreto 1074 de 2015). LA IPS conservará el mensaje de datos y entregará copia a EL TITULAR.</p><p><b>DÉCIMA SEXTA. Peticiones, quejas y reclamos.</b> EL TITULAR puede presentar peticiones, quejas, reclamos y sugerencias por el portal del usuario, por el formulario de PQRS de amisaludips.com, por WhatsApp a la línea 311 362 0668 o en la sede de LA IPS. LA IPS responderá dentro de los quince (15) días hábiles siguientes a su recibo.</p><p><b>DÉCIMA SÉPTIMA. Documentos del contrato.</b> Forman parte de este contrato la solicitud de vinculación firmada, las declaraciones aceptadas por EL TITULAR, la tabla de tarifas TTP y el plan de beneficios vigentes al momento de la firma, y las solicitudes de cambio aprobadas.</p><p><b>DÉCIMA OCTAVA. Ley aplicable y solución de diferencias.</b> Este contrato se rige por las leyes de la República de Colombia, en especial por el Estatuto del Consumidor (Ley 1480 de 2011). Las partes procurarán resolver directamente sus diferencias; si no lo logran, EL TITULAR podrá acudir a la Superintendencia de Industria y Comercio o a los jueces competentes. Para todos los efectos, el domicilio contractual es Anserma, Caldas.</p><p style="text-align:center;color:var(--v);font-weight:700">— Fin del contrato —</p></div>
+    <label class="chk"><input type="checkbox" class="dec" id="decContrato" disabled><span><b>Leí el contrato completo y lo acepto.</b> <span id="leyendo" class="sub">(deslice el contrato hasta el final)</span></span></label>
   </div>
 
-  <div id="listo" class="card ok-final oculto">
-    <div class="ic">✅</div>
-    <h2>¡Recibimos su solicitud!</h2>
-    <p id="listoTxt"></p>
-    <p>Le escribiremos por WhatsApp desde nuestra línea <b>311 362 0668</b> para confirmar la afiliación y el primer pago.</p>
-    <p class="sub">Si prefiere, acérquese a la Carrera 4 # 6-23, Anserma.</p>
+  <div class="card">
+    <h2>5. Declaraciones y condiciones</h2>
+    <p class="sub">Para enviar la solicitud debe leer y marcar todas.</p>
+    <label class="chk"><input type="checkbox" class="dec"><span><b>Entiendo que la TTP NO es una EPS</b>, ni medicina prepagada, ni un plan voluntario, complementario o adicional de salud, ni un seguro. Es un programa de descuentos y fidelización de AMI SALUD I.P.S. S.A.S. en sus propios servicios, y la mensualidad es una membresía, no un pago anticipado de servicios.</span></label>
+    <label class="chk"><input type="checkbox" class="dec"><span><b>Me comprometo a mantener mi afiliación y la de mis beneficiarios a una EPS</b> o régimen especial. La tarjeta no la reemplaza.</span></label>
+    <label class="chk"><input type="checkbox" class="dec"><span>Entiendo que los beneficios <b>solo aplican en AMI SALUD IPS, Anserma</b>, mientras esté al día en el pago mensual, según las tarifas y condiciones vigentes que la clínica publique para usuarios TTP.</span></label>
+    <label class="chk"><input type="checkbox" class="dec"><span>Entiendo que la solicitud <b>queda sujeta a aprobación</b>. Si se aprueba, me envían el enlace de pago por WhatsApp. Después del pago, la activación tarda <b>hasta 15 días</b> y mi primer mes empieza a contar desde la confirmación de activación.</span></label>
+    <label class="chk"><input type="checkbox" class="dec"><span><b>Sin cláusula de permanencia:</b> me puedo retirar cuando quiera, avisando por el portal o por WhatsApp, y no se me cobran los meses siguientes. Tengo <b>derecho de retracto</b> dentro de los 5 días hábiles siguientes a la confirmación de activación si no he usado ningún beneficio (Ley 1480 de 2011, art. 47).</span></label>
+    <label class="chk"><input type="checkbox" class="dec"><span>Declaro que <b>la información y los documentos son verdaderos</b> y que tengo autorización de mis beneficiarios mayores de edad, o soy representante legal de los menores, para incluirlos.</span></label>
+    <label class="chk"><input type="checkbox" class="dec"><span><b>Autorizo el tratamiento de mis datos personales</b> y los de mis beneficiarios por AMI SALUD I.P.S. S.A.S., NIT 901.164.275-0, para la vinculación y administración del programa, conforme a la Ley 1581 de 2012 y su política de tratamiento de datos. Puedo conocer, actualizar, rectificar o pedir que se supriman mis datos.</span></label>
+    <label class="chk"><input type="checkbox" id="wa" checked><span>Acepto recibir por WhatsApp información de mi solicitud, mis pagos, mis citas y mis resultados.</span></label>
+  </div>
+
+  <div class="card">
+    <h2>6. Firma electrónica</h2>
+    <p class="sub">Su firma queda respaldada por tres pasos: su nombre, su firma con el dedo y un código que le llega por WhatsApp al celular del titular (Ley 527 de 1999 y Decreto 2364 de 2012).</p>
+    <div class="grid">
+      <div class="full"><label>Escriba su nombre completo como firma</label><input id="fNom" maxlength="120" placeholder="Igual al de su documento"></div>
+      <div class="full"><label>Firme aquí con el dedo o el mouse</label><canvas id="fCan" class="firma"></canvas><button class="btn sec peq" id="fBorrar" type="button" style="margin-top:6px">Borrar firma</button></div>
+      <div class="full"><label>Código de verificación por WhatsApp</label>
+        <div class="otp"><button class="btn peq" id="bCod" type="button">Enviarme el código</button><input id="fCod" inputmode="numeric" maxlength="6" placeholder="······" disabled><span id="codTxt" class="sub" style="margin:0"></span></div>
+      </div>
+    </div>
+    <div id="err"></div>
+    <button class="btn" id="bEnviar" type="button" style="margin-top:12px">✍️ Firmar y enviar solicitud</button>
+    <p class="sub" style="margin:8px 0 0;text-align:center">Al firmar queda guardada la fecha, la hora, el celular verificado y una huella digital de su solicitud.</p>
   </div>
 </div>
-<footer>AMI SALUD I.P.S. S.A.S. · Carrera 4 # 6-23, Anserma, Caldas · <a href="https://wa.me/573113620668">WhatsApp 311 362 0668</a></footer>
+
+<div id="listo" class="card final oculto">
+  <div class="ic">✅</div>
+  <h2>¡Recibimos su solicitud firmada! ✍️</h2>
+  <p id="listoTxt"></p>
+  <p>La revisamos y le escribimos por WhatsApp desde la línea de <b>nuestra asistente, 311 362 0668</b>, con el enlace de pago cuando quede aprobada.</p>
+  <div id="huella" class="sub" style="word-break:break-all;font-size:12px"></div><button class="btn sec" id="bCopia" type="button">⬇ Descargar mi constancia firmada</button>
+</div>
+</div>
+<footer>AMI SALUD I.P.S. S.A.S. · NIT 901.164.275-0 · Carrera 4 # 6-23, Anserma, Caldas<br>Nuestra asistente: <a href="https://wa.me/573113620668">311 362 0668</a> · 24 horas: 606 347 0173 · Clínica: 350 344 2907 · 322 906 5743</footer>
+
 <script>
-const sb = supabase.createClient('https://mxhhkiwnybbdwnabmkbu.supabase.co', 'sb_publishable_g7SF6xNUpJfZgw70BcJ77A_WjcOnylc', { db: { schema: 'ami360' }, auth: { persistSession: false } });
 const $ = id => document.getElementById(id);
-const PARENT = ['Cónyuge o compañero(a)', 'Hijo(a)', 'Padre', 'Madre', 'Hermano(a)', 'Nieto(a)', 'Abuelo(a)', 'Suegro(a)', 'Otro'];
-let n = 0;
-function addBenef(){
-  n++; const d = document.createElement('div'); d.className = 'benef';
-  d.innerHTML = '<button class="x" type="button" title="Quitar">×</button><h4>Beneficiario</h4><div class="grid">' +
-    '<div><label>Parentesco</label><select data-k="parentesco">' + PARENT.map(p => '<option>' + p + '</option>').join('') + '</select></div>' +
-    '<div><label>Tipo de documento</label><select data-k="tipo_doc"><option value="CC">Cédula</option><option value="TI">Tarjeta de identidad</option><option value="RC">Registro civil</option><option value="CE">Cédula de extranjería</option><option value="PPT">PPT</option></select></div>' +
-    '<div><label>Número de documento</label><input data-k="documento" inputmode="numeric" maxlength="15"></div>' +
-    '<div><label>Fecha de nacimiento</label><input data-k="nacimiento" type="date"></div>' +
-    '<div class="full"><label>Nombres y apellidos</label><input data-k="nombre" maxlength="100"></div></div>';
-  d.querySelector('.x').onclick = () => { d.remove(); numerar(); tarifa(); };
-  $('benefs').appendChild(d); numerar(); tarifa();
+const FN = 'https://mxhhkiwnybbdwnabmkbu.supabase.co/functions/v1/portal-ttp', KEY = 'sb_publishable_g7SF6xNUpJfZgw70BcJ77A_WjcOnylc', VERSION = 'GER-CT-TTP-2026 v2';
+const pesos = n => '$' + Math.round(n).toLocaleString('es-CO');
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+async function api(o) { const r = await fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: KEY, Authorization: 'Bearer ' + KEY }, body: JSON.stringify(o) }); return r.json(); }
+let PLAN = 'P33', codPedido = false, trazo = false, RES = null;
+const PAR = ['Cónyuge o compañero(a)', 'Hijo(a)', 'Padre o madre', 'Hermano(a)', 'Nieto(a)', 'Otro familiar'];
+const CAMPOS = ['tipo', 'doc', 'nom', 'ape', 'nac', 'sexo', 'cel', 'correo', 'dir', 'barrio', 'muni', 'eps', 'ocu'];
+
+function calcular() {
+  const per = 1 + document.querySelectorAll('.benef').length; let v, txt;
+  if (PLAN === 'P33') { v = 33000; txt = 'Plan 1 a 2 personas'; } else { v = 66000 + Math.max(0, per - 6) * 11000; txt = 'Plan 3 a 6 personas' + (per > 6 ? ' + ' + (per - 6) + ' adicional(es)' : ''); }
+  $('valor').textContent = pesos(v); $('planTxt').textContent = txt;
+  $('quien').textContent = per === 1 ? 'Titular solo' : 'Titular y ' + (per - 1) + ' beneficiario(s)';
+  $('bAdd').disabled = false; $('bAdd').textContent = '＋ Agregar beneficiario'; guardarBorrador();
 }
-function numerar(){ [...document.querySelectorAll('.benef h4')].forEach((h, i) => h.textContent = 'Beneficiario ' + (i + 1)); }
-const pesos = v => '$ ' + Number(v || 0).toLocaleString('es-CO');
-let tTar = null;
-function tarifa(){
-  const k = document.querySelectorAll('.benef').length;
-  $('quien').textContent = k ? 'Titular + ' + k + ' beneficiario' + (k > 1 ? 's' : '') : 'Solo titular';
-  clearTimeout(tTar); tTar = setTimeout(async () => { const { data, error } = await sb.rpc('ttp_tarifa', { p_benef: k }); $('valor').textContent = error || data == null ? 'Se confirma' : pesos(data); }, 150);
+document.querySelectorAll('.plan').forEach(p => p.onclick = () => {
+  const per = 1 + document.querySelectorAll('.benef').length;
+  if (p.dataset.plan === 'P33' && per > 2) { alert('Con el plan de $33.000 solo puede tener 1 beneficiario. Quite los demás o deje el plan de $66.000.'); return; }
+  PLAN = p.dataset.plan; document.querySelectorAll('.plan').forEach(x => x.classList.toggle('on', x === p)); calcular();
+});
+function marcarPlan() { document.querySelectorAll('.plan').forEach(x => x.classList.toggle('on', x.dataset.plan === PLAN)); }
+function agregarBenef(o) {
+  o = o || {}; const d = document.createElement('div'); d.className = 'benef';
+  d.innerHTML = '<button class="x" type="button">Quitar</button><h4>Beneficiario</h4><div class="grid">' +
+    '<div><label>Tipo de documento</label><select data-k="tipo_doc">' + ['CC', 'TI', 'RC', 'CE', 'PPT'].map(x => '<option' + (o.tipo_doc === x ? ' selected' : '') + '>' + x + '</option>').join('') + '</select></div>' +
+    '<div><label>Número de documento</label><input data-k="documento" inputmode="numeric" maxlength="15" value="' + esc(o.documento || '') + '"></div>' +
+    '<div class="full"><label>Nombre completo</label><input data-k="nombre" maxlength="120" value="' + esc(o.nombre || '') + '"></div>' +
+    '<div><label>Fecha de nacimiento</label><input data-k="nacimiento" type="date" value="' + esc(o.nacimiento || '') + '"></div>' +
+    '<div><label>Parentesco</label><select data-k="parentesco">' + PAR.map(x => '<option' + (o.parentesco === x ? ' selected' : '') + '>' + x + '</option>').join('') + '</select></div>' +
+    '<div class="full"><label>Foto del documento (ambos lados) · obligatoria</label><input type="file" data-k="foto" accept="image/*,application/pdf" multiple></div></div>';
+  d.querySelector('.x').onclick = () => { d.remove(); renumerar(); calcular(); };
+  d.querySelectorAll('input,select').forEach(el => el.addEventListener('change', guardarBorrador));
+  $('benefs').appendChild(d); renumerar();
+  const per = 1 + document.querySelectorAll('.benef').length;
+  if (PLAN === 'P33' && per > 2) { PLAN = 'P66'; marcarPlan(); }
+  calcular();
 }
-$('bAdd').onclick = addBenef;
-function falla(t){ $('err').innerHTML = '<div class="aviso mal">' + t + '</div>'; }
-$('bEnviar').onclick = async () => {
-  $('err').innerHTML = '';
-  if ($('web').value) return;                                   // robot
-  const v = id => $(id).value.trim();
-  const doc = v('doc').replace(/[^A-Za-z0-9]/g, ''), cel = v('cel').replace(/\D/g, '').slice(-10);
-  if (doc.length < 4) return falla('Escriba el número de documento del titular.');
-  if (v('nom').length < 2 || v('ape').length < 2) return falla('Escriba nombres y apellidos del titular.');
-  if (!/^3\d{9}$/.test(cel)) return falla('Escriba un celular válido de 10 dígitos (empieza por 3).');
-  const benef = [...document.querySelectorAll('.benef')].map(b => { const o = {}; b.querySelectorAll('[data-k]').forEach(i => o[i.dataset.k] = i.value.trim()); o.documento = (o.documento || '').replace(/[^A-Za-z0-9]/g, ''); o.nombre = (o.nombre || '').toUpperCase(); return o; });
-  const malo = benef.findIndex(b => b.nombre.length < 3 || b.documento.length < 4);
-  if (malo >= 0) return falla('Complete nombre y documento del beneficiario ' + (malo + 1) + ' o quítelo.');
-  if (!$('aut').checked) return falla('Para continuar debe autorizar el tratamiento de datos.');
-  $('bEnviar').disabled = true; $('bEnviar').textContent = 'Enviando…';
-  const fila = { tipo_doc: v('tipo'), documento: doc, nombres: v('nom').toUpperCase(), apellidos: v('ape').toUpperCase(), nacimiento: v('nac') || null, sexo: v('sexo') || null, celular: cel,
-    correo: v('correo') || null, direccion: v('dir') || null, barrio: v('barrio') || null, municipio: v('muni') || 'Anserma', eps: v('eps') || null, ocupacion: v('ocu') || null,
-    beneficiarios: benef, como_supo: v('como') || null, referido_por: v('ref') || null, autoriza_datos: true, acepta_whatsapp: $('wa').checked, origen: new URLSearchParams(location.search).get('o') || 'web' };
-  const { error } = await sb.from('ttp_solicitudes').insert(fila);
-  $('bEnviar').disabled = false; $('bEnviar').textContent = 'Enviar solicitud de afiliación';
-  if (error) return falla(/recibimos/i.test(error.message) ? error.message : 'No pudimos enviar la solicitud. Intente de nuevo o escríbanos al 311 362 0668.');
-  $('form').classList.add('oculto'); $('listo').classList.remove('oculto'); window.scrollTo(0, 0);
-  $('listoTxt').innerHTML = 'Hola <b>' + fila.nombres.split(' ')[0] + '</b>, su solicitud quedó registrada' + (benef.length ? ' con <b>' + benef.length + '</b> beneficiario' + (benef.length > 1 ? 's' : '') : '') + '. Tarifa mensual: <b>' + $('valor').textContent + '</b>.';
+$('bAdd').onclick = () => agregarBenef();
+function renumerar() { document.querySelectorAll('.benef h4').forEach((h, i) => h.textContent = 'Beneficiario ' + (i + 1)); }
+function benefs() { return [...document.querySelectorAll('.benef')].map(b => { const o = {}; b.querySelectorAll('[data-k]').forEach(el => { if (el.type !== 'file') o[el.dataset.k] = el.value.trim(); }); o.nombre = (o.nombre || '').toUpperCase(); return o; }); }
+
+/* Borrador en el celular (sin fotos): si se cierra la página no pierde lo escrito */
+function guardarBorrador() { try { const o = { PLAN, ben: benefs() }; CAMPOS.forEach(k => o[k] = $(k).value); localStorage.setItem('ttp_afil_borrador', JSON.stringify(o)); } catch (e) {} }
+function cargarBorrador() { try { const o = JSON.parse(localStorage.getItem('ttp_afil_borrador') || 'null'); if (!o) return; CAMPOS.forEach(k => { if (o[k] != null) $(k).value = o[k]; }); PLAN = o.PLAN === 'P66' ? 'P66' : 'P33'; (o.ben || []).forEach(agregarBenef); marcarPlan(); } catch (e) {} }
+CAMPOS.forEach(k => $(k).addEventListener('change', guardarBorrador));
+
+/* Contrato: debe llegar al final para poder aceptarlo */
+$('contrato').addEventListener('scroll', () => { const c = $('contrato'); if (c.scrollTop + c.clientHeight >= c.scrollHeight - 30) { $('decContrato').disabled = false; $('leyendo').textContent = '✓ leído'; } });
+
+/* Firma con el dedo */
+const cv = $('fCan'), cx = cv.getContext('2d');
+function ajustar() { const r = cv.getBoundingClientRect(); cv.width = r.width * 2; cv.height = r.height * 2; cx.setTransform(2, 0, 0, 2, 0, 0); cx.lineWidth = 2.4; cx.lineCap = 'round'; cx.strokeStyle = '#18322c'; trazo = false; }
+ajustar(); addEventListener('resize', ajustar);
+let dib = false; const pos = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+cv.addEventListener('pointerdown', e => { dib = true; cv.setPointerCapture(e.pointerId); const [x, y] = pos(e); cx.beginPath(); cx.moveTo(x, y); });
+cv.addEventListener('pointermove', e => { if (!dib) return; const [x, y] = pos(e); cx.lineTo(x, y); cx.stroke(); trazo = true; });
+cv.addEventListener('pointerup', () => dib = false);
+$('fBorrar').onclick = () => { cx.clearRect(0, 0, cv.width, cv.height); trazo = false; };
+
+/* Código por WhatsApp */
+$('bCod').onclick = async () => {
+  const c = $('cel').value.replace(/\D/g, '').slice(-10);
+  if (!/^3\d{9}$/.test(c)) return err('Escriba primero el celular del titular (10 números, empieza por 3), en la sección 2.');
+  err(''); $('bCod').disabled = true; $('codTxt').textContent = 'Enviando…';
+  try { const r = await api({ accion: 'afil_codigo', celular: c }); if (!r.ok) throw new Error(r.error);
+    codPedido = true; $('fCod').disabled = false; $('fCod').focus(); $('codTxt').innerHTML = 'Le enviamos un código al WhatsApp ' + esc(r.celular) + '. Vence en 15 minutos.'; $('bCod').textContent = 'Reenviar código';
+  } catch (e) { $('codTxt').textContent = ''; err(e.message || 'No se pudo enviar el código.'); }
+  setTimeout(() => $('bCod').disabled = false, 30000);
 };
-tarifa();
+
+/* Fotos: se reducen en el celular antes de enviarlas */
+function leerArchivo(f) {
+  return new Promise((ok, mal) => {
+    if (/pdf$/i.test(f.type)) { if (f.size > 4e6) return mal(new Error('Un PDF pesa más de 4 MB.')); const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => mal(new Error('No se pudo leer un archivo.')); return r.readAsDataURL(f); }
+    if (!/^image\//.test(f.type)) return mal(new Error('Los documentos deben ser fotos o PDF.'));
+    const img = new Image(), u = URL.createObjectURL(f);
+    img.onload = () => { const k = Math.min(1, 1500 / Math.max(img.width, img.height)); const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u); ok(c.toDataURL('image/jpeg', 0.8)); };
+    img.onerror = () => mal(new Error('No se pudo leer una foto.')); img.src = u;
+  });
+}
+function err(t) { $('err').innerHTML = t ? '<div class="err">' + esc(t) + '</div>' : ''; if (t) $('err').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+
+$('bEnviar').onclick = async () => {
+  const falta = ['doc', 'nom', 'ape', 'nac', 'cel', 'dir', 'eps'].filter(id => !$(id).value.trim());
+  if (falta.length) return err('Complete todos los datos del titular (documento, nombres, apellidos, fecha de nacimiento, celular, dirección y EPS).');
+  if (!/^3\d{9}$/.test($('cel').value.replace(/\D/g, '').slice(-10))) return err('Revise el celular del titular.');
+  if (!$('docTit').files.length) return err('Anexe la foto del documento del titular.');
+  const B = benefs(), cajas = [...document.querySelectorAll('.benef')];
+  for (let i = 0; i < B.length; i++) { if (B[i].nombre.length < 5 || (B[i].documento || '').replace(/\D/g, '').length < 4 || !B[i].nacimiento || !cajas[i].querySelector('input[type=file]').files.length) return err('Complete los datos y la foto del documento del beneficiario ' + (i + 1) + '.'); }
+  if (PLAN === 'P66' && B.length < 2) return err('El plan de $66.000 es para 3 a 6 personas. Si son 1 o 2 personas, escoja el plan de $33.000.');
+  if (PLAN === 'P33' && B.length > 1) return err('El plan de $33.000 admite solo 1 beneficiario.');
+  const decs = [...document.querySelectorAll('.dec')];
+  if (decs.some(c => !c.checked)) return err('Lea el contrato hasta el final y marque todas las declaraciones.');
+  if ($('fNom').value.trim().length < 6) return err('Escriba su nombre completo como firma.');
+  if (!trazo) return err('Firme con el dedo en el recuadro.');
+  if (!codPedido || $('fCod').value.replace(/\D/g, '').length !== 6) return err('Pida el código por WhatsApp y escríbalo (6 números).');
+  err(''); const bt = $('bEnviar'); bt.disabled = true; bt.textContent = 'Preparando documentos…';
+  try {
+    const documentos = [];
+    for (const f of $('docTit').files) documentos.push({ persona: 0, archivo: await leerArchivo(f) });
+    for (let i = 0; i < cajas.length; i++) for (const f of cajas[i].querySelector('input[type=file]').files) documentos.push({ persona: i + 1, archivo: await leerArchivo(f) });
+    bt.textContent = 'Firmando y enviando…';
+    const datos = { tipo_doc: $('tipo').value, documento: $('doc').value.replace(/[^0-9A-Za-z]/g, ''), nombres: $('nom').value.trim(), apellidos: $('ape').value.trim(), nacimiento: $('nac').value, sexo: $('sexo').value, celular: $('cel').value.replace(/\D/g, '').slice(-10), correo: $('correo').value.trim(), direccion: $('dir').value.trim(), barrio: $('barrio').value.trim(), municipio: $('muni').value.trim(), eps: $('eps').value.trim(), ocupacion: $('ocu').value.trim() };
+    const declaraciones = decs.map(c => c.closest('label').innerText.replace(/\s+/g, ' ').trim());
+    const firma_png = cv.toDataURL('image/png');
+    const r = await api({ accion: 'afil_enviar', datos, plan: PLAN, beneficiarios: B, documentos, declaraciones, firma_nombre: $('fNom').value.trim(), firma_png, codigo: $('fCod').value.replace(/\D/g, ''), contrato_version: VERSION, acepta_whatsapp: $('wa').checked });
+    if (!r.ok) throw new Error(r.error || 'No se pudo enviar.');
+    RES = { r, datos, B, declaraciones, firma_png, valor: $('valor').textContent, plan: $('planTxt').textContent };
+    try { localStorage.removeItem('ttp_afil_borrador'); } catch (e) {}
+    $('form').classList.add('oculto'); $('listo').classList.remove('oculto');
+    $('listoTxt').innerHTML = 'Solicitud <b>N.º TTP-S-' + String(r.id).padStart(4, '0') + '</b> · ' + esc(RES.valor) + ' al mes · firmada el ' + new Date(r.fecha).toLocaleString('es-CO') + (r.faltan_documentos ? '<br><span style="color:#c0392b">Falta el documento de ' + r.faltan_documentos + ' persona(s): se lo pediremos por WhatsApp.</span>' : '');
+    $('huella').textContent = 'Huella digital de su firma (SHA-256): ' + r.huella;
+    scrollTo(0, 0);
+  } catch (e) { err(e.message || 'No se pudo enviar. Intente de nuevo.'); }
+  bt.disabled = false; bt.textContent = '✍️ Firmar y enviar solicitud';
+};
+
+/* Constancia firmada para el usuario (se imprime o se guarda en PDF desde el celular) */
+$('bCopia').onclick = () => {
+  if (!RES) return; const { r, datos, B, declaraciones, firma_png } = RES; const w = window.open('', '_blank'); if (!w) return alert('Permita las ventanas emergentes para descargar la constancia.');
+  w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>Constancia TTP-S-' + r.id + '</title><style>body{font:13px Arial;margin:26px;color:#18322c}h1{font-size:18px;color:#0f6f5c;margin:6px 0}table{width:100%;border-collapse:collapse;margin:8px 0}td,th{border:1px solid #dfe9e6;padding:5px;text-align:left}.c{font-size:11.5px;line-height:1.45}.c p{margin:0 0 6px}</style></head><body>' +
+    '<img src="' + location.href.replace(/[^/]*$/, '') + 'logo_ami.png" style="height:60px"><h1>Constancia de solicitud de vinculación firmada electrónicamente · TTP – Tarjeta de Tarifa Preferencial</h1>' +
+    '<p>AMI SALUD I.P.S. S.A.S. · NIT 901.164.275-0 · Carrera 4 # 6-23, Anserma, Caldas</p><p><b>Solicitud:</b> TTP-S-' + String(r.id).padStart(4, '0') + ' · <b>Fecha y hora de firma:</b> ' + new Date(r.fecha).toLocaleString('es-CO') + ' · <b>Contrato:</b> ' + VERSION + '</p>' +
+    '<table><tr><th>Titular</th><td>' + esc(datos.nombres + ' ' + datos.apellidos) + ' · ' + esc(datos.tipo_doc + ' ' + datos.documento) + '</td></tr><tr><th>Celular verificado</th><td>' + esc(datos.celular) + ' (código de un solo uso por WhatsApp)</td></tr><tr><th>Plan</th><td>' + esc(RES.plan) + ' · ' + esc(RES.valor) + ' al mes</td></tr></table>' +
+    (B.length ? '<table><tr><th>Beneficiario</th><th>Documento</th><th>Parentesco</th></tr>' + B.map(x => '<tr><td>' + esc(x.nombre) + '</td><td>' + esc(x.tipo_doc + ' ' + x.documento) + '</td><td>' + esc(x.parentesco) + '</td></tr>').join('') + '</table>' : '') +
+    '<p><b>Declaraciones aceptadas:</b></p><ol class="c">' + declaraciones.map(d => '<li>' + esc(d) + '</li>').join('') + '</ol>' +
+    '<p><b>Firma:</b><br><img src="' + firma_png + '" style="height:90px;border-bottom:1px solid #999"><br>' + esc($('fNom').value) + '</p><p style="word-break:break-all;font-size:11px">Huella digital (SHA-256): ' + esc(r.huella) + '</p>' +
+    '<h1 style="font-size:15px">Contrato</h1><div class="c">' + $('contrato').innerHTML + '</div><script>setTimeout(print,600)<\/script></body></html>');
+  w.document.close();
+};
+
+$('bPlay').onclick = () => { const v = $('vid'); v.controls = true; v.play(); $('bPlay').remove(); };
+$('bIr').onclick = () => $('ancla').scrollIntoView({ behavior: 'smooth' });
+$('bPdf').onclick = () => window.open('plan_ttp.pdf', '_blank');
+cargarBorrador(); marcarPlan(); calcular();
 </script>
 </body>
 </html>
