@@ -153,7 +153,9 @@
     AG.L.filter(vis).forEach(c => cuenta[grupo(c)]++);
     const esps = [...new Set(AG.L.map(c => c.especialidad))].sort();
     let h = '<div class="ag-k">' + Object.keys(GR).map(k => '<button data-agf="' + k + '" class="' + (AG.filtro === k ? 'on' : '') + '" style="--c:' + GR[k][2] + '"><span>' + GR[k][0] + ' ' + GR[k][1] + '</span><b style="color:' + GR[k][2] + '">' + cuenta[k] + '</b></button>').join('') + '</div>';
-    const ext = c => !/recepci|app nube|360/i.test(c.origen || ''), sg = AG.L.filter(c => ext(c) && ['LLAMAR', 'CONFIRMAR'].indexOf(grupo(c)) >= 0 && !/FECHA PENDIENTE/i.test(c.estado || '') && (Date.now() - new Date(grupo(c) === 'LLAMAR' ? c.registrada : (c.actualizado || c.registrada))) / 36e5 >= 2);
+    const ext = c => !/recepci|app nube|360/i.test(c.origen || ''), hoy = hoyISO(), hrs = t => (Date.now() - new Date(t)) / 36e5;
+    const sg = AG.L.filter(c => ext(c) && ['LLAMAR', 'CONFIRMAR'].indexOf(grupo(c)) >= 0 && !/FECHA PENDIENTE|CONFIRMADA/i.test(c.estado || '') &&
+      (respDe(c) ? (c.fecha >= hoy && hrs(tsGestion(c)) >= 2) : ((!c.fecha || c.fecha >= hoy || hrs(c.registrada) < 168) && hrs(c.registrada) >= 2)));
     if (sg.length) h += '<div class="aviso mal" style="margin:0 0 10px">⏱ <b>' + sg.length + ' cita(s) de la web, la asistente o el portal sin gestionar hace más de 2 horas</b> (' + sg.filter(c => grupo(c) === 'LLAMAR').length + ' por llamar · ' + sg.filter(c => grupo(c) === 'CONFIRMAR').length + ' por confirmar). Gerencia recibe el resumen a las 7:00 p. m.</div>';
     h += '<div class="card" style="padding:10px 14px"><div class="grid g3" style="align-items:end"><div><label>De dónde llegó</label><select id="agFu"><option value="">Todas las fuentes</option>' + ['Página web', 'Asistente IA (WhatsApp)', 'Portal TTP', 'Portal (visitante)', 'Recepción', 'Web · Facebook'].map(x => '<option' + (AG.fuente === x ? ' selected' : '') + '>' + x + '</option>').join('') + '</select></div>' +
       '<div><label>Especialidad</label><select id="agEs"><option value="">Todas</option>' + esps.map(x => '<option' + (AG.esp === x ? ' selected' : '') + '>' + esc(x) + '</option>').join('') + '</select></div>' +
@@ -176,9 +178,9 @@
     const g = grupo(c), f = fuente(c), cel = cel10(c.celular), ed = puedeAgendar();
     const fechaTxt = c.fecha ? '📅 <b>' + fCorta(c.fecha) + '</b> · ' + esc(hora12(c.hora)) : (/FECHA PENDIENTE/i.test(c.estado || '') ? '<span class="ag-pill n">Fecha pendiente: esperando al especialista</span>' : '<span class="ag-pill r">Sin fecha: por llamar</span>');
     const hace = c.registrada ? Math.max(0, Math.round((Date.now() - new Date(c.registrada)) / 864e5)) : null;
-    const desde = g === 'LLAMAR' ? c.registrada : (g === 'CONFIRMAR' ? (c.actualizado || c.registrada) : null), horasE = desde ? (Date.now() - new Date(desde)) / 36e5 : 0;
-    const resp = c.confirmada_por || c.asignada_por || c.gestion_por || '';
-    const espera = desde && !/FECHA PENDIENTE/i.test(c.estado || '') ? '<div class="m" style="margin-top:2px">' + (horasE >= 2 ? '<span class="ag-pill r">⏱ Sin gestionar hace ' + tEspera(horasE) + '</span>' : '<span class="ag-pill n">⏱ Hace ' + tEspera(horasE) + '</span>') + (resp ? '<span class="ag-pill">👤 ' + esc(resp.split(' ').slice(0, 2).join(' ')) + '</span>' : '<span class="ag-pill r">👤 Sin responsable</span>') + '</div>' : (resp ? '<div class="m" style="margin-top:2px"><span class="ag-pill">👤 ' + esc(resp.split(' ').slice(0, 2).join(' ')) + '</span></div>' : '');
+    const resp = respDe(c), desde = !/FECHA PENDIENTE/i.test(c.estado || '') && (g === 'LLAMAR' || g === 'CONFIRMAR') ? (resp ? tsGestion(c) : c.registrada) : null, horasE = desde ? (Date.now() - new Date(desde)) / 36e5 : 0;
+    const quien = resp ? esc(String(resp).split(' · ')[0].split(' ').slice(0, 2).join(' ')) : '';
+    const espera = desde ? '<div class="m" style="margin-top:2px">' + (horasE >= 2 ? '<span class="ag-pill r">⏱ ' + (resp ? 'Sin confirmar' : 'Sin gestionar') + ' hace ' + tEspera(horasE) + '</span>' : '<span class="ag-pill n">⏱ Hace ' + tEspera(horasE) + '</span>') + (resp ? '<span class="ag-pill">👤 ' + quien + '</span>' : '<span class="ag-pill r">👤 Sin responsable</span>') + '</div>' : (resp ? '<div class="m" style="margin-top:2px"><span class="ag-pill">👤 ' + quien + '</span></div>' : '');
     const tipo = String(c.tipo_usuario || 'Particular');
     let acc = '';
     if (cel) acc += '<a class="btn sec peq" href="tel:+57' + cel + '">📞 Llamar</a><a class="btn sec peq" target="_blank" rel="noopener" href="' + wa(cel, txtSaludo(c)) + '">WhatsApp</a>';
@@ -198,6 +200,9 @@
       '<div style="margin-top:4px">' + verif + (c.confirmada_por ? '<span class="ag-pill">Confirmó ' + esc(c.confirmada_por.split(' ')[0]) + '</span>' : '') + (c.recordada_en ? '<span class="ag-pill">🔔 Recordada</span>' : '') + (c.gestion === 'WHATSAPP ENVIADO' ? '<span class="ag-pill">📲 WhatsApp automático enviado</span>' : '') + '</div>' +
       (acc ? '<div class="acc">' + acc + '</div>' : '') + '</div>';
   }
+  const respDe = c => c.confirmada_por || c.asignada_por || c.gestion_por || '';
+  /* El 360 viejo guarda «NOMBRE · DD/MM/AAAA HH:MM»: de ahí sale cuándo se gestionó */
+  const tsGestion = c => { const m = String(c.asignada_por || c.gestion_por || '').match(/(\d{2})\/(\d{2})\/(\d{4}) (\d{2}):(\d{2})/); return m ? m[3] + '-' + m[2] + '-' + m[1] + 'T' + m[4] + ':' + m[5] + ':00-05:00' : (c.confirmada_en || c.actualizado || c.registrada); };
   const tEspera = h => h < 1 ? Math.max(1, Math.round(h * 60)) + ' min' : h < 48 ? (Math.round(h * 10) / 10).toString().replace('.', ',') + ' h' : Math.round(h / 24) + ' días';
   const txtSaludo = c => 'Hola ' + nombre1(c.paciente) + ', le saludamos de AMI SALUD IPS por su solicitud de cita de ' + c.especialidad + (c.fecha ? ' para el ' + fechaLarga(c.fecha) + ' a las ' + hora12(c.hora) : '') + '. ';
   const txtConfirma = c => 'Hola ' + nombre1(c.paciente) + ', su cita de ' + c.especialidad + ' en AMI SALUD IPS quedó CONFIRMADA para el ' + fechaLarga(c.fecha) + ' a las ' + hora12(c.hora) + '. Lo esperamos en la Carrera 4 # 6-23, Anserma; por favor llegue 15 minutos antes. Si necesita reprogramar, escríbale a nuestra asistente ' + ASISTENTE + '.';
