@@ -15,6 +15,7 @@
     if (error || !r) { c.innerHTML = '<h3 style="margin:0;color:var(--v)">☀️ Resumen del día</h3><p class="muted">' + E(error ? error.message : 'Sin datos') + '</p>'; return; }
     const ci = r.citas || {}, at = r.atenciones || {}, la = r.laboratorio || {}, t = r.ttp || {}, pq = r.pqrs || {}, de = r.deudas || {};
     const pend = [];
+    if (la.alterados_por_confirmar) pend.push('⚠️ ' + la.alterados_por_confirmar + ' paciente(s) con resultados alterados por confirmar (laboratorio)');
     if (la.lecturas_pendientes) pend.push('🩺 ' + la.lecturas_pendientes + ' lectura(s) de resultados por responder');
     if (t.cobros_por_aprobar) pend.push('📨 ' + t.cobros_por_aprobar + ' mensaje(s) de cobro TTP esperando su aprobación');
     if (t.afiliaciones_nuevas) pend.push('📝 ' + t.afiliaciones_nuevas + ' afiliación(es) TTP nuevas por revisar');
