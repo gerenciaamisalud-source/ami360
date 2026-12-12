@@ -666,7 +666,15 @@ body:has(#login:not(.oculto)){background:radial-gradient(900px 520px at 100% -10
 /* ===== Configuración ===== */
 const SB_URL = 'https://mxhhkiwnybbdwnabmkbu.supabase.co';
 const SB_KEY = 'sb_publishable_g7SF6xNUpJfZgw70BcJ77A_WjcOnylc'; // clave pública: la seguridad la dan las reglas (RLS) de la base
-const sb = supabase.createClient(SB_URL, SB_KEY, { db: { schema: 'ami360' }, auth: { persistSession: true, autoRefreshToken: true } });
+/* Seguridad: la sesión vive solo en esta pestaña (al cerrarla pide clave otra vez) y se cierra sola tras 20 min sin uso. La pantalla de la sala (?pantalla) sí queda recordada. */
+const MODO_PANTALLA = !!new URLSearchParams(location.search).get('pantalla');
+try { if (!MODO_PANTALLA) Object.keys(localStorage).filter(k => /^sb-.*-auth-token/.test(k)).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+const sb = supabase.createClient(SB_URL, SB_KEY, { db: { schema: 'ami360' }, auth: { persistSession: true, autoRefreshToken: true, storage: MODO_PANTALLA ? window.localStorage : window.sessionStorage, storageKey: MODO_PANTALLA ? 'ami360-pantalla' : 'ami360-sesion' } });
+(function inactividad(){ if (MODO_PANTALLA) return; const MAX = 20 * 60 * 1000; let ult = Date.now();
+  ['click','keydown','touchstart','scroll','mousemove'].forEach(ev => addEventListener(ev, () => { ult = Date.now(); }, { passive: true }));
+  setInterval(async () => { if (Date.now() - ult > MAX) { ult = Date.now(); try { const { data: { session } } = await sb.auth.getSession(); if (session) { await sb.auth.signOut(); alertaSalida(); } } catch (e) {} } }, 30000);
+  function alertaSalida(){ try { sessionStorage.setItem('ami360-salida','1'); } catch (e) {} location.reload(); }
+})();
 
 const SECCIONES = [['CONSULTA','Consulta médica'],['LABORATORIO','Laboratorio'],['PROCEDIMIENTOS','Procedimientos'],['RADIOLOGIA','Radiología'],['DERMATOLOGIA','Dermatología'],['GINECOLOGIA','Ginecología'],['MEDICINA_INTERNA','Medicina interna'],['OTORRINOLARINGOLOGIA','Otorrino'],['MEDICINA_LABORAL','Medicina laboral']];
 const USUARIOS = [['PARTICULAR','Particular'],['PARTICULAR_10','Particular 10%'],['TTP','TTP'],['CONVENIO','Convenio']];
@@ -701,7 +709,7 @@ async function iniciar(){
   let t0 = 'mi'; try { t0 = localStorage.getItem('ami360_mi_v40') ? (localStorage.getItem('ami360_tab') || 'mi') : 'mi'; localStorage.setItem('ami360_mi_v40', '1'); } catch (e) {} if (!TITULOS[t0] || !puedeVer(t0) || (['personal', 'talento', 'cartera', 'th', 'conta', 'nomina'].indexOf(t0) >= 0 && p.rol !== 'GERENCIA')) t0 = 'inicio'; irA(t0);
   const qh = (location.hash || '').match(/^#ttpqr=([0-9A-Fa-f]{8,24})$/); if (qh) { try { history.replaceState(null, '', location.pathname); } catch (e) {} if (puedeVer('ttp')) { irA('ttp'); tpAbrirQr(qh[1].toUpperCase()); } else toast('Su cargo no tiene acceso a Usuarios TTP.'); }
 }
-function mostrarLogin(t){ $('app').classList.add('oculto'); $('login').classList.remove('oculto'); if (t) msg('lMsg', t, 'mal'); }
+function mostrarLogin(t){ $('app').classList.add('oculto'); $('login').classList.remove('oculto'); try { if (!t && sessionStorage.getItem('ami360-salida')) { sessionStorage.removeItem('ami360-salida'); t = 'Por seguridad se cerró la sesión tras 20 minutos sin uso. Vuelva a entrar.'; } } catch (e) {} if (t) msg('lMsg', t, 'mal'); }
 $('bEntrar').onclick = async () => {
   msg('lMsg', 'Entrando…'); const { error } = await sb.auth.signInWithPassword({ email: $('lCorreo').value.trim(), password: $('lClave').value });
   if (error) return msg('lMsg', 'Correo o clave incorrectos.', 'mal'); iniciar();
@@ -2868,7 +2876,7 @@ async function miManual(){
 <script src="mod_mensajes.js?v=43"></script>
 <script src="mod_tareas.js?v=43"></script>
 <script src="mod_procedimientos.js?v=43"></script>
-<script src="mod_mejoras.js?v=46"></script>
+<script src="mod_mejoras.js?v=47"></script>
 <script src="mod_res256.js?v=45"></script>
 </body>
 </html>
