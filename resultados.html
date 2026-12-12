@@ -27,7 +27,9 @@ input{width:100%;padding:13px;border:1px solid #c9d8d4;border-radius:12px;font:i
 .res{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--b);border-radius:14px;padding:12px;margin-top:10px}
 .res b{display:block}.res small{color:var(--g)}.res button{width:auto;margin:0;padding:10px 14px;font-size:14px}
 .seg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:6px}.seg div{background:var(--f);border-radius:12px;padding:10px;font-size:12.5px;text-align:center}.seg b{display:block;font-size:20px}
-.oculto{display:none!important}footer{text-align:center;color:var(--g);font-size:13px;padding:6px 14px 30px}footer a{color:var(--v)}
+.oculto{display:none!important}
+.lec{border-top:1px dashed #cfe3dd;margin-top:10px;padding-top:10px;width:100%}.lec .dic{background:#f3fbf8;border-left:4px solid var(--v2);border-radius:10px;padding:10px 12px;white-space:pre-wrap}.lec small{color:var(--g)}.res{flex-wrap:wrap}
+.btn.peq{width:auto;margin:0;padding:9px 12px;font-size:13.5px}footer{text-align:center;color:var(--g);font-size:13px;padding:6px 14px 30px}footer a{color:var(--v)}
 </style>
 </head>
 <body>
@@ -47,7 +49,7 @@ input{width:100%;padding:13px;border:1px solid #c9d8d4;border-radius:12px;font:i
   </div>
   <div class="card oculto" id="p3">
     <h2 id="hola">Sus resultados</h2><p class="sub">Toque «Descargar» en el resultado que necesite. Por su seguridad, la sesión se cierra sola en 15 minutos.</p>
-    <div class="ok" style="margin:0 0 6px">🩺 Si se hizo los exámenes con nosotros, puede pasar para que el médico se los lea <b>completamente gratis</b>. Pida su cita con nuestra asistente: 311 362 0668.</div>
+    <div class="ok" style="margin:0 0 6px">🩺 ¿Quiere que el médico le lea su resultado? Toque <b>«Pedir lectura del médico»</b>: es <b>gratis</b> y le responde por escrito aquí mismo. Le avisamos por WhatsApp cuando esté lista.</div>
     <div id="lista"></div><div id="m3"></div>
     <button class="btn sec" id="bSalir">Salir</button>
   </div>
@@ -82,7 +84,16 @@ async function lista() {
   const r = await api({ accion: 'res_lista', token: TOKEN });
   if (!r.ok) { TOKEN = null; ver(1); return msg('m1', r.error || 'Ingrese de nuevo.'); }
   ver(3); $('hola').textContent = 'Hola' + (r.paciente ? ', ' + r.paciente.split(' ')[0].charAt(0) + r.paciente.split(' ')[0].slice(1).toLowerCase() : '') + ' 👋';
-  $('lista').innerHTML = (r.resultados || []).map(x => '<div class="res"><div><b>' + esc(x.examen) + '</b><small>' + new Date(x.fecha + 'T12:00:00').toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' }) + '</small></div><button class="btn" data-id="' + x.id + '">⬇ Descargar</button></div>').join('') || '<p class="sub">No hay resultados publicados.</p>';
+  const lecHtml = x => { const l = x.lectura;
+    if (l && l.estado === 'LISTA') return '<div class="lec"><b>🩺 Lectura del médico</b><div class="dic">' + esc(l.dictamen) + '</div><small>' + esc(l.medico || 'Médico de AMI SALUD IPS') + (l.respondida ? ' · ' + new Date(l.respondida).toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' }) : '') + '<br>Esta lectura es orientativa y no reemplaza la consulta médica. Si tiene síntomas o dudas, pida su cita con nuestra asistente al 311 362 0668.</small></div>';
+    if (l && l.estado === 'PENDIENTE') return '<div class="lec"><small>🩺 <b>Lectura solicitada.</b> El médico le responderá por escrito aquí mismo y le avisaremos por WhatsApp.</small></div>';
+    return '<div class="lec"><button class="btn sec peq" data-lec="' + x.id + '">🩺 Pedir lectura del médico (gratis)</button></div>'; };
+  $('lista').innerHTML = (r.resultados || []).map(x => '<div class="res"><div><b>' + esc(x.examen) + '</b><small>' + new Date(x.fecha + 'T12:00:00').toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' }) + '</small></div><button class="btn" data-id="' + x.id + '">⬇ Descargar</button>' + lecHtml(x) + '</div>').join('') || '<p class="sub">No hay resultados publicados.</p>';
+  $('lista').querySelectorAll('[data-lec]').forEach(b => b.onclick = async () => {
+    const preg = prompt('Si quiere, escriba una pregunta o un síntoma para el médico (puede dejarlo vacío):', '');
+    if (preg === null) return; b.disabled = true; msg('m3', '');
+    try { const d = await api({ accion: 'res_lectura', token: TOKEN, id: +b.dataset.lec, pregunta: preg }); if (!d.ok) { if (d.sesion) { TOKEN = null; ver(1); return msg('m1', d.error); } throw new Error(d.error); } msg('m3', '✓ Listo: el médico le responderá por escrito y le avisaremos por WhatsApp.', true); await lista(); }
+    catch (e) { msg('m3', e.message || 'No se pudo pedir la lectura.'); b.disabled = false; } });
   $('lista').querySelectorAll('[data-id]').forEach(b => b.onclick = async () => { b.disabled = true; msg('m3', '');
     try { const d = await api({ accion: 'res_descargar', token: TOKEN, id: +b.dataset.id }); if (!d.ok) { if (d.sesion) { TOKEN = null; ver(1); return msg('m1', d.error); } throw new Error(d.error); } location.href = d.url; msg('m3', '✓ Descargando su resultado…', true); }
     catch (e) { msg('m3', e.message || 'No se pudo descargar.'); } b.disabled = false; });
