@@ -57,6 +57,10 @@
     if ($('lqAvTodos')) $('lqAvTodos').onclick = async () => { await sb.rpc('liq_aviso_visto', { p_id: null }); cargar(L.fecha); };
     $('lqAvisos').querySelectorAll('[data-av]').forEach(b => b.onclick = async () => { await sb.rpc('liq_aviso_visto', { p_id: +b.dataset.av }); cargar(L.fecha); });
     $('lqAvisos').querySelectorAll('[data-ir]').forEach(b => b.onclick = () => cargar(b.dataset.ir));
+    // Pagos TTP del día: siempre visibles (los del 360 viejo sin cajero quedan para asignar)
+    { const T = [].concat(...filas.map(f => ((f.datos && f.datos.ttp) || []).map(x => Object.assign({ quien: f.cajero === 'GENERAL' ? '' : f.nombre }, x)))), sinC = T.filter(x => !x.quien), tot = T.reduce((s, x) => s + (Number(x.valor) || 0), 0);
+      $('lqAvisos').insertAdjacentHTML('beforeend', '<div class="aviso ' + (sinC.length && ger() ? 'nar' : 'info') + '" style="margin-top:8px">💳 <b>Pagos TTP del día: ' + T.length + '</b> · ' + pesos(tot) +
+        (T.length ? ' · ' + (T.length - sinC.length) + ' cargado(s) a quien los registró' + (sinC.length ? ' · <b>' + sinC.length + ' sin cajero</b> (360 viejo o sin usuario): ' + (ger() ? 'ábralos en «Sin cajero» y use «Asignar a…».' : 'gerencia los asigna.') : '') : ' · no hay pagos TTP registrados este día.') + '</div>'); }
     // Resumen (gerencia)
     if (ger() && filas.length) {
       const S = k => filas.reduce((s, f) => s + (Number(f.resumen[k]) || 0), 0);
