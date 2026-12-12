@@ -2,11 +2,11 @@
    Mientras gerencia lo tenga encendido, el personal (no gerencia) puede entrar, hacer los cursos y llenar su ficha,
    pero no puede guardar, cambiar ni borrar nada en los módulos. */
 (function(){
-  let ACTIVO = false, esGer = false;
+  let ACTIVO = false, esGer = false, HAB = [], yoHab = false;
   const PERMITIDAS = /^(guardar_mi_perfil|mi_perfil|curso_aprobar|mis_cursos|pase_|fijar_mi_cumple|cumpleanos_mes|mi_|mis_|planilla_registrar|registrarme_funcionario|enlazar_personal)/;
   const ESCRIBE = /(registrar|guardar|crear|agendar|marcar|fijar|anular|editar|eliminar|borrar|aprobar|actualizar|cambiar|asignar|cerrar|enviar|cargar|confirmar|cancelar|reprogramar|liquidar|pagar|agregar|quitar|reiniciar|^ger_|_mov_|aplicar|decidir|responder|gestionar)/;
   let ultAv = 0; const aviso = () => { if (Date.now() - ultAv < 3000) return; ultAv = Date.now(); try { toast('🎓 Modo capacitación: por ahora solo puede mirar y hacer los cursos. No se guardó nada.'); } catch (e) { alert('Modo capacitación: no se guardó nada.'); } };
-  const bloqueado = () => ACTIVO && !esGer;
+  const bloqueado = () => ACTIVO && !esGer && !yoHab; /* v59: gerencia puede habilitar personas para guardar */
   const falso = () => { aviso(); const r = Promise.resolve({ data: null, error: { message: 'Modo capacitación: solo lectura' } }); return new Proxy(r, { get: (t, k) => k in t ? (typeof t[k] === 'function' ? t[k].bind(t) : t[k]) : () => falso() }); };
 
   const fromOrig = sb.from.bind(sb);
@@ -31,7 +31,7 @@
     try { if (!YO || !YO.id) return false; } catch (e) { return false; }
     esGer = YO.rol === 'GERENCIA';
     const { data } = await fromOrig('meta').select('valor').eq('clave', 'capacitacion').maybeSingle();
-    ACTIVO = !!(data && data.valor && data.valor.activo);
+    ACTIVO = !!(data && data.valor && data.valor.activo); HAB = (data && data.valor && Array.isArray(data.valor.habilitados)) ? data.valor.habilitados.map(Number) : []; yoHab = HAB.indexOf(Number(YO.id)) >= 0;
     franja(); return true;
   }
   /* Gerencia: interruptor en Mi espacio */
@@ -44,10 +44,23 @@
     c.querySelector('#capTog').onclick = async () => {
       if (ACTIVO && !confirm('¿Apagar el modo capacitación? Desde ese momento el personal podrá guardar y cambiar datos en la plataforma.')) return;
       const nuevo = !ACTIVO;
-      const { error } = await fromOrig('meta').upsert({ clave: 'capacitacion', valor: { activo: nuevo, cambio: new Date().toISOString(), por: YO.nombre } }, { onConflict: 'clave' });
+      const { error } = await fromOrig('meta').upsert({ clave: 'capacitacion', valor: { activo: nuevo, habilitados: HAB, cambio: new Date().toISOString(), por: YO.nombre } }, { onConflict: 'clave' });
       if (error) return toast('No se cambió: ' + error.message);
       ACTIVO = nuevo; interruptor(); toast(nuevo ? '🎓 Modo capacitación encendido.' : '✓ Modo capacitación apagado. El personal ya puede trabajar.');
     };
+    if (!ACTIVO) return;
+    const { data: P } = await fromOrig('personal').select('id,nombre,rol').eq('activo', true).order('nombre');
+    const L = (P || []).filter(x => x.rol !== 'GERENCIA' && x.rol !== 'PENDIENTE');
+    const box = document.createElement('div'); box.style.marginTop = '10px';
+    box.innerHTML = '<b style="font-size:13.5px">Personas que ya pueden guardar (después de hacer su curso):</b><div style="display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px">' +
+      L.map(x => '<label style="display:flex;gap:6px;align-items:center;font-size:13.5px;font-weight:600"><input type="checkbox" data-hab="' + x.id + '"' + (HAB.indexOf(Number(x.id)) >= 0 ? ' checked' : '') + '>' + String(x.nombre).replace(/[<>&]/g, '') + '</label>').join('') + '</div>';
+    c.appendChild(box);
+    box.querySelectorAll('[data-hab]').forEach(ch => ch.onchange = async () => {
+      const id = Number(ch.dataset.hab); const nuevoH = ch.checked ? HAB.concat([id]).filter((v, i, a) => a.indexOf(v) === i) : HAB.filter(v => v !== id);
+      const { error } = await fromOrig('meta').upsert({ clave: 'capacitacion', valor: { activo: ACTIVO, habilitados: nuevoH, cambio: new Date().toISOString(), por: YO.nombre } }, { onConflict: 'clave' });
+      if (error) { ch.checked = !ch.checked; return toast('No se cambió: ' + error.message); }
+      HAB = nuevoH; toast(ch.checked ? '✓ Habilitada para guardar' : 'Vuelve a solo mirar');
+    });
   }
   const origMi = window.cargarMi;
   if (typeof origMi === 'function') window.cargarMi = async function(){ const r = await origMi.apply(this, arguments); await leer(); interruptor(); return r; };
