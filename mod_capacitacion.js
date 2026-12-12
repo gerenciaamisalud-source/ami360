@@ -3,8 +3,8 @@
    pero no puede guardar, cambiar ni borrar nada en los módulos. */
 (function(){
   let ACTIVO = false, esGer = false;
-  const PERMITIDAS = /^(guardar_mi_perfil|mi_perfil|curso_aprobar|mis_cursos|pase_|fijar_mi_cumple|cumpleanos_mes|mi_|mis_)/;
-  const ESCRIBE = /^(registrar|guardar|crear|agendar|marcar|fijar|anular|editar|eliminar|borrar|aprobar|actualizar|cambiar|asignar|cerrar|enviar|cargar|confirmar|cancelar|reprogramar|liquidar|pagar|agregar|quitar|reiniciar|ger_)/;
+  const PERMITIDAS = /^(guardar_mi_perfil|mi_perfil|curso_aprobar|mis_cursos|pase_|fijar_mi_cumple|cumpleanos_mes|mi_|mis_|planilla_registrar|registrarme_funcionario|enlazar_personal)/;
+  const ESCRIBE = /(registrar|guardar|crear|agendar|marcar|fijar|anular|editar|eliminar|borrar|aprobar|actualizar|cambiar|asignar|cerrar|enviar|cargar|confirmar|cancelar|reprogramar|liquidar|pagar|agregar|quitar|reiniciar|^ger_|_mov_|aplicar|decidir|responder|gestionar)/;
   let ultAv = 0; const aviso = () => { if (Date.now() - ultAv < 3000) return; ultAv = Date.now(); try { toast('🎓 Modo capacitación: por ahora solo puede mirar y hacer los cursos. No se guardó nada.'); } catch (e) { alert('Modo capacitación: no se guardó nada.'); } };
   const bloqueado = () => ACTIVO && !esGer;
   const falso = () => { aviso(); const r = Promise.resolve({ data: null, error: { message: 'Modo capacitación: solo lectura' } }); return new Proxy(r, { get: (t, k) => k in t ? (typeof t[k] === 'function' ? t[k].bind(t) : t[k]) : () => falso() }); };
