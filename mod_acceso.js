@@ -22,7 +22,7 @@
   function pedirPase(motivo){
     return new Promise(res => {
       const d = document.createElement('div'); d.className = 'ac-fondo'; d.style.zIndex = 10001;
-      d.innerHTML = '<div class="ac-caja"><div style="font-size:40px">📵</div><h3>Entrar con autorización de gerencia</h3><p class="muted">Se le avisa a gerencia. Cuando lo autorice, esta pantalla entra sola, o escriba el código de 6 dígitos que gerencia le dicte. El permiso vale solo por hoy.</p>' +
+      d.innerHTML = '<div class="ac-caja"><div style="font-size:40px">📵</div><h3>Entrar con autorización de gerencia</h3><p class="muted">Solo para casos urgentes. A gerencia le llega un aviso por WhatsApp con un código. Cuando gerencia lo autorice, esta pantalla entra sola, o escriba el código de 6 dígitos que gerencia le dicte. Vale solo por hoy.</p>' +
         '<div id="acEst" class="aviso" style="margin:8px 0">Enviando la solicitud…</div><input id="acCod" inputmode="numeric" maxlength="6" placeholder="Código de gerencia" style="font-size:24px;text-align:center;letter-spacing:6px"><div id="acMsg"></div>' +
         '<div style="display:flex;gap:8px;margin-top:10px"><button class="btn sec" id="acNo" style="flex:1">Cancelar</button><button class="btn" id="acOk" style="flex:1">Entrar con el código</button></div></div>';
       document.body.appendChild(d);
@@ -62,11 +62,9 @@
       '<p class="muted" style="margin:0">1. Descargue <b>Google Authenticator</b> (gratis):</p>' +
       '<div class="ac-tiendas"><a href="' + AND + '" target="_blank" rel="noopener">▶<span><small>Android</small>Google Play</span></a><a href="' + IOS + '" target="_blank" rel="noopener"><span style="font-size:20px"></span><span><small>iPhone</small>App Store</span></a></div>' +
       '<p class="muted" style="margin:0 0 12px">2. Toque «Activar ahora», escanee el código con la app y escriba los 6 dígitos.</p>' +
-      '<button class="btn" id="acAct" style="width:100%">Activar ahora</button>' +
-      '<div class="ac-sep">¿No tiene el celular a mano hoy?</div><button class="btn sec peq" id="acPase" style="width:100%">📵 Pedir autorización a gerencia por hoy</button></div>';
+      '<button class="btn" id="acAct" style="width:100%">Activar ahora</button></div>';
     document.body.appendChild(d);
     d.querySelector('#acAct').onclick = () => { d.remove(); irOriginal('seguridad'); };
-    d.querySelector('#acPase').onclick = async () => { const ok = await pedirPase('Aún no tiene el autenticador instalado'); if (ok) { d.remove(); toast('✓ Autorizado por hoy. Active la verificación cuanto antes en «Seguridad».'); } };
   }
   const irOriginal = window.irA;
   async function permitido(t){
@@ -96,10 +94,10 @@
   function pintarCard(card, L){
     const pend = L.filter(x => x.estado === 'PENDIENTE');
     card.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3 style="margin:0;color:var(--v)">🔐 Accesos y verificación en dos pasos</h3><span><button class="btn sec peq" id="acMfaVer">Quién la tiene activa</button></span></div>' +
-      (pend.length ? pend.map(x => '<div class="aviso" style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:200px"><b>' + E(x.nombre) + '</b> pide entrar sin celular<br><small class="muted">' + E(x.motivo || '') + ' · ' + new Date(x.creado).toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' }) + '</small></div><button class="btn peq" data-ac-si="' + x.id + '">Autorizar hoy</button><button class="btn sec peq" data-ac-no="' + x.id + '">No</button></div>').join('') : '<p class="muted" style="margin:6px 0 0">No hay solicitudes para entrar sin celular.</p>') +
+      (pend.length ? pend.map(x => '<div class="aviso" style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:200px"><b>' + E(x.nombre) + '</b> pide entrar sin celular<br><small class="muted">' + E(x.motivo || '') + ' · ' + new Date(x.creado).toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' }) + ' · código <b>' + E(x.codigo || '') + '</b></small></div><button class="btn peq" data-ac-si="' + x.id + '">Autorizar hoy</button><button class="btn sec peq" data-ac-no="' + x.id + '">No</button></div>').join('') : '<p class="muted" style="margin:6px 0 0">No hay solicitudes para entrar sin celular.</p>') +
       L.filter(x => x.estado === 'APROBADO').slice(0, 5).map(x => '<div class="muted" style="font-size:13px;margin-top:4px">✓ ' + E(x.nombre) + ' autorizado(a) hoy · código <b>' + E(x.codigo) + '</b></div>').join('') + '<div id="acMfaL"></div>';
     card.querySelectorAll('[data-ac-si]').forEach(b => b.onclick = async () => { const { data, error } = await sb.rpc('ger_pase_decidir', { p_id: +b.dataset.acSi, p_aprobar: true });
-      if (error) return toast('No se autorizó: ' + error.message); alert('Autorizado por hoy. Si la persona lo necesita, díctele este código: ' + data + '\n(La pantalla de la persona entra sola en unos segundos.)'); vigilarGerencia(); });
+      if (error) return toast('No se autorizó: ' + error.message); alert('Autorizado por hoy. La pantalla de la persona entra sola en unos segundos. Si hace falta, díctele este código: ' + data); vigilarGerencia(); });
     card.querySelectorAll('[data-ac-no]').forEach(b => b.onclick = async () => { await sb.rpc('ger_pase_decidir', { p_id: +b.dataset.acNo, p_aprobar: false }); vigilarGerencia(); });
     card.querySelector('#acMfaVer').onclick = async () => { const box = card.querySelector('#acMfaL'); if (box.innerHTML) { box.innerHTML = ''; delete card.dataset.abierto; return; } card.dataset.abierto = '1';
       const { data, error } = await sb.rpc('ger_estado_mfa'); if (error) { box.innerHTML = '<p class="muted">' + E(error.message) + '</p>'; return; }

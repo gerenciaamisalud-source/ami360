@@ -59,7 +59,7 @@
     const f = document.createElement('div'); f.id = 'pfFondo'; f.className = 'pf-fondo';
     f.innerHTML = '<div class="pf-caja">' +
       '<h2>' + (obligatorio ? '👋 Bienvenido(a): complete sus datos' : '🪪 Mis datos y mi foto') + '</h2>' +
-      '<p class="pf-sub">' + (obligatorio ? 'Antes de empezar, registre su foto y sus datos personales. Los usa gerencia para talento humano, cumpleaños y emergencias. Solo usted y gerencia los ven.' : 'Mantenga sus datos al día. Solo usted y gerencia los ven.') + '</p>' +
+      '<p class="pf-sub">' + (obligatorio ? 'Antes de empezar, registre su foto y sus datos personales. Los usa gerencia para talento humano, cumpleaños y emergencias. Solo usted y gerencia los ven.' : 'Mantenga sus datos al día. Solo usted y gerencia los ven. Todos los campos son obligatorios.') + '</p>' +
       '<div class="pf-foto"><div class="pf-img" id="pfImg"' + (p.foto ? ' style="background-image:url(' + p.foto + ')"' : '') + '>' + (p.foto ? '' : '👤') + '</div><div style="flex:1;min-width:220px"><b>Su foto <i style="color:#c0392b;font-style:normal">*</i></b><p class="muted" style="margin:4px 0 8px">Tómese una selfie con buena luz, de frente, o suba una foto suya.</p>' +
       '<label class="btn peq" style="display:inline-block;cursor:pointer;margin:0 6px 6px 0">📸 Tomarme una selfie<input type="file" accept="image/*" capture="user" id="pfCam" style="display:none"></label>' +
       '<label class="btn sec peq" style="display:inline-block;cursor:pointer;margin:0 0 6px">🖼️ Subir una foto<input type="file" accept="image/*" id="pfSub" style="display:none"></label></div></div>' +
@@ -71,22 +71,22 @@
       '<div><label>Celular <i>*</i></label><input id="pf_celular" inputmode="tel" maxlength="15" value="' + E(p.celular) + '"></div>' +
       '<div><label>Correo electrónico <i>*</i></label><input id="pf_correo_personal" type="email" maxlength="120" value="' + E(p.correo_personal || (YO && YO.correo) || '') + '"></div>' +
       '<div><label>Dirección <i>*</i></label><input id="pf_direccion" maxlength="160" value="' + E(p.direccion) + '"></div>' +
-      '<div><label>Municipio</label><input id="pf_municipio" maxlength="60" value="' + E(p.municipio || 'Anserma') + '"></div>' +
-      '<div><label>Estado civil</label><select id="pf_estado_civil">' + opt(CIVIL, p.estado_civil) + '</select></div>' +
-      '<div><label>Número de hijos</label><input id="pf_hijos" type="number" min="0" max="20" value="' + E(p.hijos) + '"></div>' +
-      '<div><label>Nivel de estudios</label><select id="pf_estudios">' + opt(ESTUD, p.estudios) + '</select></div>' +
+      '<div><label>Municipio <i>*</i></label><input id="pf_municipio" maxlength="60" value="' + E(p.municipio || 'Anserma') + '"></div>' +
+      '<div><label>Estado civil <i>*</i></label><select id="pf_estado_civil">' + opt(CIVIL, p.estado_civil) + '</select></div>' +
+      '<div><label>Número de hijos <i>*</i></label><input id="pf_hijos" type="number" min="0" max="20" value="' + E(p.hijos) + '"></div>' +
+      '<div><label>Nivel de estudios <i>*</i></label><select id="pf_estudios">' + opt(ESTUD, p.estudios) + '</select></div>' +
       '<div class="pf-sec">Salud y seguridad social</div>' +
-      '<div><label>Tipo de sangre (RH)</label><select id="pf_tipo_sangre">' + opt(SANGRE, p.tipo_sangre) + '</select></div>' +
-      '<div><label>EPS</label><input id="pf_eps" maxlength="60" value="' + E(p.eps) + '"></div>' +
-      '<div><label>Fondo de pensiones</label><input id="pf_afp" maxlength="60" value="' + E(p.afp) + '"></div>' +
+      '<div><label>Tipo de sangre (RH) <i>*</i></label><select id="pf_tipo_sangre">' + opt(SANGRE, p.tipo_sangre) + '</select></div>' +
+      '<div><label>EPS <i>*</i></label><input id="pf_eps" maxlength="60" value="' + E(p.eps) + '"></div>' +
+      '<div><label>Fondo de pensiones <i>*</i></label><input id="pf_afp" maxlength="60" value="' + E(p.afp) + '"></div>' +
       '<div class="pf-sec">En caso de emergencia avisar a</div>' +
       '<div><label>Nombre <i>*</i></label><input id="pf_emergencia_nombre" maxlength="100" value="' + E(p.emergencia_nombre) + '"></div>' +
       '<div><label>Teléfono <i>*</i></label><input id="pf_emergencia_tel" inputmode="tel" maxlength="15" value="' + E(p.emergencia_tel) + '"></div>' +
-      '<div><label>Parentesco</label><input id="pf_emergencia_parentesco" maxlength="40" value="' + E(p.emergencia_parentesco) + '"></div>' +
+      '<div><label>Parentesco <i>*</i></label><input id="pf_emergencia_parentesco" maxlength="40" value="' + E(p.emergencia_parentesco) + '"></div>' +
       '<div class="pf-sec">Tallas para la dotación</div>' +
-      '<div><label>Camisa / blusa</label><input id="pf_talla_camisa" maxlength="6" value="' + E(p.talla_camisa) + '"></div>' +
-      '<div><label>Pantalón</label><input id="pf_talla_pantalon" maxlength="6" value="' + E(p.talla_pantalon) + '"></div>' +
-      '<div><label>Zapatos</label><input id="pf_talla_zapato" maxlength="6" value="' + E(p.talla_zapato) + '"></div>' +
+      '<div><label>Camisa / blusa <i>*</i></label><input id="pf_talla_camisa" maxlength="6" value="' + E(p.talla_camisa) + '"></div>' +
+      '<div><label>Pantalón <i>*</i></label><input id="pf_talla_pantalon" maxlength="6" value="' + E(p.talla_pantalon) + '"></div>' +
+      '<div><label>Zapatos <i>*</i></label><input id="pf_talla_zapato" maxlength="6" value="' + E(p.talla_zapato) + '"></div>' +
       '</div><div id="pfMsg" style="margin-top:8px"></div>' +
       '<div class="pf-acc">' + (obligatorio ? '<button class="btn sec" id="pfSalir">Cerrar sesión</button>' : '<button class="btn sec" id="pfCerrar">Cancelar</button>') + '<button class="btn" id="pfGuardar">Guardar mis datos</button></div></div>';
     document.body.appendChild(f);
@@ -110,6 +110,8 @@
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.correo_personal)) return m('Revise su correo electrónico.');
     if (d.direccion.length < 4) return m('Escriba su dirección.');
     if (d.emergencia_nombre.length < 3 || d.emergencia_tel.replace(/\D/g, '').length < 7) return m('Escriba a quién avisar en caso de emergencia y su teléfono.');
+    const falta = [['municipio','el municipio'],['estado_civil','el estado civil'],['hijos','el número de hijos (si no tiene, escriba 0)'],['estudios','el nivel de estudios'],['tipo_sangre','el tipo de sangre'],['eps','la EPS'],['afp','el fondo de pensiones'],['emergencia_parentesco','el parentesco del contacto de emergencia'],['talla_camisa','la talla de camisa'],['talla_pantalon','la talla de pantalón'],['talla_zapato','la talla de zapatos']].find(x => !String(d[x[0]]).trim());
+    if (falta) return m('Falta ' + falta[1] + '.');
     if (FOTO_NUEVA) d.foto = FOTO_NUEVA;
     const b = document.getElementById('pfGuardar'); b.disabled = true; b.textContent = 'Guardando…';
     const { data, error } = await sb.rpc('guardar_mi_perfil', { p: d });
