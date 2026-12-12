@@ -48,11 +48,18 @@
       ['Resultados críticos', 'Si un resultado sale fuera de los límites críticos, avise de inmediato a gerencia y al paciente.']],
       preguntas: [['¿Cuándo aparecen los exámenes del día?', ['Al registrar el paciente en Laboratorio', 'Al final del mes', 'Nunca'], 0], ['Un resultado crítico se avisa…', ['La otra semana', 'De inmediato', 'No se avisa'], 1]] },
     ttp: { titulo: 'Usuarios TTP', pasos: [
-      ['Buscar titular', 'Busque al titular de la Tarjeta TTP por cédula o nombre y vea su grupo familiar.'],
-      ['Pagos y mora', 'Revise los meses pagados y si está en mora antes de aplicar la tarifa TTP.'],
-      ['Registrar pagos', 'Registre cada pago con el valor exacto y la forma de pago. El usuario puede recibir su recibo por WhatsApp.'],
-      ['Cambios de datos', 'Los cambios que pide el usuario desde el portal no se aplican solos: los aprueba quien tiene permiso.']],
-      preguntas: [['Antes de aplicar tarifa TTP, ¿qué revisa?', ['Que el usuario esté al día con sus pagos', 'Su signo zodiacal', 'Nada'], 0], ['Los cambios pedidos desde el portal…', ['Se aplican solos', 'Los aprueba quien tiene permiso', 'Se borran'], 1]] },
+      ['Buscar y filtrar', 'Busque al titular por cédula o nombre. Los filtros de arriba muestran: Todos, Activos, 🟢 Al día, 🟠 En mora, 🔴 Bloqueados, ⚪ Retirados y ✨ Nuevos del mes.'],
+      ['La ficha de la tarjeta', 'En la ficha ve: cuánto debe y cuántos meses vencidos, si este mes está cubierto, hasta qué mes pagó, el ahorro del núcleo con la tarjeta, el núcleo familiar (titular y beneficiarios) y la línea de tiempo (✓ pagado, ½ abono, ! en mora).'],
+      ['Antes de atender con tarifa TTP', 'Verifique que la persona esté en el núcleo y que la tarjeta esté al día. Si está en mora, primero se cobra o se avisa; no se aplica la tarifa TTP a una tarjeta bloqueada o retirada.'],
+      ['Registrar un pago', 'Toque «💵 Registrar pago». Escriba el valor recibido y escoja el medio: efectivo, transferencia, Nequi o mixto (en mixto diga cuánto fue en efectivo). Use el modo «✨ Automático», que aplica el pago a los meses más antiguos primero, o «☑ Escoger meses».'],
+      ['Revise la vista previa', 'Antes de confirmar, mire «Así queda»: qué meses quedan pagados (✓) y cuáles con abono. Si sobra plata, escoja más meses o deje el modo automático para adelantar.'],
+      ['Recibo', 'Al registrar se genera el recibo. Envíelo con «Enviar recibo por WhatsApp» al número del titular o al que él indique.'],
+      ['Pagos de hoy', 'Con «🧾 Pagos de hoy» revisa lo que registró en el día. Esa plata entra en su liquidación: debe cuadrar con el efectivo y las transferencias que recibió.'],
+      ['Lo que no puede hacer', 'Editar datos, agregar o retirar beneficiarios, cambiar tarifas y aprobar solicitudes del portal lo hacen solo Adriana o gerencia. Si un usuario lo pide, déjelo anotado y avíseles.']],
+      preguntas: [
+        ['Al registrar un pago en modo «Automático», ¿a qué meses se aplica?', ['A los meses más antiguos primero', 'Siempre al mes actual', 'Al azar'], 0],
+        ['En un pago mixto, ¿qué más debe escribir?', ['Cuánto fue en efectivo', 'El correo del usuario', 'Nada más'], 0],
+        ['Una persona con la tarjeta en mora pide tarifa TTP. ¿Qué hace?', ['Primero se cobra o se le avisa la mora antes de aplicar la tarifa', 'Le aplico la tarifa sin revisar', 'La retiro del núcleo yo misma'], 0]] },
     pagosl: { titulo: 'Pagos TTP en línea', pasos: [
       ['Para qué sirve', 'El usuario paga su tarjeta TTP en línea con Mercado Pago: tarjeta, PSE, Botón Bancolombia, Efecty o débito automático.'],
       ['Cómo entra el usuario', 'Entra con su cédula y los 4 últimos dígitos de su celular.'],
@@ -153,6 +160,38 @@
       preguntas: [['¿Con cuánta anticipación pide vacaciones?', ['Al menos 15 días hábiles', 'El mismo día', '1 hora'], 0], ['¿Dónde le llega la respuesta?', ['Aquí mismo, en el historial', 'No llega', 'Por carta'], 0]] },
     mensajes: GEN('Mensajes'), tareas: GEN('Tareas'), tablero: GEN('Tablero de gerencia'), procs: GEN('Procedimientos propios'), nomina: GEN('Nómina'), personal: GEN('Personal con acceso')
   };
+  /* Cursos más completos según el cargo */
+  const C_ROL = {
+    ADMINISTRATIVO_TTP: {
+      ttp: { titulo: 'Usuarios TTP · administración de tarjetas', pasos: [
+        ['Su papel', 'Usted administra las tarjetas TTP: además de registrar pagos, crea cotizantes, edita datos, maneja el núcleo familiar, cambia tarifas, retira o bloquea y aprueba lo que piden los usuarios desde el portal. Solo usted y gerencia pueden hacerlo.'],
+        ['Buscar, filtrar y leer la ficha', 'Busque por cédula o nombre y use los filtros (Al día, En mora, Bloqueados, Retirados, Nuevos del mes). En la ficha mire la deuda, los meses vencidos, «Pagado hasta», el ahorro del núcleo y la línea de tiempo (✓ pagado, ½ abono, ! en mora).'],
+        ['Nuevo cotizante', 'Con «＋ Nuevo cotizante» registre: cédula, nombre completo, celular (con WhatsApp), dirección, correo y tarifa. Revise que la cédula no exista ya: no cree tarjetas repetidas.'],
+        ['Núcleo familiar', '«👪 Agregar beneficiario» con nombre, documento y parentesco. Para sacar a alguien use «✕ Retirar del núcleo»: queda en «Retirados del núcleo» con la fecha, no se borra.'],
+        ['Cambiar tarifa', '«💲 Cambiar tarifa» aplica la nueva tarifa de ahí en adelante a los meses programados. El sistema le muestra la tarifa vigente según el número de personas; las tarifas antiguas se respetan salvo orden de gerencia.'],
+        ['Retiro, bloqueo y reactivación', '«🚪 Retiro / bloqueo» deja la fecha de retiro (sirve para saber cuántos se retiran cada mes). «♻️ Reactivar» vuelve a activar la tarjeta. Nunca borre una tarjeta.'],
+        ['Registrar pagos', '«💵 Registrar pago»: valor, medio (efectivo, transferencia, Nequi o mixto) y meses (automático = los más antiguos primero, o escoger meses). Revise «Así queda» y confirme. Envíe el recibo por WhatsApp.'],
+        ['Pagos en línea', 'Si la ficha dice que tiene pagos en línea aprobados sin aplicar, toque «Aplicar ahora» para que queden en los meses.'],
+        ['Solicitudes del portal', 'En «📨 Solicitudes del portal» llegan los cambios que piden los usuarios (datos, beneficiarios). Nada cambia en la tarjeta hasta que usted los apruebe. Verifique con el titular antes de aprobar; si algo no cuadra, recházelo y llámelo.'],
+        ['Indicadores y reportes', '«📊 Indicadores», «🧾 Facturación del mes», «📒 Cartera por edades», «🎁 Referidos» y «📤 Reportes» le muestran cómo va la tarjeta: recaudo, mora, nuevos y retiros. «🔁 Por pasar al 360» muestra lo que falta copiar a la hoja vieja mientras se usen las dos.']],
+        preguntas: [
+          ['Un usuario pidió desde el portal agregar a su hija. ¿Cuándo queda en la tarjeta?', ['Cuando usted aprueba la solicitud', 'De inmediato, solo', 'Nunca'], 0],
+          ['Al retirar a un beneficiario del núcleo…', ['Queda en «Retirados del núcleo» con la fecha, no se borra', 'Se borra para siempre', 'Se le cobra una multa'], 0],
+          ['Al cambiar la tarifa de un cotizante…', ['La nueva tarifa se aplica de ahí en adelante a los meses programados', 'Cambia todos los meses ya pagados', 'No cambia nada'], 0],
+          ['Antes de crear un cotizante nuevo, ¿qué revisa?', ['Que la cédula no exista ya', 'Que tenga carro', 'Nada'], 0],
+          ['La ficha dice que hay pagos en línea aprobados sin aplicar. ¿Qué hace?', ['Toco «Aplicar ahora» para que queden en los meses', 'Los ignoro', 'Los borro'], 0]] },
+      afiliaciones: { titulo: 'Afiliaciones y solicitudes TTP', pasos: [
+        ['Formulario en línea', 'Las personas llenan sus datos y los de su familia desde el celular. Aquí llegan con la tarifa calculada.'],
+        ['Gestionar cada afiliación', 'Llame a la persona, revise los datos y cambie el estado: NUEVA → CONTACTADA → AFILIADA. Use RECHAZADA si no procede y DUPLICADA si ya tenía tarjeta.'],
+        ['Afiliar', 'Al quedar AFILIADA, verifique que la tarjeta quedó creada en Usuarios TTP con el núcleo completo y cobre el primer mes.'],
+        ['Cambios pedidos desde el portal', 'En «Cambios pedidos por usuarios TTP» aparecen las solicitudes del portal «Mi AMI SALUD». Nada cambia en la tarjeta hasta que usted lo apruebe.'],
+        ['Compartir', 'Use «Copiar enlace» o el «Código QR» para enviar el formulario por WhatsApp o mostrarlo en la recepción.']],
+        preguntas: [
+          ['Si una persona ya tenía tarjeta y vuelve a llenar el formulario, ¿qué estado le pone?', ['DUPLICADA', 'AFILIADA', 'NUEVA'], 0],
+          ['Después de llamar a una persona nueva, el estado pasa a…', ['CONTACTADA', 'RECHAZADA', 'BORRADA'], 0],
+          ['Los cambios pedidos desde el portal se aplican…', ['Cuando usted los aprueba', 'Solos', 'Nunca'], 0]] }
+    }
+  };
   const LIBRES = ['mi', 'seguridad'];
   const E = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const css = document.createElement('style');
@@ -172,7 +211,8 @@
 
   function curso(t){
     return new Promise(res => {
-      const c0 = C[t] || GEN(typeof TITULOS !== 'undefined' && TITULOS[t] || t);
+      const rolC = (() => { try { return C_ROL[YO.rol] && C_ROL[YO.rol][t]; } catch (e) { return null; } })();
+      const c0 = rolC || C[t] || GEN(typeof TITULOS !== 'undefined' && TITULOS[t] || t);
       const c = { titulo: c0.titulo, pasos: c0.pasos, preguntas: c0.preguntas.map(q => { const ord = q[1].map((_, j) => j).sort(() => Math.random() - .5); return [q[0], ord.map(j => q[1][j]), ord.indexOf(q[2])]; }) };
       const total = c.pasos.length + 1; let i = 0, resp = {};
       const d = document.createElement('div'); d.className = 'cu-fondo'; document.body.appendChild(d);
