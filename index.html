@@ -211,12 +211,50 @@ body:has(#login:not(.oculto)){background:radial-gradient(900px 520px at 100% -10
 .mi-asis{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:6px 0;border-bottom:1px solid #edf2f1;font-size:13.5px}.mi-asis>b{min-width:92px}
 @media(max-width:760px){.mi-hero{padding:18px}.mi-hero h2{font-size:20px}.mi-acc{grid-template-columns:repeat(2,1fr)}#login.lg2{margin:3vh 12px 20px}}
 
+
+/* ===== Fondo moderno de la pantalla de ingreso (v47) ===== */
+#lgFondo{display:none}
+body:has(#login:not(.oculto)){background:#062f29}
+body:has(#login:not(.oculto)) #lgFondo{display:block;position:fixed;inset:0;z-index:0;overflow:hidden;color:#fff;
+ background:radial-gradient(900px 600px at 85% -10%,#22c3a066 0,transparent 60%),radial-gradient(700px 500px at -10% 110%,#f4a2613d 0,transparent 60%),radial-gradient(600px 420px at 40% 60%,#13a37f33 0,transparent 70%),linear-gradient(135deg,#052a24 0%,#0b4f43 45%,#0f6f5c 100%)}
+#lgFondo .lf-cruces{position:absolute;inset:0;opacity:.09;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Cpath d='M39 27h12v12h12v12H51v12H39V51H27V39h12z' fill='%23ffffff'/%3E%3C/svg%3E");background-size:90px 90px;mask-image:linear-gradient(120deg,#000 0%,transparent 75%)}
+#lgFondo .lf-ecg{position:absolute;left:0;right:0;bottom:12vh;height:120px;opacity:.35}
+#lgFondo .lf-ecg path{fill:none;stroke:#7fe3d0;stroke-width:2.5;stroke-dasharray:1400;stroke-dashoffset:1400;animation:lfEcg 6s linear infinite}
+@keyframes lfEcg{to{stroke-dashoffset:0}}
+#lgFondo .lf-orbe{position:absolute;border-radius:50%;filter:blur(2px);opacity:.5}
+#lgFondo .lf-o1{width:260px;height:260px;right:-60px;top:12vh;border:2px solid #7fe3d044}
+#lgFondo .lf-o2{width:420px;height:420px;right:-160px;top:4vh;border:1px solid #7fe3d022}
+#lgFondo .lf-hero{position:absolute;left:7vw;top:50%;transform:translateY(-50%);max-width:520px}
+#lgFondo .lf-logo{display:flex;align-items:center;gap:14px;margin-bottom:22px}
+#lgFondo .lf-logo span{width:74px;height:74px;border-radius:22px;background:#fff;display:grid;place-items:center;box-shadow:0 14px 40px #0006}
+#lgFondo .lf-logo img{width:58px;height:58px;object-fit:contain}
+#lgFondo .lf-logo b{font-size:22px;letter-spacing:.5px}#lgFondo .lf-logo small{display:block;color:#ffd2a6;font-weight:800;letter-spacing:2px;font-size:11.5px}
+#lgFondo h1{font-size:46px;line-height:1.08;margin:0 0 14px;font-weight:900;letter-spacing:-.5px}
+#lgFondo h1 em{font-style:normal;background:linear-gradient(90deg,#7fe3d0,#ffd2a6);-webkit-background-clip:text;background-clip:text;color:transparent}
+#lgFondo p{font-size:17px;color:#d6efe9;margin:0 0 22px;line-height:1.5}
+#lgFondo .lf-chips{display:flex;flex-wrap:wrap;gap:8px}
+#lgFondo .lf-chips i{font-style:normal;background:#ffffff14;border:1px solid #ffffff26;backdrop-filter:blur(6px);padding:8px 12px;border-radius:999px;font-size:13.5px;font-weight:700}
+#lgFondo .lf-pie{position:absolute;left:7vw;bottom:4vh;font-size:12.5px;color:#a9d8cd}
+body:has(#login:not(.oculto)) #login.lg2{position:relative;z-index:2}
+@media(min-width:1000px){body:has(#login:not(.oculto)) #login.lg2{margin:9vh 8vw 30px auto}}
+@media(max-width:999px){#lgFondo .lf-hero,#lgFondo .lf-pie{display:none}}
 </style>
 </head>
 <body>
 
+<div id="lgFondo" aria-hidden="true">
+  <div class="lf-cruces"></div><div class="lf-orbe lf-o2"></div><div class="lf-orbe lf-o1"></div>
+  <svg class="lf-ecg" viewBox="0 0 1400 120" preserveAspectRatio="none"><path d="M0 70 H380 l20 0 l12 -28 l14 56 l16 -78 l18 92 l12 -42 h22 H760 l14 -18 l12 36 l10 -18 H1400"/></svg>
+  <div class="lf-hero">
+    <div class="lf-logo"><span><img src="https://amisaludips.com/wp-content/uploads/2026/11/logo-ami-salud-2026.png" alt=""></span><div><b>AMI SALUD IPS</b><small>ANSERMA · CALDAS</small></div></div>
+    <h1>Salud moderna,<br><em>salud digital.</em></h1>
+    <p>Portal de funcionarios de AMI SALUD: agenda, laboratorio, farmacia, tarjeta TTP y calidad en un solo lugar, seguro y en la nube.</p>
+    <div class="lf-chips"><i>🗓️ Agenda</i><i>🧪 Laboratorio</i><i>💊 Farmacia</i><i>💳 Tarjeta TTP</i><i>✅ Calidad</i><i>🔐 Acceso seguro</i></div>
+  </div>
+  <div class="lf-pie">AMI SALUD 360 · Portal de funcionarios · Atención Médica Integral</div>
+</div>
 <section id="login" class="card lg2 oculto">
-  <div class="lg-marca"><i>✚</i><div><b>AMI SALUD 360</b><small>ESPACIO DEL EQUIPO</small></div></div>
+  <div class="lg-marca"><i>✚</i><div><b>AMI SALUD 360</b><small>PORTAL DE FUNCIONARIOS</small></div></div>
   <h2 id="lgTit">Bienvenido</h2>
   <p class="lg-sub" id="lgSub">Entre con su correo y su clave personal.</p>
   <div><label for="lCorreo">Correo</label><input id="lCorreo" type="email" autocomplete="username" placeholder="su.correo@gmail.com">
