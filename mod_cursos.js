@@ -133,6 +133,7 @@
       ['Incidencias SISCAATS', 'Cada vez que un medicamento no se consiga, llegue incompleto o tarde, regístrelo en «📋 Incidencias SISCAATS» (Resolución 1763 de 2026) con el nombre, la cantidad y lo que pasó. Se descarga en Excel para el reporte.'],
       ['Temperatura y humedad', 'Registre temperatura y humedad dos veces al día, mañana y tarde, y la nevera si tiene medicamentos. Si algo sale fuera de rango, escriba qué hizo: gerencia recibe el aviso.'],
       ['Gastos, entradas y base', 'Los gastos de caja (compras pequeñas, envíos, papelería), las entradas y la base se registran en «Mi liquidación» con «Agregar movimiento»: escoja el tipo, escriba una descripción clara y el valor exacto. Guarde siempre la factura o el recibo.'],
+      ['Fiado al personal', 'Si un funcionario se lleva algo fiado, regístrelo el mismo día en «🧾 Fiado al personal»: escoja a la persona y la fecha, busque cada medicamento (del inventario) o procedimiento, o escríbalo a mano si no aparece, con cantidad y valor. Queda en la cuenta de esa persona con el detalle de qué fue y de qué fecha; gerencia decide cuándo se descuenta de la nómina.'],
       ['Alertas sanitarias del INVIMA', 'Cuando gerencia avise de una alerta del INVIMA sobre un producto que manejamos, revise si hay existencias, sepárelo si es un retiro de lotes y oriente al cliente según lo que indique la alerta.']],
       preguntas: [
         ['Un cliente compra medicamentos de la droguería (Famisalud). ¿Esa plata entra en su caja?', ['No, va como ING y no entra en mi caja', 'Sí, siempre', 'Depende del día'], 0],
@@ -140,7 +141,8 @@
         ['¿Qué lote despacha primero?', ['El que vence antes', 'El más nuevo', 'Cualquiera'], 0],
         ['Un medicamento llegó incompleto del proveedor. ¿Qué hace?', ['Lo registro en «Incidencias SISCAATS»', 'Nada', 'Lo vendo igual'], 0],
         ['¿Cuántas veces al día se registra la temperatura?', ['Dos: mañana y tarde', 'Una vez al mes', 'Solo si hace calor'], 0],
-        ['Un pedido de Mercado Libre se vendió. ¿Dónde se factura?', ['En Manager, con el canal correcto', 'No se factura', 'En un cuaderno'], 0]] },
+        ['Un pedido de Mercado Libre se vendió. ¿Dónde se factura?', ['En Manager, con el canal correcto', 'No se factura', 'En un cuaderno'], 0],
+        ['Una compañera se lleva un medicamento fiado. ¿Qué hace?', ['Lo registro en «Fiado al personal» con qué fue, cantidad, valor y fecha', 'Lo anoto en un papel', 'No lo registro'], 0]] },
     liquida: { titulo: 'Mi liquidación diaria', pasos: [
       ['Qué es', 'Su liquidación se calcula sola con Manager: factura por factura, la forma de pago, los pagos TTP que registró, la base, los gastos y lo que debe entregar. Solo usted ve la suya; gerencia ve todas.'],
       ['Revise sus facturas', 'Mire factura por factura a quién y de qué. Lo que se cobró en efectivo de facturas electrónicas (FVE) es lo que entrega; las ventas ING de la droguería no entran en su caja.'],
