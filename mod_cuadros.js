@@ -101,6 +101,7 @@
     const misPag = (pag && pag.data || []).filter(p => !p.anulado && primerNombre(p.registrado_por).toUpperCase() === primerNombre(nombreVista()).toUpperCase());
     const k = (ico, t, v, sub, c, ir, extra) => out.push('<div class="cz-k ' + (c || '') + '" data-czir="' + ir + '"' + (extra ? ' data-czhoy="1"' : '') + '><i>' + ico + '</i><span>' + t + '</span><b>' + v + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>');
     if (puedeVer('liquida')) {
+      k('🗃️', 'Caja del día', r ? pesos(r.base || 0) : '—', r ? 'Base con que inicia · en caja ' + pesos(r.total_caja || 0) : 'Base con que inicia', 'verde', 'liquida', 1);
       k('💵', 'Mi efectivo de hoy', r ? pesos(r.efectivo_entregar || 0) : '—', r ? 'Lo que entrego en efectivo' : 'Aún sin facturas de hoy en Manager', 'verde', 'liquida', 1);
       k('🏦', 'Mis transferencias de hoy', r ? pesos(r.transferencias || 0) : '—', 'Toque para ver cada una', 'verde', 'liquida', 1);
       k('🧾', 'Mis facturas de hoy', r ? (r.facturas_fve || 0) : '—', r ? pesos(r.total_fve || 0) + ' facturado' : '', '', 'liquida', 1);
