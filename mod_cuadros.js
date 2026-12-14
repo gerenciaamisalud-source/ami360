@@ -100,8 +100,9 @@
     const r = fila && fila.resumen;
     const misPag = (pag && pag.data || []).filter(p => !p.anulado && primerNombre(p.registrado_por).toUpperCase() === primerNombre(nombreVista()).toUpperCase());
     const k = (ico, t, v, sub, c, ir, extra) => out.push('<div class="cz-k ' + (c || '') + '" data-czir="' + ir + '"' + (extra ? ' data-czhoy="1"' : '') + '><i>' + ico + '</i><span>' + t + '</span><b>' + v + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>');
+    const cj = await misCajas(1);
+    out.push('<div class="cz-k verde" data-czcaja="1"><i>🗃️</i><span>Caja del día</span><b>' + (cj.hoy ? pesos(cj.hoy.valor) : 'Sin registrar') + '</b><small>' + (cj.hoy ? 'Base con que inicié hoy' : 'Toque para registrar su caja de hoy') + '</small></div>');
     if (puedeVer('liquida')) {
-      k('🗃️', 'Caja del día', r ? pesos(r.base || 0) : '—', r ? 'Base con que inicia · en caja ' + pesos(r.total_caja || 0) : 'Base con que inicia', 'verde', 'liquida', 1);
       k('💵', 'Mi efectivo de hoy', r ? pesos(r.efectivo_entregar || 0) : '—', r ? 'Lo que entrego en efectivo' : 'Aún sin facturas de hoy en Manager', 'verde', 'liquida', 1);
       k('🏦', 'Mis transferencias de hoy', r ? pesos(r.transferencias || 0) : '—', 'Toque para ver cada una', 'verde', 'liquida', 1);
       k('🧾', 'Mis facturas de hoy', r ? (r.facturas_fve || 0) : '—', r ? pesos(r.total_fve || 0) + ' facturado' : '', '', 'liquida', 1);
@@ -149,8 +150,50 @@
     if (!C.vista) av.onclick = () => irA('mi');
   }
   function enlazar(el) {
+    el.querySelectorAll('[data-czcaja]').forEach(b => b.onclick = () => cajaDia());
     el.querySelectorAll('[data-czir]').forEach(b => b.onclick = () => { if (b.dataset.czhoy) window.LIQ_FECHA_IR = hoyISO(); irA(b.dataset.czir); });
   }
+  /* ===== CAJA DEL DÍA (v75): cada persona registra a mano la base con que inicia; gerencia ve la de todas.
+     Se guarda en la tabla «caja» como tipo BASE (la misma que lee la liquidación). Hoy 14 dic 2026 es el día 0. ===== */
+  async function misCajas(dias) {
+    const nom = nombreVista(), desde = new Date(Date.now() - 5 * 3600e3 - (dias || 1) * 864e5).toISOString().slice(0, 10);
+    let q = sb.from('caja').select('id,fecha,valor,registrado_por,descripcion').eq('tipo', 'BASE').gte('fecha', desde).order('fecha', { ascending: false });
+    if (C.vista || !ger()) q = q.eq('registrado_por', nom);
+    const { data } = await q.then(r => r, () => ({}));
+    const L = data || [], hoy = hoyISO();
+    return { lista: L, hoy: (C.vista || !ger()) ? L.find(x => x.fecha === hoy) : (L.filter(x => x.fecha === hoy).length ? { valor: L.filter(x => x.fecha === hoy).reduce((t, x) => t + (Number(x.valor) || 0), 0) } : null) };
+  }
+  async function cajaDia() {
+    const sec = $('t-cuadros'); window.scrollTo(0, 0); document.body.classList.add('fuera-cuadros');
+    const fecTxt = new Date(hoyISO() + 'T12:00:00').toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    sec.innerHTML = '<div class="cz-hero"><div style="font-size:40px">🗃️</div><div><h2>Caja del día</h2><p>' + esc(fecTxt) + '</p></div><button class="cz-salir" id="czVolver">⬅ Mis cuadros</button></div><div id="czCaja"><div class="card"><p class="muted">Cargando…</p></div></div>';
+    $('czVolver').onclick = () => irA('cuadros');
+    const todos = ger() && !C.vista, cj = await misCajas(todos ? 31 : 60), hoy = hoyISO(), box = $('czCaja');
+    const fila = x => '<tr><td>' + esc(new Date(x.fecha + 'T12:00:00').toLocaleDateString('es-CO', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' })) + '</td>' + (todos ? '<td>' + esc(x.registrado_por || '') + '</td>' : '') + '<td class="der"><b>' + pesos(x.valor) + '</b></td></tr>';
+    if (todos) {
+      const hoyL = cj.lista.filter(x => x.fecha === hoy);
+      box.innerHTML = '<div class="card"><h3 style="margin:0 0 8px;color:var(--v)">Cajas de hoy (' + hoyL.length + ')</h3>' + (hoyL.length ? '<table>' + hoyL.map(fila).join('') + '<tr><th>Total</th><th></th><th class="der">' + pesos(hoyL.reduce((t, x) => t + (Number(x.valor) || 0), 0)) + '</th></tr></table>' : '<p class="muted">Nadie ha registrado su caja hoy.</p>') + '</div>' +
+        '<div class="card"><h3 style="margin:0 0 8px;color:var(--v)">Últimos 30 días</h3>' + (cj.lista.length ? '<table><tr><th>Día</th><th>Persona</th><th class="der">Caja</th></tr>' + cj.lista.map(fila).join('') + '</table>' : '<p class="muted">Todavía no hay cajas registradas.</p>') + '</div>';
+      return;
+    }
+    const ya = cj.hoy;
+    box.innerHTML = '<div class="card" style="text-align:center;padding:26px">' + (ya
+        ? '<p class="muted" style="margin:0">Caja con que inicié hoy</p><div style="font-size:44px;font-weight:900;color:var(--v);margin:6px 0">' + pesos(ya.valor) + '</div><p class="muted" style="margin:0">🔒 Ya quedó registrada. Si hay un error, pídale la corrección a gerencia.</p><button class="btn sec peq" style="margin-top:10px" onclick="irA(\'missol\')">✋ Pedir corrección a gerencia</button>'
+        : '<p style="margin:0 0 10px;font-size:17px"><b>¿Con cuánta plata inicia su caja hoy?</b></p><input id="czValor" inputmode="numeric" placeholder="$ 0" style="font-size:30px;text-align:center;max-width:320px;font-weight:800"' + (C.vista ? ' disabled' : '') + '><div style="margin-top:12px"><button class="btn" id="czGuardar"' + (C.vista ? ' disabled' : '') + '>Guardar mi caja del día</button></div><p class="muted" style="margin:10px 0 0">Se registra una sola vez al día. Después solo gerencia la puede corregir.</p>' + (C.vista ? '<p class="muted"><b>Vista de gerencia: aquí ella escribe su caja.</b></p>' : '') + '<div id="czMsg"></div>') +
+      '</div><div class="card"><h3 style="margin:0 0 8px;color:var(--v)">Mis cajas anteriores</h3>' + (cj.lista.filter(x => x.fecha !== hoy).length ? '<table>' + cj.lista.filter(x => x.fecha !== hoy).map(fila).join('') + '</table>' : '<p class="muted">Desde hoy empieza su historial de cajas.</p>') + '</div>';
+    const inp = $('czValor');
+    if (inp) inp.oninput = () => { const v = inp.value.replace(/\D/g, ''); inp.value = v ? '$ ' + Number(v).toLocaleString('es-CO') : ''; };
+    if ($('czGuardar') && !C.vista) $('czGuardar').onclick = async () => {
+      const v = Number((inp.value || '').replace(/\D/g, ''));
+      if (!v) return msg('czMsg', 'Escriba el valor de su caja.', 'mal');
+      if (!confirm('¿Registrar su caja de hoy por ' + pesos(v) + '? Después solo gerencia la puede corregir.')) return;
+      $('czGuardar').disabled = true;
+      const { error } = await sb.from('caja').insert({ fecha: hoyISO(), tipo: 'BASE', descripcion: 'CAJA DEL DÍA', valor: v, registrado_por: YO.nombre });
+      if (error) { $('czGuardar').disabled = false; return msg('czMsg', 'No se guardó: ' + error.message, 'mal'); }
+      toast('✅ Caja del día registrada: ' + pesos(v)); cajaDia();
+    };
+  }
+
   window.cuadrosEntrar = function () { estilos(); barra(); pintar(); };
 
   /* ===== Gerencia: «Ver como…» (solo para mirar; lo que se guarde queda a nombre de gerencia) ===== */
