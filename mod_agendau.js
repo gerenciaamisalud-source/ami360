@@ -8,7 +8,7 @@
 (function () {
   const A = { esp: [], filtro: null, fecha: null, tok: 0 };
   const hm = m => ('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + (m % 60)).slice(-2);
-  const mn = t => { const p = String(t || '').split(':'); return (+p[0]) * 60 + (+p[1] || 0); };
+  const mn = t => { const x = String(t || '').toLowerCase(), m = x.match(/(\d{1,2}):(\d{2})/); if (!m) return -1; let h = +m[1]; if (/p\.?\s*m/.test(x) && h < 12) h += 12; if (/a\.?\s*m/.test(x) && h === 12) h = 0; return h * 60 + (+m[2]); };
   const TIPOS = [['PARTICULAR', 'Particular'], ['PARTICULAR_10', 'Particular 10%'], ['TTP', 'TTP'], ['CONVENIO', 'Convenio']];
   const ETQ2 = { TTP: 'TTP', PARTICULAR: 'Particular', PARTICULAR_10: 'Particular 10%', CONVENIO: 'Convenio' };
   const EST = { AGENDADA: ['⏳ Agendada', '#1c5d93'], CONFIRMADA: ['✅ Confirmó', '#0f8a63'], LLEGO: ['🚪 Llegó', '#6a3fb0'], ATENDIDA: ['💵 Atendida', '#0f6f5c'], 'NO ASISTIÓ': ['✖ No asistió', '#c0392b'], CANCELADA: ['🗑 Cancelada', '#7a7a7a'], PENDIENTE: ['📞 Por llamar', '#c46200'], 'FECHA PENDIENTE': ['📅 Fecha pendiente', '#c46200'] };
@@ -101,13 +101,20 @@
       if (d.getDay() === 0) { $('anInfo').textContent = 'Los domingos no se atiende.'; return; }
       const aviso = (e.dias || []).length && e.dias.indexOf(letra) < 0 ? ' Ojo: normalmente no atiende ese día (atiende: ' + e.dias.join(' ') + ').' : '';
       /* Turnos: los que tenga configurados la especialidad; si no tiene, de 7:00 a. m. a 5:00 p. m. (sábados hasta las 12:00) */
-      const tramos = e.manana_desde || e.tarde_desde ? [[e.manana_desde, e.manana_hasta], [e.tarde_desde, e.tarde_hasta]] : [['07:00', d.getDay() === 6 ? '12:00' : '17:00']];
+      /* v115: si el especialista registró jornada ese día, se usa su hora de inicio y fin; los sábados hasta las 12:00 */
+      const { data: J } = await sb.from('esp_jornadas').select('desde,hasta').eq('especialidad', e.nombre).eq('fecha', f).maybeSingle();
+      let tramos = J ? [[String(J.desde).slice(0, 5), String(J.hasta).slice(0, 5)]] : e.manana_desde || e.tarde_desde ? [[e.manana_desde, e.manana_hasta], [e.tarde_desde, e.tarde_hasta]] : [['07:00', '17:00']];
+      if (d.getDay() === 6) tramos = tramos.map(([a, b]) => [a, b && mn(b) > mn('12:00') ? '12:00' : b]);
+      const jor = J ? ' Jornada de ese día: ' + String(J.desde).slice(0, 5) + ' a ' + String(J.hasta).slice(0, 5) + '.' : '';
       const libres = []; tramos.forEach(([a, b]) => { if (a && b) for (let m = mn(a); m + (e.minutos_cita || 20) <= mn(b); m += (e.minutos_cita || 20)) libres.push(hm(m)); });
-      const { data } = await sb.from('citas').select('hora,estado,codigo').eq('fecha', f).eq('especialidad', e.nombre); const oc = {}; (data || []).forEach(c => { if (!/CANCEL|REASIGN|NO ASIST/i.test(c.estado) && (!mov || c.codigo !== mov.codigo)) oc[c.hora] = 1; });
+      const { data } = await sb.from('citas').select('hora,estado,codigo').eq('fecha', f).eq('especialidad', e.nombre); const oc = {}; (data || []).forEach(c => { if (!/CANCEL|REASIGN|NO ASIST/i.test(c.estado) && (!mov || c.codigo !== mov.codigo)) oc[hm(mn(c.hora))] = 1; });
       let L = libres; if (f === hoyISO()) { const n = new Date(Date.now() - 5 * 3600e3), lim = n.getUTCHours() * 60 + n.getUTCMinutes(); L = L.filter(h => mn(h) >= lim); }
       hb.innerHTML = L.map(h => '<button type="button" class="chip" data-anh="' + h + '"' + (oc[h] ? ' disabled style="opacity:.35;text-decoration:line-through"' : '') + '>' + h + '</button>').join('') || '<span class="muted">Sin horas ese día.</span>';
-      hb.querySelectorAll('[data-anh]:not([disabled])').forEach(b => b.onclick = () => { H = b.dataset.anh; hb.querySelectorAll('[data-anh]').forEach(x => x.classList.toggle('on', x === b)); });
-      $('anInfo').textContent = L.filter(h => !oc[h]).length + ' horas libres · citas de ' + (e.minutos_cita || 20) + ' min.' + aviso; };
+      hb.querySelectorAll('[data-anh]:not([disabled])').forEach(b => b.onclick = () => { window._agYa = false; H = b.dataset.anh; hb.querySelectorAll('[data-anh]').forEach(x => x.classList.toggle('on', x === b)); });
+      $('anInfo').textContent = L.filter(h => !oc[h]).length + ' horas libres · citas de ' + (e.minutos_cita || 20) + ' min.' + jor + aviso;
+      if (f === hoyISO() && !mov) { const ya = document.createElement('button'); ya.type = 'button'; ya.className = 'chip'; ya.style.cssText = 'background:#fff4e0;border-color:#e0620c;color:#c46200;font-weight:700'; ya.textContent = '🚶 Llegó sin cita: atender ya';
+        ya.onclick = () => { const n = new Date(Date.now() - 5 * 3600e3); H = hm(n.getUTCHours() * 60 + n.getUTCMinutes()); hb.querySelectorAll('[data-anh]').forEach(x => x.classList.remove('on')); ya.classList.add('on'); window._agYa = true; $('anInfo').textContent = 'Se agenda para ahora (' + H + ') y queda en sala de espera.'; };
+        hb.prepend(ya); } };
     $('anEsp').onchange = horas; $('anFecha').onchange = horas; $('anSin').onchange = horas; horas();
     $('anDoc').oninput = async () => { const doc = $('anDoc').value.replace(/\D/g, ''); if (doc.length < 5) return;
       const [t, p] = await Promise.all([sb.from('ttp').select('nombre').eq('documento', doc).maybeSingle(), sb.from('pacientes').select('nombre,celular').eq('documento', doc).maybeSingle()]);
@@ -120,6 +127,7 @@
       if (!e) return msg('anMsg', 'Elija el servicio.', 'mal'); if (nom.length < 5) return msg('anMsg', 'Escriba nombre y apellido.', 'mal'); if (doc.length < 4) return msg('anMsg', 'Escriba la cédula.', 'mal');
       if (!sin && !$('anFecha').value) return msg('anMsg', 'Elija la fecha.', 'mal'); if (!sin && !hora) return msg('anMsg', 'Toque una hora libre.', 'mal');
       const campos = { especialidad: e.nombre, profesional: e.profesional || null, fecha: sin ? null : $('anFecha').value, hora, celular: cel || null, tipo_usuario: ETQ2[$('anTipo').value], motivo: $('anMot').value.trim() || null, estado: sin ? 'FECHA PENDIENTE' : 'AGENDADA', seccion: (typeof ACI_MAPA !== 'undefined' && ACI_MAPA[e.nombre]) || (/PSICOL/i.test(e.nombre) ? 'CONSULTA' : 'PROCEDIMIENTOS'), asignada_por: YO.nombre };
+      if (window._agYa) { campos.asistencia = 'LLEGÓ'; window._agYa = false; }
       $('anGuardar').disabled = true; let error, codigo;
       if (mov || sol) { codigo = (mov || sol).codigo; const ok = await cambiar(mov || sol, Object.assign(campos, mov ? {} : { paciente: nom, documento: doc }), { estado: campos.estado, fecha: campos.fecha, hora, por: YO.nombre }); error = ok ? null : { message: 'no se guardó' }; }
       else { const t = new Date(Date.now() - 5 * 3600e3).toISOString(); codigo = 'N' + t.slice(2, 4) + t.slice(5, 7) + t.slice(8, 10) + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();

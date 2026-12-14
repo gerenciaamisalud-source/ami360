@@ -922,7 +922,7 @@ $('bGuardar').onclick = async () => {
 
 
 /* ===== Agenda ===== */
-const ACI_MAPA = { 'Medicina general': 'CONSULTA', 'Medicina interna': 'MEDICINA_INTERNA', 'Ginecología': 'GINECOLOGIA', 'Dermatología': 'DERMATOLOGIA', 'Otorrinolaringología': 'OTORRINOLARINGOLOGIA', 'Ecografías y radiología': 'RADIOLOGIA', 'Medicina laboral': 'MEDICINA_LABORAL', 'Laboratorio clínico': 'LABORATORIO' };
+const ACI_MAPA = { 'Medicina general': 'CONSULTA', 'Medicina interna': 'MEDICINA_INTERNA', 'Ginecología': 'GINECOLOGIA', 'Dermatología': 'DERMATOLOGIA', 'Otorrinolaringología': 'OTORRINOLARINGOLOGIA', 'Ecografías y radiología': 'RADIOLOGIA', 'Medicina laboral': 'MEDICINA_LABORAL', 'Laboratorio clínico': 'LABORATORIO', 'Urología': 'UROLOGIA', 'Psicología': 'CONSULTA' };
 const ETQ = { TTP: 'TTP', PARTICULAR: 'Particular', PARTICULAR_10: 'Particular 10%', CONVENIO: 'Convenio' };
 const usuDe = t => { const s = String(t || '').toUpperCase(); return /TTP/.test(s) ? 'TTP' : /CONV/.test(s) ? 'CONVENIO' : /10/.test(s) ? 'PARTICULAR_10' : 'PARTICULAR'; };
 let ESPS = [], CITAS = [], ESPERA = [];
@@ -2967,8 +2967,8 @@ async function miManual(){
 <script src="mod_res256.js?v=45"></script>
 <script src="mod_cuadros.js?v=110"></script>
 <script src="mod_templab.js?v=89"></script>
-<script src="mod_agendau.js?v=105"></script>
-<script src="mod_hc.js?v=113"></script>
+<script src="mod_agendau.js?v=115"></script>
+<script src="mod_hc.js?v=115"></script>
 <script src="mod_hc_ia.js?v=114"></script>
 </body>
 </html>

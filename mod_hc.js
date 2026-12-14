@@ -240,31 +240,60 @@
       firmadas: Hs.filter(x => x.estado === 'FIRMADA' && String(x.firmada_en || '').slice(0, 10) === hoy).length, borradores: Hs.filter(x => x.estado === 'BORRADOR').length };
   };
 
-  /* «Tus pacientes»: solo los que atención al usuario marcó que llegaron/asistieron hoy */
+  /* «Tus pacientes»: la jornada de hoy o, si hoy no viene, la próxima; + «Mi liquidación» y «Mi próxima agenda» */
+  const pes = v => '$' + Math.round(Number(v) || 0).toLocaleString('es-CO');
+  const h12 = t => { const x = String(t || ''); if (/m\.?$/i.test(x.trim())) return x; const m = x.match(/(\d{1,2}):(\d{2})/); if (!m) return x; let h = +m[1]; const ap = h >= 12 ? 'p. m.' : 'a. m.'; if (h > 12) h -= 12; if (h === 0) h = 12; return h + ':' + m[2] + ' ' + ap; };
+  const minDe = t => { const x = String(t || '').toLowerCase(), m = x.match(/(\d{1,2}):(\d{2})/); if (!m) return 9999; let h = +m[1]; if (/p\.?\s*m/.test(x) && h < 12) h += 12; return h * 60 + (+m[2]); };
   window.hcMiDia = async function () {
-    const esp = await miEspecialidad(), hoy = hoyISO();
-    let q = sb.from('citas').select('*').eq('fecha', hoy).order('hora'); if (esp) q = q.eq('especialidad', esp);
-    const { data } = await q; const T = (data || []).filter(c => !/CANCEL|REASIGN/i.test(c.estado));
-    const L = T.filter(c => c.asistencia === 'LLEGÓ' || c.asistencia === 'ASISTIÓ' || c.estado === 'ATENDIDA'), espera = T.length - L.length;
+    const esp = await miEspecialidad(), hoy = hoyISO(), sec = (typeof ACI_MAPA !== 'undefined' && ACI_MAPA[esp]) || '';
+    const [cf, jf] = await Promise.all([sb.from('citas').select('fecha,estado').eq('especialidad', esp || '-').gte('fecha', hoy).order('fecha').limit(200), sb.from('esp_jornadas').select('*').eq('especialidad', esp || '-').gte('fecha', hoy).order('fecha')]);
+    const fechas = [...new Set((cf.data || []).filter(c => !/CANCEL|REASIGN/i.test(c.estado)).map(c => c.fecha).concat((jf.data || []).map(j => j.fecha)))].sort();
+    const f = fechas.includes(hoy) ? hoy : (fechas[0] || hoy), esHoy = f === hoy, J = (jf.data || []).find(j => j.fecha === f);
+    const { data } = await sb.from('citas').select('*').eq('fecha', f).eq('especialidad', esp || '-');
+    const L = (data || []).filter(c => !/CANCEL|REASIGN/i.test(c.estado)).sort((a, b) => minDe(a.hora) - minDe(b.hora));
     const cods = L.map(c => c.codigo);
     const [at, hs] = cods.length ? await Promise.all([sb.from('atenciones').select('cita_codigo,liq_esp,liq_esp_pendiente,tipo_usuario,estado').in('cita_codigo', cods), sb.from('historias').select('cita_codigo,estado').in('cita_codigo', cods)]) : [{ data: [] }, { data: [] }];
     H.miDia = {}; L.forEach(c => H.miDia[c.codigo] = c);
-    const pes = v => '$' + Math.round(Number(v) || 0).toLocaleString('es-CO');
-    let total = 0, porDef = 0;
-    const filas = L.sort((a, b) => (a.estado === 'ATENDIDA') - (b.estado === 'ATENDIDA')).map(c => {
+    let total = 0, porDef = 0, llegaron = 0;
+    const filas = L.map(c => {
       const a = (at.data || []).find(x => x.cita_codigo === c.codigo && x.estado !== 'ANULADA'), h = (hs.data || []).find(x => x.cita_codigo === c.codigo);
       const tipo = String((a && a.tipo_usuario) || c.tipo_usuario || 'Particular'), tc = /TTP/i.test(tipo) ? ['#e8f0ff', '#1c5d93'] : /CONVEN/i.test(tipo) ? ['#f3e8ff', '#6a3fb0'] : ['#e2f5ee', '#0f6f5c'];
       const it = a && Array.isArray(a.liq_esp) ? a.liq_esp : [], vl = it.reduce((x, y) => x + (Number(y.liquida) || 0), 0);
       let liq; if (!a) liq = '<span class="muted">Se calcula al cobrar</span>'; else if (a.liq_esp_pendiente || !it.length) { liq = '<span style="color:#c46200">Por definir</span>'; porDef++; } else { liq = '<b>' + pes(vl) + '</b>'; total += vl; }
-      const btn = h && h.estado === 'FIRMADA' ? ['✍️ Firmada · ver', 'btn sec'] : h ? ['📝 Continuar historia', 'btn'] : ['📝 Iniciar historia clínica', 'btn'];
-      return '<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:10px 4px;border-top:1px solid #eef3f1"><b style="min-width:80px;color:#1d3a33">' + esc(c.hora || '') + '</b>' +
-        '<div style="flex:1;min-width:210px"><b style="font-size:16px">' + esc(c.paciente || '') + '</b><br><span class="muted" style="font-size:12.5px">C.C. ' + esc(c.documento || '') + (c.estado === 'ATENDIDA' ? ' · 💵 cobrado' : ' · 🚪 en sala') + '</span></div>' +
+      const llego = c.asistencia === 'LLEGÓ' || c.asistencia === 'ASISTIÓ' || c.estado === 'ATENDIDA'; if (llego) llegaron++;
+      const est = c.estado === 'ATENDIDA' ? '💵 cobrado' : llego ? '🚪 en sala' : /NO ASIST/.test(c.estado) ? '✖ no vino' : esHoy ? '⏳ aún no llega' : '📅 agendado';
+      const btn = h && h.estado === 'FIRMADA' ? ['✍️ Firmada · ver', 'btn sec'] : h ? ['📝 Continuar historia', 'btn'] : ['📝 Iniciar historia clínica', llego ? 'btn' : 'btn sec'];
+      return '<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:10px 4px;border-top:1px solid #eef3f1;' + (llego || !esHoy ? '' : 'opacity:.75') + '"><b style="min-width:86px;color:#1d3a33">' + esc(h12(c.hora)) + '</b>' +
+        '<div style="flex:1;min-width:210px"><b style="font-size:16px">' + esc(c.paciente || '') + '</b><br><span class="muted" style="font-size:12.5px">C.C. ' + esc(c.documento || '') + ' · ' + est + (c.motivo ? ' · ' + esc(String(c.motivo).replace(/^WhatsApp IA · /, '').slice(0, 60)) : '') + '</span></div>' +
         '<span class="chip" style="background:' + tc[0] + ';color:' + tc[1] + ';font-weight:700">' + esc(/TTP/i.test(tipo) ? 'TTP' : /CONVEN/i.test(tipo) ? 'Convenio' : 'Particular') + '</span>' +
         '<div style="min-width:150px;text-align:right"><span class="muted" style="font-size:12px">Tu liquidación</span><br>' + liq + '</div>' +
         '<button class="' + btn[1] + '" onclick="window.hcAbrirCod(\'' + esc(c.codigo) + '\')">' + btn[0] + '</button></div>'; }).join('');
-    return '<div class="card" style="grid-column:1/-1;margin:0">' + (L.length ? filas +
-      '<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;border-top:2px solid #cfe7e2;padding:10px 4px 0;margin-top:4px"><span class="muted">' + (espera ? espera + ' paciente' + (espera === 1 ? '' : 's') + ' agendado' + (espera === 1 ? '' : 's') + ' que aún no llega' + (espera === 1 ? '' : 'n') : 'No hay más pacientes por llegar hoy') + '</span><span><b>Tu liquidación de hoy: ' + pes(total) + '</b>' + (porDef ? ' <span style="color:#c46200">(+ ' + porDef + ' por definir)</span>' : '') + '</span></div>'
-      : '<p style="margin:4px 0;font-size:16px">Todavía no te han pasado pacientes hoy.</p><p class="muted" style="margin:0">Cuando en atención al usuario marquen que el paciente llegó, te aparece aquí con su tipo (particular, TTP o convenio), tu liquidación y el botón para iniciar la historia clínica.' + (T.length ? ' Hoy tienes ' + T.length + ' agendado' + (T.length === 1 ? '' : 's') + '.' : '') + '</p>') + '</div>';
+    const titulo = (esHoy ? '🟢 Jornada de hoy' : '📅 Próxima jornada: ' + fTxt(f)) + (J ? ' · de ' + h12(String(J.desde).slice(0, 5)) + ' a ' + h12(String(J.hasta).slice(0, 5)) : '') + ' · ' + L.length + ' paciente' + (L.length === 1 ? '' : 's') + (esHoy ? ' · ' + llegaron + ' ya llegaron' : '');
+    const lista = '<div class="card" style="grid-column:1/-1;margin:0"><h3 style="margin:0 0 4px;color:var(--v);text-transform:none">' + esc(titulo) + '</h3>' + (L.length ? filas +
+      '<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;border-top:2px solid #cfe7e2;padding:10px 4px 0;margin-top:4px"><span class="muted">' + (esHoy ? 'Cuando atención al usuario marque «Llegó», el paciente se resalta.' : 'Atención al usuario confirma las horas con cada paciente.') + '</span><span><b>Tu liquidación de esta jornada: ' + pes(total) + '</b>' + (porDef ? ' <span style="color:#c46200">(+ ' + porDef + ' por definir)</span>' : '') + '</span></div>'
+      : '<p style="margin:4px 0">Todavía no tienes pacientes agendados. Registra abajo tu próxima jornada para que la clínica empiece a agendar.</p>') + '</div>';
+    /* Mi liquidación del mes */
+    const ini = hoy.slice(0, 8) + '01';
+    const { data: AT } = sec ? await sb.from('atenciones').select('fecha,paciente,tipo_usuario,liq_esp,liq_esp_pendiente,estado').eq('seccion', sec).gte('fecha', ini).neq('estado', 'ANULADA').order('fecha') : { data: [] };
+    let mes = 0, pend = 0; const porDia = {};
+    (AT || []).forEach(a => { const v = (Array.isArray(a.liq_esp) ? a.liq_esp : []).reduce((x, y) => x + (Number(y.liquida) || 0), 0); if (a.liq_esp_pendiente) pend++; mes += v; (porDia[a.fecha] = porDia[a.fecha] || { n: 0, v: 0 }); porDia[a.fecha].n++; porDia[a.fecha].v += v; });
+    const mesTxt = new Date(hoy + 'T12:00:00').toLocaleDateString('es-CO', { month: 'long', year: 'numeric' });
+    const liqCard = '<div class="card" style="margin:0"><h3 style="margin:0 0 6px;color:var(--v);text-transform:none">💵 Mi liquidación · ' + esc(mesTxt) + '</h3><div style="font-size:30px;font-weight:800;color:#0f6f5c">' + pes(mes) + '</div><div class="muted">' + (AT || []).length + ' paciente' + ((AT || []).length === 1 ? '' : 's') + ' atendido' + ((AT || []).length === 1 ? '' : 's') + (pend ? ' · <span style="color:#c46200">' + pend + ' por definir</span>' : '') + '</div>' +
+      (Object.keys(porDia).length ? '<table style="width:100%;margin-top:8px;font-size:13px"><tr><th style="text-align:left">Día</th><th>Pacientes</th><th style="text-align:right">Valor</th></tr>' + Object.keys(porDia).map(d => '<tr><td>' + esc(fTxt(d)) + '</td><td style="text-align:center">' + porDia[d].n + '</td><td style="text-align:right">' + pes(porDia[d].v) + '</td></tr>').join('') + '</table>' : '<p class="muted" style="margin:6px 0 0">Aquí verás lo que se te liquida por cada jornada.</p>') +
+      '<p class="muted" style="font-size:11.5px;margin:6px 0 0">Consulta particular o convenio $120.000 · TTP $75.000 · control particular o convenio $99.200 · TTP $49.600.</p></div>';
+    /* Mi próxima agenda */
+    const prox = (jf.data || []).filter(j => j.fecha > hoy || (j.fecha === hoy));
+    const agCard = '<div class="card" style="margin:0"><h3 style="margin:0 0 6px;color:var(--v);text-transform:none">📅 Mi próxima agenda</h3>' +
+      (prox.length ? prox.map(j => '<div style="padding:4px 0;border-bottom:1px dashed #cfe7e2"><b style="text-transform:capitalize">' + esc(fTxt(j.fecha)) + '</b> · ' + esc(h12(String(j.desde).slice(0, 5))) + ' a ' + esc(h12(String(j.hasta).slice(0, 5))) + '</div>').join('') : '<p class="muted" style="margin:0">Sin fechas registradas.</p>') +
+      '<p style="margin:10px 0 4px;font-weight:700">¿Cuándo vuelves?</p><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px"><div><label style="font-size:12px">Fecha</label><input type="date" id="hcJF" min="' + hoy + '"></div><div><label style="font-size:12px">Desde</label><input type="time" id="hcJD" value="08:00" step="1200"></div><div><label style="font-size:12px">Hasta</label><input type="time" id="hcJH" value="17:00" step="1200"></div></div>' +
+      '<button class="btn" style="margin-top:8px;width:100%" onclick="window.hcJornada()">✅ Registrar mi próxima jornada</button><p class="muted" style="font-size:11.5px;margin:6px 0 0">Queda de una vez en la agenda de la clínica (citas cada 20 min), en la página web y le llega el aviso a gerencia para la publicidad.</p></div>';
+    return lista + '<div style="grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px">' + liqCard + agCard + '</div>';
+  };
+  window.hcJornada = async function () {
+    const f = $('hcJF').value, d = $('hcJD').value, h = $('hcJH').value; if (!f) return toast('Escoja la fecha en que vuelve.');
+    const { error } = await sb.rpc('esp_jornada_guardar', { p_fecha: f, p_desde: d, p_hasta: h, p_especialidad: await miEspecialidad() });
+    if (error) return toast('No se pudo registrar: ' + error.message);
+    toast('✅ Jornada registrada: ' + fTxt(f) + '. Ya se puede agendar.'); irA('cuadros');
   };
   window.hcAbrirCod = cod => { const c = H.miDia && H.miDia[cod]; if (c) { H.aCuadros = true; abrir(c); } };
   /* Ejemplo para mostrar el formato (no guarda nada) */
