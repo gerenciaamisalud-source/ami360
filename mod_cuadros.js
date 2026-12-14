@@ -213,7 +213,7 @@
     el.querySelectorAll('[data-cztub], [data-czir="tubos"]').forEach(b => b.onclick = () => tubosVista());
     el.querySelectorAll('[data-czlabr]').forEach(b => b.onclick = () => labDia(hoyISO(), 'resultados'));
     el.querySelectorAll('[data-czcons]').forEach(b => b.onclick = () => consVista(hoyISO(), null));
-    el.querySelectorAll('[data-czir="labdia"]').forEach(b => { if (esBact()) { b.setAttribute('data-czlabr', '1'); b.querySelector('b').textContent = 'Resultados del laboratorio'; b.querySelector('small').textContent = 'Cargar PDF, pendientes y firma'; } else b.setAttribute('data-czlabd', '1'); });
+    el.querySelectorAll('[data-czir="labdia"]').forEach(b => { if (esBact()) { b.setAttribute('data-czlabr', '1'); b.querySelector('b').textContent = 'Resultados del laboratorio'; b.querySelector('small').textContent = 'Cargar PDF y pendientes'; } else b.setAttribute('data-czlabd', '1'); });
     el.querySelectorAll('[data-czlabr]').forEach(b => b.onclick = () => labDia(hoyISO(), 'resultados'));
     el.querySelectorAll('[data-czlabd]').forEach(b => b.onclick = () => labDia(hoyISO(), 'muestras'));
     if (YO.rol === 'LABORATORIO' && window.tlVista) el.querySelectorAll('[data-czir="ambiente"], [data-cztemp]').forEach(b => { b.removeAttribute('data-czir'); b.onclick = () => window.tlVista(); });
@@ -455,7 +455,7 @@
         '<table><tr><th>Examen</th>' + TUBOS.map(t => '<th class="c">' + t[0].charAt(0) + t[0].slice(1).toLowerCase() + '</th>').join('') + '<th class="c">Remisión</th><th>Laboratorio</th></tr>' +
         L.map(x => '<tr><td>' + e(x.examen) + '</td>' + TUBOS.map(t => '<td class="c">' + caja(x.utilizo_tubo && x.tubo === t[0]) + '</td>').join('') + '<td class="c">' + caja(esRem(x)) + '</td><td>' + e(esRem(x) ? (x.laboratorio_ext || '') : '') + '</td></tr>').join('') + '</table>' +
         '<p class="m">Tubos usados: <b>' + (tb.length ? tb.map(t => t.charAt(0) + t.slice(1).toLowerCase()).join(', ') : '—') + '</b> · Exámenes: <b>' + L.length + '</b> · De remisión: <b>' + L.filter(esRem).length + '</b></p>' +
-        '<div class="firmas">' + firma(f.firma_muestra, f.muestra_por, f.muestra_en, 'Toma de muestra') + firma(f.firma_proceso, f.procesado_por, f.procesado_en, 'Bacterióloga · procesado') + '</div></section>'; };
+        '<div class="firmas">' + firma(f.firma_muestra, f.muestra_por, f.muestra_en, 'Toma de muestra') + '</div></section>'; };
     w.document.write('<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Comandas ' + e(fecha) + '</title><style>' +
       'body{font-family:system-ui,Arial,sans-serif;color:#12312b;margin:0}section{padding:16px 22px;page-break-after:always;max-width:780px;margin:auto}section:last-child{page-break-after:auto}' +
       '.cab{display:flex;justify-content:space-between;border-bottom:3px solid #0f6f5c;padding-bottom:6px;margin-bottom:8px}.marca{color:#0f6f5c;font-size:20px}.tit{font-size:16px}.der{text-align:right}' +
@@ -566,7 +566,7 @@
               : '<label style="display:flex;gap:10px;align-items:center;padding:6px 8px;margin:3px 0;border-radius:10px;background:#f4faf8;border:1.5px solid #dcece6;text-transform:none;font-weight:400;font-size:14px;color:#1d3a33"><input type="checkbox" data-ldpen="' + i + '" value="' + esc(x.examen) + '"' + (f.procesado_en ? ' disabled' : '') + (pend ? ' checked' : '') + ' style="width:18px;height:18px;flex:none;margin:0"><span style="flex:1"><b>' + esc(x.examen) + '</b><br><span style="font-size:12.5px;color:#0f6f5c">🔬 Se procesa aquí</span> ' + (function () { const t = x.utilizo_tubo && TUBOS.find(z => z[0] === x.tubo); return t ? '<span style="display:inline-flex;align-items:center;gap:5px;margin-left:8px;font-size:12.5px;font-weight:700;color:#1d3a33">· Debió llegar en tubo <span style="background:' + t[1] + ';color:#fff;border-radius:6px;padding:1px 8px">' + t[0].charAt(0) + t[0].slice(1).toLowerCase() + '</span></span>' : '<span style="margin-left:8px;font-size:12.5px;color:#c46200;font-weight:700">· Lina no marcó tubo</span>'; })() + '</span><span style="font-size:12px;color:#c46200;font-weight:700;text-align:right">⏳ Marque SOLO si este examen<br>NO viene en el PDF</span></label>'; }).join('') + '</div>';
         const acc = pest === 'muestras'
           ? '<button class="btn sec peq" data-ldcom="' + i + '">🖨️ Comanda</button>' + (f.muestra_en ? chipF('✍️ Muestra firmada ' + hora(f.muestra_en) + ' · ' + primerNombre(f.muestra_por), '#6a3fb0') : '<button class="btn peq" data-ldmu="' + i + '">✍️ Firmar toma de muestra</button>')
-          : (f.procesado_en ? chipF('✅ Procesado y firmado ' + hora(f.procesado_en) + ' · ' + primerNombre(f.procesado_por), '#0f6f5c') + (f.pendientes ? ' <button class="btn peq" data-ldrr="' + i + '" style="background:#e0620c">📦 Cargar resultado pendiente</button>' : '') : (f.muestra_en ? '<button class="btn peq" data-ldpr="' + i + '">📄 Cargar PDF y firmar procesado</button>' : chipF('Falta la firma de toma de muestra', '#c46200')));
+          : (f.procesado_en ? chipF('✅ Publicado ' + hora(f.procesado_en) + ' · ' + primerNombre(f.procesado_por), '#0f6f5c') + (f.pendientes ? ' <button class="btn peq" data-ldrr="' + i + '" style="background:#e0620c">📦 Cargar resultado pendiente</button>' : '') : (f.muestra_en ? '<button class="btn peq" data-ldpr="' + i + '">📄 Cargar PDF y publicar</button>' : chipF('Falta la firma de toma de muestra', '#c46200')));
         return '<div class="card" style="border-left:6px solid ' + (pest === 'muestras' ? '#6a3fb0' : '#0f6f5c') + ';padding:14px 16px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><div><b style="font-size:16.5px">' + (i + 1) + '. ' + esc(f.paciente || '') + '</b><br><span class="muted">C.C. ' + esc(f.documento) + ' · comanda enviada ' + hora(f.enviado_en) + (f.enviado_por ? ' por ' + esc(primerNombre(f.enviado_por)) : '') + '</span></div><span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span style="background:#1c5d93;color:#fff;border-radius:20px;padding:4px 12px;font-weight:800">' + L.length + (L.length === 1 ? ' examen' : ' exámenes') + '</span>' + acc + '</span></div>' + tabla +
           (pest === 'resultados' && f.pendientes ? '<div class="aviso nar" style="margin-top:8px">⏳ Pendiente: ' + esc(f.pendientes) + '</div>' : '') + '</div>'; }).join('');
     const recargar = () => labDia(fecha, pest);
@@ -607,7 +607,7 @@
         const alertas = ((al.data && (al.data.pendientes || []).concat(al.data.recientes || [])) || []).filter(x => String(x.documento || x.cedula || '') === String(f.documento) && String(x.fecha || '').slice(0, 10) === fecha && !/DESCART/i.test(x.estado || ''));
         if (alertas.length && A.estado === 'NORMAL') A.estado = 'REVISION';
         const ok = await revisarLectura(f, A, alertas, pen); if (!ok) return;
-        const img = await pedirFirma('Firmar resultados procesados · ' + f.paciente, YO.nombre); if (!img) return;
+        const img = null; /* v96: Paula ya no firma aquí; el PDF del sistema del laboratorio trae su firma */
         const pc = await sb.from('pacientes').select('celular').eq('documento', f.documento).maybeSingle().then(r => r, () => ({}));
         const cel = String(pc && pc.data && pc.data.celular || '').replace(/\D/g, '').slice(-10);
         const ruta = f.documento + '/' + fecha + '_' + Date.now() + '.pdf';
@@ -635,7 +635,7 @@
         if (a.size > 10 * 1024 * 1024) { toast('El PDF pesa más de 10 MB.'); return res(false); }
         let A; try { A = await analizarPdf(a, f, X); } catch (e) { A = { error: e.message, paciente: false, examenes: X.map(x => ({ examen: x.examen, ok: false })), valores: [], fuera: [], estado: 'DUDA' }; }
         const ok = await revisarLectura(f, A, [], []); if (!ok) return res(false);
-        const img = await pedirFirma('Firmar resultado de remisión · ' + f.paciente, YO.nombre); if (!img) return res(false);
+        const img = null; /* v96: sin firma de la bacterióloga */
         const pc = await sb.from('pacientes').select('celular').eq('documento', f.documento).maybeSingle().then(r => r, () => ({}));
         const cel = String(pc && pc.data && pc.data.celular || '').replace(/\D/g, '').slice(-10);
         const ruta = f.documento + '/' + fecha + '_rem_' + Date.now() + '.pdf';
@@ -700,7 +700,7 @@
         (!A.paciente ? '<label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" id="rvP"> Revisé y sí es el PDF de este paciente</label>' : '') +
         (A.examenes.some(x => !x.ok) ? '<label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" id="rvE"> Revisé: los exámenes en rojo sí están en el PDF (o los marco como pendientes)</label>' : '') +
         (A.estado === 'REVISION' ? '<label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" id="rvR"> Confirmo los valores alterados (verificados por la bacterióloga)</label>' : '') +
-        '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn" id="rvOk">Firmar, publicar y avisar al paciente</button><button class="btn sec" id="rvX">Cancelar</button></div><div id="rvMsg"></div></div>';
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn" id="rvOk">Publicar y avisar al paciente</button><button class="btn sec" id="rvX">Cancelar</button></div><div id="rvMsg"></div></div>';
       document.body.appendChild(d);
       d.querySelector('#rvX').onclick = () => { d.remove(); res(false); };
       d.querySelector('#rvOk').onclick = () => { const q = id => d.querySelector(id);
