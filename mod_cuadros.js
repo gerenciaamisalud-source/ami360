@@ -157,7 +157,7 @@
     const cs = await consultasDe(hoyISO());
     out.push('<div class="cz-k p5" data-ico="🩺" data-czcons="1"><i>🩺</i><span>Consultas que facturé</span><b>' + cs.total + ' · ' + pesos(cs.valor) + '</b><small>' + (cs.porTipo.MG + cs.porTipo.CMG) + ' médicas · ' + (cs.porTipo.PS + cs.porTipo.TP) + ' de psicología · ' + cs.porTipo.LE + ' lectura' + (cs.porTipo.LE === 1 ? '' : 's') + '</small></div>');
     const MA = await misAtHoy(), esp = MA.filter(a => ESPS.some(e => e[0] === a.seccion)), espVal = esp.reduce((x, a) => x + (Number(a.valor) || 0), 0);
-    out.push('<div class="cz-k p3" data-ico="👩‍⚕️" data-czesp="1"><i>👩‍⚕️</i><span>Especialistas que facturé</span><b>' + esp.length + ' · ' + pesos(espVal) + '</b><small>' + (esp.length ? [...new Set(esp.map(a => (ESPS.find(e => e[0] === a.seccion) || [, a.seccion])[1]))].join(', ') : 'Toque para registrar') + '</small></div>');
+    out.push('<div class="cz-k p3" data-ico="👩‍⚕️" data-czesp="1"><i>👩‍⚕️</i><span>Especialistas que facturé</span><b>' + esp.length + ' · ' + pesos(espVal) + '</b><small>' + (esp.length ? [...new Set(esp.map(a => (ESPS.find(e => e[0] === a.seccion) || [, a.seccion])[1]))].join(', ') : 'Toque para agendar o atender') + '</small></div>');
     [['PROCEDIMIENTOS', 'p4', 'Procedimientos que facturé'], ['ESTETICA', 'p1', 'Estética que facturé']].forEach(z => { const L = MA.filter(a => a.seccion === z[0]), E = SECX.find(e => e[0] === z[0]);
       out.push('<div class="cz-k ' + z[1] + '" data-ico="' + E[2] + '" data-czsec="' + z[0] + '"><i>' + E[2] + '</i><span>' + z[2] + '</span><b>' + L.length + ' · ' + pesos(L.reduce((x, a) => x + (Number(a.valor) || 0), 0)) + '</b><small>Toque para registrar' + (z[0] === 'ESTETICA' ? ' o crear un procedimiento' : '') + '</small></div>'); });
     const G = await gastosDe(hoyISO()), gVal = G.reduce((x, g) => x + (Number(g.valor) || 0), 0);
@@ -350,14 +350,15 @@
   }
   async function espVista() {
     const sec = $('t-cuadros'); window.scrollTo(0, 0); document.body.classList.add('fuera-cuadros');
-    sec.innerHTML = '<div class="cz-hero"><div style="font-size:40px">👩‍⚕️</div><div><h2>Especialistas que facturé</h2><p>Toque la especialidad para registrar al paciente</p></div><button class="cz-salir" id="czVolver">⬅ Mis cuadros</button></div>' +
-      '<div class="cz-mods" style="margin-bottom:12px">' + ESPS.map(e => '<button class="cz-m a" data-ico="' + e[2] + '" data-esp="' + e[0] + '"><span class="ic">' + e[2] + '</span><b>' + esc(e[1]) + '</b><small>Registrar paciente</small></button>').join('') + '</div><div id="espForm"></div><div id="espBox"><div class="card"><p class="muted">Cargando…</p></div></div>';
+    sec.innerHTML = '<div class="cz-hero"><div style="font-size:40px">👩‍⚕️</div><div><h2>Especialistas</h2><p>Cada paciente empieza con su cita: toque la especialidad para agendar, y cuando llegue, «Atender y cobrar»</p></div><button class="cz-salir" id="czVolver">⬅ Mis cuadros</button></div>' +
+      '<div class="cz-mods" style="margin-bottom:12px">' + ESPS.map(e => '<button class="cz-m a" data-ico="' + e[2] + '" data-esp="' + e[0] + '"><span class="ic">' + e[2] + '</span><b>' + esc(e[1]) + '</b><small>Agendar · confirmar · atender y cobrar</small></button>').join('') + '</div><div id="espForm"></div><div id="espBox"><div class="card"><p class="muted">Cargando…</p></div></div>';
     $('czVolver').onclick = () => irA('cuadros');
-    sec.querySelectorAll('[data-esp]').forEach(b => b.onclick = () => espForm(b.dataset.esp));
+    const ESP_AG = { DERMATOLOGIA: 'dermatolog', GINECOLOGIA: 'ginecolog', MEDICINA_INTERNA: 'medicina interna', OTORRINOLARINGOLOGIA: 'otorrino', RADIOLOGIA: 'radiolog', MEDICINA_LABORAL: 'laboral', UROLOGIA: 'urolog' };
+    sec.querySelectorAll('[data-esp]').forEach(b => b.onclick = () => window.agUServicio ? window.agUServicio(ESP_AG[b.dataset.esp] || b.dataset.esp) : espForm(b.dataset.esp));
     const L = (await misAtHoy()).filter(a => ESPS.some(e => e[0] === a.seccion)); if (!$('espBox')) return;
     const tot = L.reduce((x, a) => x + (Number(a.valor) || 0), 0);
     $('espBox').innerHTML = '<div class="card"><h3 style="margin:0 0 8px;color:var(--v)">Hoy: ' + L.length + ' · ' + pesos(tot) + '</h3>' + (L.length ? '<table><tr><th>Especialidad</th><th>Paciente</th><th>Servicios</th><th>Tipo</th><th>Pago</th><th class="der">Valor</th></tr>' +
-      L.map(a => '<tr><td>' + esc((ESPS.find(e => e[0] === a.seccion) || [, a.seccion])[1]) + '</td><td><b>' + esc(a.paciente || '') + '</b><br><span class="muted" style="font-size:12px">C.C. ' + esc(a.documento || '') + '</span></td><td style="font-size:12.5px">' + esc((a.servicios || []).join(', ')) + '</td><td>' + esc(a.tipo_usuario || '') + '</td><td>' + esc(a.forma_pago || '') + '</td><td class="der">' + pesos(a.valor || 0) + '</td></tr>').join('') + '</table>' : '<p class="muted" style="margin:0">Todavía no ha registrado especialistas hoy.</p>') + '</div>';
+      L.map(a => '<tr><td>' + esc((ESPS.find(e => e[0] === a.seccion) || [, a.seccion])[1]) + '</td><td><b>' + esc(a.paciente || '') + '</b><br><span class="muted" style="font-size:12px">C.C. ' + esc(a.documento || '') + '</span></td><td style="font-size:12.5px">' + esc((a.servicios || []).join(', ')) + '</td><td>' + esc(a.tipo_usuario || '') + '</td><td>' + esc(a.forma_pago || '') + '</td><td class="der">' + pesos(a.valor || 0) + '</td></tr>').join('') + '</table>' : '<p class="muted" style="margin:0">Todavía no ha atendido especialistas hoy.</p>') + '</div>';
   }
   async function espForm(seccion) {
     const E = SECX.find(e => e[0] === seccion), F = { usu: 'PARTICULAR', pago: 'EFECTIVO', sel: {} }, box = $('espForm'); window.scrollTo(0, 0);
