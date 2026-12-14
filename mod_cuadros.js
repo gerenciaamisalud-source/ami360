@@ -131,6 +131,8 @@
     if (soloLab) await cargarBact();
     if (soloLab && esBact()) {
       const lq = await sb.from('lab_flujo').select('documento,muestra_en,procesado_en').eq('fecha', hoyISO()).not('enviado_en', 'is', null).then(r => r, () => ({})); const LQ = lq && lq.data || [];
+      { const rr = await sb.from('lab_examenes').select('id', { count: 'exact', head: true }).eq('remision', true).gte('fecha', '2026-12-14').then(r => r, () => ({}));
+        out.push('<a class="cz-k p4" data-ico="📥" href="' + URL_REMISION + '" target="_blank" rel="noopener" style="text-decoration:none;cursor:pointer"><i>📥</i><span>Descargar laboratorios remitidos</span><b style="font-size:20px">Abrir Enterprise</b><small>' + (rr && rr.count || 0) + ' examen(es) de remisión desde el 14 dic · ingrese con su usuario y clave, descargue el PDF y súbalo en «Resultados» con «📦 Cargar resultado pendiente»</small></a>'); }
       out.push('<div class="cz-k p1" data-ico="📄" data-czlabr="1"><i>📄</i><span>Resultados del día</span><b>' + LQ.filter(x => !x.procesado_en).length + ' por procesar</b><small>' + LQ.filter(x => x.procesado_en).length + ' procesados · ' + LQ.filter(x => !x.muestra_en).length + ' esperando la muestra</small></div>');
     }
     if (soloLab) {
