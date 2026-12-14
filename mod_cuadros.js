@@ -124,6 +124,9 @@
       const inv = esBact() ? null : await tubosStock().catch(() => null);
       if (inv) { const bajos = TUBOS.filter(t => inv.stock[t[0]] < TUBO_MIN);
         out.push('<div class="cz-k ' + (bajos.length ? 'p5' : 'p4') + '" data-ico="🧪" data-cztub="1"><i>🧪</i><span>Inventario de tubos</span><b>' + TUBOS.reduce((a, t) => a + Math.max(0, inv.stock[t[0]]), 0) + '</b><small>' + TUBOS.map(t => t[0].charAt(0) + t[0].slice(1).toLowerCase() + ' ' + inv.stock[t[0]]).join(' · ') + (bajos.length ? ' · <b style="color:#c0392b">⚠ pedir ' + bajos.map(t => t[0].toLowerCase()).join(', ') + '</b>' : '') + '</small></div>'); }
+      if (!esBact() && window.tlEstadoHoy) { try { const e = await window.tlEstadoHoy(); const st = t => e[t.toLowerCase()] ? (e[t.toLowerCase()].fuera ? '⚠' : '✓') : '✗';
+        const falta = e.habil && (!e.am || (e.llevaPM && !e.pm && new Date(Date.now() - 5 * 3600e3).getUTCHours() >= 12));
+        out.push('<div class="cz-k ' + (falta ? 'p5' : 'p1') + '" data-ico="🌡" data-cztemp="1"><i>🌡</i><span>Temperatura y humedad</span><b>' + (!e.habil ? 'Hoy no aplica' : 'Mañana ' + st('AM') + (e.llevaPM ? ' · Tarde ' + st('PM') : '')) + '</b><small>' + (falta ? '<b style="color:#c0392b">Falta registrar</b> · formato FO-LAB-06' : 'Formato FO-LAB-06 del mes') + '</small></div>'); } catch (x) {} }
       out.push('<div class="cz-k p2" data-ico="⚗" data-czlabr="1"><i>⚗</i><span>Exámenes a procesar</span><b>' + nEx + '</b><small>' + PF.length + ' paciente' + (PF.length === 1 ? '' : 's') + ' con comanda sin procesar</small></div>');
       return out.join('');
     }
@@ -193,6 +196,7 @@
     el.querySelectorAll('[data-czir="labdia"]').forEach(b => { if (esBact()) { b.setAttribute('data-czlabr', '1'); b.querySelector('b').textContent = 'Resultados del laboratorio'; b.querySelector('small').textContent = 'Cargar PDF, pendientes y firma'; } else b.setAttribute('data-czlabd', '1'); });
     el.querySelectorAll('[data-czlabr]').forEach(b => b.onclick = () => labDia(hoyISO(), 'resultados'));
     el.querySelectorAll('[data-czlabd]').forEach(b => b.onclick = () => labDia(hoyISO(), 'muestras'));
+    if (YO.rol === 'LABORATORIO' && window.tlVista) el.querySelectorAll('[data-czir="ambiente"], [data-cztemp]').forEach(b => { b.removeAttribute('data-czir'); b.onclick = () => window.tlVista(); });
     el.querySelectorAll('[data-czir]:not([data-czir="labdia"]):not([data-czir="tubos"])').forEach(b => b.onclick = () => { if (b.dataset.czhoy) window.LIQ_FECHA_IR = hoyISO(); irA(b.dataset.czir); });
   }
   /* ===== CAJA DEL DÍA (v75): cada persona registra a mano la base con que inicia; gerencia ve la de todas.
