@@ -115,7 +115,7 @@
     q.push(puedeVer('dia') ? sb.from('atenciones').select('id', { count: 'exact', head: true }).eq('fecha', hoy).neq('estado', 'ANULADA') : Promise.resolve({}));
     q.push(puedeVer('lab') ? sb.from('lab_examenes').select('id', { count: 'exact', head: true }).eq('resultado', 'EN PROCESO') : Promise.resolve({}));
     q.push(puedeVer('ttp') ? sb.from('ttp').select('documento', { count: 'exact', head: true }).eq('beneficiario', false).gt('meses_mora', 0) : Promise.resolve({}));
-    q.push(puedeVer('ttp') ? sb.from('ttp_pagos').select('valor,registrado_por,anulado').gte('fecha', ini) : Promise.resolve({}));
+    q.push(puedeVer('ttp') ? sb.from('ttp_pagos').select('valor,registrado_por,anulado,medio').gte('fecha', ini) : Promise.resolve({}));
     const [liq, cit, sol, ate, lab, mora, pag] = await Promise.all(q.map(p => Promise.resolve(p).catch(() => ({}))));
     /* Mi fila de la liquidación de hoy (cada quien ve solo la suya; en «Ver como» se busca por nombre) */
     let fila = null;
@@ -152,18 +152,26 @@
     }
     const cj = await misCajas(1);
     out.push('<div class="cz-k p1 verde" data-ico="🗃️" data-czcaja="1"><i>🗃️</i><span>Caja del día</span><b>' + (cj.hoy ? pesos(cj.hoy.valor) : 'Sin registrar') + '</b><small>' + (cj.hoy ? 'Base con que inicié hoy' : 'Toque para registrar su caja de hoy') + '</small></div>');
-    const lb = await labsDe(hoyISO());
-    out.push('<div class="cz-k p6" data-ico="🧪" data-czlab="1"><i>🧪</i><span>Laboratorios que facturé</span><b>' + (lb.error ? '—' : lb.pacientes.length + ' paciente' + (lb.pacientes.length === 1 ? '' : 's')) + '</b><small>' + (lb.error ? 'Toque para ver' : lb.n + (lb.n === 1 ? ' examen' : ' exámenes') + ' hoy' + (lb.porEnviar ? ' · <b style="color:#c46200">' + lb.porEnviar + ' por enviar al laboratorio</b>' : '')) + '</small></div>');
+    const lb = await labsDe(hoyISO()), lbVal = lb.error ? 0 : lb.pacientes.reduce((a, p) => a + p.examenes.reduce((b, x) => b + (Number(x.valor) || 0), 0), 0);
+    out.push('<div class="cz-k p6" data-ico="🧪" data-czlab="1"><i>🧪</i><span>Laboratorios que facturé</span><b>' + (lb.error ? '—' : lb.pacientes.length + ' · ' + pesos(lbVal)) + '</b><small>' + (lb.error ? 'Toque para ver' : lb.n + (lb.n === 1 ? ' examen' : ' exámenes') + ' de ' + lb.pacientes.length + ' paciente' + (lb.pacientes.length === 1 ? '' : 's') + (lb.porEnviar ? ' · <b style="color:#c46200">' + lb.porEnviar + ' por enviar al laboratorio</b>' : '')) + '</small></div>');
     const cs = await consultasDe(hoyISO());
-    out.push('<div class="cz-k p5" data-ico="🩺" data-czcons="1"><i>🩺</i><span>Consultas que facturé</span><b>' + cs.total + '</b><small>' + (cs.porTipo.MG + cs.porTipo.CMG) + ' médicas · ' + (cs.porTipo.PS + cs.porTipo.TP) + ' de psicología · ' + cs.porTipo.LE + ' lectura' + (cs.porTipo.LE === 1 ? '' : 's') + '</small></div>');
+    out.push('<div class="cz-k p5" data-ico="🩺" data-czcons="1"><i>🩺</i><span>Consultas que facturé</span><b>' + cs.total + ' · ' + pesos(cs.valor) + '</b><small>' + (cs.porTipo.MG + cs.porTipo.CMG) + ' médicas · ' + (cs.porTipo.PS + cs.porTipo.TP) + ' de psicología · ' + cs.porTipo.LE + ' lectura' + (cs.porTipo.LE === 1 ? '' : 's') + '</small></div>');
+    const MA = await misAtHoy(), esp = MA.filter(a => ESPS.some(e => e[0] === a.seccion)), espVal = esp.reduce((x, a) => x + (Number(a.valor) || 0), 0);
+    out.push('<div class="cz-k p3" data-ico="👩‍⚕️" data-czesp="1"><i>👩‍⚕️</i><span>Especialistas que facturé</span><b>' + esp.length + ' · ' + pesos(espVal) + '</b><small>' + (esp.length ? [...new Set(esp.map(a => (ESPS.find(e => e[0] === a.seccion) || [, a.seccion])[1]))].join(', ') : 'Toque para registrar') + '</small></div>');
+    const G = await gastosDe(hoyISO()), gVal = G.reduce((x, g) => x + (Number(g.valor) || 0), 0);
+    out.push('<div class="cz-k p2" data-ico="🧾" data-czgas="1"><i>🧾</i><span>Gastos</span><b>' + G.length + ' · ' + pesos(gVal) + '</b><small>' + (G.length ? esc(G.slice(0, 2).map(g => g.descripcion).join(', ')) + (G.length > 2 ? '…' : '') : 'Toque para registrar un gasto') + '</small></div>');
     if (puedeVer('lab')) { const lq = await sb.from('lab_flujo').select('documento,muestra_en,procesado_en').eq('fecha', hoyISO()).not('enviado_en', 'is', null).then(r => r, () => ({})); const LQ = lq && lq.data || [];
       out.push('<div class="cz-k p3" data-ico="🔬" data-czlabd="1"><i>🔬</i><span>Laboratorio del día</span><b>' + LQ.length + ' paciente' + (LQ.length === 1 ? '' : 's') + '</b><small>' + LQ.filter(x => !x.muestra_en).length + ' sin muestra · ' + LQ.filter(x => !x.procesado_en).length + ' sin procesar</small></div>'); }
-    if (puedeVer('liquida')) {
-      k('💵', 'Mi efectivo de hoy', r ? pesos(r.efectivo_entregar || 0) : '—', r ? 'Lo que entrego en efectivo' : 'Aún sin facturas de hoy en Manager', 'verde', 'liquida', 1);
-      k('🏦', 'Mis transferencias de hoy', r ? pesos(r.transferencias || 0) : '—', 'Toque para ver cada una', 'verde', 'liquida', 1);
-      k('🧾', 'Mis facturas de hoy', r ? (r.facturas_fve || 0) : '—', r ? pesos(r.total_fve || 0) + ' facturado' : '', '', 'liquida', 1);
-    }
+    /* Dinero del día: lo registrado en la app (consultas, laboratorios, especialistas) + pagos TTP, menos los gastos */
+    const efApp = MA.reduce((x, a) => x + (Number(a.efectivo) || 0), 0), trApp = MA.reduce((x, a) => x + (Number(a.transferencia) || 0), 0);
+    const ttpEf = misPag.filter(p => !/TRANSF|NEQUI|DAVIP|BANCO|MERCADO|PSE/i.test(p.medio || '')).reduce((x, p) => x + (Number(p.valor) || 0), 0), ttpTr = misPag.reduce((x, p) => x + (Number(p.valor) || 0), 0) - ttpEf;
+    const cjB = (await misCajas(1)).hoy, base = cjB ? Number(cjB.valor) || 0 : 0;
+    const ef = efApp + ttpEf, tr = trApp + ttpTr, debe = base + ef - gVal;
+    k('💵', 'Mi efectivo de hoy', pesos(ef), 'App ' + pesos(efApp) + ' + TTP ' + pesos(ttpEf) + (r ? ' · Manager: ' + pesos(r.efectivo_entregar || 0) : ''), 'verde', 'liquida', 1);
+    k('🏦', 'Mis transferencias de hoy', pesos(tr), 'App ' + pesos(trApp) + ' + TTP ' + pesos(ttpTr) + (r ? ' · Manager: ' + pesos(r.transferencias || 0) : ''), 'verde', 'liquida', 1);
     if (puedeVer('ttp')) k('💳', 'Pagos TTP que recibí hoy', misPag.length, pesos(misPag.reduce((s, p) => s + (Number(p.valor) || 0), 0)), misPag.length ? 'verde' : '', 'ttp');
+    out.push('<div class="cz-k" data-ico="💰" data-czir="liquida" data-czhoy="1" style="background:linear-gradient(135deg,#0f6f5c,#1fbf8f);color:#fff;grid-column:span 2"><i>💰</i><span style="color:#e6fff6">Dinero que debo tener</span><b style="color:#fff;font-size:34px">' + pesos(debe) + '</b><small style="color:#e6fff6">Caja ' + pesos(base) + ' + efectivo ' + pesos(ef) + ' − gastos ' + pesos(gVal) + ' · transferencias aparte: ' + pesos(tr) + '</small></div>');
+    if (r) k('🧾', 'Mis facturas en Manager', r.facturas_fve || 0, pesos(r.total_fve || 0) + ' facturado', '', 'liquida', 1);
     if (puedeVer('dia')) k('☷', 'Atenciones de hoy', ate && ate.count || 0, 'Registradas en la app', '', 'dia');
     if (puedeVer('agenda') || puedeVer('citas')) {
       k('📅', 'Citas de hoy', cit && cit.count || 0, 'Ver la lista del día', '', puedeVer('agenda') ? 'agenda' : 'citas');
@@ -213,6 +221,8 @@
     el.querySelectorAll('[data-cztub], [data-czir="tubos"]').forEach(b => b.onclick = () => tubosVista());
     el.querySelectorAll('[data-czlabr]').forEach(b => b.onclick = () => labDia(hoyISO(), 'resultados'));
     el.querySelectorAll('[data-czcons]').forEach(b => b.onclick = () => consVista(hoyISO(), null));
+    el.querySelectorAll('[data-czesp]').forEach(b => b.onclick = () => espVista());
+    el.querySelectorAll('[data-czgas]').forEach(b => b.onclick = () => gastosVista());
     el.querySelectorAll('[data-czir="labdia"]').forEach(b => { if (esBact()) { b.setAttribute('data-czlabr', '1'); b.querySelector('b').textContent = 'Resultados del laboratorio'; b.querySelector('small').textContent = 'Cargar PDF y pendientes'; } else b.setAttribute('data-czlabd', '1'); });
     el.querySelectorAll('[data-czlabr]').forEach(b => b.onclick = () => labDia(hoyISO(), 'resultados'));
     el.querySelectorAll('[data-czlabd]').forEach(b => b.onclick = () => labDia(hoyISO(), 'muestras'));
@@ -320,6 +330,83 @@
     if ($('csTodas')) $('csTodas').onclick = () => consVista(fecha, null);
   }
 
+
+  /* ===== v98: ESPECIALISTAS QUE FACTURÉ, GASTOS y dinero del día ===== */
+  const ESPS = [['DERMATOLOGIA', 'Dermatología', '🧴'], ['GINECOLOGIA', 'Ginecología', '🌸'], ['MEDICINA_INTERNA', 'Medicina interna', '🫀'], ['OTORRINOLARINGOLOGIA', 'Otorrino', '👂'], ['RADIOLOGIA', 'Ecografías y radiología', '🩻'], ['MEDICINA_LABORAL', 'Medicina laboral', '👷'], ['PROCEDIMIENTOS', 'Procedimientos', '💉']];
+  async function misAtHoy() {
+    const { data } = await sb.from('atenciones').select('id,seccion,paciente,documento,servicios,valor,efectivo,transferencia,forma_pago,tipo_usuario,registrado_por,creado,estado').eq('fecha', hoyISO()).neq('estado', 'ANULADA').then(r => r, () => ({}));
+    const todos = ger() && !C.vista; return (data || []).filter(a => todos || esMio(a.registrado_por, nombreVista()));
+  }
+  async function gastosDe(fecha) {
+    const { data } = await sb.from('caja').select('*').eq('fecha', fecha).eq('tipo', 'GASTO').then(r => r, () => ({}));
+    const todos = ger() && !C.vista; return (data || []).filter(g => !g.anulado && (todos || esMio(g.registrado_por, nombreVista())));
+  }
+  async function espVista() {
+    const sec = $('t-cuadros'); window.scrollTo(0, 0); document.body.classList.add('fuera-cuadros');
+    sec.innerHTML = '<div class="cz-hero"><div style="font-size:40px">👩‍⚕️</div><div><h2>Especialistas que facturé</h2><p>Toque la especialidad para registrar al paciente</p></div><button class="cz-salir" id="czVolver">⬅ Mis cuadros</button></div>' +
+      '<div class="cz-mods" style="margin-bottom:12px">' + ESPS.map(e => '<button class="cz-m a" data-ico="' + e[2] + '" data-esp="' + e[0] + '"><span class="ic">' + e[2] + '</span><b>' + esc(e[1]) + '</b><small>Registrar paciente</small></button>').join('') + '</div><div id="espForm"></div><div id="espBox"><div class="card"><p class="muted">Cargando…</p></div></div>';
+    $('czVolver').onclick = () => irA('cuadros');
+    sec.querySelectorAll('[data-esp]').forEach(b => b.onclick = () => espForm(b.dataset.esp));
+    const L = (await misAtHoy()).filter(a => ESPS.some(e => e[0] === a.seccion)); if (!$('espBox')) return;
+    const tot = L.reduce((x, a) => x + (Number(a.valor) || 0), 0);
+    $('espBox').innerHTML = '<div class="card"><h3 style="margin:0 0 8px;color:var(--v)">Hoy: ' + L.length + ' · ' + pesos(tot) + '</h3>' + (L.length ? '<table><tr><th>Especialidad</th><th>Paciente</th><th>Servicios</th><th>Tipo</th><th>Pago</th><th class="der">Valor</th></tr>' +
+      L.map(a => '<tr><td>' + esc((ESPS.find(e => e[0] === a.seccion) || [, a.seccion])[1]) + '</td><td><b>' + esc(a.paciente || '') + '</b><br><span class="muted" style="font-size:12px">C.C. ' + esc(a.documento || '') + '</span></td><td style="font-size:12.5px">' + esc((a.servicios || []).join(', ')) + '</td><td>' + esc(a.tipo_usuario || '') + '</td><td>' + esc(a.forma_pago || '') + '</td><td class="der">' + pesos(a.valor || 0) + '</td></tr>').join('') + '</table>' : '<p class="muted" style="margin:0">Todavía no ha registrado especialistas hoy.</p>') + '</div>';
+  }
+  async function espForm(seccion) {
+    const E = ESPS.find(e => e[0] === seccion), F = { usu: 'PARTICULAR', pago: 'EFECTIVO', sel: {} }, box = $('espForm'); window.scrollTo(0, 0);
+    box.innerHTML = '<div class="card" style="border:2px solid #1c5d93"><h3 style="margin:0 0 10px;color:#1c5d93">' + E[2] + ' ' + esc(E[1]) + ' · registrar paciente</h3>' +
+      '<div class="grid g2"><div><label>Cédula</label><input id="efDoc" inputmode="numeric" placeholder="Solo números"></div><div><label>Nombre completo</label><input id="efNom"></div></div><div id="efInfo"></div>' +
+      '<div class="grid g2" style="margin-top:6px"><div><label>Tipo de usuario</label><div class="chips" id="efUsu"></div></div><div><label>Forma de pago</label><div class="chips" id="efPago"></div></div></div>' +
+      '<label style="margin-top:10px;display:block">Servicios</label><input id="efBus" placeholder="Buscar servicio…"><div id="efLista" style="max-height:260px;overflow:auto;margin-top:6px"></div><div id="efTot" style="margin-top:8px"></div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn" id="efGuardar">Guardar</button><button class="btn sec" id="efCancelar">Cancelar</button></div><div id="efMsg"></div></div>';
+    let CAT = [];
+    const pintar = () => { const q = ($('efBus').value || '').toUpperCase();
+      $('efLista').innerHTML = CAT.filter(x => !q || x.nombre.toUpperCase().indexOf(q) >= 0).slice(0, 80).map((x, i) => '<label style="display:flex;gap:8px;align-items:center;padding:5px 8px;border-bottom:1px solid #eef3f1;text-transform:none;font-weight:400;color:inherit"><input type="checkbox" data-efs="' + esc(x.nombre) + '"' + (F.sel[x.nombre] ? ' checked' : '') + ' style="width:18px;height:18px;flex:none;margin:0"><span style="flex:1">' + esc(x.nombre) + '</span><b>' + (x.precio == null ? 'sin tarifa' : pesos(x.precio)) + '</b></label>').join('') || '<p class="muted">No hay servicios de ' + esc(E[1]) + ' para ' + F.usu + '.</p>';
+      $('efLista').querySelectorAll('[data-efs]').forEach(c => c.onchange = () => { const x = CAT.find(y => y.nombre === c.dataset.efs); if (c.checked) F.sel[x.nombre] = x; else delete F.sel[x.nombre]; total(); });
+      total(); };
+    const total = () => { const it = Object.values(F.sel); $('efTot').innerHTML = it.length ? '<div class="aviso info" style="margin:0">' + it.length + ' servicio(s) · <b>' + pesos(it.reduce((a, x) => a + (Number(x.precio) || 0), 0)) + '</b></div>' : ''; };
+    const cargar = async () => { const { data } = await sb.from('servicios').select('nombre,precio,valor_hoja').eq('activo', true).eq('seccion', seccion).eq('tipo_usuario', F.usu).order('nombre').then(r => r, () => ({}));
+      CAT = (data || []).map(x => ({ nombre: x.nombre, precio: x.precio == null ? null : (F.usu === 'TTP' && Number(x.precio) <= 1 ? 0 : Number(x.precio)), valor_hoja: x.valor_hoja })); F.sel = {}; pintar(); };
+    const ponUsu = k => { F.usu = k; chips('efUsu', USUARIOS, F.usu, ponUsu); cargar(); };
+    chips('efUsu', USUARIOS, F.usu, ponUsu); chips('efPago', PAGOS, F.pago, k => F.pago = k); $('efBus').oninput = pintar; cargar();
+    let tD = null; $('efDoc').oninput = () => { clearTimeout(tD); tD = setTimeout(async () => { const doc = $('efDoc').value.replace(/\D/g, ''); $('efInfo').innerHTML = ''; F.ttp = null; if (doc.length < 5) return;
+      const [t, p] = await Promise.all([sb.from('ttp').select('nombre,estado,meses_mora,beneficiario').eq('documento', doc).maybeSingle(), sb.from('pacientes').select('nombre').eq('documento', doc).maybeSingle()]);
+      if (t.data) { F.ttp = t.data; if (!$('efNom').value) $('efNom').value = t.data.nombre; const ok = String(t.data.estado || '').toLowerCase() === 'activos' && !t.data.meses_mora; $('efInfo').innerHTML = '<div class="aviso ' + (ok ? 'ok' : 'nar') + '">TTP · ' + (ok ? 'activo y al día' : 'estado ' + esc(t.data.estado || '—') + ' · quedará como TTP por verificar') + '</div>'; ponUsu('TTP'); }
+      else if (p.data && !$('efNom').value) $('efNom').value = p.data.nombre; }, 350); };
+    $('efCancelar').onclick = () => { box.innerHTML = ''; };
+    $('efGuardar').onclick = async () => {
+      const doc = $('efDoc').value.replace(/\D/g, ''), nom = $('efNom').value.trim().replace(/\s+/g, ' ').toUpperCase(), it = Object.values(F.sel);
+      if (!/^\d{4,20}$/.test(doc)) return msg('efMsg', 'Escriba la cédula (solo números).', 'mal');
+      if (nom.length < 5) return msg('efMsg', 'Escriba el nombre completo.', 'mal');
+      if (!it.length) return msg('efMsg', 'Marque al menos un servicio.', 'mal');
+      if (it.some(x => x.precio === null)) return msg('efMsg', 'Hay un servicio sin tarifa. Avísele a gerencia.', 'mal');
+      let ttpPend = false, motivo = null; if (F.usu === 'TTP') { const t = F.ttp; if (!t) { ttpPend = true; motivo = 'no aparece en Usuarios TTP'; } else if (String(t.estado || '').toLowerCase() !== 'activos') { ttpPend = true; motivo = 'estado ' + (t.estado || ''); } else if (t.meses_mora) { ttpPend = true; motivo = 'en mora: ' + t.meses_mora + ' mes(es)'; } }
+      const v = it.reduce((a, x) => a + (Number(x.precio) || 0), 0);
+      const fila = { fecha: hoyISO(), seccion, documento: doc, paciente: nom, tipo_usuario: F.usu, forma_pago: F.pago, servicios: it.map(x => x.nombre), items: it.map(x => ({ nombre: x.nombre, precio: x.precio, valor_hoja: x.valor_hoja })),
+        valor: v, efectivo: F.pago === 'EFECTIVO' ? v : 0, transferencia: F.pago === 'TRANSFERENCIA' ? v : 0, ttp_pendiente: ttpPend, ttp_motivo: motivo, nota: C.vista ? 'Registrado por gerencia' : null, registrado_por: C.vista ? C.vista.nombre : YO.nombre };
+      if (window.procAntesDeGuardar && !(await window.procAntesDeGuardar(fila))) return;
+      $('efGuardar').disabled = true; const { error } = await sb.from('atenciones').insert(fila); $('efGuardar').disabled = false;
+      if (error) return msg('efMsg', 'No se guardó: ' + esc(error.message), 'mal');
+      sb.from('pacientes').upsert({ documento: doc, nombre: nom, tipo_usuario: F.usu }, { onConflict: 'documento' }).then(() => {});
+      toast('✅ ' + E[1] + ' registrada para ' + nom); if (window.czMarcarCita) window.czMarcarCita(F.pago); espVista();
+    };
+    $('efDoc').focus();
+  }
+  async function gastosVista() {
+    const sec = $('t-cuadros'); window.scrollTo(0, 0); document.body.classList.add('fuera-cuadros');
+    sec.innerHTML = '<div class="cz-hero"><div style="font-size:40px">🧾</div><div><h2>Gastos</h2><p>Lo que pagué hoy con la plata de la caja</p></div><button class="cz-salir" id="czVolver">⬅ Mis cuadros</button></div>' +
+      '<div class="card" style="border:2px solid #e0620c"><h3 style="margin:0 0 10px;color:#c46200">＋ Registrar un gasto</h3><div class="grid g2"><div><label>¿En qué se gastó?</label><input id="gaDesc" placeholder="Ej.: pasajes, aseo, papelería, mensajería"></div><div><label>Valor</label><input id="gaVal" inputmode="numeric" placeholder="$ 0" style="font-size:20px;font-weight:800"></div></div>' +
+      '<button class="btn" id="gaGuardar" style="margin-top:10px;background:#e0620c">Guardar gasto</button><div id="gaMsg"></div><p class="muted" style="margin:8px 0 0;font-size:12.5px">Guarde la factura o el soporte. Si hay que corregir un gasto, pídaselo a gerencia.</p></div><div id="gaBox"><div class="card"><p class="muted">Cargando…</p></div></div>';
+    $('czVolver').onclick = () => irA('cuadros');
+    const inp = $('gaVal'); inp.oninput = () => { const v = inp.value.replace(/\D/g, ''); inp.value = v ? '$ ' + Number(v).toLocaleString('es-CO') : ''; };
+    $('gaGuardar').onclick = async () => { const d = $('gaDesc').value.trim(), v = Number(inp.value.replace(/\D/g, ''));
+      if (d.length < 3) return msg('gaMsg', 'Escriba en qué se gastó.', 'mal'); if (!v) return msg('gaMsg', 'Escriba el valor.', 'mal');
+      if (!confirm('¿Registrar el gasto «' + d + '» por ' + pesos(v) + '?')) return;
+      $('gaGuardar').disabled = true; const { error } = await sb.from('caja').insert({ fecha: hoyISO(), tipo: 'GASTO', descripcion: d.toUpperCase(), valor: v, registrado_por: C.vista ? C.vista.nombre : YO.nombre }); $('gaGuardar').disabled = false;
+      if (error) return msg('gaMsg', 'No se guardó: ' + esc(error.message), 'mal'); toast('✅ Gasto registrado: ' + pesos(v)); gastosVista(); };
+    const G = await gastosDe(hoyISO()); if (!$('gaBox')) return; const tot = G.reduce((x, g) => x + (Number(g.valor) || 0), 0);
+    $('gaBox').innerHTML = '<div class="card"><h3 style="margin:0 0 8px;color:var(--v)">Gastos de hoy: ' + G.length + ' · ' + pesos(tot) + '</h3>' + (G.length ? '<table><tr><th>Hora</th><th>Descripción</th>' + (ger() && !C.vista ? '<th>Quién</th>' : '') + '<th class="der">Valor</th></tr>' + G.map(g => '<tr><td>' + (g.creado ? new Date(g.creado).toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' }) : '') + '</td><td>' + esc(g.descripcion || '') + '</td>' + (ger() && !C.vista ? '<td>' + esc(primerNombre(g.registrado_por)) + '</td>' : '') + '<td class="der">' + pesos(g.valor || 0) + '</td></tr>').join('') + '</table>' : '<p class="muted" style="margin:0">Sin gastos hoy.</p>') + '</div>';
+  }
   /* Agregar una consulta a mano (v83): se elige una de las 4, el precio sale de la tarifa según el tipo de usuario */
   const NOMBRE_CONS = { MG: 'CONSULTA DE MEDICINA GENERAL', CMG: 'CONSULTA DE CONTROL O SEGUIMIENTO POR MEDICINA GENERAL', PS: 'CONSULTA POR PSICOLOGIA', TP: 'PSICOTERAPIA INDIVIDUAL POR PSICOLOGIA', LE: 'LECTURA DE EXÁMENES (PRESENCIAL, SIN COSTO)' };
   async function precioCons(t, usu) {
