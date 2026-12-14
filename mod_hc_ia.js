@@ -21,7 +21,7 @@
     '<div style="display:flex;gap:5px"><textarea id="hcPreg" rows="2" style="flex:1;font-size:13.5px" placeholder="Ej.: ¿tenemos ciprofloxacino? / ¿qué dosis de tamsulosina?"></textarea><div style="display:flex;flex-direction:column;gap:4px"><button class="btn peq" id="hcEnv">➤</button><button class="btn sec peq" id="hcPMic" title="Preguntar hablando">🎙️</button></div></div>';
   function pintarChat() {
     const box = document.getElementById('hcChat'); if (!box) return;
-    box.innerHTML = A.msgs.map((m, i) => '<div class="hcMsg ' + (m.rol === 'yo' ? 'yo' : 'ia') + '">' + e(m.texto) +
+    box.innerHTML = A.msgs.map((m, i) => '<div class="hcMsg ' + (m.rol === 'yo' ? 'yo' : 'ia') + '">' + e(m.texto).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|\n)\*(\S[^*\n]*?)\*(?=\n|$)/g, '$1<b>$2</b>') +
       (m.items && m.items.length ? '<div style="margin-top:6px">' + m.items.map((it, j) => '<div style="display:flex;justify-content:space-between;gap:6px;align-items:center;border-top:1px dashed #d9d0ee;padding:3px 0;font-size:12.5px"><span>' + (it.tipo === 'medicamento' ? '💊 ' : '🧪 ') + e(it.nombre) + ' <span class="muted">· ' + e(it.detalle) + '</span></span><button class="hcChip" data-it="' + i + '-' + j + '">＋ ' + (it.tipo === 'medicamento' ? 'Fórmula' : 'Orden') + '</button></div>').join('') + '</div>' : '') + '</div>').join('') +
       (A.ocupado ? '<div class="hcMsg ia">🤖 Pensando…</div>' : '');
     box.scrollTop = box.scrollHeight;
