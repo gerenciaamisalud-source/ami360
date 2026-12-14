@@ -231,7 +231,8 @@
     const filas = L.sort((a, b) => (a.estado === 'ATENDIDA') - (b.estado === 'ATENDIDA')).map(c => {
       const a = (at.data || []).find(x => x.cita_codigo === c.codigo && x.estado !== 'ANULADA'), h = (hs.data || []).find(x => x.cita_codigo === c.codigo);
       const tipo = String((a && a.tipo_usuario) || c.tipo_usuario || 'Particular'), tc = /TTP/i.test(tipo) ? ['#e8f0ff', '#1c5d93'] : /CONVEN/i.test(tipo) ? ['#f3e8ff', '#6a3fb0'] : ['#e2f5ee', '#0f6f5c'];
-      let liq; if (!a) liq = '<span class="muted">Se calcula al cobrar</span>'; else if (a.liq_esp_pendiente || a.liq_esp == null) { liq = '<span style="color:#c46200">Por definir</span>'; porDef++; } else { liq = '<b>' + pes(a.liq_esp) + '</b>'; total += Number(a.liq_esp) || 0; }
+      const it = a && Array.isArray(a.liq_esp) ? a.liq_esp : [], vl = it.reduce((x, y) => x + (Number(y.liquida) || 0), 0);
+      let liq; if (!a) liq = '<span class="muted">Se calcula al cobrar</span>'; else if (a.liq_esp_pendiente || !it.length) { liq = '<span style="color:#c46200">Por definir</span>'; porDef++; } else { liq = '<b>' + pes(vl) + '</b>'; total += vl; }
       const btn = h && h.estado === 'FIRMADA' ? ['✍️ Firmada · ver', 'btn sec'] : h ? ['📝 Continuar historia', 'btn'] : ['📝 Iniciar historia clínica', 'btn'];
       return '<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:10px 4px;border-top:1px solid #eef3f1"><b style="min-width:80px;color:#1d3a33">' + esc(c.hora || '') + '</b>' +
         '<div style="flex:1;min-width:210px"><b style="font-size:16px">' + esc(c.paciente || '') + '</b><br><span class="muted" style="font-size:12.5px">C.C. ' + esc(c.documento || '') + (c.estado === 'ATENDIDA' ? ' · 💵 cobrado' : ' · 🚪 en sala') + '</span></div>' +

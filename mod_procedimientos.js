@@ -13,7 +13,7 @@
   const P = { vista: 'cat', L: [], R: [], ESP: [] };
   const ger = () => typeof YO !== 'undefined' && YO && YO.rol === 'GERENCIA';
   const crea = () => typeof YO !== 'undefined' && YO && YO.rol && ['PENDIENTE', 'SERVICIOS GENERALES'].indexOf(YO.rol) < 0; /* v57: todos los que manejan módulos */
-  const SEC_ESP = ['RADIOLOGIA', 'DERMATOLOGIA', 'GINECOLOGIA', 'MEDICINA_INTERNA', 'OTORRINOLARINGOLOGIA', 'MEDICINA_LABORAL'];
+  const SEC_ESP = ['RADIOLOGIA', 'DERMATOLOGIA', 'GINECOLOGIA', 'MEDICINA_INTERNA', 'OTORRINOLARINGOLOGIA', 'MEDICINA_LABORAL', 'UROLOGIA'];
   const secTxt = s => ((typeof SECCIONES !== 'undefined' && SECCIONES.find(x => x[0] === s)) || [s, s])[1];
   const n = v => Number(v) || 0;
   const reglaTxt = r => !r ? 'sin definir' : r.tipo === 'NO' ? 'no se le liquida' : r.tipo === 'PORC' ? n(r.valor) + ' %' : pesos(r.valor);
@@ -32,7 +32,10 @@
     const pend = P.L.filter(x => x.estado_rev === 'POR REVISAR').length + P.R.filter(r => !r.revisado).length, bd = $('prBadge');
     if (bd) { bd.textContent = pend; bd.classList.toggle('oculto', !(pend && ger())); }
   }
-  const regla = (sec, nom, prof) => P.R.find(r => r.seccion === sec && r.nombre === nom && r.profesional === (prof || '')) || P.R.find(r => r.seccion === sec && r.nombre === nom && r.profesional === '');
+  /* v111: la tarifa puede depender del tipo de usuario (PARTICULAR, TTP, CONVENIO); '' = para todos */
+  const tipoLiq = t => /TTP/i.test(t || '') ? 'TTP' : /CONVEN|EPS/i.test(t || '') ? 'CONVENIO' : 'PARTICULAR';
+  const regla = (sec, nom, prof, tu) => { const T = tipoLiq(tu), ok = r => r.seccion === sec && r.nombre === nom, tp = r => (r.tipo_usuario || '') === T, td = r => !(r.tipo_usuario || '');
+    return P.R.find(r => ok(r) && r.profesional === (prof || '') && tp(r)) || P.R.find(r => ok(r) && r.profesional === '' && tp(r)) || P.R.find(r => ok(r) && r.profesional === (prof || '') && td(r)) || P.R.find(r => ok(r) && r.profesional === '' && td(r)); };
 
   function pintar() {
     const T = [['cat', '🧴 Procedimientos propios'], ['tar', '💵 Tarifas del especialista'], ['liq', '👩‍⚕️ Liquidación de especialistas (app)']].concat(ger() ? [['lab', '⚗ Liquidación del laboratorio']] : []);
@@ -178,10 +181,10 @@
         const usa = SEC_ESP.indexOf(fila.seccion) >= 0 || (s.propio && s.liquida_esp) || (!!s.propio && !!regla(fila.seccion, it.nombre, s.profesional));
         return usa ? { nombre: it.nombre, seccion: fila.seccion, precio: n(it.precio), profesional: s.profesional || profSec || '' } : null; }).filter(Boolean);
       if (!aplica.length) return true;
-      const faltan = aplica.filter(a => !regla(a.seccion, a.nombre, a.profesional));
+      const faltan = aplica.filter(a => !regla(a.seccion, a.nombre, a.profesional, fila.tipo_usuario));
       if (faltan.length) { const r = await dlgTarifa(faltan, false); if (r === null) return false; }
       let pend = false;
-      fila.liq_esp = aplica.map(a => { const r = regla(a.seccion, a.nombre, a.profesional);
+      fila.liq_esp = aplica.map(a => { const r = regla(a.seccion, a.nombre, a.profesional, fila.tipo_usuario);
         if (!r) { pend = true; return Object.assign({}, a, { estado: 'PENDIENTE', liquida: null }); }
         return Object.assign({}, a, { tipo: r.tipo, regla: n(r.valor), estado: 'OK', liquida: r.tipo === 'FIJO' ? n(r.valor) : r.tipo === 'PORC' ? Math.round(a.precio * n(r.valor) / 100) : 0 }); });
       fila.liq_esp_pendiente = pend;
