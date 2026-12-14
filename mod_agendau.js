@@ -24,7 +24,9 @@
     if (error) { toast('No se pudo: ' + error.message); return false; } return true;
   }
 
+  const refrescar = () => (A.embed ? A.embed() : vista());
   async function vista(modo) {
+    A.embed = null;
     await esps(); A.fecha = A.fecha || hoyISO();
     const sec = $('t-cuadros'); if (!sec) return; if (sec.classList.contains('oculto')) irA('cuadros');
     window.scrollTo(0, 0); document.body.classList.add('fuera-cuadros');
@@ -70,14 +72,14 @@
   function enlazar(box, L) {
     box.querySelectorAll('[data-agc]').forEach(b => b.onclick = async () => {
       const c = L.find(x => x.codigo === b.dataset.cod); if (!c) return; const a = b.dataset.agc, ahora = new Date().toISOString();
-      if (a === 'conf') { if (await cambiar(c, { confirmada_en: ahora, confirmada_por: YO.nombre }, { confirmada: YO.nombre })) { toast('✅ Confirmada'); vista(); } }
-      else if (a === 'llego') { if (await cambiar(c, { asistencia: 'LLEGÓ' }, { asistencia: 'LLEGÓ' })) { toast('🚪 ' + c.paciente + ' está en sala de espera'); vista(); } }
+      if (a === 'conf') { if (await cambiar(c, { confirmada_en: ahora, confirmada_por: YO.nombre }, { confirmada: YO.nombre })) { toast('✅ Confirmada'); refrescar(); } }
+      else if (a === 'llego') { if (await cambiar(c, { asistencia: 'LLEGÓ' }, { asistencia: 'LLEGÓ' })) { toast('🚪 ' + c.paciente + ' está en sala de espera'); refrescar(); } }
       else if (a === 'atender') { if (window.czAtender) window.czAtender(c); else toast('Actualice la página (F5).'); }
       else if (a === 'no' || a === 'cancel') {
         const m = (prompt((a === 'no' ? c.paciente + ' no vino a la cita.' : '¿Cancelar la cita de ' + c.paciente + '?') + '\n¿Por qué no se atendió? (ej.: no contestó, se le olvidó, viajó, no tenía plata, el especialista no vino):', '') || '').trim();
         if (!m) { toast('Escriba por qué no se atendió para poder guardarlo.'); return; }
         const est = a === 'no' ? 'NO ASISTIÓ' : 'CANCELADA', campos = { estado: est, gestion_nota: m, gestion_por: YO.nombre }; if (a === 'no') campos.asistencia = 'NO ASISTIÓ';
-        if (await cambiar(c, campos, { estado: est, motivo: m })) { toast(a === 'no' ? 'Marcada como no asistió' : 'Cita cancelada'); vista(); } }
+        if (await cambiar(c, campos, { estado: est, motivo: m })) { toast(a === 'no' ? 'Marcada como no asistió' : 'Cita cancelada'); refrescar(); } }
       else if (a === 'mover') form(null, c);
     });
   }
@@ -136,7 +138,7 @@
       sb.from('pacientes').upsert({ documento: doc, nombre: nom, celular: cel || null, tipo_usuario: $('anTipo').value }, { onConflict: 'documento' }).then(() => {});
       toast('✔ ' + nom + ' · ' + e.nombre + (sin ? ' (fecha pendiente)' : ' · ' + campos.fecha.split('-').reverse().join('/') + ' ' + hora));
       if (!sin && cel && typeof TP_WA !== 'undefined' && TP_WA.cita_ttp) sb.functions.invoke('avisos-wa', { body: { accion: 'cita_programada', codigo } }).then(() => {});
-      box.innerHTML = ''; if (!sin) A.fecha = campos.fecha; vista();
+      box.innerHTML = ''; if (!sin) A.fecha = campos.fecha; refrescar();
     };
   }
 
@@ -153,6 +155,43 @@
     box.querySelectorAll('[data-agn]').forEach(b => b.onclick = async () => { const c = L.find(x => x.codigo === b.dataset.agn), n = prompt('Nota de la gestión (ej.: no contestó, llamar el lunes):', c.gestion_nota || ''); if (n === null) return;
       if (await cambiar(c, { gestion: 'Llamado · ' + new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 16).replace('T', ' '), gestion_nota: n, gestion_por: YO.nombre }, { gestion: n })) { toast('Nota guardada'); pendientes(); } });
   }
+
+
+  /* v116: agenda del día de un servicio, metida dentro de otra pantalla (p. ej. «Consultas»):
+     se ve quién está agendado, las horas libres, se agenda, «Llegó» y «Atender y cobrar» en el mismo lugar */
+  window.agUBloque = async function (box, servicios, fecha) {
+    await esps(); const n = x => String(x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+    const ES = A.esp.filter(e => servicios.some(t => n(e.nombre).includes(n(t))));
+    if (!box || !ES.length) return;
+    A.fecha = fecha; A.filtro = ES[0].nombre;
+    const pintar = async () => {
+      if (!document.body.contains(box)) { A.embed = null; return; }
+      const { data } = await sb.from('citas').select('*').eq('fecha', fecha).in('especialidad', ES.map(e => e.nombre));
+      const L = (data || []).filter(c => !/REASIGN/i.test(c.estado)).sort((a, b) => mn(a.hora) - mn(b.hora));
+      const hoy = fecha === hoyISO(), d = new Date(fecha + 'T12:00:00');
+      const libres = e => { const tr = e.manana_desde || e.tarde_desde ? [[e.manana_desde, e.manana_hasta], [e.tarde_desde, e.tarde_hasta]] : [['07:00', '17:00']], paso = e.minutos_cita || 20, oc = {}, out = [];
+        L.filter(c => c.especialidad === e.nombre && !/CANCEL|NO ASIST/.test(c.estado)).forEach(c => { oc[hm(mn(c.hora))] = 1; });
+        const ya = new Date(Date.now() - 5 * 3600e3), ahora = ya.getUTCHours() * 60 + ya.getUTCMinutes();
+        tr.forEach(([a, b]) => { if (!a || !b) return; let fin = mn(b); if (d.getDay() === 6) fin = Math.min(fin, mn('12:00')); if (d.getDay() === 0) return;
+          for (let t = mn(a); t + paso <= fin; t += paso) { const h = hm(t); if (!oc[h] && !(hoy && t < ahora - 10) && !out.includes(h)) out.push(h); } });
+        return out; };
+      box.innerHTML = '<div class="card" style="border-left:6px solid #1c5d93;padding:12px 14px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><h3 style="margin:0;color:#1c5d93">🗓️ Agenda ' + (hoy ? 'de hoy' : 'del día') + '</h3>' +
+        (fecha >= hoyISO() ? '<span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="btn" id="abNueva">＋ Agendar paciente</button>' + (hoy ? '<button class="btn sec" id="abYa" style="border-color:#e0620c;color:#c46200">🚶 Llegó sin cita: atender ya</button>' : '') + '</span>' : '') + '</div>' +
+        '<div id="agForm"></div>' +
+        ES.map(e => { const X = L.filter(c => c.especialidad === e.nombre), lib = fecha >= hoyISO() ? libres(e) : [];
+          return '<div style="margin-top:10px"><b>' + ICO(e.nombre) + ' ' + esc(e.nombre) + '</b> <span class="muted" style="font-size:13px">· ' + X.filter(c => !/CANCEL/.test(c.estado)).length + ' cita(s)' + (e.profesional ? ' · ' + esc(e.profesional) : '') + '</span>' +
+            (X.length ? X.map(c => fila(c)).join('') : '<p class="muted" style="margin:4px 0">Sin citas agendadas.</p>') +
+            (lib.length ? '<div style="margin-top:6px"><span class="muted" style="font-size:12.5px">Horas libres (toque una para agendar):</span><div class="chips" style="margin-top:4px">' + lib.slice(0, 30).map(h => '<button type="button" class="chip" data-ablib="' + esc(e.nombre) + '|' + h + '">' + h + '</button>').join('') + '</div></div>' : '') + '</div>'; }).join('') + '</div>';
+      enlazar(box, L);
+      const abrir = async (esp, hora, ya) => { A.filtro = esp; await form(null); const sel = $('anEsp'); if (sel) { sel.value = String(A.esp.findIndex(e => e.nombre === esp)); sel.onchange && await sel.onchange(); }
+        setTimeout(() => { if (ya) { const b = [...document.querySelectorAll('#anHoras .chip')].find(x => /sin cita/i.test(x.textContent)); b && b.click(); } else if (hora) { const b = document.querySelector('#anHoras [data-anh="' + hora + '"]'); b && b.click(); } }, 700);
+        const f = $('agForm'); f && f.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+      if ($('abNueva')) $('abNueva').onclick = () => abrir(ES[0].nombre);
+      if ($('abYa')) $('abYa').onclick = () => abrir(ES[0].nombre, null, true);
+      box.querySelectorAll('[data-ablib]').forEach(b => b.onclick = () => { const [esp, h] = b.dataset.ablib.split('|'); abrir(esp, h); });
+    };
+    A.embed = pintar; return pintar();
+  };
 
   window.agUVista = vista;
   /* Abre la agenda ya filtrada en un servicio (p. ej. 'urolog'): el especialista arranca siempre desde la cita */
