@@ -22,6 +22,7 @@
     ['especialistas', '👩‍⚕️', 'Especialistas', 'Fechas y horarios de especialistas', 'v'],
     ['procs', '🧴', 'Procedimientos propios', 'Procedimientos que no están en Manager', 'v'],
     ['labdia', '🔬', 'Comandas del laboratorio', 'Tubos, remisiones y firmas', 'a'],
+    ['tubos', '🧪', 'Inventario de tubos', 'Entradas, conteos y lo que se gasta', 'a'],
     ['lab', '⚗', 'Laboratorio (resultados y entregas)', 'Entregas, avisos y resultados', 'a'],
     ['ttp', '♙', 'Usuarios TTP', 'Consultar tarjetas y registrar pagos', 'n'],
     ['pagosl', '💳', 'Pagos TTP en línea', 'Pagos que llegan por Mercado Pago', 'n'],
@@ -112,6 +113,9 @@
       /* Exámenes a procesar: solo los de comandas enviadas desde el día 0 (14 dic 2026) que aún no están procesados */
       const pf = await sb.from('lab_flujo').select('fecha,documento').gte('fecha', '2026-12-14').not('enviado_en', 'is', null).is('procesado_en', null).then(r => r, () => ({})); const PF = pf && pf.data || [];
       let nEx = 0; if (PF.length) { const ex = await sb.from('lab_examenes').select('fecha,documento').gte('fecha', '2026-12-14').in('documento', [...new Set(PF.map(x => x.documento))]).neq('resultado', 'ANULADO').then(r => r, () => ({})); const K = new Set(PF.map(x => x.fecha + '|' + x.documento)); nEx = (ex && ex.data || []).filter(x => K.has(x.fecha + '|' + x.documento)).length; }
+      const inv = await tubosStock().catch(() => null);
+      if (inv) { const bajos = TUBOS.filter(t => inv.stock[t[0]] < TUBO_MIN);
+        out.push('<div class="cz-k ' + (bajos.length ? 'p5' : 'p4') + '" data-ico="🧪" data-cztub="1"><i>🧪</i><span>Inventario de tubos</span><b>' + TUBOS.reduce((a, t) => a + Math.max(0, inv.stock[t[0]]), 0) + '</b><small>' + TUBOS.map(t => t[0].charAt(0) + t[0].slice(1).toLowerCase() + ' ' + inv.stock[t[0]]).join(' · ') + (bajos.length ? ' · <b style="color:#c0392b">⚠ pedir ' + bajos.map(t => t[0].toLowerCase()).join(', ') + '</b>' : '') + '</small></div>'); }
       out.push('<div class="cz-k p2" data-ico="⚗" data-czlabr="1"><i>⚗</i><span>Exámenes a procesar</span><b>' + nEx + '</b><small>' + PF.length + ' paciente' + (PF.length === 1 ? '' : 's') + ' con comanda sin procesar</small></div>');
       return out.join('');
     }
@@ -140,7 +144,7 @@
   }
 
   function mods() {
-    return MODS.filter(m => !(YO.rol === 'LABORATORIO' && m[0] === 'procs')).filter(m => m[0] === 'labdia' ? puedeVer('lab') : puedeVer(m[0])).map(m => {
+    return MODS.filter(m => !(YO.rol === 'LABORATORIO' && m[0] === 'procs')).filter(m => (m[0] === 'labdia' || m[0] === 'tubos') ? puedeVer('lab') : puedeVer(m[0])).map(m => {
       const be = BADGES[m[0]] && $(BADGES[m[0]]), n = be && !be.classList.contains('oculto') ? be.textContent.trim() : '';
       return '<button class="cz-m ' + m[4] + '" data-ico="' + m[1] + '" data-czir="' + m[0] + '">' + (n && n !== '0' ? '<span class="bd">' + esc(n) + '</span>' : '') + '<span class="ic">' + m[1] + '</span><b>' + esc(m[2]) + '</b><small>' + esc(m[3]) + '</small></button>';
     }).join('');
@@ -151,7 +155,7 @@
     const h = new Date(Date.now() - 5 * 3600e3).getUTCHours(), nom = primerNombre(nombreVista());
     const rol = C.vista ? C.vista.rol : YO.rol;
     sec.innerHTML = '<div class="cz-hero"><div class="cz-av" id="czAv" title="Mis datos y mi foto">' + esc(nom.charAt(0) || '·') + '</div><div><h2>' + (h < 12 ? 'Buenos días' : h < 18 ? 'Buenas tardes' : 'Buenas noches') + ', ' + esc(nom) + '</h2>' +
-      '<p>' + esc(new Date().toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })) + ' · ' + esc(String(rol).replace(/_/g, ' ').toLowerCase().replace(/^./, c => c.toUpperCase())) + '</p></div>' +
+      '<p>' + esc(new Date().toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })) + ' · <span id="czCargo">' + esc(String(rol).replace(/_/g, ' ').toLowerCase().replace(/^./, c => c.toUpperCase())) + '</span></p></div>' +
       '<button class="cz-salir" id="czSalir">' + (C.vista ? '✖ Salir de la vista' : 'Salir') + '</button></div>' +
       '<h3 class="cz-tit">📌 Mi día</h3><div class="cz-kpis" id="czKpis"><div class="cz-k"><span>Cargando…</span></div></div>' +
       '<h3 class="cz-tit">🧭 ¿Qué voy a hacer?</h3><div class="cz-mods">' + mods() + '</div>';
@@ -166,7 +170,7 @@
     let f = null;
     try {
       if (C.vista) { if (!C.fotos) { const r = await sb.rpc('ger_perfiles'); C.fotos = {}; (r.data || []).forEach(x => { C.fotos[String(x.nombre || '').toUpperCase()] = x.foto; }); } f = C.fotos[String(C.vista.nombre || '').toUpperCase()]; }
-      else { if (C.miFoto === undefined) { const r = await sb.rpc('mi_perfil'); C.miFoto = r.data && r.data.foto || null; } f = C.miFoto; }
+      else { if (C.miFoto === undefined) { const r = await sb.rpc('mi_perfil'); C.miFoto = r.data && r.data.foto || null; C.miCargo = r.data && r.data.cargo || null; } f = C.miFoto; if (C.miCargo && $('czCargo')) $('czCargo').textContent = C.miCargo; }
     } catch (e) {}
     if (f && $('czAv')) $('czAv').innerHTML = '<img alt="" src="' + String(f).replace(/"/g, '&quot;') + '">';
     if (!C.vista) av.onclick = () => irA('mi');
@@ -174,12 +178,13 @@
   function enlazar(el) {
     el.querySelectorAll('[data-czcaja]').forEach(b => b.onclick = () => cajaDia());
     el.querySelectorAll('[data-czlab]').forEach(b => b.onclick = () => labsVista(hoyISO()));
+    el.querySelectorAll('[data-cztub], [data-czir="tubos"]').forEach(b => b.onclick = () => tubosVista());
     el.querySelectorAll('[data-czlabr]').forEach(b => b.onclick = () => labDia(hoyISO(), 'resultados'));
     el.querySelectorAll('[data-czcons]').forEach(b => b.onclick = () => consVista(hoyISO(), null));
     el.querySelectorAll('[data-czlabd]').forEach(b => b.onclick = () => labDia(hoyISO(), 'muestras'));
     el.querySelectorAll('[data-czir="labdia"]').forEach(b => b.setAttribute('data-czlabd', '1'));
     el.querySelectorAll('[data-czlabd]').forEach(b => b.onclick = () => labDia(hoyISO(), 'muestras'));
-    el.querySelectorAll('[data-czir]:not([data-czir="labdia"])').forEach(b => b.onclick = () => { if (b.dataset.czhoy) window.LIQ_FECHA_IR = hoyISO(); irA(b.dataset.czir); });
+    el.querySelectorAll('[data-czir]:not([data-czir="labdia"]):not([data-czir="tubos"])').forEach(b => b.onclick = () => { if (b.dataset.czhoy) window.LIQ_FECHA_IR = hoyISO(); irA(b.dataset.czir); });
   }
   /* ===== CAJA DEL DÍA (v75): cada persona registra a mano la base con que inicia; gerencia ve la de todas.
      Se guarda en la tabla «caja» como tipo BASE (la misma que lee la liquidación). Hoy 14 dic 2026 es el día 0. ===== */
@@ -419,6 +424,53 @@
       '.firmas{display:flex;gap:30px;margin-top:22px}.firmas div{flex:1;text-align:center;font-size:13px}.firmas img{height:70px;display:block;margin:0 auto;border-bottom:1px solid #12312b;width:100%;object-fit:contain}.sinf{height:70px;border-bottom:1px solid #12312b}' +
       '@media print{section{padding:8px 4px}}</style></head><body>' + lista.map(hoja).join('') + '<script>window.onload=()=>window.print()<\/script></body></html>');
     w.document.close();
+  }
+
+  /* ===== INVENTARIO DE TUBOS (v86): existencia = último conteo + entradas − tubos gastados en comandas firmadas ===== */
+  const TUBO_MIN = 20;
+  async function tubosStock() {
+    const [mv, fl] = await Promise.all([sb.from('lab_tubos_mov').select('*').order('creado'),
+      sb.from('lab_flujo').select('fecha,documento,muestra_en').gte('fecha', '2026-12-14').not('muestra_en', 'is', null)]);
+    if (mv.error) throw mv.error;
+    const F = fl.data || [], docs = [...new Set(F.map(x => x.documento))];
+    let ex = []; if (docs.length) { const r = await sb.from('lab_examenes').select('fecha,documento,tubo,utilizo_tubo').gte('fecha', '2026-12-14').in('documento', docs); ex = r.data || []; }
+    const usos = []; F.forEach(f => { const L = ex.filter(x => x.fecha === f.fecha && x.documento === f.documento); tubosDe(L).forEach(t => usos.push({ tubo: t, cuando: f.muestra_en, fecha: f.fecha })); });
+    const stock = {}, hoy = hoyISO(), mes = hoy.slice(0, 7), hoyU = {}, mesU = {};
+    TUBOS.forEach(t => { const M = (mv.data || []).filter(m => m.tubo === t[0]); const c = [...M].reverse().find(m => m.tipo === 'CONTEO');
+      const desde = c ? new Date(c.creado).getTime() : 0;
+      const ent = M.filter(m => m.tipo === 'ENTRADA' && new Date(m.creado).getTime() > desde).reduce((a, m) => a + m.cantidad, 0);
+      const gas = usos.filter(u => u.tubo === t[0] && new Date(u.cuando).getTime() > desde).length;
+      stock[t[0]] = (c ? c.cantidad : 0) + ent - gas;
+      hoyU[t[0]] = usos.filter(u => u.tubo === t[0] && u.fecha === hoy).length; mesU[t[0]] = usos.filter(u => u.tubo === t[0] && u.fecha.slice(0, 7) === mes).length; });
+    return { stock, hoyU, mesU, mov: mv.data || [], usos };
+  }
+  async function tubosVista() {
+    const sec = $('t-cuadros'); window.scrollTo(0, 0); document.body.classList.add('fuera-cuadros');
+    sec.innerHTML = '<div class="cz-hero"><div style="font-size:40px">🧪</div><div><h2>Inventario de tubos</h2><p>Lo que entra, lo que se gasta en las comandas y lo que queda</p></div><button class="cz-salir" id="czVolver">⬅ Mis cuadros</button></div><div id="tbBox"><div class="card"><p class="muted">Cargando…</p></div></div>';
+    $('czVolver').onclick = () => irA('cuadros');
+    const tok = C.tok = (C.tok || 0) + 1;
+    let I; try { I = await tubosStock(); } catch (e) { $('tbBox').innerHTML = '<div class="aviso mal">No se pudo leer: ' + esc(e.message || '') + '</div>'; return; }
+    if (tok !== C.tok || !$('tbBox')) return;
+    const nom = t => t.charAt(0) + t.slice(1).toLowerCase();
+    const inputs = id => '<div class="cz-kpis">' + TUBOS.map(t => '<div><label style="display:flex;align-items:center;gap:6px"><span style="width:14px;height:14px;border-radius:4px;background:' + t[1] + ';display:inline-block"></span>' + nom(t[0]) + '</label><input type="number" min="0" inputmode="numeric" data-' + id + '="' + t[0] + '" placeholder="0" style="font-size:20px;font-weight:800"></div>').join('') + '</div>';
+    $('tbBox').innerHTML = '<div class="cz-kpis" style="margin-bottom:12px">' + TUBOS.map(t => { const s = I.stock[t[0]], bajo = s < TUBO_MIN;
+        return '<div class="cz-k" style="background:linear-gradient(135deg,#fff,' + t[1] + '22);border:2px solid ' + t[1] + (bajo ? ';box-shadow:0 0 0 3px #c0392b55' : '') + '" data-ico="🧪"><i style="background:' + t[1] + ';color:#fff">🧪</i><span>Tubo ' + nom(t[0]) + '</span><b style="color:' + (s < 0 ? '#c0392b' : t[1]) + '">' + s + '</b><small>Hoy ' + I.hoyU[t[0]] + ' · este mes ' + I.mesU[t[0]] + (bajo ? ' · <b style="color:#c0392b">⚠ pedir más</b>' : '') + '</small></div>'; }).join('') + '</div>' +
+      (I.mov.length ? '' : '<div class="aviso nar">Todavía no hay conteo inicial. Cuente los tubos que hay y regístrelos en «📋 Conteo físico»: desde ahí empieza el inventario.</div>') +
+      '<div class="grid g2"><div class="card"><h3 style="margin:0 0 8px;color:var(--v)">＋ Entrada de tubos (llegó un pedido)</h3>' + inputs('tben') + '<input id="tbNotaE" placeholder="Nota (proveedor, factura…)" style="margin-top:8px"><button class="btn" id="tbGuardarE" style="margin-top:8px">Guardar entrada</button><div id="tbMsgE"></div></div>' +
+      '<div class="card"><h3 style="margin:0 0 8px;color:var(--v)">📋 Conteo físico (lo que hay en realidad)</h3>' + inputs('tbco') + '<input id="tbNotaC" placeholder="Nota (opcional)" style="margin-top:8px"><button class="btn sec" id="tbGuardarC" style="margin-top:8px">Guardar conteo</button><p class="muted" style="margin:6px 0 0;font-size:12.5px">Solo llene los colores que contó. Ese número queda como la existencia real desde ahora.</p><div id="tbMsgC"></div></div></div>' +
+      '<div class="card"><h3 style="margin:0 0 8px;color:var(--v)">Movimientos</h3>' + (I.mov.length || I.usos.length ? '<table><tr><th>Fecha</th><th>Tubo</th><th>Movimiento</th><th class="der">Cantidad</th><th>Quién / nota</th></tr>' +
+        [...I.mov.map(m => ({ c: m.creado, f: m.fecha, t: m.tubo, x: m.tipo === 'ENTRADA' ? '＋ Entrada' : '📋 Conteo', n: (m.tipo === 'ENTRADA' ? '+' : '= ') + m.cantidad, q: (m.por || '') + (m.nota ? ' · ' + m.nota : '') })),
+          ...Object.values(I.usos.reduce((a, u) => { const k = u.fecha + u.tubo; (a[k] = a[k] || { c: u.fecha + 'T23:59:00', f: u.fecha, t: u.tubo, x: '− Gastados en comandas', n: 0, q: '' }).n--; return a; }, {}))]
+          .sort((a, b) => String(b.c).localeCompare(String(a.c))).slice(0, 60).map(m => '<tr><td>' + esc(m.f) + '</td><td>' + nom(m.t) + '</td><td>' + m.x + '</td><td class="der"><b>' + m.n + '</b></td><td>' + esc(m.q) + '</td></tr>').join('') + '</table>' : '<p class="muted" style="margin:0">Sin movimientos todavía.</p>') + '</div>';
+    const guardar = async (attr, tipo, notaId, msgId) => { const filas = [];
+      $('tbBox').querySelectorAll('[data-' + attr + ']').forEach(i => { if (i.value !== '' && Number(i.value) >= 0) filas.push({ tubo: i.getAttribute('data-' + attr), tipo, cantidad: Math.round(Number(i.value)), nota: $(notaId).value.trim() || null, por: C.vista ? C.vista.nombre : YO.nombre }); });
+      if (!filas.length) return msg(msgId, 'Escriba al menos una cantidad.', 'mal');
+      if (!confirm((tipo === 'ENTRADA' ? '¿Registrar la entrada de ' : '¿Registrar el conteo de ') + filas.map(f => f.cantidad + ' ' + f.tubo.toLowerCase()).join(', ') + '?')) return;
+      const { error } = await sb.from('lab_tubos_mov').insert(filas);
+      if (error) return msg(msgId, 'No se guardó: ' + esc(error.message), 'mal');
+      toast(tipo === 'ENTRADA' ? '✅ Entrada registrada' : '✅ Conteo registrado'); tubosVista(); };
+    $('tbGuardarE').onclick = () => guardar('tben', 'ENTRADA', 'tbNotaE', 'tbMsgE');
+    $('tbGuardarC').onclick = () => guardar('tbco', 'CONTEO', 'tbNotaC', 'tbMsgC');
   }
 
   /* Pantalla del laboratorio (Lina: comanda con tubos, remisión y firma · bacterióloga: resultados y firma) */
