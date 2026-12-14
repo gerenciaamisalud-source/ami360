@@ -144,7 +144,7 @@
   /* ───── Guardar borrador ───── */
   function programarGuardar() { clearTimeout(H.guardarT); H.guardarT = setTimeout(guardar, 1800); const g = $('hcGuard'); if (g) g.textContent = 'Guardando…'; }
   async function guardar() {
-    const h = H.h; if (h.estado === 'FIRMADA') return;
+    const h = H.h; if (h.estado === 'FIRMADA' || h.demo) return;
     const fila = { contenido: h.contenido, transcripcion: h.transcripcion || '' };
     let r;
     if (h.id) r = await sb.from('historias').update(fila).eq('id', h.id).select().single();
@@ -202,7 +202,7 @@
       cuerpo +
       '<div class="fir"><div class="l"><b>' + e(h.profesional) + '</b><br>' + e(h.especialidad) + (h.registro_profesional ? '<br>Registro profesional: ' + e(h.registro_profesional) : '') + '</div>' + (firmada ? '<div style="font-size:9px;text-align:right">Firmado electrónicamente el ' + e(fh(h.firmada_en)) + '<br>Código de verificación: ' + e(String(h.huella || '').slice(0, 16).toUpperCase()) + '</div>' : '') + '</div>' +
       '<div class="pie">Documento de la historia clínica de ' + IPS.nombre + ' (Res. 1995 de 1999 y Ley 2015 de 2020). Elaborado con apoyo de transcripción por voz e inteligencia artificial; revisado y firmado por el profesional tratante. Información confidencial, sujeta a reserva legal.</div>' +
-      '<script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>';
+      (h.demo ? '' : '<script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script>') + '</body></html>';
     const w = window.open('', '_blank'); if (!w) return toast('Permita las ventanas emergentes para imprimir.'); w.document.write(html); w.document.close();
   }
 
@@ -236,7 +236,7 @@
       const btn = h && h.estado === 'FIRMADA' ? ['✍️ Firmada · ver', 'btn sec'] : h ? ['📝 Continuar historia', 'btn'] : ['📝 Iniciar historia clínica', 'btn'];
       return '<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:10px 4px;border-top:1px solid #eef3f1"><b style="min-width:80px;color:#1d3a33">' + esc(c.hora || '') + '</b>' +
         '<div style="flex:1;min-width:210px"><b style="font-size:16px">' + esc(c.paciente || '') + '</b><br><span class="muted" style="font-size:12.5px">C.C. ' + esc(c.documento || '') + (c.estado === 'ATENDIDA' ? ' · 💵 cobrado' : ' · 🚪 en sala') + '</span></div>' +
-        '<span class="chip" style="background:' + tc[0] + ';color:' + tc[1] + ';font-weight:700">' + esc(tipo.charAt(0).toUpperCase() + tipo.slice(1).toLowerCase()) + '</span>' +
+        '<span class="chip" style="background:' + tc[0] + ';color:' + tc[1] + ';font-weight:700">' + esc(/TTP/i.test(tipo) ? 'TTP' : /CONVEN/i.test(tipo) ? 'Convenio' : 'Particular') + '</span>' +
         '<div style="min-width:150px;text-align:right"><span class="muted" style="font-size:12px">Tu liquidación</span><br>' + liq + '</div>' +
         '<button class="' + btn[1] + '" onclick="window.hcAbrirCod(\'' + esc(c.codigo) + '\')">' + btn[0] + '</button></div>'; }).join('');
     return '<div class="card" style="grid-column:1/-1;margin:0">' + (L.length ? filas +
@@ -244,6 +244,28 @@
       : '<p style="margin:4px 0;font-size:16px">Todavía no te han pasado pacientes hoy.</p><p class="muted" style="margin:0">Cuando en atención al usuario marquen que el paciente llegó, te aparece aquí con su tipo (particular, TTP o convenio), tu liquidación y el botón para iniciar la historia clínica.' + (T.length ? ' Hoy tienes ' + T.length + ' agendado' + (T.length === 1 ? '' : 's') + '.' : '') + '</p>') + '</div>';
   };
   window.hcAbrirCod = cod => { const c = H.miDia && H.miDia[cod]; if (c) { H.aCuadros = true; abrir(c); } };
+  /* Ejemplo para mostrar el formato (no guarda nada) */
+  window.hcDemo = function () {
+    detener(); H.cita = null; H.aCuadros = true; H.esp = 'Urología'; H.previas = [];
+    H.pac = { documento: '00000000', nombre: 'PACIENTE DE EJEMPLO (NO REAL)', fecha_nac: '1962-05-10', sexo: 'Masculino', celular: '300 000 0000', tipo_doc: 'CC' };
+    H.h = { demo: true, estado: 'BORRADOR', especialidad: 'Urología', documento: '00000000', paciente: H.pac.nombre, profesional: 'JAIRO ALONSO GIRALDO GALVIS', creado: new Date().toISOString(),
+      transcripcion: 'Paciente de 64 años que consulta porque hace 8 meses orina muchas veces en la noche, unas 4 veces, chorro débil y sensación de vaciamiento incompleto…',
+      contenido: Object.assign(vacio(), { motivo: 'Dificultad para orinar y levantarse varias veces en la noche a orinar.',
+        enfermedad_actual: 'Paciente masculino de 64 años con cuadro de 8 meses de evolución de nicturia (4 episodios por noche), disminución de la fuerza del chorro, goteo terminal y sensación de vaciamiento incompleto. Niega hematuria, disuria y fiebre. IPSS referido: 18 (sintomatología moderada).',
+        antecedentes: { personales: 'Hipertensión arterial en tratamiento.', quirurgicos: 'Herniorrafia inguinal derecha (2015).', farmacologicos: 'Losartán 50 mg cada 12 horas.', alergicos: 'Niega.', familiares: 'Padre con cáncer de próstata a los 70 años.', toxicos: 'Exfumador, 10 paquetes/año, suspendió hace 15 años.', otros: '' },
+        revision_sistemas: 'Sin otros síntomas por sistemas.', signos_vitales: { ta: '132/84', fc: '76', fr: '16', temp: '36,5', sat: '97', peso: '78', talla: '170', imc: '27,0' },
+        examen_fisico: 'Abdomen blando, sin globo vesical. Genitales externos sin alteraciones. Tacto rectal: próstata aumentada de tamaño (grado II, aprox. 40 g), consistencia fibroelástica, superficie lisa, sin nódulos, no dolorosa.',
+        paraclinicos: 'PSA total 3,1 ng/mL (hace 2 meses). Parcial de orina normal.', analisis: 'Paciente con síntomas del tracto urinario inferior moderados, compatibles con hiperplasia prostática benigna. Antecedente familiar de primer grado de cáncer de próstata: requiere seguimiento de PSA.',
+        diagnosticos: [{ cie10: 'N40', descripcion: 'Hiperplasia de la próstata', tipo: 'principal', estado: 'confirmado' }, { cie10: 'I10', descripcion: 'Hipertensión esencial (primaria)', tipo: 'relacionado', estado: 'confirmado' }],
+        plan: 'Inicia alfa bloqueador. Ecografía de vías urinarias con medición de residuo posmiccional. Control con resultados.',
+        ordenes: [{ tipo: 'imagen', descripcion: 'Ecografía de vías urinarias con residuo posmiccional' }, { tipo: 'laboratorio', descripcion: 'Antígeno prostático específico (PSA) total y libre' }],
+        formula: [{ medicamento: 'Tamsulosina 0,4 mg cápsula', dosis: '1 cápsula', via: 'Oral', frecuencia: 'Cada noche', duracion: '30 días', cantidad: '30' }],
+        recomendaciones: 'Disminuir líquidos 2 horas antes de dormir. Evitar café y alcohol en la noche. Levantarse despacio (la tamsulosina puede bajar la presión).', incapacidad: 'No requiere.', control: 'En 1 mes con resultados.', alertas: [] }) };
+    pintar();
+    const al = $('hcAlertas'); if (al) { al.innerHTML = '<div class="card" style="border-left:6px solid #e0620c"><b style="color:#c46200">EJEMPLO DE FORMATO — paciente inventado, no se guarda nada.</b><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn" data-dimp="hc">🖨 Ver historia impresa</button><button class="btn sec" data-dimp="formula">💊 Ver fórmula</button><button class="btn sec" data-dimp="ordenes">🧾 Ver órdenes</button></div></div>';
+      al.querySelectorAll('[data-dimp]').forEach(b => b.onclick = () => imprimir(b.dataset.dimp, H.h)); }
+  };
+  window.hcImprimirActual = t => imprimir(t || 'hc', H.h);
   window.hcVista = lista;
   window.hcAbrir = abrir;
 })();
