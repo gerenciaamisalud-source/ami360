@@ -184,7 +184,8 @@
   }
 
   function mods() {
-    return (puedeVer('citas') || puedeVer('agenda') ? '<button class="cz-m v" data-ico="🗓️" data-czagu="1"><span class="ic">🗓️</span><b>Agenda y atención</b><small>Agendar, confirmar, atender y cobrar · todos los servicios</small></button>' : '') + MODS.filter(m => m[0] !== 'registrar' && !(['citas', 'agenda', 'especialistas'].includes(m[0]) && (puedeVer('citas') || puedeVer('agenda')))).filter(m => !(m[0] === 'afiliaciones' && !/GERENCIA|TTP/i.test(String((C.vista ? C.vista.rol : YO.rol) || '')))).filter(m => !(YO.rol === 'LABORATORIO' && m[0] === 'procs') && !(esBact() && (m[0] === 'tubos' || m[0] === 'ambiente'))).filter(m => (m[0] === 'labdia' || m[0] === 'tubos') ? puedeVer('lab') : puedeVer(m[0])).map(m => {
+    const rolHC = String((C.vista ? C.vista.rol : YO && YO.rol) || '');
+    return (/^(MEDICO|ESPECIALISTA)$/.test(rolHC) ? '<button class="cz-m v" data-ico="🩺" data-czhc="1"><span class="ic">🩺</span><b>Mis pacientes · Historia clínica</b><small>Dicte y la IA escribe la historia por usted</small></button>' : '') + (puedeVer('citas') || puedeVer('agenda') ? '<button class="cz-m v" data-ico="🗓️" data-czagu="1"><span class="ic">🗓️</span><b>Agenda y atención</b><small>Agendar, confirmar, atender y cobrar · todos los servicios</small></button>' : '') + MODS.filter(m => m[0] !== 'registrar' && !(['citas', 'agenda', 'especialistas'].includes(m[0]) && (puedeVer('citas') || puedeVer('agenda')))).filter(m => !(m[0] === 'afiliaciones' && !/GERENCIA|TTP/i.test(String((C.vista ? C.vista.rol : YO.rol) || '')))).filter(m => !(YO.rol === 'LABORATORIO' && m[0] === 'procs') && !(esBact() && (m[0] === 'tubos' || m[0] === 'ambiente'))).filter(m => (m[0] === 'labdia' || m[0] === 'tubos') ? puedeVer('lab') : puedeVer(m[0])).map(m => {
       const be = BADGES[m[0]] && $(BADGES[m[0]]), n = be && !be.classList.contains('oculto') ? be.textContent.trim() : '';
       return '<button class="cz-m ' + m[4] + '" data-ico="' + m[1] + '" data-czir="' + m[0] + '">' + (n && n !== '0' ? '<span class="bd">' + esc(n) + '</span>' : '') + '<span class="ic">' + m[1] + '</span><b>' + esc(m[2]) + '</b><small>' + esc(m[3]) + '</small></button>';
     }).join('');
@@ -224,6 +225,7 @@
     el.querySelectorAll('[data-czcons]').forEach(b => b.onclick = () => consVista(hoyISO(), null));
     el.querySelectorAll('[data-czesp]').forEach(b => b.onclick = () => espVista());
     el.querySelectorAll('[data-czagu]').forEach(b => b.onclick = () => window.agUVista && window.agUVista());
+    el.querySelectorAll('[data-czhc]').forEach(b => b.onclick = () => window.hcVista ? window.hcVista() : toast('Actualice la página (F5).'));
     el.querySelectorAll('[data-czsec]').forEach(b => b.onclick = () => secVista(b.dataset.czsec));
     el.querySelectorAll('[data-czgas]').forEach(b => b.onclick = () => gastosVista());
     el.querySelectorAll('[data-czir="labdia"]').forEach(b => { if (esBact()) { b.setAttribute('data-czlabr', '1'); b.querySelector('b').textContent = 'Resultados del laboratorio'; b.querySelector('small').textContent = 'Cargar PDF y pendientes'; } else b.setAttribute('data-czlabd', '1'); });
@@ -1009,4 +1011,5 @@
     $('czBanX').onclick = () => location.reload();
     irA('cuadros');
   }
+  window.czVista = () => C.vista || null;
 })();
