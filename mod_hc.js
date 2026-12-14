@@ -261,8 +261,10 @@
       const it = a && Array.isArray(a.liq_esp) ? a.liq_esp : [], vl = it.reduce((x, y) => x + (Number(y.liquida) || 0), 0);
       let liq; if (!a) liq = '<span class="muted">Se calcula al cobrar</span>'; else if (a.liq_esp_pendiente || !it.length) { liq = '<span style="color:#c46200">Por definir</span>'; porDef++; } else { liq = '<b>' + pes(vl) + '</b>'; total += vl; }
       const llego = c.asistencia === 'LLEGÓ' || c.asistencia === 'ASISTIÓ' || c.estado === 'ATENDIDA'; if (llego) llegaron++;
-      const est = c.estado === 'ATENDIDA' ? '💵 cobrado' : llego ? '🚪 en sala' : /NO ASIST/.test(c.estado) ? '✖ no vino' : esHoy ? '⏳ aún no llega' : '📅 agendado';
-      const btn = h && h.estado === 'FIRMADA' ? ['✍️ Firmada · ver', 'btn sec'] : h ? ['📝 Continuar historia', 'btn'] : ['📝 Iniciar historia clínica', llego ? 'btn' : 'btn sec'];
+      const est = c.estado === 'ATENDIDA' || a ? '💵 cobrado · listo para atender' : llego ? '🚪 en sala · falta cobrar en atención al usuario' : /NO ASIST/.test(c.estado) ? '✖ no vino' : esHoy ? '⏳ aún no llega' : '📅 agendado';
+      /* v118: la historia solo se habilita cuando atención al usuario ya cobró (o registró) la consulta */
+      const pago = c.estado === 'ATENDIDA' || !!a; H.pagado = H.pagado || {}; H.pagado[c.codigo] = pago;
+      const btn = h && h.estado === 'FIRMADA' ? ['✍️ Firmada · ver', 'btn sec'] : h ? ['📝 Continuar historia', 'btn'] : pago ? ['📝 Iniciar historia clínica', 'btn'] : ['🔒 Falta pasar por atención al usuario', 'btn sec'];
       return '<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:10px 4px;border-top:1px solid #eef3f1;' + (llego || !esHoy ? '' : 'opacity:.75') + '"><b style="min-width:86px;color:#1d3a33">' + esc(h12(c.hora)) + '</b>' +
         '<div style="flex:1;min-width:210px"><b style="font-size:16px">' + esc(c.paciente || '') + '</b><br><span class="muted" style="font-size:12.5px">C.C. ' + esc(c.documento || '') + ' · ' + est + (c.motivo ? ' · ' + esc(String(c.motivo).replace(/^WhatsApp IA · /, '').slice(0, 60)) : '') + '</span></div>' +
         '<span class="chip" style="background:' + tc[0] + ';color:' + tc[1] + ';font-weight:700">' + esc(/TTP/i.test(tipo) ? 'TTP' : /CONVEN/i.test(tipo) ? 'Convenio' : 'Particular') + '</span>' +
@@ -295,7 +297,11 @@
     if (error) return toast('No se pudo registrar: ' + error.message);
     toast('✅ Jornada registrada: ' + fTxt(f) + '. Ya se puede agendar.'); irA('cuadros');
   };
-  window.hcAbrirCod = cod => { const c = H.miDia && H.miDia[cod]; if (c) { H.aCuadros = true; abrir(c); } };
+  window.hcAbrirCod = async cod => { const c = H.miDia && H.miDia[cod]; if (!c) return;
+    if (!(H.pagado && H.pagado[cod]) && !(typeof YO !== 'undefined' && YO.rol === 'GERENCIA' && !(window.czVista && window.czVista()))) {
+      const { data } = await sb.from('historias').select('id').eq('cita_codigo', cod).limit(1);
+      if (!(data && data.length)) return toast('🔒 ' + (c.paciente || 'El paciente') + ' todavía no ha pasado por atención al usuario. Cuando le cobren o registren la consulta, se habilita la historia.', 6000); }
+    H.aCuadros = true; abrir(c); };
   /* Ejemplo para mostrar el formato (no guarda nada) */
   window.hcDemo = function () {
     detener(); H.cita = null; H.aCuadros = true; H.esp = 'Urología'; H.previas = [];

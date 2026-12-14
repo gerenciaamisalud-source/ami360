@@ -159,6 +159,8 @@
     out.push('<div class="cz-k p6" data-ico="🧪" data-czlab="1"><i>🧪</i><span>Laboratorios que facturé</span><b>' + (lb.error ? '—' : lb.pacientes.length + ' · ' + pesos(lbVal)) + '</b><small>' + (lb.error ? 'Toque para ver' : lb.n + (lb.n === 1 ? ' examen' : ' exámenes') + ' de ' + lb.pacientes.length + ' paciente' + (lb.pacientes.length === 1 ? '' : 's') + (lb.porEnviar ? ' · <b style="color:#c46200">' + lb.porEnviar + ' por enviar al laboratorio</b>' : '')) + '</small></div>');
     const cs = await consultasDe(hoyISO());
     out.push('<div class="cz-k p5" data-ico="🩺" data-czcons="1"><i>🩺</i><span>Consultas que facturé</span><b>' + cs.total + ' · ' + pesos(cs.valor) + '</b><small>' + (cs.porTipo.MG + cs.porTipo.CMG) + ' médicas · ' + (cs.porTipo.PS + cs.porTipo.TP) + ' de psicología · ' + cs.porTipo.LE + ' lectura' + (cs.porTipo.LE === 1 ? '' : 's') + '</small></div>');
+    const md = await medsDe(hoyISO());
+    out.push('<div class="cz-k p2" data-ico="💊" data-czmed="1"><i>💊</i><span>Medicamentos que facturé</span><b>' + md.lista.length + ' · ' + pesos(md.valor) + '</b><small>' + ['PARTICULAR', 'TTP', 'CONVENIO'].map(t => md.lista.filter(x => x.tipo === t).length + ' ' + (t === 'PARTICULAR' ? 'particular' : t === 'TTP' ? 'TTP' : 'convenio')).join(' · ') + '</small></div>');
     const MA = await misAtHoy(), esp = MA.filter(a => ESPS.some(e => e[0] === a.seccion)), espVal = esp.reduce((x, a) => x + (Number(a.valor) || 0), 0);
     out.push('<div class="cz-k p3" data-ico="👩‍⚕️" data-czesp="1"><i>👩‍⚕️</i><span>Especialistas que facturé</span><b>' + esp.length + ' · ' + pesos(espVal) + '</b><small>' + (esp.length ? [...new Set(esp.map(a => (ESPS.find(e => e[0] === a.seccion) || [, a.seccion])[1]))].join(', ') : 'Toque para agendar o atender') + '</small></div>');
     [['PROCEDIMIENTOS', 'p4', 'Procedimientos que facturé'], ['ESTETICA', 'p1', 'Estética que facturé']].forEach(z => { const L = MA.filter(a => a.seccion === z[0]), E = SECX.find(e => e[0] === z[0]);
@@ -227,6 +229,7 @@
     el.querySelectorAll('[data-cztub], [data-czir="tubos"]').forEach(b => b.onclick = () => tubosVista());
     el.querySelectorAll('[data-czlabr]').forEach(b => b.onclick = () => labDia(hoyISO(), 'resultados'));
     el.querySelectorAll('[data-czcons]').forEach(b => b.onclick = () => consVista(hoyISO(), null));
+    el.querySelectorAll('[data-czmed]').forEach(b => b.onclick = () => medVista(hoyISO()));
     el.querySelectorAll('[data-czesp]').forEach(b => b.onclick = () => espVista());
     el.querySelectorAll('[data-czagu]').forEach(b => b.onclick = () => window.agUVista && window.agUVista());
     el.querySelectorAll('[data-czhc]').forEach(b => b.onclick = () => window.hcVista ? window.hcVista() : toast('Actualice la página (F5).'));
@@ -341,6 +344,81 @@
     if ($('csTodas')) $('csTodas').onclick = () => consVista(fecha, null);
   }
 
+
+
+  /* ===== v118: MEDICAMENTOS QUE FACTURÉ (particular, TTP o convenio) =====
+     Precios de Manager bodegas 9 y 10: lista 1 particular, lista 2 TTP, lista 3 convenio */
+  const tipoMed = t => /TTP/i.test(t || '') ? 'TTP' : /CONVEN/i.test(t || '') ? 'CONVENIO' : 'PARTICULAR';
+  async function medsDe(fecha) {
+    const out = { lista: [], valor: 0 }, todos = ger() && !C.vista, nom = nombreVista();
+    const [liq, at] = await Promise.all([sb.rpc('liq_dia', { p_fecha: fecha, p_recalcular: false }).then(r => r, () => ({})),
+      sb.from('atenciones').select('id,paciente,documento,registrado_por,tipo_usuario,forma_pago,items,valor,creado').eq('fecha', fecha).eq('seccion', 'MEDICAMENTOS').neq('estado', 'ANULADA').then(r => r, () => ({}))]);
+    const filas = (liq && liq.data && liq.data.filas || []).filter(f => todos || (C.vista ? esMio(f.nombre, nom) : f.cajero !== 'GENERAL'));
+    filas.forEach(f => ((f.datos && f.datos.facturas) || []).forEach(fc => { if (fc.anulada) return; const M = (fc.items || []).filter(i => i.clase && i.clase !== 'SERVICIO'); if (!M.length) return;
+      out.lista.push({ paciente: fc.paciente, documento: fc.cedula, hora: fc.hora, factura: fc.nro, tipo: tipoMed(fc.tarifa), forma: String(fc.forma || '').replace(/\s*\(.*\)/, ''), meds: M.map(i => (i.cant || 1) + ' × ' + i.desc), valor: M.reduce((a, i) => a + (Number(i.valor) || 0), 0), quien: f.nombre, fuente: 'Manager' }); }));
+    (at && at.data || []).filter(a => todos || esMio(a.registrado_por, nom)).forEach(a => out.lista.push({ paciente: a.paciente, documento: a.documento, hora: a.creado ? new Date(a.creado).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit', hour12: false }) : '', factura: 'Registrado en la app', tipo: tipoMed(a.tipo_usuario), forma: a.forma_pago, meds: (a.items || []).map(i => (i.cantidad || 1) + ' × ' + i.nombre), valor: Number(a.valor) || 0, quien: a.registrado_por, fuente: 'App' }));
+    out.lista.sort((a, b) => String(a.hora).localeCompare(String(b.hora))); out.valor = out.lista.reduce((a, x) => a + x.valor, 0);
+    return out;
+  }
+  async function medVista(fecha, filtro) {
+    const sec = $('t-cuadros'); window.scrollTo(0, 0); document.body.classList.add('fuera-cuadros');
+    const fTxt = new Date(fecha + 'T12:00:00').toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    const mover = n => { const d = new Date(fecha + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+    sec.innerHTML = '<div class="cz-hero"><div style="font-size:40px">💊</div><div><h2>Medicamentos que facturé</h2><p>' + esc(fTxt) + '</p></div><button class="cz-salir" id="czVolver">⬅ Mis cuadros</button></div>' +
+      '<div class="card" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn sec peq" id="mdAnt">◀ Día anterior</button><input type="date" id="mdF" value="' + fecha + '" max="' + hoyISO() + '" style="max-width:180px"><button class="btn sec peq" id="mdSig"' + (fecha >= hoyISO() ? ' disabled' : '') + '>Día siguiente ▶</button>' + (fecha === hoyISO() ? '<button class="btn" id="mdAdd" style="margin-left:auto">＋ Facturar medicamentos</button>' : '') + '</div><div id="mdForm"></div><div id="mdBox"><div class="card"><p class="muted">Cargando…</p></div></div>';
+    $('czVolver').onclick = () => irA('cuadros');
+    $('mdAnt').onclick = () => medVista(mover(-1), filtro); $('mdSig').onclick = () => medVista(mover(1), filtro); $('mdF').onchange = e => e.target.value && medVista(e.target.value, filtro);
+    if ($('mdAdd')) $('mdAdd').onclick = () => medForm(fecha);
+    const r = await medsDe(fecha), box = $('mdBox'), todos = ger() && !C.vista; if (!box) return;
+    const T = [['PARTICULAR', 'Particular', 'p1', '🧑'], ['TTP', 'TTP', 'p3', '💳'], ['CONVENIO', 'Convenio', 'p4', '🤝']];
+    const tiles = '<div class="cz-kpis" style="margin-bottom:12px">' + T.map(t => { const L = r.lista.filter(x => x.tipo === t[0]); return '<div class="cz-k ' + t[2] + '" data-ico="' + t[3] + '" data-mdf="' + t[0] + '" style="cursor:pointer;' + (filtro === t[0] ? 'outline:3px solid var(--v);' : '') + '"><i>' + t[3] + '</i><span>' + t[1] + '</span><b>' + L.length + '</b><small>' + pesos(L.reduce((a, x) => a + x.valor, 0)) + '</small></div>'; }).join('') + '</div>';
+    const V = r.lista.filter(x => !filtro || x.tipo === filtro);
+    box.innerHTML = tiles + (V.length ? '<div class="card" style="border-left:6px solid #2a7fc0;padding:14px 16px"><table><tr><th>Hora</th><th>Paciente</th><th>Medicamentos</th><th>Tipo</th><th>Pago</th>' + (todos ? '<th>Facturó</th>' : '') + '<th class="der">Valor</th></tr>' +
+      V.map(x => '<tr><td>' + esc(x.hora || '') + '</td><td><b>' + esc(x.paciente || '') + '</b><br><span class="muted" style="font-size:12px">C.C. ' + esc(x.documento || '—') + ' · ' + esc(x.factura || '') + '</span></td><td style="font-size:13px">' + x.meds.map(esc).join('<br>') + '</td><td>' + esc(x.tipo === 'CONVENIO' ? 'Convenio' : x.tipo === 'TTP' ? 'TTP' : 'Particular') + '</td><td>' + esc(x.forma || '') + '</td>' + (todos ? '<td>' + esc(primerNombre(x.quien)) + '</td>' : '') + '<td class="der">' + pesos(x.valor) + '</td></tr>').join('') + '</table></div>'
+      : '<div class="card"><p class="muted" style="margin:0">No hay medicamentos facturados ' + (filtro ? '(' + filtro.toLowerCase() + ') ' : '') + 'este día.' + (fecha === hoyISO() ? ' Los de Manager aparecen cuando se saca la copia.' : '') + '</p></div>');
+    box.querySelectorAll('[data-mdf]').forEach(b => b.onclick = () => medVista(fecha, filtro === b.dataset.mdf ? null : b.dataset.mdf));
+  }
+  function medForm(fecha) {
+    const F = { usu: 'PARTICULAR', pago: 'EFECTIVO', L: [], R: [] }, box = $('mdForm'); $('mdAdd').style.display = 'none';
+    const precio = m => Number(F.usu === 'TTP' ? m.ttp : F.usu === 'CONVENIO' ? m.convenio : m.particular) || 0;
+    box.innerHTML = '<div class="card" style="border:2px solid #2a7fc0"><h3 style="margin:0 0 10px;color:#1c5d93">＋ Facturar medicamentos</h3>' +
+      '<div class="grid g2"><div><label>Cédula</label><input id="mfDoc" inputmode="numeric" placeholder="Solo números"></div><div><label>Nombre completo</label><input id="mfNom" placeholder="Nombre del paciente"></div></div><div id="mfInfo"></div>' +
+      '<div class="grid g2" style="margin-top:6px"><div><label>Tipo de usuario</label><div class="chips" id="mfUsu"></div></div><div><label>Forma de pago</label><div class="chips" id="mfPago"></div></div></div>' +
+      '<label style="margin-top:10px;display:block">Buscar medicamento (nombre, código o código de barras)</label><input id="mfBus" placeholder="Ej.: acetaminofen, losartan…"><div id="mfRes" style="margin-top:6px"></div>' +
+      '<div id="mfLin" style="margin-top:10px"></div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn" id="mfGuardar">Guardar</button><button class="btn sec" id="mfCancelar">Cancelar</button></div><div id="mfMsg"></div><p class="muted" style="font-size:12px;margin:8px 0 0">Precios de Manager: lista 1 particular, lista 2 TTP, lista 3 convenio. Recuerde facturarlo también en Manager.</p></div>';
+    const USU = [['PARTICULAR', 'Particular'], ['TTP', 'TTP'], ['CONVENIO', 'Convenio']];
+    const lineas = () => { const tot = F.L.reduce((a, l) => a + l.cant * precio(l.m), 0);
+      $('mfLin').innerHTML = F.L.length ? '<table><tr><th>Medicamento</th><th>Cant.</th><th class="der">Precio ' + esc(USU.find(u => u[0] === F.usu)[1]) + '</th><th class="der">Subtotal</th><th></th></tr>' + F.L.map((l, i) => '<tr><td>' + esc(l.m.nombre) + (precio(l.m) ? '' : ' <b style="color:#c0392b">sin precio</b>') + '</td><td><input type="number" min="1" value="' + l.cant + '" data-mfc="' + i + '" style="width:70px"></td><td class="der">' + pesos(precio(l.m)) + '</td><td class="der">' + pesos(l.cant * precio(l.m)) + '</td><td><button class="btn sec peq" data-mfx="' + i + '">✖</button></td></tr>').join('') + '<tr><td colspan="3"><b>Total</b></td><td class="der"><b>' + pesos(tot) + '</b></td><td></td></tr></table>' : '<p class="muted" style="margin:0">Busque y toque los medicamentos para agregarlos.</p>';
+      $('mfLin').querySelectorAll('[data-mfc]').forEach(x => x.onchange = () => { F.L[+x.dataset.mfc].cant = Math.max(1, +x.value || 1); lineas(); });
+      $('mfLin').querySelectorAll('[data-mfx]').forEach(x => x.onclick = () => { F.L.splice(+x.dataset.mfx, 1); lineas(); }); };
+    const resultados = () => { $('mfRes').innerHTML = F.R.length ? F.R.map((m, i) => '<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid #eef3f1;cursor:pointer" data-mfa="' + i + '"><div style="flex:1"><b>' + esc(m.nombre) + '</b><br><span class="muted" style="font-size:12px">Cód. ' + esc(m.codigo) + ' · bodega ' + esc(m.bodega) + ' · ' + (Number(m.existen) > 0 ? Number(m.existen) + ' disponibles' : '<b style="color:#c0392b">agotado</b>') + '</span></div><span style="font-size:12.5px;text-align:right">Part. ' + pesos(m.particular) + '<br>TTP ' + pesos(m.ttp) + ' · Conv. ' + pesos(m.convenio) + '</span><button class="btn peq">＋</button></div>').join('') : '';
+      $('mfRes').querySelectorAll('[data-mfa]').forEach(x => x.onclick = () => { const m = F.R[+x.dataset.mfa], ya = F.L.find(l => l.m.codigo === m.codigo); if (ya) ya.cant++; else F.L.push({ m, cant: 1 }); $('mfBus').value = ''; F.R = []; resultados(); lineas(); }); };
+    const ponUsu = k => { F.usu = k; chips('mfUsu', USU, F.usu, ponUsu); lineas(); };
+    chips('mfUsu', USU, F.usu, ponUsu); chips('mfPago', PAGOS, F.pago, k => F.pago = k); lineas();
+    let tB = null; $('mfBus').oninput = () => { clearTimeout(tB); tB = setTimeout(async () => { const t = $('mfBus').value.trim(); if (t.length < 3) { F.R = []; return resultados(); }
+      const { data, error } = await sb.rpc('med_buscar', { p_texto: t }); F.R = error ? [] : (data || []); if (error) $('mfRes').innerHTML = '<p class="muted">No se pudo buscar: ' + esc(error.message) + '</p>'; else resultados(); }, 350); };
+    let tD = null; $('mfDoc').oninput = () => { clearTimeout(tD); tD = setTimeout(async () => { const doc = $('mfDoc').value.replace(/\D/g, ''); $('mfInfo').innerHTML = ''; F.ttp = null; if (doc.length < 5) return;
+      const [t, p] = await Promise.all([sb.from('ttp').select('nombre,estado,meses_mora,beneficiario').eq('documento', doc).maybeSingle(), sb.from('pacientes').select('nombre').eq('documento', doc).maybeSingle()]);
+      if (t.data) { F.ttp = t.data; if (!$('mfNom').value) $('mfNom').value = t.data.nombre; const ok = String(t.data.estado || '').toLowerCase() === 'activos' && !t.data.meses_mora; ponUsu('TTP'); $('mfInfo').innerHTML = '<div class="aviso ' + (ok ? 'ok' : 'nar') + '">TTP ' + (t.data.beneficiario ? 'beneficiario' : 'cotizante') + ' · ' + (ok ? 'activo y al día' : 'estado ' + esc(t.data.estado || '—') + (t.data.meses_mora ? ' · ' + t.data.meses_mora + ' mes(es) en mora' : '')) + '</div>'; }
+      else if (p.data) { if (!$('mfNom').value) $('mfNom').value = p.data.nombre; $('mfInfo').innerHTML = '<div class="aviso info">Paciente conocido.</div>'; } }, 350); };
+    $('mfCancelar').onclick = () => { box.innerHTML = ''; $('mdAdd').style.display = ''; };
+    $('mfGuardar').onclick = async () => {
+      const doc = $('mfDoc').value.replace(/\D/g, ''), nom = $('mfNom').value.trim().replace(/\s+/g, ' ').toUpperCase();
+      if (!/^\d{4,20}$/.test(doc)) return msg('mfMsg', 'Escriba la cédula (solo números).', 'mal');
+      if (nom.length < 5) return msg('mfMsg', 'Escriba el nombre completo.', 'mal');
+      if (!F.L.length) return msg('mfMsg', 'Agregue al menos un medicamento.', 'mal');
+      if (F.L.some(l => !precio(l.m))) return msg('mfMsg', 'Hay medicamentos sin precio para ' + F.usu.toLowerCase() + '. Avísele a gerencia.', 'mal');
+      let ttpPend = false, motivo = null;
+      if (F.usu === 'TTP') { const t = F.ttp; if (!t) { ttpPend = true; motivo = 'no aparece en Usuarios TTP'; } else if (String(t.estado || '').toLowerCase() !== 'activos') { ttpPend = true; motivo = 'estado ' + (t.estado || 'sin estado'); } else if (t.meses_mora) { ttpPend = true; motivo = 'en mora: ' + t.meses_mora + ' mes(es)'; } }
+      const items = F.L.map(l => ({ codigo: l.m.codigo, nombre: l.m.nombre, cantidad: l.cant, precio: precio(l.m), bodega: l.m.bodega })), v = items.reduce((a, i) => a + i.cantidad * i.precio, 0);
+      const fila = { fecha, seccion: 'MEDICAMENTOS', documento: doc, paciente: nom, tipo_usuario: F.usu, forma_pago: F.pago, servicios: items.map(i => i.cantidad + ' × ' + i.nombre), items, valor: v,
+        efectivo: F.pago === 'EFECTIVO' ? v : 0, transferencia: F.pago === 'TRANSFERENCIA' ? v : 0, ttp_pendiente: ttpPend, ttp_motivo: motivo, nota: C.vista ? 'Registrado por gerencia' : null, registrado_por: C.vista ? C.vista.nombre : YO.nombre };
+      $('mfGuardar').disabled = true; const { error } = await sb.from('atenciones').insert(fila); $('mfGuardar').disabled = false;
+      if (error) return msg('mfMsg', 'No se guardó: ' + esc(error.message), 'mal');
+      toast('✅ Medicamentos registrados para ' + nom + ' · ' + pesos(v)); medVista(fecha);
+    };
+  }
 
   /* ===== v98: ESPECIALISTAS QUE FACTURÉ, GASTOS y dinero del día ===== */
   const ESPS = [['DERMATOLOGIA', 'Dermatología', '🧴'], ['GINECOLOGIA', 'Ginecología', '🌸'], ['MEDICINA_INTERNA', 'Medicina interna', '🫀'], ['OTORRINOLARINGOLOGIA', 'Otorrino', '👂'], ['RADIOLOGIA', 'Ecografías y radiología', '🩻'], ['MEDICINA_LABORAL', 'Medicina laboral', '👷'], ['UROLOGIA', 'Urología', '🩺']];
