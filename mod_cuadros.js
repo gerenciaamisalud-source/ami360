@@ -84,6 +84,9 @@
   window.cuadrosAlIr = function (t) { estilos(); barra(); document.body.classList.toggle('fuera-cuadros', t !== 'cuadros'); };
 
   const nombreVista = () => C.vista ? C.vista.nombre : (YO && YO.nombre);
+  /* Bacterióloga: personal del laboratorio que procesa resultados y no maneja tubos ni inventario (lista en meta «lab_bacteriologas») */
+  async function cargarBact() { if (C.bact) return C.bact; const { data } = await sb.from('meta').select('valor').eq('clave', 'lab_bacteriologas').maybeSingle().then(r => r, () => ({})); C.bact = new Set(((data && data.valor && data.valor.ids) || []).map(Number)); return C.bact; }
+  const esBact = () => !!C.bact && C.bact.has(Number(C.vista ? C.vista.id : YO && YO.id));
 
   async function kpis() {
     const hoy = hoyISO(), ini = hoy + 'T05:00:00Z', out = [];
@@ -107,13 +110,18 @@
     let pi = 1;
     const k = (ico, t, v, sub, c, ir, extra) => out.push('<div class="cz-k p' + (((pi++) % 6) + 1) + ' ' + (c || '') + '" data-ico="' + ico + '" data-czir="' + ir + '"' + (extra ? ' data-czhoy="1"' : '') + '><i>' + ico + '</i><span>' + t + '</span><b>' + v + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>');
     const soloLab = YO.rol === 'LABORATORIO';
+    if (soloLab) await cargarBact();
+    if (soloLab && esBact()) {
+      const lq = await sb.from('lab_flujo').select('documento,muestra_en,procesado_en').eq('fecha', hoyISO()).not('enviado_en', 'is', null).then(r => r, () => ({})); const LQ = lq && lq.data || [];
+      out.push('<div class="cz-k p1" data-ico="📄" data-czlabr="1"><i>📄</i><span>Resultados del día</span><b>' + LQ.filter(x => !x.procesado_en).length + ' por procesar</b><small>' + LQ.filter(x => x.procesado_en).length + ' procesados · ' + LQ.filter(x => !x.muestra_en).length + ' esperando la muestra</small></div>');
+    }
     if (soloLab) {
       const lq = await sb.from('lab_flujo').select('documento,muestra_en,procesado_en').eq('fecha', hoyISO()).not('enviado_en', 'is', null).then(r => r, () => ({})); const LQ = lq && lq.data || [];
-      out.push('<div class="cz-k p3" data-ico="🔬" data-czlabd="1"><i>🔬</i><span>Comandas del laboratorio</span><b>' + LQ.length + ' paciente' + (LQ.length === 1 ? '' : 's') + '</b><small>' + LQ.filter(x => !x.muestra_en).length + ' por firmar la muestra · ' + LQ.filter(x => !x.procesado_en).length + ' sin procesar</small></div>');
+      if (!esBact()) out.push('<div class="cz-k p3" data-ico="🔬" data-czlabd="1"><i>🔬</i><span>Comandas del laboratorio</span><b>' + LQ.length + ' paciente' + (LQ.length === 1 ? '' : 's') + '</b><small>' + LQ.filter(x => !x.muestra_en).length + ' por firmar la muestra · ' + LQ.filter(x => !x.procesado_en).length + ' sin procesar</small></div>');
       /* Exámenes a procesar: solo los de comandas enviadas desde el día 0 (14 dic 2026) que aún no están procesados */
       const pf = await sb.from('lab_flujo').select('fecha,documento').gte('fecha', '2026-12-14').not('enviado_en', 'is', null).is('procesado_en', null).then(r => r, () => ({})); const PF = pf && pf.data || [];
       let nEx = 0; if (PF.length) { const ex = await sb.from('lab_examenes').select('fecha,documento').gte('fecha', '2026-12-14').in('documento', [...new Set(PF.map(x => x.documento))]).neq('resultado', 'ANULADO').then(r => r, () => ({})); const K = new Set(PF.map(x => x.fecha + '|' + x.documento)); nEx = (ex && ex.data || []).filter(x => K.has(x.fecha + '|' + x.documento)).length; }
-      const inv = await tubosStock().catch(() => null);
+      const inv = esBact() ? null : await tubosStock().catch(() => null);
       if (inv) { const bajos = TUBOS.filter(t => inv.stock[t[0]] < TUBO_MIN);
         out.push('<div class="cz-k ' + (bajos.length ? 'p5' : 'p4') + '" data-ico="🧪" data-cztub="1"><i>🧪</i><span>Inventario de tubos</span><b>' + TUBOS.reduce((a, t) => a + Math.max(0, inv.stock[t[0]]), 0) + '</b><small>' + TUBOS.map(t => t[0].charAt(0) + t[0].slice(1).toLowerCase() + ' ' + inv.stock[t[0]]).join(' · ') + (bajos.length ? ' · <b style="color:#c0392b">⚠ pedir ' + bajos.map(t => t[0].toLowerCase()).join(', ') + '</b>' : '') + '</small></div>'); }
       out.push('<div class="cz-k p2" data-ico="⚗" data-czlabr="1"><i>⚗</i><span>Exámenes a procesar</span><b>' + nEx + '</b><small>' + PF.length + ' paciente' + (PF.length === 1 ? '' : 's') + ' con comanda sin procesar</small></div>');
@@ -144,7 +152,7 @@
   }
 
   function mods() {
-    return MODS.filter(m => !(YO.rol === 'LABORATORIO' && m[0] === 'procs')).filter(m => (m[0] === 'labdia' || m[0] === 'tubos') ? puedeVer('lab') : puedeVer(m[0])).map(m => {
+    return MODS.filter(m => !(YO.rol === 'LABORATORIO' && m[0] === 'procs') && !(esBact() && (m[0] === 'tubos' || m[0] === 'ambiente'))).filter(m => (m[0] === 'labdia' || m[0] === 'tubos') ? puedeVer('lab') : puedeVer(m[0])).map(m => {
       const be = BADGES[m[0]] && $(BADGES[m[0]]), n = be && !be.classList.contains('oculto') ? be.textContent.trim() : '';
       return '<button class="cz-m ' + m[4] + '" data-ico="' + m[1] + '" data-czir="' + m[0] + '">' + (n && n !== '0' ? '<span class="bd">' + esc(n) + '</span>' : '') + '<span class="ic">' + m[1] + '</span><b>' + esc(m[2]) + '</b><small>' + esc(m[3]) + '</small></button>';
     }).join('');
@@ -152,6 +160,7 @@
 
   async function pintar() {
     const sec = $('t-cuadros'); if (!sec) return;
+    if (YO.rol === 'LABORATORIO') await cargarBact();
     const h = new Date(Date.now() - 5 * 3600e3).getUTCHours(), nom = primerNombre(nombreVista());
     const rol = C.vista ? C.vista.rol : YO.rol;
     sec.innerHTML = '<div class="cz-hero"><div class="cz-av" id="czAv" title="Mis datos y mi foto">' + esc(nom.charAt(0) || '·') + '</div><div><h2>' + (h < 12 ? 'Buenos días' : h < 18 ? 'Buenas tardes' : 'Buenas noches') + ', ' + esc(nom) + '</h2>' +
@@ -181,8 +190,8 @@
     el.querySelectorAll('[data-cztub], [data-czir="tubos"]').forEach(b => b.onclick = () => tubosVista());
     el.querySelectorAll('[data-czlabr]').forEach(b => b.onclick = () => labDia(hoyISO(), 'resultados'));
     el.querySelectorAll('[data-czcons]').forEach(b => b.onclick = () => consVista(hoyISO(), null));
-    el.querySelectorAll('[data-czlabd]').forEach(b => b.onclick = () => labDia(hoyISO(), 'muestras'));
-    el.querySelectorAll('[data-czir="labdia"]').forEach(b => b.setAttribute('data-czlabd', '1'));
+    el.querySelectorAll('[data-czir="labdia"]').forEach(b => { if (esBact()) { b.setAttribute('data-czlabr', '1'); b.querySelector('b').textContent = 'Resultados del laboratorio'; b.querySelector('small').textContent = 'Cargar PDF, pendientes y firma'; } else b.setAttribute('data-czlabd', '1'); });
+    el.querySelectorAll('[data-czlabr]').forEach(b => b.onclick = () => labDia(hoyISO(), 'resultados'));
     el.querySelectorAll('[data-czlabd]').forEach(b => b.onclick = () => labDia(hoyISO(), 'muestras'));
     el.querySelectorAll('[data-czir]:not([data-czir="labdia"]):not([data-czir="tubos"])').forEach(b => b.onclick = () => { if (b.dataset.czhoy) window.LIQ_FECHA_IR = hoyISO(); irA(b.dataset.czir); });
   }
@@ -452,12 +461,15 @@
     let I; try { I = await tubosStock(); } catch (e) { $('tbBox').innerHTML = '<div class="aviso mal">No se pudo leer: ' + esc(e.message || '') + '</div>'; return; }
     if (tok !== C.tok || !$('tbBox')) return;
     const nom = t => t.charAt(0) + t.slice(1).toLowerCase();
+    const gerReal = YO.rol === 'GERENCIA' && !C.vista;
+    const puedeContar = gerReal || !I.mov.some(m => m.tipo === 'CONTEO' && m.por !== 'Traído del 360');
     const inputs = id => '<div class="cz-kpis">' + TUBOS.map(t => '<div><label style="display:flex;align-items:center;gap:6px"><span style="width:14px;height:14px;border-radius:4px;background:' + t[1] + ';display:inline-block"></span>' + nom(t[0]) + '</label><input type="number" min="0" inputmode="numeric" data-' + id + '="' + t[0] + '" placeholder="0" style="font-size:20px;font-weight:800"></div>').join('') + '</div>';
     $('tbBox').innerHTML = '<div class="cz-kpis" style="margin-bottom:12px">' + TUBOS.map(t => { const s = I.stock[t[0]], bajo = s < TUBO_MIN;
         return '<div class="cz-k" style="background:linear-gradient(135deg,#fff,' + t[1] + '22);border:2px solid ' + t[1] + (bajo ? ';box-shadow:0 0 0 3px #c0392b55' : '') + '" data-ico="🧪"><i style="background:' + t[1] + ';color:#fff">🧪</i><span>Tubo ' + nom(t[0]) + '</span><b style="color:' + (s < 0 ? '#c0392b' : t[1]) + '">' + s + '</b><small>Hoy ' + I.hoyU[t[0]] + ' · este mes ' + I.mesU[t[0]] + (bajo ? ' · <b style="color:#c0392b">⚠ pedir más</b>' : '') + '</small></div>'; }).join('') + '</div>' +
       (I.mov.length ? '' : '<div class="aviso nar">Todavía no hay conteo inicial. Cuente los tubos que hay y regístrelos en «📋 Conteo físico»: desde ahí empieza el inventario.</div>') +
       '<div class="grid g2"><div class="card"><h3 style="margin:0 0 8px;color:var(--v)">＋ Entrada de tubos (llegó un pedido)</h3>' + inputs('tben') + '<input id="tbNotaE" placeholder="Nota (proveedor, factura…)" style="margin-top:8px"><button class="btn" id="tbGuardarE" style="margin-top:8px">Guardar entrada</button><div id="tbMsgE"></div></div>' +
-      '<div class="card"><h3 style="margin:0 0 8px;color:var(--v)">📋 Conteo físico (lo que hay en realidad)</h3>' + inputs('tbco') + '<input id="tbNotaC" placeholder="Nota (opcional)" style="margin-top:8px"><button class="btn sec" id="tbGuardarC" style="margin-top:8px">Guardar conteo</button><p class="muted" style="margin:6px 0 0;font-size:12.5px">Solo llene los colores que contó. Ese número queda como la existencia real desde ahora.</p><div id="tbMsgC"></div></div></div>' +
+      (puedeContar ? '<div class="card"><h3 style="margin:0 0 8px;color:var(--v)">📋 Conteo físico (lo que hay en realidad)</h3>' + (gerReal ? '' : '<div class="aviso nar" style="margin:0 0 8px">Este conteo se puede hacer <b>una sola vez</b>: cuente bien todos los tubos antes de guardar. Después, cualquier ajuste lo hace gerencia.</div>') + inputs('tbco') + '<input id="tbNotaC" placeholder="Nota (opcional)" style="margin-top:8px"><button class="btn sec" id="tbGuardarC" style="margin-top:8px">Guardar conteo</button><p class="muted" style="margin:6px 0 0;font-size:12.5px">Solo llene los colores que contó. Ese número queda como la existencia real desde ahora.</p><div id="tbMsgC"></div></div></div>'
+        : '<div class="card"><h3 style="margin:0 0 8px;color:var(--v)">📋 Conteo físico</h3><p class="muted" style="margin:0">El conteo inicial ya se hizo. Si hay que ajustar la existencia, pídaselo a gerencia.</p><button class="btn sec peq" style="margin-top:8px" onclick="irA(\'missol\')">✋ Pedir ajuste a gerencia</button></div></div>') +
       '<div class="card"><h3 style="margin:0 0 8px;color:var(--v)">Movimientos</h3>' + (I.mov.length || I.usos.length ? '<table><tr><th>Fecha</th><th>Tubo</th><th>Movimiento</th><th class="der">Cantidad</th><th>Quién / nota</th></tr>' +
         [...I.mov.map(m => ({ c: m.creado, f: m.fecha, t: m.tubo, x: m.tipo === 'ENTRADA' ? '＋ Entrada' : '📋 Conteo', n: (m.tipo === 'ENTRADA' ? '+' : '= ') + m.cantidad, q: (m.por || '') + (m.nota ? ' · ' + m.nota : '') })),
           ...Object.values(I.usos.reduce((a, u) => { const k = u.fecha + u.tubo; (a[k] = a[k] || { c: u.fecha + 'T23:59:00', f: u.fecha, t: u.tubo, x: '− Gastados en comandas', n: 0, q: '' }).n--; return a; }, {}))]
@@ -470,17 +482,18 @@
       if (error) return msg(msgId, 'No se guardó: ' + esc(error.message), 'mal');
       toast(tipo === 'ENTRADA' ? '✅ Entrada registrada' : '✅ Conteo registrado'); tubosVista(); };
     $('tbGuardarE').onclick = () => guardar('tben', 'ENTRADA', 'tbNotaE', 'tbMsgE');
-    $('tbGuardarC').onclick = () => guardar('tbco', 'CONTEO', 'tbNotaC', 'tbMsgC');
+    if ($('tbGuardarC')) $('tbGuardarC').onclick = () => guardar('tbco', 'CONTEO', 'tbNotaC', 'tbMsgC');
   }
 
   /* Pantalla del laboratorio (Lina: comanda con tubos, remisión y firma · bacterióloga: resultados y firma) */
   async function labDia(fecha, pest) {
+    if (YO.rol === 'LABORATORIO') { await cargarBact(); if (esBact()) pest = 'resultados'; }
     const sec = $('t-cuadros'); window.scrollTo(0, 0); document.body.classList.add('fuera-cuadros');
     const fTxt = new Date(fecha + 'T12:00:00').toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
     const mover = n => { const d = new Date(fecha + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
     sec.innerHTML = '<div class="cz-hero"><div style="font-size:40px">🔬</div><div><h2>Laboratorio del día</h2><p>' + esc(fTxt) + '</p></div><button class="cz-salir" id="czVolver">⬅ Mis cuadros</button></div>' +
       '<div class="card" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn sec peq" id="ldAnt">◀ Día anterior</button><input type="date" id="ldF" value="' + fecha + '" max="' + hoyISO() + '" style="max-width:180px"><button class="btn sec peq" id="ldSig"' + (fecha >= hoyISO() ? ' disabled' : '') + '>Día siguiente ▶</button>' +
-      '<span style="margin-left:auto;display:flex;gap:6px"><button class="btn' + (pest === 'muestras' ? '' : ' sec') + ' peq" id="ldMu">🩸 Comandas y muestras</button><button class="btn' + (pest === 'resultados' ? '' : ' sec') + ' peq" id="ldRe">📄 Resultados</button></span></div><div id="ldBox"><div class="card"><p class="muted">Cargando…</p></div></div>';
+      '<span style="margin-left:auto;display:flex;gap:6px"><button class="btn' + (pest === 'muestras' ? '' : ' sec') + ' peq" id="ldMu"' + (esBact() ? ' style="display:none"' : '') + '>🩸 Comandas y muestras</button><button class="btn' + (pest === 'resultados' ? '' : ' sec') + ' peq" id="ldRe">📄 Resultados</button></span></div><div id="ldBox"><div class="card"><p class="muted">Cargando…</p></div></div>';
     $('czVolver').onclick = () => irA('cuadros');
     $('ldAnt').onclick = () => labDia(mover(-1), pest); $('ldSig').onclick = () => labDia(mover(1), pest); $('ldF').onchange = e => e.target.value && labDia(e.target.value, pest);
     $('ldMu').onclick = () => labDia(fecha, 'muestras'); $('ldRe').onclick = () => labDia(fecha, 'resultados');
@@ -492,7 +505,7 @@
     if (tok !== C.tok || !box) return;
     if (fl.error || ex.error) { box.innerHTML = '<div class="aviso mal">No se pudo leer: ' + esc((fl.error || ex.error).message) + '</div>'; return; }
     const F = fl.data || [], E = {}; (ex.data || []).forEach(x => (E[x.documento] = E[x.documento] || []).push(x));
-    const COS = {}, LABS = new Set(['Laboratorio de referencia']); (lc && lc.data || []).forEach(c => { COS[String(c.cod || '').toUpperCase()] = c; if (c.laboratorio) LABS.add(c.laboratorio); });
+    const LAB_DEF = 'SILVIO ALFONSO MARIN', COS = {}, LABS = new Set([LAB_DEF]); (lc && lc.data || []).forEach(c => { COS[String(c.cod || '').toUpperCase()] = c; if (c.laboratorio) LABS.add(c.laboratorio); });
     const costo = x => { if (!esRem(x)) return 0; if (Number(x.costo_remision)) return Number(x.costo_remision); const c = COS[String(x.cod || '').toUpperCase()] || COS[String(x.examen || '').toUpperCase().trim()]; return c ? Number(c.costo) || 0 : 0; };
     if (!F.length) { box.innerHTML = '<div class="card"><p class="muted" style="margin:0">Recepción todavía no ha enviado comandas al laboratorio este día.</p></div>'; return; }
     const todosL = F.flatMap(f => E[f.documento] || []);
@@ -527,7 +540,8 @@
     const upd = async (id, cambio) => { const { error } = await sb.from('lab_examenes').update(Object.assign({ actualizado_por: YO.nombre }, cambio)).eq('id', id); if (error) { toast('No se guardó: ' + error.message, 6000); return false; } return true; };
     box.querySelectorAll('[data-ldtb]').forEach(b => b.onclick = async () => { const x = todosL.find(y => y.id === +b.dataset.ldtb); const quitar = x.utilizo_tubo && x.tubo === b.dataset.t;
       if (await upd(x.id, quitar ? { utilizo_tubo: null, tubo: null } : { utilizo_tubo: true, tubo: b.dataset.t })) recargar(); });
-    box.querySelectorAll('[data-ldrm]').forEach(c => c.onchange = async () => { if (await upd(+c.dataset.ldrm, c.checked ? { remision: true } : { remision: false, laboratorio_ext: null, costo_remision: null })) recargar(); });
+    box.querySelectorAll('[data-ldrm]').forEach(c => c.onchange = async () => { const x = todosL.find(y => y.id === +c.dataset.ldrm); const k = COS[String(x.cod || '').toUpperCase()] || COS[String(x.examen || '').toUpperCase().trim()];
+      if (await upd(x.id, c.checked ? { remision: true, laboratorio_ext: (k && k.laboratorio) || LAB_DEF, costo_remision: k && Number(k.costo) ? Number(k.costo) : null } : { remision: false, laboratorio_ext: null, costo_remision: null })) recargar(); });
     box.querySelectorAll('[data-ldlab]').forEach(s => s.onchange = async () => { const x = todosL.find(y => y.id === +s.dataset.ldlab); const c = COS[String(x.cod || '').toUpperCase()] || COS[String(x.examen || '').toUpperCase().trim()];
       if (await upd(x.id, { laboratorio_ext: s.value || null, costo_remision: c && Number(c.costo) ? Number(c.costo) : x.costo_remision })) recargar(); });
     box.querySelectorAll('[data-ldmu]').forEach(b => b.onclick = async () => { const f = F[+b.dataset.ldmu], L = E[f.documento] || [];
@@ -675,7 +689,7 @@
 
   /* ===== Gerencia: «Ver como…» (solo para mirar; lo que se guarde queda a nombre de gerencia) ===== */
   async function elegirVista() {
-    const { data } = await sb.from('personal').select('nombre,rol,activo').order('nombre');
+    const { data } = await sb.from('personal').select('id,nombre,rol,activo').order('nombre');
     const L = (data || []).filter(p => p.activo !== false && p.rol && p.rol !== 'GERENCIA');
     if (!L.length) return toast('No hay personal para mostrar.');
     let d = $('czDlg'); if (d) d.remove();
@@ -690,7 +704,7 @@
   }
   function verComo(p) {
     window.CZ_VISTA = true;
-    C.vista = { nombre: p.nombre, rol: p.rol };
+    C.vista = { id: p.id, nombre: p.nombre, rol: p.rol };
     YO.rol = p.rol; /* solo en esta pantalla: la base sigue reconociendo a gerencia */
     document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('oculto', !puedeVer(b.dataset.t)));
     document.body.classList.add('modo-cuadros');
