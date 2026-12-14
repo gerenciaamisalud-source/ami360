@@ -108,6 +108,15 @@
 
   async function kpis() {
     const hoy = hoyISO(), ini = hoy + 'T05:00:00Z', out = [];
+    if (/^(MEDICO|ESPECIALISTA)$/.test(String((C.vista ? C.vista.rol : YO && YO.rol) || '')) && window.hcResumen) {
+      const R = await window.hcResumen().catch(() => null); if (R) {
+        const t = (ico, c, tit, v, sub) => '<div class="cz-k ' + c + '" data-ico="' + ico + '" onclick="window.hcVista && window.hcVista()" style="cursor:pointer"><i>' + ico + '</i><span>' + tit + '</span><b>' + v + '</b><small>' + sub + '</small></div>';
+        return t('🩺', 'p3', 'Mis pacientes ' + (R.esHoy ? 'de hoy' : 'del ' + R.fechaTxt), R.citas, (R.esp || '') + ' · toque para abrir la historia') +
+          t('🚪', 'p4', 'En sala de espera', R.sala, R.sala ? 'Ya llegaron y lo esperan' : 'Nadie en sala por ahora') +
+          t('✍️', 'p1 verde', 'Historias firmadas hoy', R.firmadas, 'Cerradas con su firma') +
+          t('📝', R.borradores ? 'p5 naranja' : 'p2', 'Historias por firmar', R.borradores, R.borradores ? 'Revíselas y fírmelas' : 'Todo firmado');
+      }
+    }
     const q = [];
     q.push(puedeVer('liquida') ? sb.rpc('liq_dia', { p_fecha: hoy, p_recalcular: false }).then(r => r, () => ({})) : Promise.resolve({}));
     q.push(puedeVer('agenda') || puedeVer('citas') ? sb.from('citas').select('codigo', { count: 'exact', head: true }).eq('fecha', hoy).not('estado', 'in', '("CANCELADA","REASIGNADA")') : Promise.resolve({}));
@@ -185,7 +194,8 @@
 
   function mods() {
     const rolHC = String((C.vista ? C.vista.rol : YO && YO.rol) || '');
-    return (/^(MEDICO|ESPECIALISTA)$/.test(rolHC) ? '<button class="cz-m v" data-ico="🩺" data-czhc="1"><span class="ic">🩺</span><b>Mis pacientes · Historia clínica</b><small>Dicte y la IA escribe la historia por usted</small></button>' : '') + (puedeVer('citas') || puedeVer('agenda') ? '<button class="cz-m v" data-ico="🗓️" data-czagu="1"><span class="ic">🗓️</span><b>Agenda y atención</b><small>Agendar, confirmar, atender y cobrar · todos los servicios</small></button>' : '') + MODS.filter(m => m[0] !== 'registrar' && !(['citas', 'agenda', 'especialistas'].includes(m[0]) && (puedeVer('citas') || puedeVer('agenda')))).filter(m => !(m[0] === 'afiliaciones' && !/GERENCIA|TTP/i.test(String((C.vista ? C.vista.rol : YO.rol) || '')))).filter(m => !(YO.rol === 'LABORATORIO' && m[0] === 'procs') && !(esBact() && (m[0] === 'tubos' || m[0] === 'ambiente'))).filter(m => (m[0] === 'labdia' || m[0] === 'tubos') ? puedeVer('lab') : puedeVer(m[0])).map(m => {
+    const doc = /^(MEDICO|ESPECIALISTA)$/.test(rolHC), DOC_MODS = ['pacientes', 'sala', 'mensajes', 'tareas', 'missol', 'mi', 'seguridad'];
+    return (/^(MEDICO|ESPECIALISTA)$/.test(rolHC) ? '<button class="cz-m v" data-ico="🩺" data-czhc="1"><span class="ic">🩺</span><b>Mis pacientes · Historia clínica</b><small>Dicte y la IA escribe la historia por usted</small></button>' : '') + (!doc && (puedeVer('citas') || puedeVer('agenda')) ? '<button class="cz-m v" data-ico="🗓️" data-czagu="1"><span class="ic">🗓️</span><b>Agenda y atención</b><small>Agendar, confirmar, atender y cobrar · todos los servicios</small></button>' : '') + MODS.filter(m => m[0] !== 'registrar' && !(['citas', 'agenda', 'especialistas'].includes(m[0]) && (puedeVer('citas') || puedeVer('agenda')))).filter(m => !doc || DOC_MODS.includes(m[0])).filter(m => !(m[0] === 'afiliaciones' && !/GERENCIA|TTP/i.test(String((C.vista ? C.vista.rol : YO.rol) || '')))).filter(m => !(YO.rol === 'LABORATORIO' && m[0] === 'procs') && !(esBact() && (m[0] === 'tubos' || m[0] === 'ambiente'))).filter(m => (m[0] === 'labdia' || m[0] === 'tubos') ? puedeVer('lab') : puedeVer(m[0])).map(m => {
       const be = BADGES[m[0]] && $(BADGES[m[0]]), n = be && !be.classList.contains('oculto') ? be.textContent.trim() : '';
       return '<button class="cz-m ' + m[4] + '" data-ico="' + m[1] + '" data-czir="' + m[0] + '">' + (n && n !== '0' ? '<span class="bd">' + esc(n) + '</span>' : '') + '<span class="ic">' + m[1] + '</span><b>' + esc(m[2]) + '</b><small>' + esc(m[3]) + '</small></button>';
     }).join('');

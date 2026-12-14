@@ -14,7 +14,7 @@
   const nrm = x => String(x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
   async function miEspecialidad() {
-    if (H.esp) return H.esp; const p = quien();
+    const p = quien(); if (H.esp && H.espId === p.id) return H.esp; H.espId = p.id; H.esp = null;
     if (p.especialidad) return (H.esp = p.especialidad);
     const { data } = await sb.from('personal').select('especialidad,rol').eq('id', p.id).maybeSingle();
     H.esp = (data && data.especialidad) || (data && data.rol === 'MEDICO' ? 'Medicina general' : null); return H.esp;
@@ -206,6 +206,16 @@
     const w = window.open('', '_blank'); if (!w) return toast('Permita las ventanas emergentes para imprimir.'); w.document.write(html); w.document.close();
   }
 
+  /* Resumen para «Mi día» del médico/especialista */
+  window.hcResumen = async function () {
+    const esp = await miEspecialidad(), hoy = hoyISO(); let f = hoy;
+    if (esp) { const { data } = await sb.from('citas').select('fecha,estado').eq('especialidad', esp).gte('fecha', hoy).order('fecha').limit(100); const fs = (data || []).filter(c => !/CANCEL|REASIGN/i.test(c.estado)).map(c => c.fecha); if (fs.length && !fs.includes(hoy)) f = fs[0]; }
+    let q = sb.from('citas').select('estado,asistencia,fecha').eq('fecha', f); if (esp) q = q.eq('especialidad', esp);
+    const [c, h] = await Promise.all([q, sb.from('historias').select('estado,firmada_en,creado').eq('profesional_id', quien().id)]);
+    const C2 = (c.data || []).filter(x => !/CANCEL|REASIGN/i.test(x.estado)), Hs = h.data || [];
+    return { esp, esHoy: f === hoy, fechaTxt: fTxt(f), citas: C2.length, sala: f === hoy ? C2.filter(x => x.asistencia === 'LLEGÓ' && x.estado !== 'ATENDIDA').length : 0,
+      firmadas: Hs.filter(x => x.estado === 'FIRMADA' && String(x.firmada_en || '').slice(0, 10) === hoy).length, borradores: Hs.filter(x => x.estado === 'BORRADOR').length };
+  };
   window.hcVista = lista;
   window.hcAbrir = abrir;
 })();
