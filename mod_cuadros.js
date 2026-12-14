@@ -81,7 +81,25 @@
     h.insertBefore(b, h.firstChild.nextSibling);
     if (ger() && !C.vista) { const v = document.createElement('button'); v.id = 'bVerComo'; v.textContent = '👁 Ver como…'; v.onclick = elegirVista; h.appendChild(v); }
   }
-  window.cuadrosAlIr = function (t) { estilos(); barra(); document.body.classList.toggle('fuera-cuadros', t !== 'cuadros'); };
+  window.cuadrosAlIr = function (t) { estilos(); barra(); document.body.classList.toggle('fuera-cuadros', t !== 'cuadros'); if (t === 'registrar') setTimeout(misAtenciones, 50); };
+  /* v92: en «Registrar paciente», la lista de lo que esta persona registró hoy */
+  async function misAtenciones() {
+    const sec = $('t-registrar'); if (!sec) return;
+    let box = $('czMisAt'); if (!box) { box = document.createElement('div'); box.id = 'czMisAt'; box.className = 'card'; sec.appendChild(box); }
+    const quien = C.vista ? C.vista.nombre : YO.nombre, hoy = hoyISO();
+    box.innerHTML = '<h3 style="margin:0;color:var(--v)">📋 Atenciones que registré hoy</h3><p class="muted" style="margin:4px 0 0">Cargando…</p>';
+    const { data, error } = await sb.from('atenciones').select('*').eq('fecha', hoy).eq('registrado_por', quien).order('id', { ascending: false });
+    if (error) { box.innerHTML = '<div class="aviso mal">No se pudo leer: ' + esc(error.message) + '</div>'; return; }
+    const L = (data || []).filter(a => a.estado !== 'ANULADA'), an = (data || []).length - L.length;
+    const tot = L.reduce((a, x) => a + (Number(x.valor) || 0), 0), hora = a => { const t = a.creado || a.created_at || a.registrado_en; return t ? new Date(t).toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' }) : ''; };
+    const por = {}; L.forEach(a => por[a.seccion || 'OTRO'] = (por[a.seccion || 'OTRO'] || 0) + 1);
+    box.innerHTML = '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><div><h3 style="margin:0;color:var(--v)">📋 Atenciones que registré hoy</h3><p class="muted" style="margin:4px 0 0">' + esc(quien) + ' · ' + L.length + ' atención' + (L.length === 1 ? '' : 'es') + ' · ' + pesos(tot) + (an ? ' · ' + an + ' anulada' + (an === 1 ? '' : 's') : '') + '</p></div><div style="display:flex;gap:6px;flex-wrap:wrap">' + Object.keys(por).map(k => '<span style="background:#e6f4ef;color:#0f6f5c;border-radius:20px;padding:3px 10px;font-weight:700;font-size:12.5px">' + esc(k.charAt(0) + k.slice(1).toLowerCase().replace(/_/g, ' ')) + ': ' + por[k] + '</span>').join('') + '<button class="btn sec peq" id="czMisAtR">↻ Actualizar</button></div></div>' +
+      (L.length ? '<div style="overflow:auto;margin-top:10px"><table><tr><th>#</th><th>Hora</th><th>Paciente</th><th>Sección</th><th>Servicios</th><th>Tipo</th><th>Pago</th><th class="der">Valor</th></tr>' +
+        L.map((a, i) => '<tr><td>' + (L.length - i) + '</td><td style="white-space:nowrap">' + esc(hora(a)) + '</td><td><b>' + esc(a.paciente || '') + '</b><br><span class="muted" style="font-size:12px">C.C. ' + esc(a.documento || '') + '</span></td><td>' + esc(String(a.seccion || '').replace(/_/g, ' ')) + '</td><td style="font-size:12.5px">' + esc((a.servicios || []).join(', ') || '—') + '</td><td>' + esc(a.tipo_usuario || '') + (a.ttp_pendiente ? ' <span style="color:#c46200;font-weight:700">⚠ TTP por verificar</span>' : '') + '</td><td>' + esc(a.forma_pago || '') + '</td><td class="der">' + pesos(a.valor || 0) + '</td></tr>').join('') +
+        '<tr><th colspan="7" class="der">Total</th><th class="der">' + pesos(tot) + '</th></tr></table></div>' : '<p class="muted" style="margin:10px 0 0">Todavía no ha registrado atenciones hoy.</p>');
+    $('czMisAtR').onclick = misAtenciones;
+  }
+  { const cd = window.cargarDia; if (typeof cd === 'function') window.cargarDia = function () { const r = cd.apply(this, arguments); if ($('t-registrar') && !$('t-registrar').classList.contains('oculto')) setTimeout(misAtenciones, 600); return r; }; }
 
   const nombreVista = () => C.vista ? C.vista.nombre : (YO && YO.nombre);
   /* Bacterióloga: personal del laboratorio que procesa resultados y no maneja tubos ni inventario (lista en meta «lab_bacteriologas») */
