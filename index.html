@@ -326,6 +326,8 @@ body:has(#login:not(.oculto)) #login.lg2{position:relative;z-index:2}
 <div class="contenido">
 <header><button id="bMenu">☰</button><h1 id="hTitulo">Inicio <small id="hFecha"></small></h1></header>
 <main>
+  <!-- PANTALLA POR CUADROS PARA EL PERSONAL (v73, mod_cuadros.js) -->
+  <section id="t-cuadros" class="oculto"></section>
   <div class="card oculto" id="barraDia" style="padding:10px 16px"><div class="grid g4" style="align-items:end">
     <div><label>Día de trabajo</label><input type="date" id="fDia"></div>
     <div class="kpi"><span>Pacientes</span><b id="kPac">0</b></div><div class="kpi"><span>Efectivo</span><b id="kEf">$0</b></div><div class="kpi"><span>Transferencias</span><b id="kTr">$0</b></div>
@@ -743,9 +745,10 @@ async function iniciar(){
   $('hUsuario').textContent = p.nombre + ' · ' + p.rol;
   document.querySelectorAll('.gerencia').forEach(e => e.classList.toggle('oculto', p.rol !== 'GERENCIA'));
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('oculto', !puedeVer(b.dataset.t))); ajustarMenu();
+  document.body.classList.toggle('modo-cuadros', p.rol !== 'GERENCIA');
   $('fDia').value = hoyISO(); $('fDia').max = hoyISO();
   await cargarServicios(); armarRegistro(); await cargarDia(); escucharCambios(); vigilarAfiliaciones(); vigilarPagosLinea(); vigilarPqrs(); tpCargarWa();
-  let t0 = 'mi'; try { t0 = localStorage.getItem('ami360_mi_v40') ? (localStorage.getItem('ami360_tab') || 'mi') : 'mi'; localStorage.setItem('ami360_mi_v40', '1'); } catch (e) {} if (!TITULOS[t0] || !puedeVer(t0) || (['personal', 'talento', 'cartera', 'th', 'conta', 'nomina'].indexOf(t0) >= 0 && p.rol !== 'GERENCIA')) t0 = puedeVer('inicio') ? 'inicio' : 'mi'; irA(t0);
+  let t0 = 'mi'; try { t0 = localStorage.getItem('ami360_mi_v40') ? (localStorage.getItem('ami360_tab') || 'mi') : 'mi'; localStorage.setItem('ami360_mi_v40', '1'); } catch (e) {} if (!TITULOS[t0] || !puedeVer(t0) || (['personal', 'talento', 'cartera', 'th', 'conta', 'nomina'].indexOf(t0) >= 0 && p.rol !== 'GERENCIA')) t0 = puedeVer('inicio') ? 'inicio' : 'mi'; if (p.rol !== 'GERENCIA') t0 = 'cuadros'; else if (t0 === 'cuadros') t0 = 'inicio'; irA(t0);
   const qh = (location.hash || '').match(/^#ttpqr=([0-9A-Fa-f]{8,24})$/); if (qh) { try { history.replaceState(null, '', location.pathname); } catch (e) {} if (puedeVer('ttp')) { irA('ttp'); tpAbrirQr(qh[1].toUpperCase()); } else toast('Su cargo no tiene acceso a Usuarios TTP.'); }
 }
 function mostrarLogin(t){ $('app').classList.add('oculto'); $('login').classList.remove('oculto'); try { if (!t && sessionStorage.getItem('ami360-salida')) { sessionStorage.removeItem('ami360-salida'); t = 'Por seguridad se cerró la sesión tras 20 minutos sin uso. Vuelva a entrar.'; } } catch (e) {} if (t) msg('lMsg', t, 'mal'); }
@@ -767,7 +770,7 @@ $('lClave').addEventListener('keydown', e => { if (e.key === 'Enter') $('bEntrar
 $('bSalir').onclick = async () => { await sb.auth.signOut(); location.reload(); };
 
 /* ===== Pestañas ===== */
-const TITULOS = { procs: 'Procedimientos propios y liquidación al especialista', tablero: 'Tablero de gerencia', mensajes: 'Mensajes', tareas: 'Tareas', citas: 'Agenda de citas', tcal: 'Tablero de calidad', nomina: 'Nómina', mi: 'Mi espacio', conta: 'Contabilidad gerencial', seguridad: 'Seguridad', inicio: 'Inicio', registrar: 'Registrar paciente', agenda: 'Agenda (lista del día)', pacientes: 'Pacientes', lab: 'Laboratorio', ttp: 'Usuarios TTP', sala: 'Sala de espera', seguimiento: 'Seguimiento posatención', afiliaciones: 'Afiliaciones a la Tarjeta TTP', pagosl: 'Pagos TTP en línea', whatsapp: 'WhatsApp automático', calidad: 'Calidad', ambiente: 'Temperatura y humedad', farmacia: 'Farmacia', liquida: 'Liquidación diaria', cumple: 'Cumplimiento normativo', tatama: 'Tatamá', th: 'Talento humano', missol: 'Mis solicitudes', dia: 'Atenciones del día', caja: 'Caja', cierre: 'Cierre del día', informes: 'Informes', especialistas: 'Especialistas', talento: 'Asistencia del personal', cartera: 'Cartera', personal: 'Personal con acceso' };
+const TITULOS = { cuadros: 'Mi pantalla', procs: 'Procedimientos propios y liquidación al especialista', tablero: 'Tablero de gerencia', mensajes: 'Mensajes', tareas: 'Tareas', citas: 'Agenda de citas', tcal: 'Tablero de calidad', nomina: 'Nómina', mi: 'Mi espacio', conta: 'Contabilidad gerencial', seguridad: 'Seguridad', inicio: 'Inicio', registrar: 'Registrar paciente', agenda: 'Agenda (lista del día)', pacientes: 'Pacientes', lab: 'Laboratorio', ttp: 'Usuarios TTP', sala: 'Sala de espera', seguimiento: 'Seguimiento posatención', afiliaciones: 'Afiliaciones a la Tarjeta TTP', pagosl: 'Pagos TTP en línea', whatsapp: 'WhatsApp automático', calidad: 'Calidad', ambiente: 'Temperatura y humedad', farmacia: 'Farmacia', liquida: 'Liquidación diaria', cumple: 'Cumplimiento normativo', tatama: 'Tatamá', th: 'Talento humano', missol: 'Mis solicitudes', dia: 'Atenciones del día', caja: 'Caja', cierre: 'Cierre del día', informes: 'Informes', especialistas: 'Especialistas', talento: 'Asistencia del personal', cartera: 'Cartera', personal: 'Personal con acceso' };
 const CON_DIA = ['registrar', 'lab', 'dia', 'caja', 'cierre'];
 /* Qué ve cada cargo (gerencia ve todo). Los datos igual están protegidos en la base. */
 const PERMISOS = {
@@ -810,16 +813,19 @@ function ajustarMenu(){
   if (ext) { ext.classList.toggle('oculto', !ver); if (ext.previousElementSibling && ext.previousElementSibling.classList.contains('grupo')) ext.previousElementSibling.classList.toggle('oculto', !ver);
     if (YO && YO.rol === 'CALIDAD') ext.querySelectorAll('a').forEach(a => a.classList.toggle('oculto', !/m=(calidad|cursos)/.test(a.href))); }
 }
-function puedeVer(t){ if (!YO) return false; if (t === 'mi' || t === 'mensajes' || t === 'tareas') return true; if (t === 'procs') return ['PENDIENTE','SERVICIOS GENERALES'].indexOf(YO.rol) < 0; if (YO.rol === 'GERENCIA') return true; return (PERMISOS[YO.rol] || ['inicio','missol','seguridad']).indexOf(t) >= 0; }
+function puedeVer(t){ if (!YO) return false; if (t === 'cuadros') return true; if (t === 'mi' || t === 'mensajes' || t === 'tareas') return true; if (t === 'procs') return ['PENDIENTE','SERVICIOS GENERALES'].indexOf(YO.rol) < 0; if (YO.rol === 'GERENCIA') return true; return (PERMISOS[YO.rol] || ['inicio','missol','seguridad']).indexOf(t) >= 0; }
 function irA(t){
-  if (YO && !puedeVer(t)) t = puedeVer('inicio') ? 'inicio' : 'mi';
+  const MC = document.body.classList.contains('modo-cuadros');
+  if (MC && t === 'inicio') t = 'cuadros';
+  if (YO && !puedeVer(t)) { if (MC) { toast('Ese módulo no está habilitado para su cargo.'); t = 'cuadros'; } else t = puedeVer('inicio') ? 'inicio' : 'mi'; }
+  if (window.cuadrosAlIr) window.cuadrosAlIr(t);
   document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x.dataset.t === t));
   Object.keys(TITULOS).forEach(k => $('t-' + k).classList.toggle('oculto', k !== t));
   $('barraDia').classList.toggle('oculto', CON_DIA.indexOf(t) < 0);
   $('hTitulo').firstChild.textContent = TITULOS[t] + ' ';
   $('side').classList.remove('abierta'); window.scrollTo(0, 0);
   try { localStorage.setItem('ami360_tab', t); } catch (e) {}
-  if (t === 'mi') cargarMi(); if (t === 'inicio') cargarInicio(); if (t === 'cierre') pintarCierre(); if (t === 'agenda') cargarAgenda(); if (t === 'lab') cargarLab(); if (t === 'ttp') tpEntrar(); if (t === 'personal') cargarPersonal(); if (t === 'pacientes') $('pBuscar').focus(); if (t === 'informes') prepInformes(); if (t === 'sala') cargarSala(); if (t === 'seguimiento') cargarSeguimiento(); if (t === 'afiliaciones') cargarAfiliaciones(); if (t === 'pagosl') cargarPagosLinea(); if (t === 'whatsapp') cargarWhatsapp(); if (t === 'calidad') cargarCalidad(); if (t === 'ambiente') cargarAmbiente(); if (t === 'farmacia') (window.farmEntrar || cargarFarmacia)(); if (t === 'liquida' && window.liqEntrar) liqEntrar(); if (t === 'cumple') cargarCumple(); if (t === 'tatama') cargarTatama(); if (t === 'th') cargarTH(); if (t === 'missol') cargarMisSol(); if (t === 'especialistas') cargarEspecialistas(); if (t === 'talento') cargarTalento(); if (t === 'cartera') cargarCartera(); if (t === 'conta') cargarConta(); if (t === 'seguridad') cargarSeguridad(); if (t === 'citas' && window.agCargar) agCargar(); if (t === 'tcal' && window.cqCargar) cqCargar(); if (t === 'nomina' && window.nomCargar) nomCargar(); if (t === 'tablero' && window.tbCargar) tbCargar(); if (t === 'mensajes' && window.msgEntrar) msgEntrar(); if (t === 'tareas' && window.tarEntrar) tarEntrar(); if (t === 'procs' && window.procEntrar) procEntrar();
+  if (t === 'cuadros' && window.cuadrosEntrar) window.cuadrosEntrar(); if (t === 'mi') cargarMi(); if (t === 'inicio') cargarInicio(); if (t === 'cierre') pintarCierre(); if (t === 'agenda') cargarAgenda(); if (t === 'lab') cargarLab(); if (t === 'ttp') tpEntrar(); if (t === 'personal') cargarPersonal(); if (t === 'pacientes') $('pBuscar').focus(); if (t === 'informes') prepInformes(); if (t === 'sala') cargarSala(); if (t === 'seguimiento') cargarSeguimiento(); if (t === 'afiliaciones') cargarAfiliaciones(); if (t === 'pagosl') cargarPagosLinea(); if (t === 'whatsapp') cargarWhatsapp(); if (t === 'calidad') cargarCalidad(); if (t === 'ambiente') cargarAmbiente(); if (t === 'farmacia') (window.farmEntrar || cargarFarmacia)(); if (t === 'liquida' && window.liqEntrar) liqEntrar(); if (t === 'cumple') cargarCumple(); if (t === 'tatama') cargarTatama(); if (t === 'th') cargarTH(); if (t === 'missol') cargarMisSol(); if (t === 'especialistas') cargarEspecialistas(); if (t === 'talento') cargarTalento(); if (t === 'cartera') cargarCartera(); if (t === 'conta') cargarConta(); if (t === 'seguridad') cargarSeguridad(); if (t === 'citas' && window.agCargar) agCargar(); if (t === 'tcal' && window.cqCargar) cqCargar(); if (t === 'nomina' && window.nomCargar) nomCargar(); if (t === 'tablero' && window.tbCargar) tbCargar(); if (t === 'mensajes' && window.msgEntrar) msgEntrar(); if (t === 'tareas' && window.tarEntrar) tarEntrar(); if (t === 'procs' && window.procEntrar) procEntrar(); if (t === 'liquida' && window.liqEntrar) liqEntrar();
 }
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => irA(b.dataset.t));
 $('bMenu').onclick = () => $('side').classList.toggle('abierta');
@@ -2959,5 +2965,6 @@ async function miManual(){
 <script src="mod_acceso.js?v=51"></script>
 <script src="mod_capacitacion.js?v=59"></script>
 <script src="mod_res256.js?v=45"></script>
+<script src="mod_cuadros.js?v=73"></script>
 </body>
 </html>

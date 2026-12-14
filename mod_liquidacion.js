@@ -176,7 +176,7 @@
     w.document.close();
   }
 
-  window.liqEntrar = function () { estilos(); marco(); cargar(L.fecha || ayer()); };
+  window.liqEntrar = function () { estilos(); marco(); const fIr = window.LIQ_FECHA_IR; window.LIQ_FECHA_IR = null; cargar(fIr || L.fecha || ayer()); };
   /* Si la pestaña ya estaba abierta antes de que cargara este archivo */
   setTimeout(() => { const el = document.getElementById('t-liquida'); if (el && !el.classList.contains('oculto') && typeof YO !== 'undefined' && YO) window.liqEntrar(); }, 0);
 })();
