@@ -260,7 +260,7 @@
           ['Los cambios pedidos desde el portal se aplican…', ['Cuando usted los aprueba', 'Solos', 'Nunca'], 0]] }
     }
   };
-  const LIBRES = ['mi', 'seguridad'];
+  const LIBRES = ['mi', 'seguridad', 'cuadros'];
   const E = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const css = document.createElement('style');
   css.textContent = `.cu-fondo{position:fixed;inset:0;background:#05221ccc;backdrop-filter:blur(4px);z-index:8800;display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
@@ -293,7 +293,7 @@
           c.preguntas.map((q, k) => '<div style="margin-top:10px"><b>' + (k + 1) + '. ' + E(q[0]) + '</b>' + q[1].map((o, j) => '<button class="cu-op' + (resp[k] === j ? ' sel' : '') + '" data-q="' + k + '" data-o="' + j + '">' + E(o) + '</button>').join('') + '</div>').join('') + '<div id="cuMsg" style="margin-top:8px"></div></div>';
         d.innerHTML = '<div class="cu-caja"><div class="cu-top"><i>🎓</i><div><small>CURSO DE NAVEGACIÓN · OBLIGATORIO LA PRIMERA VEZ</small><b>' + E(c.titulo) + '</b></div></div>' +
           '<div class="cu-barra"><div style="width:' + Math.round(((i + 1) / total) * 100) + '%"></div></div>' + cuerpo +
-          '<div class="cu-acc"><span>' + (i > 0 ? '<button class="btn sec" id="cuAtras">← Atrás</button>' : '<button class="btn sec" id="cuSalir">Volver a Mi espacio</button>') + (ger ? ' <button class="btn sec peq" id="cuSaltar">Saltar (gerencia)</button>' : '') + '</span>' +
+          '<div class="cu-acc"><span>' + (i > 0 ? '<button class="btn sec" id="cuAtras">← Atrás</button>' : '<button class="btn sec" id="cuSalir">' + (document.body.classList.contains('modo-cuadros') ? 'Volver a mis cuadros' : 'Volver a Mi espacio') + '</button>') + (ger ? ' <button class="btn sec peq" id="cuSaltar">Saltar (gerencia)</button>' : '') + '</span>' +
           (enPreg ? '<button class="btn" id="cuFin">Terminar curso</button>' : '<button class="btn" id="cuSig">Siguiente →</button>') + '</div></div>';
         const q = s => d.querySelector(s);
         if (q('#cuAtras')) q('#cuAtras').onclick = () => { i--; pintar(); };
@@ -319,12 +319,12 @@
 
   const irOriginal = window.irA;
   if (typeof irOriginal === 'function') window.irA = async function(t){
-    if (LIBRES.indexOf(t) >= 0 || new URLSearchParams(location.search).get('pantalla')) return irOriginal.apply(this, arguments);
+    if (LIBRES.indexOf(t) >= 0 || window.CZ_VISTA || new URLSearchParams(location.search).get('pantalla')) return irOriginal.apply(this, arguments);
     const h = await hechos();
     if (h.has(t)) return irOriginal.apply(this, arguments);
     const ok = await curso(t);
     if (ok) return irOriginal.apply(this, arguments);
-    return irOriginal.call(this, 'mi');
+    return irOriginal.call(this, document.body.classList.contains('modo-cuadros') ? 'cuadros' : 'mi');
   };
   window.cuCursos = C;
 

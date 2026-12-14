@@ -44,28 +44,28 @@
   const BADGES = { citas: 'agBadge', mensajes: 'msgBadge', tareas: 'tarBadge', pagosl: 'plBadge', afiliaciones: 'afBadge', procs: 'prBadge', calidad: 'calBadge' };
 
   function estilos() {
-    if (document.getElementById('cuCss')) return;
-    const s = document.createElement('style'); s.id = 'cuCss';
+    if (document.getElementById('czCss')) return;
+    const s = document.createElement('style'); s.id = 'czCss';
     s.textContent =
       'body.modo-cuadros .side{display:none!important}body.modo-cuadros #bMenu{display:none!important}body.modo-cuadros .contenido{width:100%;max-width:none}' +
       '#bCuadros{display:none;border:0;border-radius:12px;background:var(--v);color:#fff;font-weight:800;font-size:15px;padding:9px 16px;cursor:pointer;box-shadow:0 4px 12px #0f6f5c40;white-space:nowrap}' +
       'body.modo-cuadros.fuera-cuadros #bCuadros{display:inline-flex;align-items:center;gap:6px}' +
       '#bVerComo{border:1px solid var(--b);border-radius:12px;background:#fff;color:var(--v);font-weight:700;padding:7px 12px;cursor:pointer;margin-left:auto;white-space:nowrap}body.modo-cuadros #bVerComo{display:none}' +
-      '.cu-hero{background:linear-gradient(135deg,#0b4f43,#0f6f5c 55%,#13a37f);color:#fff;border-radius:22px;padding:22px 24px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;box-shadow:0 10px 28px #0f6f5c33;margin-bottom:16px}' +
-      '.cu-hero h2{margin:0;font-size:28px}.cu-hero p{margin:4px 0 0;opacity:.92}.cu-av{width:64px;height:64px;border-radius:50%;background:#fff;color:var(--v);display:grid;place-items:center;font-size:28px;font-weight:900;flex:0 0 64px;overflow:hidden}.cu-av img{width:100%;height:100%;object-fit:cover}' +
-      '.cu-salir{margin-left:auto;border:1px solid #ffffff80;background:#ffffff1f;color:#fff;border-radius:12px;padding:8px 14px;font-weight:700;cursor:pointer}' +
-      '.cu-tit{margin:18px 4px 10px;color:var(--v);font-size:17px}' +
-      '.cu-kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}' +
-      '.cu-k{background:#fff;border:1px solid var(--b);border-radius:18px;padding:16px;cursor:pointer;transition:transform .15s,box-shadow .15s;position:relative}' +
-      '.cu-k:hover{transform:translateY(-3px);box-shadow:0 10px 24px #0f6f5c22}.cu-k i{font-style:normal;font-size:24px}.cu-k span{display:block;font-size:12.5px;font-weight:800;letter-spacing:.4px;color:var(--g);text-transform:uppercase;margin-top:6px}' +
-      '.cu-k b{display:block;font-size:26px;margin-top:4px;color:var(--t)}.cu-k small{display:block;color:var(--g);font-size:12px;margin-top:2px}.cu-k.verde b{color:#0f6f5c}.cu-k.naranja b{color:#c46200}.cu-k.rojo b{color:#c0392b}' +
-      '.cu-mods{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:14px}' +
-      '.cu-m{border:0;text-align:left;border-radius:20px;padding:20px 18px;min-height:132px;cursor:pointer;color:#fff;position:relative;display:flex;flex-direction:column;gap:6px;box-shadow:0 8px 20px #0002;transition:transform .15s,box-shadow .15s;font:inherit}' +
-      '.cu-m:hover{transform:translateY(-4px);box-shadow:0 14px 30px #0003}.cu-m .ic{font-size:34px;line-height:1}.cu-m b{font-size:17px}.cu-m small{opacity:.9;font-size:13px;line-height:1.3}' +
-      '.cu-m.v{background:linear-gradient(135deg,#0f6f5c,#13a37f)}.cu-m.n{background:linear-gradient(135deg,#d0650f,#f09a3e)}.cu-m.a{background:linear-gradient(135deg,#1f5f8b,#3d8fc4)}.cu-m.m{background:linear-gradient(135deg,#5b4a8b,#8a6fc4)}' +
-      '.cu-m .bd{position:absolute;top:12px;right:12px;background:#fff;color:#c0392b;border-radius:20px;padding:2px 9px;font-weight:900;font-size:13px}' +
-      '.cu-banner{position:sticky;top:0;z-index:50;background:#e67e22;color:#fff;font-weight:800;text-align:center;padding:7px 10px;display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap}.cu-banner button{border:0;border-radius:10px;background:#fff;color:#b35c00;font-weight:800;padding:4px 12px;cursor:pointer}' +
-      '@media(max-width:640px){.cu-hero h2{font-size:22px}.cu-mods{grid-template-columns:repeat(2,1fr);gap:10px}.cu-m{min-height:118px;padding:14px}.cu-m b{font-size:15px}.cu-m small{display:none}.cu-kpis{grid-template-columns:repeat(2,1fr)}.cu-k b{font-size:21px}}';
+      '.cz-hero{background:linear-gradient(135deg,#0b4f43,#0f6f5c 55%,#13a37f);color:#fff;border-radius:22px;padding:22px 24px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;box-shadow:0 10px 28px #0f6f5c33;margin-bottom:16px}' +
+      '.cz-hero h2{margin:0;font-size:28px}.cz-hero p{margin:4px 0 0;opacity:.92}.cz-av{width:64px;height:64px;border-radius:50%;background:#fff;color:var(--v);display:grid;place-items:center;font-size:28px;font-weight:900;flex:0 0 64px;overflow:hidden}.cz-av img{width:100%;height:100%;object-fit:cover}' +
+      '.cz-salir{margin-left:auto;border:1px solid #ffffff80;background:#ffffff1f;color:#fff;border-radius:12px;padding:8px 14px;font-weight:700;cursor:pointer}' +
+      '.cz-tit{margin:18px 4px 10px;color:var(--v);font-size:17px}' +
+      '.cz-kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}' +
+      '.cz-k{background:#fff;border:1px solid var(--b);border-radius:18px;padding:16px;cursor:pointer;transition:transform .15s,box-shadow .15s;position:relative}' +
+      '.cz-k:hover{transform:translateY(-3px);box-shadow:0 10px 24px #0f6f5c22}.cz-k i{font-style:normal;font-size:24px}.cz-k span{display:block;font-size:12.5px;font-weight:800;letter-spacing:.4px;color:var(--g);text-transform:uppercase;margin-top:6px}' +
+      '.cz-k b{display:block;font-size:26px;margin-top:4px;color:var(--t)}.cz-k small{display:block;color:var(--g);font-size:12px;margin-top:2px}.cz-k.verde b{color:#0f6f5c}.cz-k.naranja b{color:#c46200}.cz-k.rojo b{color:#c0392b}' +
+      '.cz-mods{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:14px}' +
+      '.cz-m{border:0;text-align:left;border-radius:20px;padding:20px 18px;min-height:132px;cursor:pointer;color:#fff;position:relative;display:flex;flex-direction:column;gap:6px;box-shadow:0 8px 20px #0002;transition:transform .15s,box-shadow .15s;font:inherit}' +
+      '.cz-m:hover{transform:translateY(-4px);box-shadow:0 14px 30px #0003}.cz-m .ic{font-size:34px;line-height:1}.cz-m b{font-size:17px}.cz-m small{opacity:.9;font-size:13px;line-height:1.3}' +
+      '.cz-m.v{background:linear-gradient(135deg,#0f6f5c,#13a37f)}.cz-m.n{background:linear-gradient(135deg,#d0650f,#f09a3e)}.cz-m.a{background:linear-gradient(135deg,#1f5f8b,#3d8fc4)}.cz-m.m{background:linear-gradient(135deg,#5b4a8b,#8a6fc4)}' +
+      '.cz-m .bd{position:absolute;top:12px;right:12px;background:#fff;color:#c0392b;border-radius:20px;padding:2px 9px;font-weight:900;font-size:13px}' +
+      '.cz-banner{position:sticky;top:0;z-index:50;background:#e67e22;color:#fff;font-weight:800;text-align:center;padding:7px 10px;display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap}.cz-banner button{border:0;border-radius:10px;background:#fff;color:#b35c00;font-weight:800;padding:4px 12px;cursor:pointer}' +
+      '@media(max-width:640px){.cz-hero h2{font-size:22px}.cz-mods{grid-template-columns:repeat(2,1fr);gap:10px}.cz-m{min-height:118px;padding:14px}.cz-m b{font-size:15px}.cz-m small{display:none}.cz-kpis{grid-template-columns:repeat(2,1fr)}.cz-k b{font-size:21px}}';
     document.head.appendChild(s);
   }
 
@@ -99,7 +99,7 @@
     }
     const r = fila && fila.resumen;
     const misPag = (pag && pag.data || []).filter(p => !p.anulado && primerNombre(p.registrado_por).toUpperCase() === primerNombre(nombreVista()).toUpperCase());
-    const k = (ico, t, v, sub, c, ir, extra) => out.push('<div class="cu-k ' + (c || '') + '" data-cuir="' + ir + '"' + (extra ? ' data-cuhoy="1"' : '') + '><i>' + ico + '</i><span>' + t + '</span><b>' + v + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>');
+    const k = (ico, t, v, sub, c, ir, extra) => out.push('<div class="cz-k ' + (c || '') + '" data-czir="' + ir + '"' + (extra ? ' data-czhoy="1"' : '') + '><i>' + ico + '</i><span>' + t + '</span><b>' + v + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>');
     if (puedeVer('liquida')) {
       k('💵', 'Mi efectivo de hoy', r ? pesos(r.efectivo_entregar || 0) : '—', r ? 'Lo que entrego en efectivo' : 'Aún sin facturas de hoy en Manager', 'verde', 'liquida', 1);
       k('🏦', 'Mis transferencias de hoy', r ? pesos(r.transferencias || 0) : '—', 'Toque para ver cada una', 'verde', 'liquida', 1);
@@ -119,7 +119,7 @@
   function mods() {
     return MODS.filter(m => puedeVer(m[0])).map(m => {
       const be = BADGES[m[0]] && $(BADGES[m[0]]), n = be && !be.classList.contains('oculto') ? be.textContent.trim() : '';
-      return '<button class="cu-m ' + m[4] + '" data-cuir="' + m[0] + '">' + (n && n !== '0' ? '<span class="bd">' + esc(n) + '</span>' : '') + '<span class="ic">' + m[1] + '</span><b>' + esc(m[2]) + '</b><small>' + esc(m[3]) + '</small></button>';
+      return '<button class="cz-m ' + m[4] + '" data-czir="' + m[0] + '">' + (n && n !== '0' ? '<span class="bd">' + esc(n) + '</span>' : '') + '<span class="ic">' + m[1] + '</span><b>' + esc(m[2]) + '</b><small>' + esc(m[3]) + '</small></button>';
     }).join('');
   }
 
@@ -127,17 +127,17 @@
     const sec = $('t-cuadros'); if (!sec) return;
     const h = new Date(Date.now() - 5 * 3600e3).getUTCHours(), nom = primerNombre(nombreVista());
     const rol = C.vista ? C.vista.rol : YO.rol;
-    sec.innerHTML = '<div class="cu-hero"><div class="cu-av">' + esc(nom.charAt(0) || '·') + '</div><div><h2>' + (h < 12 ? 'Buenos días' : h < 18 ? 'Buenas tardes' : 'Buenas noches') + ', ' + esc(nom) + '</h2>' +
+    sec.innerHTML = '<div class="cz-hero"><div class="cz-av">' + esc(nom.charAt(0) || '·') + '</div><div><h2>' + (h < 12 ? 'Buenos días' : h < 18 ? 'Buenas tardes' : 'Buenas noches') + ', ' + esc(nom) + '</h2>' +
       '<p>' + esc(new Date().toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })) + ' · ' + esc(String(rol).replace(/_/g, ' ').toLowerCase().replace(/^./, c => c.toUpperCase())) + '</p></div>' +
-      '<button class="cu-salir" id="cuSalir">' + (C.vista ? '✖ Salir de la vista' : 'Salir') + '</button></div>' +
-      '<h3 class="cu-tit">📌 Mi día</h3><div class="cu-kpis" id="cuKpis"><div class="cu-k"><span>Cargando…</span></div></div>' +
-      '<h3 class="cu-tit">🧭 ¿Qué voy a hacer?</h3><div class="cu-mods">' + mods() + '</div>';
-    $('cuSalir').onclick = async () => { if (C.vista) return location.reload(); await sb.auth.signOut(); location.reload(); };
+      '<button class="cz-salir" id="czSalir">' + (C.vista ? '✖ Salir de la vista' : 'Salir') + '</button></div>' +
+      '<h3 class="cz-tit">📌 Mi día</h3><div class="cz-kpis" id="czKpis"><div class="cz-k"><span>Cargando…</span></div></div>' +
+      '<h3 class="cz-tit">🧭 ¿Qué voy a hacer?</h3><div class="cz-mods">' + mods() + '</div>';
+    $('czSalir').onclick = async () => { if (C.vista) return location.reload(); await sb.auth.signOut(); location.reload(); };
     enlazar(sec);
-    try { $('cuKpis').innerHTML = await kpis(); enlazar($('cuKpis')); } catch (e) { $('cuKpis').innerHTML = '<div class="aviso">No se pudieron cargar las cifras del día.</div>'; }
+    try { $('czKpis').innerHTML = await kpis(); enlazar($('czKpis')); } catch (e) { $('czKpis').innerHTML = '<div class="aviso">No se pudieron cargar las cifras del día.</div>'; }
   }
   function enlazar(el) {
-    el.querySelectorAll('[data-cuir]').forEach(b => b.onclick = () => { if (b.dataset.cuhoy) window.LIQ_FECHA_IR = hoyISO(); irA(b.dataset.cuir); });
+    el.querySelectorAll('[data-czir]').forEach(b => b.onclick = () => { if (b.dataset.czhoy) window.LIQ_FECHA_IR = hoyISO(); irA(b.dataset.czir); });
   }
   window.cuadrosEntrar = function () { estilos(); barra(); pintar(); };
 
@@ -146,27 +146,28 @@
     const { data } = await sb.from('personal').select('nombre,rol,activo').order('nombre');
     const L = (data || []).filter(p => p.activo !== false && p.rol && p.rol !== 'GERENCIA');
     if (!L.length) return toast('No hay personal para mostrar.');
-    let d = $('cuDlg'); if (d) d.remove();
-    d = document.createElement('div'); d.id = 'cuDlg';
+    let d = $('czDlg'); if (d) d.remove();
+    d = document.createElement('div'); d.id = 'czDlg';
     d.style.cssText = 'position:fixed;inset:0;background:#0007;z-index:100;display:grid;place-items:center;padding:16px';
     d.innerHTML = '<div class="card" style="max-width:460px;width:100%;max-height:85vh;overflow:auto"><h3 style="margin:0 0 4px;color:var(--v)">👁 Ver la pantalla como…</h3><p class="muted" style="margin:0 0 10px">Solo para mirar. Para volver a gerencia toque «Salir de la vista».</p>' +
-      L.map((p, i) => '<button class="btn sec" style="width:100%;text-align:left;margin:4px 0" data-cuv="' + i + '"><b>' + esc(p.nombre) + '</b> <span class="muted">· ' + esc(p.rol.replace(/_/g, ' ')) + '</span></button>').join('') +
-      '<button class="btn" style="width:100%;margin-top:8px" id="cuDlgX">Cancelar</button></div>';
+      L.map((p, i) => '<button class="btn sec" style="width:100%;text-align:left;margin:4px 0" data-czv="' + i + '"><b>' + esc(p.nombre) + '</b> <span class="muted">· ' + esc(p.rol.replace(/_/g, ' ')) + '</span></button>').join('') +
+      '<button class="btn" style="width:100%;margin-top:8px" id="czDlgX">Cancelar</button></div>';
     document.body.appendChild(d);
-    $('cuDlgX').onclick = () => d.remove(); d.onclick = e => { if (e.target === d) d.remove(); };
-    d.querySelectorAll('[data-cuv]').forEach(b => b.onclick = () => { d.remove(); verComo(L[+b.dataset.cuv]); });
+    $('czDlgX').onclick = () => d.remove(); d.onclick = e => { if (e.target === d) d.remove(); };
+    d.querySelectorAll('[data-czv]').forEach(b => b.onclick = () => { d.remove(); verComo(L[+b.dataset.czv]); });
   }
   function verComo(p) {
+    window.CZ_VISTA = true;
     C.vista = { nombre: p.nombre, rol: p.rol };
     YO.rol = p.rol; /* solo en esta pantalla: la base sigue reconociendo a gerencia */
     document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('oculto', !puedeVer(b.dataset.t)));
     document.body.classList.add('modo-cuadros');
     const v = $('bVerComo'); if (v) v.remove();
-    const ban = document.createElement('div'); ban.className = 'cu-banner'; ban.id = 'cuBanner';
-    ban.innerHTML = '<span>👁 VISTA COMO ' + esc(p.nombre) + ' · solo para mirar: lo que guarde queda a nombre de gerencia</span><button id="cuBanX">Salir de la vista</button>';
-    const old = $('cuBanner'); if (old) old.remove();
+    const ban = document.createElement('div'); ban.className = 'cz-banner'; ban.id = 'czBanner';
+    ban.innerHTML = '<span>👁 VISTA COMO ' + esc(p.nombre) + ' · solo para mirar: lo que guarde queda a nombre de gerencia</span><button id="czBanX">Salir de la vista</button>';
+    const old = $('czBanner'); if (old) old.remove();
     document.body.insertBefore(ban, document.body.firstChild);
-    $('cuBanX').onclick = () => location.reload();
+    $('czBanX').onclick = () => location.reload();
     irA('cuadros');
   }
 })();
