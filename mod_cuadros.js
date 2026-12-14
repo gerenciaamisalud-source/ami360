@@ -9,6 +9,8 @@
   const enCuadros = () => document.body.classList.contains('modo-cuadros');
   const primerNombre = n => String(n || '').trim().split(/\s+/)[0].toLowerCase().replace(/^./, c => c.toUpperCase());
 
+  const CSS_LUDICO = '#t-cuadros{position:relative;margin:-8px -8px 0;padding:8px 8px 24px;border-radius:26px;background:url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'120\' height=\'120\'%3E%3Cg fill=\'%230f6f5c\' fill-opacity=\'.06\'%3E%3Cpath d=\'M18 10h6v8h8v6h-8v8h-6v-8h-8v-6h8z\'/%3E%3Cpath d=\'M84 70c-4-6-14-3-12 5 1 4 6 8 12 12 6-4 11-8 12-12 2-8-8-11-12-5z\'/%3E%3Ccircle cx=\'95\' cy=\'22\' r=\'5\'/%3E%3Ccircle cx=\'30\' cy=\'92\' r=\'3\'/%3E%3C/g%3E%3C/svg%3E"),radial-gradient(circle at 10% 0%,#e0f7ef 0,transparent 45%),radial-gradient(circle at 95% 30%,#fff1e0 0,transparent 40%),linear-gradient(180deg,#f6fbf9,#eef6fb)}.cz-hero{position:relative;overflow:hidden;background:linear-gradient(120deg,#0b4f43 0%,#0f6f5c 40%,#13a37f 75%,#38c9a0 100%)}.cz-hero::before{content:\'\';position:absolute;width:260px;height:260px;border-radius:50%;background:#ffffff14;right:-60px;top:-110px}.cz-hero::after{content:\'🩺\';position:absolute;right:150px;bottom:-26px;font-size:110px;opacity:.16;transform:rotate(-14deg);pointer-events:none}.cz-hero h2,.cz-hero p,.cz-hero .cz-av,.cz-hero .cz-salir{position:relative;z-index:1}.cz-tit{display:inline-flex;align-items:center;gap:8px;background:#fff;border-radius:30px;padding:6px 16px;box-shadow:0 4px 14px #0f6f5c14}.cz-k{border:0;border-radius:22px;overflow:hidden;box-shadow:0 6px 18px #0f6f5c14;isolation:isolate}.cz-k::after{content:attr(data-ico);position:absolute;right:-8px;bottom:-14px;font-size:74px;opacity:.13;transform:rotate(-12deg);z-index:-1;pointer-events:none}.cz-k::before{content:\'\';position:absolute;width:120px;height:120px;border-radius:50%;right:-40px;top:-50px;background:#ffffff66;z-index:-1}.cz-k i{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:14px;background:#fff;box-shadow:0 4px 10px #0001;font-size:24px}.cz-k.p1{background:linear-gradient(135deg,#d9f7ec,#b8ecd9)}.cz-k.p2{background:linear-gradient(135deg,#fff0db,#ffd9a8)}.cz-k.p3{background:linear-gradient(135deg,#e1efff,#bcd9fb)}.cz-k.p4{background:linear-gradient(135deg,#f0e6ff,#d8c6fb)}.cz-k.p5{background:linear-gradient(135deg,#ffe3ea,#ffc2d1)}.cz-k.p6{background:linear-gradient(135deg,#e6f9fb,#bdeff4)}.cz-k span{color:#24443c}.cz-k small{color:#3f5f57}.cz-m{overflow:hidden;isolation:isolate}.cz-m::before{content:\'\';position:absolute;width:150px;height:150px;border-radius:50%;background:#ffffff1f;right:-50px;top:-60px;z-index:-1}.cz-m::after{content:attr(data-ico);position:absolute;right:-6px;bottom:-18px;font-size:86px;opacity:.18;transform:rotate(-12deg);z-index:-1;pointer-events:none}.cz-m .ic{width:54px;height:54px;border-radius:16px;background:#ffffff2e;display:grid;place-items:center;backdrop-filter:blur(2px)}.cz-m.v{background:linear-gradient(135deg,#0f6f5c,#1fbf8f)}.cz-m.n{background:linear-gradient(135deg,#e0620c,#ffad4a)}.cz-m.a{background:linear-gradient(135deg,#1c5d93,#4fa8e8)}.cz-m.m{background:linear-gradient(135deg,#6a3fb0,#b07ae8)}';
+
   /* Catálogo de cuadros: [código, ícono, nombre, para qué, color] */
   const MODS = [
     ['registrar', '＋', 'Registrar paciente', 'Recibir y registrar la atención', 'v'],
@@ -66,6 +68,7 @@
       '.cz-m .bd{position:absolute;top:12px;right:12px;background:#fff;color:#c0392b;border-radius:20px;padding:2px 9px;font-weight:900;font-size:13px}' +
       '.cz-banner{position:sticky;top:0;z-index:50;background:#e67e22;color:#fff;font-weight:800;text-align:center;padding:7px 10px;display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap}.cz-banner button{border:0;border-radius:10px;background:#fff;color:#b35c00;font-weight:800;padding:4px 12px;cursor:pointer}' +
       '@media(max-width:640px){.cz-hero h2{font-size:22px}.cz-mods{grid-template-columns:repeat(2,1fr);gap:10px}.cz-m{min-height:118px;padding:14px}.cz-m b{font-size:15px}.cz-m small{display:none}.cz-kpis{grid-template-columns:repeat(2,1fr)}.cz-k b{font-size:21px}}';
+    s.textContent += CSS_LUDICO;
     document.head.appendChild(s);
   }
 
@@ -99,9 +102,10 @@
     }
     const r = fila && fila.resumen;
     const misPag = (pag && pag.data || []).filter(p => !p.anulado && primerNombre(p.registrado_por).toUpperCase() === primerNombre(nombreVista()).toUpperCase());
-    const k = (ico, t, v, sub, c, ir, extra) => out.push('<div class="cz-k ' + (c || '') + '" data-czir="' + ir + '"' + (extra ? ' data-czhoy="1"' : '') + '><i>' + ico + '</i><span>' + t + '</span><b>' + v + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>');
+    let pi = 1;
+    const k = (ico, t, v, sub, c, ir, extra) => out.push('<div class="cz-k p' + (((pi++) % 6) + 1) + ' ' + (c || '') + '" data-ico="' + ico + '" data-czir="' + ir + '"' + (extra ? ' data-czhoy="1"' : '') + '><i>' + ico + '</i><span>' + t + '</span><b>' + v + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>');
     const cj = await misCajas(1);
-    out.push('<div class="cz-k verde" data-czcaja="1"><i>🗃️</i><span>Caja del día</span><b>' + (cj.hoy ? pesos(cj.hoy.valor) : 'Sin registrar') + '</b><small>' + (cj.hoy ? 'Base con que inicié hoy' : 'Toque para registrar su caja de hoy') + '</small></div>');
+    out.push('<div class="cz-k p1 verde" data-ico="🗃️" data-czcaja="1"><i>🗃️</i><span>Caja del día</span><b>' + (cj.hoy ? pesos(cj.hoy.valor) : 'Sin registrar') + '</b><small>' + (cj.hoy ? 'Base con que inicié hoy' : 'Toque para registrar su caja de hoy') + '</small></div>');
     if (puedeVer('liquida')) {
       k('💵', 'Mi efectivo de hoy', r ? pesos(r.efectivo_entregar || 0) : '—', r ? 'Lo que entrego en efectivo' : 'Aún sin facturas de hoy en Manager', 'verde', 'liquida', 1);
       k('🏦', 'Mis transferencias de hoy', r ? pesos(r.transferencias || 0) : '—', 'Toque para ver cada una', 'verde', 'liquida', 1);
@@ -121,7 +125,7 @@
   function mods() {
     return MODS.filter(m => puedeVer(m[0])).map(m => {
       const be = BADGES[m[0]] && $(BADGES[m[0]]), n = be && !be.classList.contains('oculto') ? be.textContent.trim() : '';
-      return '<button class="cz-m ' + m[4] + '" data-czir="' + m[0] + '">' + (n && n !== '0' ? '<span class="bd">' + esc(n) + '</span>' : '') + '<span class="ic">' + m[1] + '</span><b>' + esc(m[2]) + '</b><small>' + esc(m[3]) + '</small></button>';
+      return '<button class="cz-m ' + m[4] + '" data-ico="' + m[1] + '" data-czir="' + m[0] + '">' + (n && n !== '0' ? '<span class="bd">' + esc(n) + '</span>' : '') + '<span class="ic">' + m[1] + '</span><b>' + esc(m[2]) + '</b><small>' + esc(m[3]) + '</small></button>';
     }).join('');
   }
 
