@@ -555,12 +555,18 @@
       toast('✍️ Toma de muestra firmada'); recargar(); });
     box.querySelectorAll('[data-ldpr]').forEach(b => b.onclick = async () => { const i = +b.dataset.ldpr, f = F[i];
       const pen = [...box.querySelectorAll('[data-ldpen="' + i + '"]:checked')].map(c => c.value);
-      const img = await pedirFirma('Firmar resultados procesados · ' + f.paciente, YO.nombre); if (!img) return;
       const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'application/pdf';
       inp.onchange = async () => { const a = inp.files[0]; if (!a) return;
         if (!/pdf$/i.test(a.type) && !/\.pdf$/i.test(a.name)) return toast('El resultado debe ser un archivo PDF.');
         if (a.size > 10 * 1024 * 1024) return toast('El PDF pesa más de 10 MB.');
-        if (!confirm('¿Publicar los resultados de ' + f.paciente + (pen.length ? '\n(quedan pendientes: ' + pen.join(', ') + ')' : '') + ' y avisarle al paciente?')) return;
+        toast('🔎 Leyendo el PDF y comparándolo con la comanda…', 3000);
+        const L = (E[f.documento] || []).filter(x => pen.indexOf(x.examen) < 0);
+        let A; try { A = await analizarPdf(a, f, L); } catch (e) { A = { error: e.message || 'No se pudo leer', paciente: false, examenes: L.map(x => ({ examen: x.examen, ok: false })), valores: [], fuera: [], estado: 'DUDA' }; }
+        const al = await sb.rpc('lab_alertas_lista').then(r => r, () => ({}));
+        const alertas = ((al.data && (al.data.pendientes || []).concat(al.data.recientes || [])) || []).filter(x => String(x.documento || x.cedula || '') === String(f.documento) && String(x.fecha || '').slice(0, 10) === fecha && !/DESCART/i.test(x.estado || ''));
+        if (alertas.length && A.estado === 'NORMAL') A.estado = 'REVISION';
+        const ok = await revisarLectura(f, A, alertas, pen); if (!ok) return;
+        const img = await pedirFirma('Firmar resultados procesados · ' + f.paciente, YO.nombre); if (!img) return;
         const pc = await sb.from('pacientes').select('celular').eq('documento', f.documento).maybeSingle().then(r => r, () => ({}));
         const cel = String(pc && pc.data && pc.data.celular || '').replace(/\D/g, '').slice(-10);
         const ruta = f.documento + '/' + fecha + '_' + Date.now() + '.pdf';
@@ -570,11 +576,74 @@
         const rg = await sb.rpc('lab_pdf_registrar', { p: { documento: f.documento, paciente: f.paciente, fecha, examen: exs, ruta, bytes: a.size, celular: cel, avisar: /^3\d{9}$/.test(cel) } });
         if (rg.error) { await sb.storage.from('resultados').remove([ruta]); return toast('No se registró: ' + rg.error.message, 6000); }
         const { error } = await sb.rpc('lab_flujo_paso', { p_fecha: fecha, p_doc: f.documento, p_paso: 'PROCESADO', p_texto: pen.join(', '), p_firma: img });
+        await sb.rpc('lab_lectura_guardar', { p_fecha: fecha, p_doc: f.documento, p_estado: A.estado, p_detalle: { paciente_ok: A.paciente, examenes: A.examenes, valores: A.valores.slice(0, 80), fuera: A.fuera, alertas_manager: alertas.length, pendientes: pen, archivo: a.name, revisado_por: YO.nombre } }).then(r => r, () => ({}));
         if (error) toast('El PDF quedó publicado, pero no se guardó la firma: ' + error.message, 7000);
-        else toast(rg.data && rg.data.aviso ? '✅ Procesado, firmado y avisado al paciente por WhatsApp' : '✅ Procesado y firmado (el paciente no tiene celular válido: no se le avisó)', 6000);
+        else toast((A.estado === 'NORMAL' ? '✅ Procesado · lectura: todo dentro de lo normal' : '✅ Procesado · lectura: requiere revisión médica') + (rg.data && rg.data.aviso ? ' · paciente avisado por WhatsApp' : ' · el paciente no tiene celular válido'), 7000);
         recargar();
       };
       inp.click(); });
+  }
+
+  /* ===== Lectura automática del PDF (v88): verifica paciente y exámenes, y compara cada valor con su rango de referencia ===== */
+  async function pdfjs() {
+    if (window.pdfjsLib) return window.pdfjsLib;
+    await new Promise((ok, mal) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js'; s.onload = ok; s.onerror = () => mal(new Error('No cargó el lector de PDF')); document.head.appendChild(s); });
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    return window.pdfjsLib;
+  }
+  const sinTilde = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
+  const VACIAS = new Set(['SUERO', 'ORINA', 'OTROS', 'FLUIDO', 'DIFERENTE', 'CUALQUIER', 'MUESTRA', 'TOTAL', 'PARA', 'POR', 'CON', 'LOS', 'LAS', 'DEL', 'UNA', 'CADA', 'AUTOMATIZADO', 'SEMIAUTOMATIZADO', 'DENSIDAD', 'URINARIA']);
+  async function analizarPdf(archivo, f, L) {
+    const lib = await pdfjs(), doc = await lib.getDocument({ data: await archivo.arrayBuffer() }).promise, lineas = [];
+    for (let p = 1; p <= Math.min(doc.numPages, 15); p++) { const pg = await doc.getPage(p), tc = await pg.getTextContent(), filas = {};
+      tc.items.forEach(it => { const y = Math.round(it.transform[5] / 3) * 3; (filas[y] = filas[y] || []).push({ x: it.transform[4], s: it.str }); });
+      Object.keys(filas).sort((a, b) => b - a).forEach(y => lineas.push(filas[y].sort((a, b) => a.x - b.x).map(t => t.s).join(' ').replace(/\s+/g, ' ').trim())); }
+    const T = sinTilde(lineas.join('\n')), Tn = T.replace(/[^A-Z0-9]/g, '');
+    const nomP = sinTilde(f.paciente).split(/\s+/).filter(w => w.length >= 3);
+    const paciente = Tn.indexOf(String(f.documento).replace(/\D/g, '')) >= 0 || nomP.filter(w => T.indexOf(w) >= 0).length >= Math.min(2, nomP.length);
+    const examenes = L.map(x => { const n = sinTilde(x.examen), sig = n.replace(/\[[^\]]*\]/g, ' ').split(/[^A-Z0-9]+/).filter(w => w.length >= 4 && !VACIAS.has(w));
+      const siglas = (n.match(/\[([^\]]+)\]/g) || []).map(s => s.replace(/[\[\]]/g, '')).flatMap(s => s.split(/[-\s]+/)).filter(s => s.length >= 2);
+      const hits = sig.filter(w => T.indexOf(w) >= 0).length, ok = (sig.length && hits / sig.length >= 0.5) || siglas.some(s => new RegExp('\\b' + s.replace(/[^A-Z0-9]/g, '') + '\\b').test(T));
+      return { examen: x.examen, ok: !!ok }; });
+    const num = s => Number(String(s).replace(/\./g, '').replace(',', '.')), num2 = s => Number(String(s).replace(',', '.'));
+    const valores = [], fuera = [];
+    /* el valor es el último número suelto antes del rango (no los números que hacen parte del nombre, como B12 o HBA1C) */
+    const ultimo = pre => { const ns = [...pre.matchAll(/(?:^|[\s:(])(-?\d+(?:[.,]\d+)?)(?=[\s%A-Z/µ]|$)/g)].map(m => m[1]); return ns.length ? num2(ns[ns.length - 1]) : NaN; };
+    lineas.forEach(l => { const u = sinTilde(l); let m, v;
+      if ((m = u.match(/(?:^|\s)(\d+(?:[.,]\d+)?)\s*(?:-|–|\bA\b)\s*(\d+(?:[.,]\d+)?)\b(?!.*\d+(?:[.,]\d+)?\s*(?:-|–)\s*\d)/))) { const lo = num2(m[1]), hi = num2(m[2]); v = ultimo(u.slice(0, m.index));
+        if (isFinite(v) && isFinite(lo) && isFinite(hi) && hi > lo) { const fu = v < lo || v > hi; valores.push({ linea: l.slice(0, 120), valor: v, rango: lo + ' - ' + hi, fuera: fu }); if (fu) fuera.push(l.slice(0, 120)); } }
+      else if ((m = u.match(/(?:<|MENOR DE|HASTA)\s*(\d+(?:[.,]\d+)?)/))) { const hi = num2(m[1]); v = ultimo(u.slice(0, m.index)); if (isFinite(v) && isFinite(hi)) { const fu = v >= hi; valores.push({ linea: l.slice(0, 120), valor: v, rango: '< ' + hi, fuera: fu }); if (fu) fuera.push(l.slice(0, 120)); } }
+      else if ((m = u.match(/(?:>|MAYOR DE)\s*(\d+(?:[.,]\d+)?)/))) { const lo = num2(m[1]); v = ultimo(u.slice(0, m.index)); if (isFinite(v) && isFinite(lo)) { const fu = v <= lo; valores.push({ linea: l.slice(0, 120), valor: v, rango: '> ' + lo, fuera: fu }); if (fu) fuera.push(l.slice(0, 120)); } }
+      if (/\b(POSITIVO|REACTIVO|ANORMAL)\b/.test(u) && !/\bNO REACTIVO\b|\bNEGATIVO\b/.test(u)) fuera.push(l.slice(0, 120)); });
+    void num;
+    const todosEx = examenes.every(x => x.ok);
+    const estado = fuera.length ? 'REVISION' : (paciente && todosEx && valores.length ? 'NORMAL' : 'DUDA');
+    return { paciente, examenes, valores, fuera, estado, lineas: lineas.length };
+  }
+  /* Muestra a la bacterióloga lo que leyó el sistema antes de publicar */
+  function revisarLectura(f, A, alertas, pen) {
+    return new Promise(res => {
+      const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;background:#05221ccc;z-index:9000;display:grid;place-items:center;padding:14px;overflow:auto';
+      const chip = (ok, t) => '<span style="display:inline-block;margin:2px 4px 2px 0;border-radius:10px;padding:3px 9px;font-size:12.5px;font-weight:700;background:' + (ok ? '#e0f5ec;color:#0f6f5c' : '#fde3e0;color:#c0392b') + '">' + (ok ? '✅ ' : '❌ ') + esc(t) + '</span>';
+      const est = { NORMAL: ['#0f6f5c', '✅ Todo dentro de lo normal', 'Al paciente le llega: «tus exámenes están dentro de los límites normales… ¿Deseas agendar tu cita médica?»'], REVISION: ['#c46200', '🩺 Requiere revisión médica', 'Al paciente le llega: «algunos resultados necesitan revisión médica… ¿Deseas agendar tu cita médica?» (sin decirle el resultado).'], DUDA: ['#5b6b67', '❔ El sistema no está seguro', 'Se trata como revisión médica: no se le dice al paciente que todo está normal.'] }[A.estado];
+      d.innerHTML = '<div class="card" style="max-width:680px;width:100%;margin:0;max-height:92vh;overflow:auto"><h3 style="margin:0 0 6px;color:var(--v)">🔎 Revisión del PDF · ' + esc(f.paciente) + '</h3>' + (A.error ? '<div class="aviso mal">' + esc(A.error) + '</div>' : '') +
+        '<p style="margin:6px 0"><b>Paciente:</b> ' + chip(A.paciente, A.paciente ? 'El PDF es de ' + f.paciente : 'No encontré el nombre ni la cédula del paciente en el PDF') + '</p>' +
+        '<p style="margin:6px 0"><b>Exámenes de la comanda:</b><br>' + A.examenes.map(x => chip(x.ok, x.examen)).join('') + (pen.length ? '<br><span class="muted">Pendientes (no se buscan): ' + esc(pen.join(', ')) + '</span>' : '') + '</p>' +
+        '<p style="margin:6px 0"><b>Valores leídos:</b> ' + A.valores.length + (A.fuera.length ? ' · <b style="color:#c0392b">' + A.fuera.length + ' fuera de rango o positivos</b>' : '') + (alertas.length ? ' · <b style="color:#c0392b">' + alertas.length + ' alerta(s) desde Manager</b>' : '') + '</p>' +
+        (A.fuera.length ? '<div style="background:#fff5f3;border-radius:10px;padding:8px 10px;font-size:13px;max-height:140px;overflow:auto">' + A.fuera.map(l => '• ' + esc(l)).join('<br>') + '</div>' : '') +
+        '<div style="margin:10px 0;padding:10px 12px;border-radius:12px;border:2px solid ' + est[0] + ';color:' + est[0] + '"><b style="font-size:16px">' + est[1] + '</b><br><span style="color:#24443c;font-size:13.5px">' + est[2] + '</span></div>' +
+        (!A.paciente ? '<label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" id="rvP"> Revisé y sí es el PDF de este paciente</label>' : '') +
+        (A.examenes.some(x => !x.ok) ? '<label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" id="rvE"> Revisé: los exámenes en rojo sí están en el PDF (o los marco como pendientes)</label>' : '') +
+        (A.estado === 'REVISION' ? '<label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" id="rvR"> Confirmo los valores alterados (verificados por la bacterióloga)</label>' : '') +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn" id="rvOk">Firmar, publicar y avisar al paciente</button><button class="btn sec" id="rvX">Cancelar</button></div><div id="rvMsg"></div></div>';
+      document.body.appendChild(d);
+      d.querySelector('#rvX').onclick = () => { d.remove(); res(false); };
+      d.querySelector('#rvOk').onclick = () => { const q = id => d.querySelector(id);
+        if (q('#rvP') && !q('#rvP').checked) return q('#rvMsg').innerHTML = '<div class="aviso mal">Confirme que el PDF es de este paciente.</div>';
+        if (q('#rvE') && !q('#rvE').checked) return q('#rvMsg').innerHTML = '<div class="aviso mal">Revise los exámenes en rojo o márquelos como pendientes antes de publicar.</div>';
+        if (q('#rvR') && !q('#rvR').checked) return q('#rvMsg').innerHTML = '<div class="aviso mal">Confirme los valores alterados.</div>';
+        d.remove(); res(true); };
+    });
   }
 
   /* Formulario: un paciente con todos sus exámenes de una vez. Se guarda como atención de LABORATORIO
