@@ -158,6 +158,8 @@
     out.push('<div class="cz-k p5" data-ico="🩺" data-czcons="1"><i>🩺</i><span>Consultas que facturé</span><b>' + cs.total + ' · ' + pesos(cs.valor) + '</b><small>' + (cs.porTipo.MG + cs.porTipo.CMG) + ' médicas · ' + (cs.porTipo.PS + cs.porTipo.TP) + ' de psicología · ' + cs.porTipo.LE + ' lectura' + (cs.porTipo.LE === 1 ? '' : 's') + '</small></div>');
     const MA = await misAtHoy(), esp = MA.filter(a => ESPS.some(e => e[0] === a.seccion)), espVal = esp.reduce((x, a) => x + (Number(a.valor) || 0), 0);
     out.push('<div class="cz-k p3" data-ico="👩‍⚕️" data-czesp="1"><i>👩‍⚕️</i><span>Especialistas que facturé</span><b>' + esp.length + ' · ' + pesos(espVal) + '</b><small>' + (esp.length ? [...new Set(esp.map(a => (ESPS.find(e => e[0] === a.seccion) || [, a.seccion])[1]))].join(', ') : 'Toque para registrar') + '</small></div>');
+    [['PROCEDIMIENTOS', 'p4', 'Procedimientos que facturé'], ['ESTETICA', 'p1', 'Estética que facturé']].forEach(z => { const L = MA.filter(a => a.seccion === z[0]), E = SECX.find(e => e[0] === z[0]);
+      out.push('<div class="cz-k ' + z[1] + '" data-ico="' + E[2] + '" data-czsec="' + z[0] + '"><i>' + E[2] + '</i><span>' + z[2] + '</span><b>' + L.length + ' · ' + pesos(L.reduce((x, a) => x + (Number(a.valor) || 0), 0)) + '</b><small>Toque para registrar' + (z[0] === 'ESTETICA' ? ' o crear un procedimiento' : '') + '</small></div>'); });
     const G = await gastosDe(hoyISO()), gVal = G.reduce((x, g) => x + (Number(g.valor) || 0), 0);
     out.push('<div class="cz-k p2" data-ico="🧾" data-czgas="1"><i>🧾</i><span>Gastos</span><b>' + G.length + ' · ' + pesos(gVal) + '</b><small>' + (G.length ? esc(G.slice(0, 2).map(g => g.descripcion).join(', ')) + (G.length > 2 ? '…' : '') : 'Toque para registrar un gasto') + '</small></div>');
     if (puedeVer('lab')) { const lq = await sb.from('lab_flujo').select('documento,muestra_en,procesado_en').eq('fecha', hoyISO()).not('enviado_en', 'is', null).then(r => r, () => ({})); const LQ = lq && lq.data || [];
@@ -222,6 +224,7 @@
     el.querySelectorAll('[data-czlabr]').forEach(b => b.onclick = () => labDia(hoyISO(), 'resultados'));
     el.querySelectorAll('[data-czcons]').forEach(b => b.onclick = () => consVista(hoyISO(), null));
     el.querySelectorAll('[data-czesp]').forEach(b => b.onclick = () => espVista());
+    el.querySelectorAll('[data-czsec]').forEach(b => b.onclick = () => secVista(b.dataset.czsec));
     el.querySelectorAll('[data-czgas]').forEach(b => b.onclick = () => gastosVista());
     el.querySelectorAll('[data-czir="labdia"]').forEach(b => { if (esBact()) { b.setAttribute('data-czlabr', '1'); b.querySelector('b').textContent = 'Resultados del laboratorio'; b.querySelector('small').textContent = 'Cargar PDF y pendientes'; } else b.setAttribute('data-czlabd', '1'); });
     el.querySelectorAll('[data-czlabr]').forEach(b => b.onclick = () => labDia(hoyISO(), 'resultados'));
@@ -332,8 +335,9 @@
 
 
   /* ===== v98: ESPECIALISTAS QUE FACTURÉ, GASTOS y dinero del día ===== */
-  const ESPS = [['DERMATOLOGIA', 'Dermatología', '🧴'], ['GINECOLOGIA', 'Ginecología', '🌸'], ['MEDICINA_INTERNA', 'Medicina interna', '🫀'], ['OTORRINOLARINGOLOGIA', 'Otorrino', '👂'], ['RADIOLOGIA', 'Ecografías y radiología', '🩻'], ['MEDICINA_LABORAL', 'Medicina laboral', '👷'], ['UROLOGIA', 'Urología', '🩺'], ['PROCEDIMIENTOS', 'Procedimientos', '💉']];
-  const ESP_PROPIOS = { DERMATOLOGIA: /DERMATOL|CAUTERIZ|CRIOTERAP|BIOPSIA DE PIEL|NEVUS|LESION/, GINECOLOGIA: /GINECOL|CITOLOG|COLPOSC|ECOGRAFIA (PELVICA|TRANSVAG|OBSTET)|DIU|IMPLANTE SUBDERM/, MEDICINA_INTERNA: /MEDICINA INTERNA|ESPIROMETR|ELECTROCARDIO/, OTORRINOLARINGOLOGIA: /OTORRINO|LAVADO DE OIDO|AUDIOMETR|NASOFARINGO/, RADIOLOGIA: /ECOGRAF|RADIOGRAF|DOPPLER/, MEDICINA_LABORAL: /MEDICINA (DEL TRABAJO|LABORAL)|OCUPACIONAL|EVALUACION MEDICA/, UROLOGIA: /UROLOG|PROSTAT|VASECTOM|CISTOSC|UROFLUJO|CIRCUNCIS|ECOGRAFIA (DE VIAS URINARIAS|RENAL|TESTIC|ESCROT)|DOPPLER TESTIC/ };
+  const ESPS = [['DERMATOLOGIA', 'Dermatología', '🧴'], ['GINECOLOGIA', 'Ginecología', '🌸'], ['MEDICINA_INTERNA', 'Medicina interna', '🫀'], ['OTORRINOLARINGOLOGIA', 'Otorrino', '👂'], ['RADIOLOGIA', 'Ecografías y radiología', '🩻'], ['MEDICINA_LABORAL', 'Medicina laboral', '👷'], ['UROLOGIA', 'Urología', '🩺']];
+  const SECX = ESPS.concat([['PROCEDIMIENTOS', 'Procedimientos', '💉'], ['ESTETICA', 'Estética', '✨']]);
+  const ESP_PROPIOS = { DERMATOLOGIA: /DERMATOL|CAUTERIZ|CRIOTERAP|BIOPSIA DE PIEL|NEVUS|LESION/, GINECOLOGIA: /GINECOL|CITOLOG|COLPOSC|ECOGRAFIA (PELVICA|TRANSVAG|OBSTET)|DIU|IMPLANTE SUBDERM/, MEDICINA_INTERNA: /MEDICINA INTERNA|ESPIROMETR|ELECTROCARDIO/, OTORRINOLARINGOLOGIA: /OTORRINO|LAVADO DE OIDO|AUDIOMETR|NASOFARINGO/, RADIOLOGIA: /ECOGRAF|RADIOGRAF|DOPPLER/, MEDICINA_LABORAL: /MEDICINA (DEL TRABAJO|LABORAL)|OCUPACIONAL|EVALUACION MEDICA/, UROLOGIA: /(^|[^E])UROLOG|PROSTAT|VASECTOM|CISTOSC|UROFLUJO|CIRCUNCIS|ECOGRAFIA (DE VIAS URINARIAS|RENAL|TESTIC|ESCROT)|DOPPLER TESTIC/ };
   async function misAtHoy() {
     const { data } = await sb.from('atenciones').select('id,seccion,paciente,documento,servicios,valor,efectivo,transferencia,forma_pago,tipo_usuario,registrado_por,creado,estado').eq('fecha', hoyISO()).neq('estado', 'ANULADA').then(r => r, () => ({}));
     const todos = ger() && !C.vista; return (data || []).filter(a => todos || esMio(a.registrado_por, nombreVista()));
@@ -354,11 +358,11 @@
       L.map(a => '<tr><td>' + esc((ESPS.find(e => e[0] === a.seccion) || [, a.seccion])[1]) + '</td><td><b>' + esc(a.paciente || '') + '</b><br><span class="muted" style="font-size:12px">C.C. ' + esc(a.documento || '') + '</span></td><td style="font-size:12.5px">' + esc((a.servicios || []).join(', ')) + '</td><td>' + esc(a.tipo_usuario || '') + '</td><td>' + esc(a.forma_pago || '') + '</td><td class="der">' + pesos(a.valor || 0) + '</td></tr>').join('') + '</table>' : '<p class="muted" style="margin:0">Todavía no ha registrado especialistas hoy.</p>') + '</div>';
   }
   async function espForm(seccion) {
-    const E = ESPS.find(e => e[0] === seccion), F = { usu: 'PARTICULAR', pago: 'EFECTIVO', sel: {} }, box = $('espForm'); window.scrollTo(0, 0);
+    const E = SECX.find(e => e[0] === seccion), F = { usu: 'PARTICULAR', pago: 'EFECTIVO', sel: {} }, box = $('espForm'); window.scrollTo(0, 0);
     box.innerHTML = '<div class="card" style="border:2px solid #1c5d93"><h3 style="margin:0 0 10px;color:#1c5d93">' + E[2] + ' ' + esc(E[1]) + ' · registrar paciente</h3>' +
       '<div class="grid g2"><div><label>Cédula</label><input id="efDoc" inputmode="numeric" placeholder="Solo números"></div><div><label>Nombre completo</label><input id="efNom"></div></div><div id="efInfo"></div>' +
       '<div class="grid g2" style="margin-top:6px"><div><label>Tipo de usuario</label><div class="chips" id="efUsu"></div></div><div><label>Forma de pago</label><div class="chips" id="efPago"></div></div></div>' +
-      '<label style="margin-top:10px;display:block">Servicios</label><input id="efBus" placeholder="Buscar servicio…"><div id="efLista" style="max-height:260px;overflow:auto;margin-top:6px"></div><div id="efTot" style="margin-top:8px"></div>' +
+      '<div style="display:flex;justify-content:space-between;align-items:end;gap:8px;margin-top:10px"><label style="display:block">Servicios</label>' + (seccion === 'ESTETICA' || seccion === 'PROCEDIMIENTOS' ? '<button class="btn sec peq" id="efNuevo" type="button">＋ Crear procedimiento nuevo</button>' : '') + '</div><div id="efNuevoBox"></div><input id="efBus" placeholder="Buscar servicio…"><div id="efLista" style="max-height:260px;overflow:auto;margin-top:6px"></div><div id="efTot" style="margin-top:8px"></div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn" id="efGuardar">Guardar</button><button class="btn sec" id="efCancelar">Cancelar</button></div><div id="efMsg"></div></div>';
     let CAT = [];
     const pintar = () => { const q = ($('efBus').value || '').toUpperCase();
@@ -389,9 +393,27 @@
       $('efGuardar').disabled = true; const { error } = await sb.from('atenciones').insert(fila); $('efGuardar').disabled = false;
       if (error) return msg('efMsg', 'No se guardó: ' + esc(error.message), 'mal');
       sb.from('pacientes').upsert({ documento: doc, nombre: nom, tipo_usuario: F.usu }, { onConflict: 'documento' }).then(() => {});
-      toast('✅ ' + E[1] + ' registrada para ' + nom); if (window.czMarcarCita) window.czMarcarCita(F.pago); espVista();
+      toast('✅ ' + E[1] + ' registrada para ' + nom); if (window.czMarcarCita) window.czMarcarCita(F.pago); if (ESPS.some(e => e[0] === seccion)) espVista(); else secVista(seccion);
     };
+    if ($('efNuevo')) $('efNuevo').onclick = () => { const nb = $('efNuevoBox'); if (nb.innerHTML) { nb.innerHTML = ''; return; }
+      nb.innerHTML = '<div class="card" style="background:#fff8ef;border:1.5px dashed #f0b56b;margin:8px 0"><b>＋ Procedimiento nuevo de ' + esc(E[1]) + '</b><div class="grid g2" style="margin-top:6px"><div style="grid-column:1/-1"><label>Nombre del procedimiento</label><input id="enNom" placeholder="Ej.: LIMPIEZA FACIAL PROFUNDA"></div>' +
+        USUARIOS.map(u => '<div><label>Precio ' + esc(u[1]) + '</label><input data-enp="' + u[0] + '" inputmode="numeric" placeholder="$ 0"></div>').join('') + '</div><button class="btn" id="enGuardar" style="margin-top:8px">Guardar procedimiento</button><div id="enMsg"></div><p class="muted" style="margin:6px 0 0;font-size:12.5px">Gerencia revisa los procedimientos nuevos y su liquidación al especialista.</p></div>';
+      nb.querySelectorAll('[data-enp]').forEach(i => i.oninput = () => { const v = i.value.replace(/\D/g, ''); i.value = v ? '$ ' + Number(v).toLocaleString('es-CO') : ''; });
+      $('enGuardar').onclick = async () => { const nom = $('enNom').value.trim(), pr = {}; nb.querySelectorAll('[data-enp]').forEach(i => { const v = i.value.replace(/\D/g, ''); if (v) pr[i.dataset.enp] = Number(v); });
+        if (nom.length < 4) return msg('enMsg', 'Escriba el nombre.', 'mal'); if (!pr.PARTICULAR) return msg('enMsg', 'Escriba al menos el precio particular.', 'mal');
+        USUARIOS.forEach(u => { if (pr[u[0]] == null) pr[u[0]] = null; });
+        const { error } = await sb.rpc('servicio_crear', { p_seccion: seccion, p_nombre: nom, p_precios: pr }); if (error) return msg('enMsg', esc(error.message), 'mal');
+        toast('✅ Procedimiento creado: ' + nom.toUpperCase()); nb.innerHTML = ''; cargar(); }; };
     $('efDoc').focus();
+  }
+  /* v101: cuadros propios de Procedimientos y Estética */
+  async function secVista(seccion) {
+    const E = SECX.find(e => e[0] === seccion), sec = $('t-cuadros'); window.scrollTo(0, 0); document.body.classList.add('fuera-cuadros');
+    sec.innerHTML = '<div class="cz-hero"><div style="font-size:40px">' + E[2] + '</div><div><h2>' + esc(E[1]) + ' que facturé</h2><p>Registre al paciente y lo que se le hizo</p></div><button class="cz-salir" id="czVolver">⬅ Mis cuadros</button></div><div id="espForm"></div><div id="espBox"><div class="card"><p class="muted">Cargando…</p></div></div>';
+    $('czVolver').onclick = () => irA('cuadros');
+    espForm(seccion);
+    const L = (await misAtHoy()).filter(a => a.seccion === seccion); if (!$('espBox')) return; const tot = L.reduce((x, a) => x + (Number(a.valor) || 0), 0);
+    $('espBox').innerHTML = '<div class="card"><h3 style="margin:0 0 8px;color:var(--v)">Hoy: ' + L.length + ' · ' + pesos(tot) + '</h3>' + (L.length ? '<table><tr><th>Paciente</th><th>Servicios</th><th>Tipo</th><th>Pago</th><th class="der">Valor</th></tr>' + L.map(a => '<tr><td><b>' + esc(a.paciente || '') + '</b><br><span class="muted" style="font-size:12px">C.C. ' + esc(a.documento || '') + '</span></td><td style="font-size:12.5px">' + esc((a.servicios || []).join(', ')) + '</td><td>' + esc(a.tipo_usuario || '') + '</td><td>' + esc(a.forma_pago || '') + '</td><td class="der">' + pesos(a.valor || 0) + '</td></tr>').join('') + '</table>' : '<p class="muted" style="margin:0">Todavía no ha registrado nada hoy.</p>') + '</div>';
   }
   async function gastosVista() {
     const sec = $('t-cuadros'); window.scrollTo(0, 0); document.body.classList.add('fuera-cuadros');
