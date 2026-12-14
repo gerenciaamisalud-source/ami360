@@ -108,14 +108,8 @@
 
   async function kpis() {
     const hoy = hoyISO(), ini = hoy + 'T05:00:00Z', out = [];
-    if (/^(MEDICO|ESPECIALISTA)$/.test(String((C.vista ? C.vista.rol : YO && YO.rol) || '')) && window.hcResumen) {
-      const R = await window.hcResumen().catch(() => null); if (R) {
-        const t = (ico, c, tit, v, sub) => '<div class="cz-k ' + c + '" data-ico="' + ico + '" onclick="window.hcVista && window.hcVista()" style="cursor:pointer"><i>' + ico + '</i><span>' + tit + '</span><b>' + v + '</b><small>' + sub + '</small></div>';
-        return t('🩺', 'p3', 'Mis pacientes ' + (R.esHoy ? 'de hoy' : 'del ' + R.fechaTxt), R.citas, (R.esp || '') + ' · toque para abrir la historia') +
-          t('🚪', 'p4', 'En sala de espera', R.sala, R.sala ? 'Ya llegaron y lo esperan' : 'Nadie en sala por ahora') +
-          t('✍️', 'p1 verde', 'Historias firmadas hoy', R.firmadas, 'Cerradas con su firma') +
-          t('📝', R.borradores ? 'p5 naranja' : 'p2', 'Historias por firmar', R.borradores, R.borradores ? 'Revíselas y fírmelas' : 'Todo firmado');
-      }
+    if (/^(MEDICO|ESPECIALISTA)$/.test(String((C.vista ? C.vista.rol : YO && YO.rol) || '')) && window.hcMiDia) {
+      const html = await window.hcMiDia().catch(e => '<div class="aviso">No se pudo cargar: ' + esc(e.message) + '</div>'); return html;
     }
     const q = [];
     q.push(puedeVer('liquida') ? sb.rpc('liq_dia', { p_fecha: hoy, p_recalcular: false }).then(r => r, () => ({})) : Promise.resolve({}));
@@ -194,8 +188,8 @@
 
   function mods() {
     const rolHC = String((C.vista ? C.vista.rol : YO && YO.rol) || '');
-    const doc = /^(MEDICO|ESPECIALISTA)$/.test(rolHC), DOC_MODS = ['pacientes', 'sala', 'mensajes', 'tareas', 'missol', 'mi', 'seguridad'];
-    return (/^(MEDICO|ESPECIALISTA)$/.test(rolHC) ? '<button class="cz-m v" data-ico="🩺" data-czhc="1"><span class="ic">🩺</span><b>Mis pacientes · Historia clínica</b><small>Dicte y la IA escribe la historia por usted</small></button>' : '') + (!doc && (puedeVer('citas') || puedeVer('agenda')) ? '<button class="cz-m v" data-ico="🗓️" data-czagu="1"><span class="ic">🗓️</span><b>Agenda y atención</b><small>Agendar, confirmar, atender y cobrar · todos los servicios</small></button>' : '') + MODS.filter(m => m[0] !== 'registrar' && !(['citas', 'agenda', 'especialistas'].includes(m[0]) && (puedeVer('citas') || puedeVer('agenda')))).filter(m => !doc || DOC_MODS.includes(m[0])).filter(m => !(m[0] === 'afiliaciones' && !/GERENCIA|TTP/i.test(String((C.vista ? C.vista.rol : YO.rol) || '')))).filter(m => !(YO.rol === 'LABORATORIO' && m[0] === 'procs') && !(esBact() && (m[0] === 'tubos' || m[0] === 'ambiente'))).filter(m => (m[0] === 'labdia' || m[0] === 'tubos') ? puedeVer('lab') : puedeVer(m[0])).map(m => {
+    const doc = /^(MEDICO|ESPECIALISTA)$/.test(rolHC), DOC_MODS = ['mensajes', 'mi', 'seguridad'];
+    return (/^(MEDICO|ESPECIALISTA)$/.test(rolHC) ? '<button class="cz-m v" data-ico="🩺" data-czhc="1"><span class="ic">🩺</span><b>Mi agenda e historias</b><small>Otros días, buscar un paciente o ver historias</small></button>' : '') + (!doc && (puedeVer('citas') || puedeVer('agenda')) ? '<button class="cz-m v" data-ico="🗓️" data-czagu="1"><span class="ic">🗓️</span><b>Agenda y atención</b><small>Agendar, confirmar, atender y cobrar · todos los servicios</small></button>' : '') + MODS.filter(m => m[0] !== 'registrar' && !(['citas', 'agenda', 'especialistas'].includes(m[0]) && (puedeVer('citas') || puedeVer('agenda')))).filter(m => !doc || DOC_MODS.includes(m[0])).filter(m => !(m[0] === 'afiliaciones' && !/GERENCIA|TTP/i.test(String((C.vista ? C.vista.rol : YO.rol) || '')))).filter(m => !(YO.rol === 'LABORATORIO' && m[0] === 'procs') && !(esBact() && (m[0] === 'tubos' || m[0] === 'ambiente'))).filter(m => (m[0] === 'labdia' || m[0] === 'tubos') ? puedeVer('lab') : puedeVer(m[0])).map(m => {
       const be = BADGES[m[0]] && $(BADGES[m[0]]), n = be && !be.classList.contains('oculto') ? be.textContent.trim() : '';
       return '<button class="cz-m ' + m[4] + '" data-ico="' + m[1] + '" data-czir="' + m[0] + '">' + (n && n !== '0' ? '<span class="bd">' + esc(n) + '</span>' : '') + '<span class="ic">' + m[1] + '</span><b>' + esc(m[2]) + '</b><small>' + esc(m[3]) + '</small></button>';
     }).join('');
@@ -206,10 +200,10 @@
     if (YO.rol === 'LABORATORIO') await cargarBact();
     const h = new Date(Date.now() - 5 * 3600e3).getUTCHours(), nom = primerNombre(nombreVista());
     const rol = C.vista ? C.vista.rol : YO.rol;
-    sec.innerHTML = '<div class="cz-hero"><div class="cz-av" id="czAv" title="Mis datos y mi foto">' + esc(nom.charAt(0) || '·') + '</div><div><h2>' + (h < 12 ? 'Buenos días' : h < 18 ? 'Buenas tardes' : 'Buenas noches') + ', ' + esc(nom) + '</h2>' +
+    sec.innerHTML = '<div class="cz-hero"><div class="cz-av" id="czAv" title="Mis datos y mi foto">' + esc(nom.charAt(0) || '·') + '</div><div><h2>' + (h < 12 ? 'Buenos días' : h < 18 ? 'Buenas tardes' : 'Buenas noches') + ', ' + (/^(MEDICO|ESPECIALISTA)$/.test(String(rol)) ? 'Doctor ' : '') + esc(nom) + '</h2>' +
       '<p>' + esc(new Date().toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })) + ' · <span id="czCargo">' + esc(String(rol).replace(/_/g, ' ').toLowerCase().replace(/^./, c => c.toUpperCase())) + '</span></p></div>' +
       '<button class="cz-salir" id="czSalir">' + (C.vista ? '✖ Salir de la vista' : 'Salir') + '</button></div>' +
-      '<h3 class="cz-tit">📌 Mi día</h3><div class="cz-kpis" id="czKpis"><div class="cz-k"><span>Cargando…</span></div></div>' +
+      '<h3 class="cz-tit">' + (/^(MEDICO|ESPECIALISTA)$/.test(String(rol)) ? '👨‍⚕️ Tus pacientes' : '📌 Mi día') + '</h3><div class="cz-kpis" id="czKpis"><div class="cz-k"><span>Cargando…</span></div></div>' +
       '<h3 class="cz-tit">🧭 ¿Qué voy a hacer?</h3><div class="cz-mods">' + mods() + '</div>';
     $('czSalir').onclick = async () => { if (C.vista) return location.reload(); await sb.auth.signOut(); location.reload(); };
     enlazar(sec); foto();
@@ -221,7 +215,7 @@
     const av = $('czAv'); if (!av) return;
     let f = null;
     try {
-      if (C.vista) { if (!C.fotos) { const r = await sb.rpc('ger_perfiles'); C.fotos = {}; (r.data || []).forEach(x => { C.fotos[String(x.nombre || '').toUpperCase()] = x.foto; }); } f = C.fotos[String(C.vista.nombre || '').toUpperCase()]; }
+      if (C.vista) { if (!C.fotos) { const r = await sb.rpc('ger_perfiles'); C.fotos = {}; C.cargos = {}; (r.data || []).forEach(x => { C.fotos[String(x.nombre || '').toUpperCase()] = x.foto; C.cargos[String(x.nombre || '').toUpperCase()] = x.cargo; }); } f = C.fotos[String(C.vista.nombre || '').toUpperCase()]; const cg = C.cargos && C.cargos[String(C.vista.nombre || '').toUpperCase()]; if (cg && $('czCargo')) $('czCargo').textContent = cg; }
       else { if (C.miFoto === undefined) { const r = await sb.rpc('mi_perfil'); C.miFoto = r.data && r.data.foto || null; C.miCargo = r.data && r.data.cargo || null; } f = C.miFoto; if (C.miCargo && $('czCargo')) $('czCargo').textContent = C.miCargo; }
     } catch (e) {}
     if (f && $('czAv')) $('czAv').innerHTML = '<img alt="" src="' + String(f).replace(/"/g, '&quot;') + '">';

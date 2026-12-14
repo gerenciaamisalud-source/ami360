@@ -30,7 +30,7 @@
       '<div class="card" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn sec peq" id="hcAnt">◀</button><input type="date" id="hcF" value="' + f + '" style="max-width:170px"><button class="btn sec peq" id="hcSig">▶</button><button class="btn sec peq" id="hcHoy">Hoy</button><b style="text-transform:capitalize;color:var(--v)">' + esc(fTxt(f)) + '</b>' +
       '<span style="margin-left:auto;display:flex;gap:6px"><input id="hcDoc" placeholder="Cédula (paciente sin cita)" style="max-width:210px"><button class="btn sec" id="hcBus">Abrir historia</button></span></div><div id="hcBox"><div class="card"><p class="muted">Cargando…</p></div></div>');
     $('czVolver').onclick = () => irA('cuadros'); $('hcAnt').onclick = () => mover(-1); $('hcSig').onclick = () => mover(1); $('hcHoy').onclick = () => { H.fecha = hoyISO(); lista(); }; $('hcF').onchange = e => { if (e.target.value) { H.fecha = e.target.value; lista(); } };
-    $('hcBus').onclick = () => { const d = $('hcDoc').value.replace(/\D/g, ''); if (d.length < 5) return toast('Escriba la cédula'); abrir({ documento: d }); };
+    $('hcBus').onclick = () => { const d = $('hcDoc').value.replace(/\D/g, ''); if (d.length < 5) return toast('Escriba la cédula'); H.aCuadros = false; abrir({ documento: d }); };
     let q = sb.from('citas').select('*').eq('fecha', f).order('hora'); if (esp) q = q.eq('especialidad', esp);
     const { data } = await q; const L = (data || []).filter(c => !/CANCEL|REASIGN/i.test(c.estado));
     const cods = L.map(c => c.codigo), { data: hs } = cods.length ? await sb.from('historias').select('id,cita_codigo,estado').in('cita_codigo', cods) : { data: [] };
@@ -38,7 +38,7 @@
     $('hcBox').innerHTML = '<div class="card"><h3 style="margin:0 0 6px;color:var(--v)">' + L.length + ' paciente' + (L.length === 1 ? '' : 's') + '</h3>' + (L.length ? L.map(c =>
       '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:9px 0;border-top:1px solid #eef3f1"><b style="min-width:84px;color:#1d3a33">' + esc(c.hora || '') + '</b><div style="flex:1;min-width:200px"><b>' + esc(c.paciente || '') + '</b> ' + est(c) + (c.asistencia === 'LLEGÓ' ? ' <span class="chip" style="background:#efe6fb;color:#6a3fb0">🚪 En sala</span>' : '') + (c.estado === 'ATENDIDA' ? ' <span class="chip" style="background:#e2f5ee;color:#0f6f5c">💵 Cobrada</span>' : '') +
       '<br><span class="muted" style="font-size:12.5px">C.C. ' + esc(c.documento || '') + ' · ' + esc(c.tipo_usuario || '') + (c.motivo ? ' · ' + esc(c.motivo) : '') + '</span></div><button class="btn" data-hc="' + esc(c.codigo) + '">📝 Historia</button></div>').join('') : '<p class="muted" style="margin:0">No hay pacientes agendados este día.</p>') + '</div>';
-    $('hcBox').querySelectorAll('[data-hc]').forEach(b => b.onclick = () => abrir(L.find(c => c.codigo === b.dataset.hc)));
+    $('hcBox').querySelectorAll('[data-hc]').forEach(b => b.onclick = () => { H.aCuadros = false; abrir(L.find(c => c.codigo === b.dataset.hc)); });
   }
 
   /* ───── Abrir la historia de un paciente ───── */
@@ -62,7 +62,7 @@
     const sv = [['ta', 'TA (mmHg)'], ['fc', 'FC (lpm)'], ['fr', 'FR (rpm)'], ['temp', 'T (°C)'], ['sat', 'SatO₂ (%)'], ['peso', 'Peso (kg)'], ['talla', 'Talla (cm)'], ['imc', 'IMC']];
     const ant = [['personales', 'Patológicos'], ['quirurgicos', 'Quirúrgicos'], ['farmacologicos', 'Farmacológicos'], ['alergicos', 'Alérgicos'], ['familiares', 'Familiares'], ['toxicos', 'Tóxicos'], ['otros', 'Otros']];
     pantalla('<style>.hcL{display:block;font-weight:700;color:#0f6f5c;margin:10px 0 3px;font-size:13px}.hcG textarea,.hcG input{width:100%;box-sizing:border-box;font-size:14.5px}.hcG textarea{resize:vertical}.hcSV{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.hcSV label{font-size:11.5px;color:#56736b}.hcT{width:100%;border-collapse:collapse}.hcT td{padding:2px}.hcT input{font-size:13.5px}#hcMic{width:112px;height:112px;border-radius:50%;border:0;font-size:44px;cursor:pointer;background:linear-gradient(135deg,#0f6f5c,#1fbf8f);color:#fff;box-shadow:0 8px 24px rgba(15,111,92,.35)}#hcMic.on{background:linear-gradient(135deg,#c0392b,#e8664f);animation:hcP 1.2s infinite}@keyframes hcP{50%{box-shadow:0 0 0 16px rgba(192,57,43,.15)}}.hcAl{background:#fff4e0;border-left:5px solid #e0620c;padding:6px 10px;border-radius:8px;font-size:13px;margin:4px 0}</style>' +
-      '<div class="cz-hero"><div style="font-size:40px">📝</div><div><h2>' + esc(P.nombre || 'Paciente') + '</h2><p>C.C. ' + esc(P.documento) + (P.fecha_nac ? ' · ' + edad(P.fecha_nac) : '') + (P.sexo ? ' · ' + esc(P.sexo) : '') + (P.eapb ? ' · ' + esc(P.eapb) : '') + (H.cita ? ' · Cita ' + esc(H.cita.hora || '') + ' · ' + esc(H.cita.tipo_usuario || '') : ' · Sin cita') + '</p></div><button class="cz-salir" id="hcVolver">⬅ Mis pacientes</button></div>' +
+      '<div class="cz-hero"><div style="font-size:40px">📝</div><div><h2>' + esc(P.nombre || 'Paciente') + '</h2><p>C.C. ' + esc(P.documento) + (P.fecha_nac ? ' · ' + edad(P.fecha_nac) : '') + (P.sexo ? ' · ' + esc(P.sexo) : '') + (P.eapb ? ' · ' + esc(P.eapb) : '') + (H.cita ? ' · Cita ' + esc(H.cita.hora || '') + ' · ' + esc(H.cita.tipo_usuario || '') : ' · Sin cita') + '</p></div><button class="cz-salir" id="hcVolver">' + (H.aCuadros ? '⬅ Tus pacientes' : '⬅ Mi agenda') + '</button></div>' +
       (firm ? '<div class="card" style="border-left:6px solid #0f6f5c"><b>✍️ Historia firmada el ' + esc(fh(h.firmada_en)) + '</b> por ' + esc(h.profesional || '') + '. Ya no se puede modificar; si necesita corregir algo, agregue una nota aclaratoria abajo.<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn" data-imp="hc">🖨 Historia clínica</button>' + (c.formula && c.formula.length ? '<button class="btn sec" data-imp="formula">💊 Fórmula</button>' : '') + (c.ordenes && c.ordenes.length ? '<button class="btn sec" data-imp="ordenes">🧾 Órdenes</button>' : '') + '</div></div>' :
       '<div class="card" style="display:flex;gap:18px;align-items:center;flex-wrap:wrap"><button id="hcMic" title="Dictar">🎙️</button><div style="flex:1;min-width:240px"><b id="hcEst" style="font-size:17px;color:#1d3a33">Toque el micrófono y hable con normalidad</b><p class="muted" style="margin:4px 0 0">Puede dictar todo seguido: motivo, enfermedad actual, antecedentes, examen, diagnóstico, plan y fórmula. La IA lo va ordenando en las casillas; usted corrige lo que quiera y al final firma.</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn sec peq" id="hcIA">✨ Organizar ahora</button><button class="btn sec peq" id="hcVerD">📜 Ver lo dictado</button></div></div></div>' +
       '<div class="card" id="hcDictBox" style="display:none"><label class="hcL">Lo dictado (puede corregirlo)</label><textarea id="hcDict" rows="5" style="width:100%;box-sizing:border-box">' + esc(h.transcripcion || '') + '</textarea><div id="hcInt" class="muted" style="font-style:italic;min-height:18px"></div></div>') +
@@ -80,7 +80,7 @@
       (firm ? '' : '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn" id="hcFirmar" style="font-size:16px">✍️ Revisé la historia: firmar</button><span id="hcGuard" class="muted" style="align-self:center"></span></div>') + '</div>' +
       '<div><div class="card"><h3 style="margin:0 0 6px;color:var(--v)">Historias anteriores</h3>' + (H.previas.length ? H.previas.map(x => '<div style="padding:6px 0;border-top:1px solid #eef3f1;cursor:pointer" data-prev="' + x.id + '"><b>' + esc(fh(x.firmada_en || x.creado)) + '</b> · ' + esc(x.especialidad || '') + '<br><span class="muted" style="font-size:12.5px">' + esc(((x.contenido && x.contenido.diagnosticos) || []).map(d => (d.cie10 ? d.cie10 + ' ' : '') + d.descripcion).join('; ') || (x.contenido && x.contenido.motivo) || '') + '</span></div>').join('') : '<p class="muted" style="margin:0">Es la primera historia de este paciente en la app.</p>') + '</div>' +
       (firm ? '<div class="card"><h3 style="margin:0 0 6px;color:var(--v)">Notas aclaratorias</h3><div id="hcNotas"><p class="muted">Cargando…</p></div><textarea id="hcNota" rows="3" style="width:100%;box-sizing:border-box" placeholder="Escriba la aclaración…"></textarea><button class="btn sec peq" id="hcNotaG" style="margin-top:6px">Agregar nota</button></div>' : '') + '</div></div>');
-    $('hcVolver').onclick = () => { detener(); lista(); };
+    $('hcVolver').onclick = () => { detener(); if (H.aCuadros) { H.aCuadros = false; irA('cuadros'); } else lista(); };
     filas('hcDx', 'diagnosticos', [['cie10', 'CIE-10', '80px'], ['descripcion', 'Diagnóstico', ''], ['tipo', 'Principal/relac.', '110px'], ['estado', 'Impresión/confirmado', '120px']]);
     filas('hcOr', 'ordenes', [['tipo', 'Tipo', '120px'], ['descripcion', 'Descripción', '']]);
     filas('hcFo', 'formula', [['medicamento', 'Medicamento', ''], ['dosis', 'Dosis', '90px'], ['via', 'Vía', '70px'], ['frecuencia', 'Frecuencia', '100px'], ['duracion', 'Duración', '90px'], ['cantidad', 'Cant.', '60px']]);
@@ -216,6 +216,33 @@
     return { esp, esHoy: f === hoy, fechaTxt: fTxt(f), citas: C2.length, sala: f === hoy ? C2.filter(x => x.asistencia === 'LLEGÓ' && x.estado !== 'ATENDIDA').length : 0,
       firmadas: Hs.filter(x => x.estado === 'FIRMADA' && String(x.firmada_en || '').slice(0, 10) === hoy).length, borradores: Hs.filter(x => x.estado === 'BORRADOR').length };
   };
+
+  /* «Tus pacientes»: solo los que atención al usuario marcó que llegaron/asistieron hoy */
+  window.hcMiDia = async function () {
+    const esp = await miEspecialidad(), hoy = hoyISO();
+    let q = sb.from('citas').select('*').eq('fecha', hoy).order('hora'); if (esp) q = q.eq('especialidad', esp);
+    const { data } = await q; const T = (data || []).filter(c => !/CANCEL|REASIGN/i.test(c.estado));
+    const L = T.filter(c => c.asistencia === 'LLEGÓ' || c.asistencia === 'ASISTIÓ' || c.estado === 'ATENDIDA'), espera = T.length - L.length;
+    const cods = L.map(c => c.codigo);
+    const [at, hs] = cods.length ? await Promise.all([sb.from('atenciones').select('cita_codigo,liq_esp,liq_esp_pendiente,tipo_usuario,estado').in('cita_codigo', cods), sb.from('historias').select('cita_codigo,estado').in('cita_codigo', cods)]) : [{ data: [] }, { data: [] }];
+    H.miDia = {}; L.forEach(c => H.miDia[c.codigo] = c);
+    const pes = v => '$' + Math.round(Number(v) || 0).toLocaleString('es-CO');
+    let total = 0, porDef = 0;
+    const filas = L.sort((a, b) => (a.estado === 'ATENDIDA') - (b.estado === 'ATENDIDA')).map(c => {
+      const a = (at.data || []).find(x => x.cita_codigo === c.codigo && x.estado !== 'ANULADA'), h = (hs.data || []).find(x => x.cita_codigo === c.codigo);
+      const tipo = String((a && a.tipo_usuario) || c.tipo_usuario || 'Particular'), tc = /TTP/i.test(tipo) ? ['#e8f0ff', '#1c5d93'] : /CONVEN/i.test(tipo) ? ['#f3e8ff', '#6a3fb0'] : ['#e2f5ee', '#0f6f5c'];
+      let liq; if (!a) liq = '<span class="muted">Se calcula al cobrar</span>'; else if (a.liq_esp_pendiente || a.liq_esp == null) { liq = '<span style="color:#c46200">Por definir</span>'; porDef++; } else { liq = '<b>' + pes(a.liq_esp) + '</b>'; total += Number(a.liq_esp) || 0; }
+      const btn = h && h.estado === 'FIRMADA' ? ['✍️ Firmada · ver', 'btn sec'] : h ? ['📝 Continuar historia', 'btn'] : ['📝 Iniciar historia clínica', 'btn'];
+      return '<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:10px 4px;border-top:1px solid #eef3f1"><b style="min-width:80px;color:#1d3a33">' + esc(c.hora || '') + '</b>' +
+        '<div style="flex:1;min-width:210px"><b style="font-size:16px">' + esc(c.paciente || '') + '</b><br><span class="muted" style="font-size:12.5px">C.C. ' + esc(c.documento || '') + (c.estado === 'ATENDIDA' ? ' · 💵 cobrado' : ' · 🚪 en sala') + '</span></div>' +
+        '<span class="chip" style="background:' + tc[0] + ';color:' + tc[1] + ';font-weight:700">' + esc(tipo.charAt(0).toUpperCase() + tipo.slice(1).toLowerCase()) + '</span>' +
+        '<div style="min-width:150px;text-align:right"><span class="muted" style="font-size:12px">Tu liquidación</span><br>' + liq + '</div>' +
+        '<button class="' + btn[1] + '" onclick="window.hcAbrirCod(\'' + esc(c.codigo) + '\')">' + btn[0] + '</button></div>'; }).join('');
+    return '<div class="card" style="grid-column:1/-1;margin:0">' + (L.length ? filas +
+      '<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;border-top:2px solid #cfe7e2;padding:10px 4px 0;margin-top:4px"><span class="muted">' + (espera ? espera + ' paciente' + (espera === 1 ? '' : 's') + ' agendado' + (espera === 1 ? '' : 's') + ' que aún no llega' + (espera === 1 ? '' : 'n') : 'No hay más pacientes por llegar hoy') + '</span><span><b>Tu liquidación de hoy: ' + pes(total) + '</b>' + (porDef ? ' <span style="color:#c46200">(+ ' + porDef + ' por definir)</span>' : '') + '</span></div>'
+      : '<p style="margin:4px 0;font-size:16px">Todavía no te han pasado pacientes hoy.</p><p class="muted" style="margin:0">Cuando en atención al usuario marquen que el paciente llegó, te aparece aquí con su tipo (particular, TTP o convenio), tu liquidación y el botón para iniciar la historia clínica.' + (T.length ? ' Hoy tienes ' + T.length + ' agendado' + (T.length === 1 ? '' : 's') + '.' : '') + '</p>') + '</div>';
+  };
+  window.hcAbrirCod = cod => { const c = H.miDia && H.miDia[cod]; if (c) { H.aCuadros = true; abrir(c); } };
   window.hcVista = lista;
   window.hcAbrir = abrir;
 })();
