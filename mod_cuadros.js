@@ -761,7 +761,9 @@
     const valores = [], fuera = [];
     /* el valor es el último número suelto antes del rango (no los números que hacen parte del nombre, como B12 o HBA1C) */
     const ultimo = pre => { const ns = [...pre.matchAll(/(?:^|[\s:(])(-?\d+(?:[.,]\d+)?)(?=[\s%A-Z/µ]|$)/g)].map(m => m[1]); return ns.length ? num2(ns[ns.length - 1]) : NaN; };
-    lineas.forEach(l => { const u = sinTilde(l); let m, v;
+    /* v99: las filas de la tabla de referencia (por edad, embarazo, sexo…) no son resultados del paciente */
+    const esRef = u => /\b\d+\s*(?:A|-)\s*\d+\s*(?:ANOS|MESES|DIAS|SEMANAS)\b|\bADULTOS?\b|\bEMBARAZO\b|\bTRIMESTRE\b|\bNINOS?\b|\bRECIEN NACID|\bHOMBRES?\b|\bMUJERES?\b|\bFASE\b|MENOPAUS|\bNEONATOS?\b|\bLACTANTES?\b|\bVALORES? DE REFERENCIA\b|^MIN\b|\bDESEABLE\b|\bLIMITROFE\b|\bRIESGO\b|\bOPTIMO\b/.test(u);
+    lineas.forEach(l => { const u = sinTilde(l); let m, v; if (esRef(u) || /(?:^|\s)\.\s+\d+(?:[.,]\d+)?\s*(?:-|–)\s*\d/.test(u)) return;
       if ((m = u.match(/(?:^|\s)(\d+(?:[.,]\d+)?)\s*(?:-|–|\bA\b)\s*(\d+(?:[.,]\d+)?)\b(?!.*\d+(?:[.,]\d+)?\s*(?:-|–)\s*\d)/))) { const lo = num2(m[1]), hi = num2(m[2]); v = ultimo(u.slice(0, m.index));
         if (isFinite(v) && isFinite(lo) && isFinite(hi) && hi > lo) { const fu = v < lo || v > hi; valores.push({ linea: l.slice(0, 120), valor: v, rango: lo + ' - ' + hi, fuera: fu }); if (fu) fuera.push(l.slice(0, 120)); } }
       else if ((m = u.match(/(?:<|MENOR DE|HASTA)\s*(\d+(?:[.,]\d+)?)/))) { const hi = num2(m[1]); v = ultimo(u.slice(0, m.index)); if (isFinite(v) && isFinite(hi)) { const fu = v >= hi; valores.push({ linea: l.slice(0, 120), valor: v, rango: '< ' + hi, fuera: fu }); if (fu) fuera.push(l.slice(0, 120)); } }
