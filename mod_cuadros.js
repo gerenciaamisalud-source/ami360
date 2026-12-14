@@ -109,8 +109,10 @@
     if (soloLab) {
       const lq = await sb.from('lab_flujo').select('documento,muestra_en,procesado_en').eq('fecha', hoyISO()).not('enviado_en', 'is', null).then(r => r, () => ({})); const LQ = lq && lq.data || [];
       out.push('<div class="cz-k p3" data-ico="🔬" data-czlabd="1"><i>🔬</i><span>Comandas del laboratorio</span><b>' + LQ.length + ' paciente' + (LQ.length === 1 ? '' : 's') + '</b><small>' + LQ.filter(x => !x.muestra_en).length + ' por firmar la muestra · ' + LQ.filter(x => !x.procesado_en).length + ' sin procesar</small></div>');
-      const lp = await sb.from('lab_examenes').select('id', { count: 'exact', head: true }).eq('resultado', 'EN PROCESO').then(r => r, () => ({}));
-      out.push('<div class="cz-k p2" data-ico="⚗"><i>⚗</i><span>Exámenes en proceso</span><b>' + (lp && lp.count || 0) + '</b><small>Por entregar resultado</small></div>');
+      /* Exámenes a procesar: solo los de comandas enviadas desde el día 0 (14 dic 2026) que aún no están procesados */
+      const pf = await sb.from('lab_flujo').select('fecha,documento').gte('fecha', '2026-12-14').not('enviado_en', 'is', null).is('procesado_en', null).then(r => r, () => ({})); const PF = pf && pf.data || [];
+      let nEx = 0; if (PF.length) { const ex = await sb.from('lab_examenes').select('fecha,documento').gte('fecha', '2026-12-14').in('documento', [...new Set(PF.map(x => x.documento))]).neq('resultado', 'ANULADO').then(r => r, () => ({})); const K = new Set(PF.map(x => x.fecha + '|' + x.documento)); nEx = (ex && ex.data || []).filter(x => K.has(x.fecha + '|' + x.documento)).length; }
+      out.push('<div class="cz-k p2" data-ico="⚗" data-czlabr="1"><i>⚗</i><span>Exámenes a procesar</span><b>' + nEx + '</b><small>' + PF.length + ' paciente' + (PF.length === 1 ? '' : 's') + ' con comanda sin procesar</small></div>');
       return out.join('');
     }
     const cj = await misCajas(1);
@@ -172,6 +174,7 @@
   function enlazar(el) {
     el.querySelectorAll('[data-czcaja]').forEach(b => b.onclick = () => cajaDia());
     el.querySelectorAll('[data-czlab]').forEach(b => b.onclick = () => labsVista(hoyISO()));
+    el.querySelectorAll('[data-czlabr]').forEach(b => b.onclick = () => labDia(hoyISO(), 'resultados'));
     el.querySelectorAll('[data-czcons]').forEach(b => b.onclick = () => consVista(hoyISO(), null));
     el.querySelectorAll('[data-czlabd]').forEach(b => b.onclick = () => labDia(hoyISO(), 'muestras'));
     el.querySelectorAll('[data-czir="labdia"]').forEach(b => b.setAttribute('data-czlabd', '1'));
