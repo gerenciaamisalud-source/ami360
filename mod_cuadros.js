@@ -248,8 +248,9 @@
     const fTxt = new Date(fecha + 'T12:00:00').toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
     const mover = n => { const d = new Date(fecha + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
     sec.innerHTML = '<div class="cz-hero"><div style="font-size:40px">🩺</div><div><h2>Consultas que facturé</h2><p>' + esc(fTxt) + '</p></div><button class="cz-salir" id="czVolver">⬅ Mis cuadros</button></div>' +
-      '<div class="card" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn sec peq" id="csAnt">◀ Día anterior</button><input type="date" id="csF" value="' + fecha + '" max="' + hoyISO() + '" style="max-width:180px"><button class="btn sec peq" id="csSig"' + (fecha >= hoyISO() ? ' disabled' : '') + '>Día siguiente ▶</button></div><div id="csBox"><div class="card"><p class="muted">Cargando…</p></div></div>';
+      '<div class="card" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn sec peq" id="csAnt">◀ Día anterior</button><input type="date" id="csF" value="' + fecha + '" max="' + hoyISO() + '" style="max-width:180px"><button class="btn sec peq" id="csSig"' + (fecha >= hoyISO() ? ' disabled' : '') + '>Día siguiente ▶</button>' + (fecha === hoyISO() ? '<button class="btn" id="csAdd" style="margin-left:auto">＋ Agregar consulta</button>' : '') + '</div><div id="csForm"></div><div id="csBox"><div class="card"><p class="muted">Cargando…</p></div></div>';
     $('czVolver').onclick = () => irA('cuadros');
+    if ($('csAdd')) $('csAdd').onclick = () => consForm(fecha, filtro);
     $('csAnt').onclick = () => consVista(mover(-1), filtro); $('csSig').onclick = () => consVista(mover(1), filtro); $('csF').onchange = e => e.target.value && consVista(e.target.value, filtro);
     const tok = C.tok = (C.tok || 0) + 1;
     const r = await consultasDe(fecha), box = $('csBox'), todos = ger() && !C.vista;
@@ -261,6 +262,58 @@
     box.innerHTML = tiles + (filtro ? '<p style="margin:0 0 8px"><button class="btn sec peq" id="csTodas">Ver las 4</button></p>' : '') + (grupos || '<div class="card"><p class="muted" style="margin:0">No hay consultas de estas 4 clases' + (todos ? '' : ' facturadas por usted') + ' este día.' + (fecha === hoyISO() ? ' Las de Manager aparecen cuando se saca la copia.' : '') + '</p></div>');
     box.querySelectorAll('[data-csf]').forEach(b => b.onclick = () => consVista(fecha, filtro === b.dataset.csf ? null : b.dataset.csf));
     if ($('csTodas')) $('csTodas').onclick = () => consVista(fecha, null);
+  }
+
+  /* Agregar una consulta a mano (v83): se elige una de las 4, el precio sale de la tarifa según el tipo de usuario */
+  const NOMBRE_CONS = { MG: 'CONSULTA DE MEDICINA GENERAL', CMG: 'CONSULTA DE CONTROL O SEGUIMIENTO POR MEDICINA GENERAL', PS: 'CONSULTA POR PSICOLOGIA', TP: 'PSICOTERAPIA INDIVIDUAL POR PSICOLOGIA' };
+  async function precioCons(t, usu) {
+    const { data } = await sb.from('servicios').select('seccion,nombre,precio,valor_hoja').eq('activo', true).eq('nombre', NOMBRE_CONS[t]).eq('tipo_usuario', usu).then(r => r, () => ({}));
+    const L = (data || []).sort((a, b) => (a.seccion === 'CONSULTA' ? -1 : 0) - (b.seccion === 'CONSULTA' ? -1 : 0));
+    const x = L.find(y => y.precio != null) || L[0] || { nombre: NOMBRE_CONS[t], precio: null };
+    let p = Number(x.precio); if (!isFinite(p) || x.precio == null) p = null; if (usu === 'TTP' && p !== null && p <= 1) p = 0;
+    return { nombre: NOMBRE_CONS[t], precio: p, valor_hoja: x.valor_hoja || null };
+  }
+  function consForm(fecha, filtro) {
+    const F = { usu: 'PARTICULAR', pago: 'EFECTIVO', t: null, item: null }, box = $('csForm');
+    $('csAdd').style.display = 'none';
+    box.innerHTML = '<div class="card" style="border:2px solid #8a6fc4"><h3 style="margin:0 0 10px;color:#6a3fb0">＋ Agregar consulta</h3>' +
+      '<div class="grid g2"><div><label>Cédula</label><input id="cfDoc" inputmode="numeric" placeholder="Solo números"></div><div><label>Nombre completo</label><input id="cfNom" placeholder="Nombre del paciente"></div></div><div id="cfInfo"></div>' +
+      '<div class="grid g2" style="margin-top:6px"><div><label>Tipo de usuario</label><div class="chips" id="cfUsu"></div></div><div><label>Forma de pago</label><div class="chips" id="cfPago"></div></div></div>' +
+      '<label style="margin-top:10px;display:block">¿Qué consulta?</label><div class="cz-kpis" id="cfTipos" style="margin-top:4px">' + TIPOS_CONS.map(t => '<div class="cz-k ' + t[3] + '" data-ico="' + t[1] + '" data-cft="' + t[0] + '"><i>' + t[1] + '</i><span>' + t[2] + '</span><small data-cfp="' + t[0] + '">—</small></div>').join('') + '</div>' +
+      '<div id="cfRes" style="margin-top:10px"></div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn" id="cfGuardar">Guardar consulta</button><button class="btn sec" id="cfCancelar">Cancelar</button></div><div id="cfMsg"></div></div>';
+    const precios = async () => { for (const t of TIPOS_CONS) { const it = await precioCons(t[0], F.usu); const el = box.querySelector('[data-cfp="' + t[0] + '"]'); if (el) el.textContent = it.precio === null ? 'sin tarifa' : pesos(it.precio); if (F.t === t[0]) F.item = it; } pintarRes(); };
+    const pintarRes = () => { box.querySelectorAll('[data-cft]').forEach(b => b.style.outline = b.dataset.cft === F.t ? '4px solid #6a3fb0' : '');
+      $('cfRes').innerHTML = F.item ? '<div class="aviso info" style="margin:0">Va a registrar: <b>' + esc(F.item.nombre) + '</b> · ' + (F.item.precio === null ? '<b style="color:#c0392b">sin tarifa</b>' : '<b>' + pesos(F.item.precio) + '</b>') + '</div>' : ''; };
+    box.querySelectorAll('[data-cft]').forEach(b => b.onclick = async () => { F.t = b.dataset.cft; F.item = await precioCons(F.t, F.usu); pintarRes(); });
+    const ponUsu = k => { F.usu = k; chips('cfUsu', USUARIOS, F.usu, ponUsu); precios(); };
+    chips('cfUsu', USUARIOS, F.usu, ponUsu); chips('cfPago', PAGOS, F.pago, k => F.pago = k);
+    let tD = null;
+    $('cfDoc').oninput = () => { clearTimeout(tD); tD = setTimeout(async () => { const doc = $('cfDoc').value.replace(/\D/g, ''); $('cfInfo').innerHTML = ''; F.ttp = null; if (doc.length < 5) return;
+      const [t, p] = await Promise.all([sb.from('ttp').select('nombre,estado,meses_mora,beneficiario').eq('documento', doc).maybeSingle(), sb.from('pacientes').select('nombre').eq('documento', doc).maybeSingle()]);
+      if (t.data) { F.ttp = t.data; if (!$('cfNom').value) $('cfNom').value = t.data.nombre; const ok = String(t.data.estado || '').toLowerCase() === 'activos' && !t.data.meses_mora; $('cfInfo').innerHTML = '<div class="aviso ' + (ok ? 'ok' : 'nar') + '">TTP ' + (t.data.beneficiario ? 'beneficiario' : 'cotizante') + ' · ' + (ok ? 'activo y al día' : 'estado ' + esc(t.data.estado || '—') + (t.data.meses_mora ? ' · ' + t.data.meses_mora + ' mes(es) en mora' : '') + ' · quedará como TTP pendiente por verificar') + '</div>'; ponUsu('TTP'); }
+      else if (p.data) { if (!$('cfNom').value) $('cfNom').value = p.data.nombre; $('cfInfo').innerHTML = '<div class="aviso info">Paciente conocido.</div>'; } }, 350); };
+    $('cfCancelar').onclick = () => { box.innerHTML = ''; $('csAdd').style.display = ''; };
+    $('cfGuardar').onclick = async () => {
+      const doc = $('cfDoc').value.replace(/\D/g, ''), nom = $('cfNom').value.trim().replace(/\s+/g, ' ').toUpperCase();
+      if (!/^\d{4,20}$/.test(doc)) return msg('cfMsg', 'Escriba la cédula (solo números).', 'mal');
+      if (nom.length < 5) return msg('cfMsg', 'Escriba el nombre completo.', 'mal');
+      if (!F.item) return msg('cfMsg', 'Toque cuál de las 4 consultas es.', 'mal');
+      if (F.item.precio === null) return msg('cfMsg', 'Esa consulta no tiene tarifa para ' + F.usu + '. Avísele a gerencia.', 'mal');
+      let ttpPend = false, motivo = null;
+      if (F.usu === 'TTP') { const t = F.ttp; if (!t) { ttpPend = true; motivo = 'no aparece en Usuarios TTP'; } else if (String(t.estado || '').toLowerCase() !== 'activos') { ttpPend = true; motivo = 'estado ' + (t.estado || 'sin estado'); } else if (t.meses_mora) { ttpPend = true; motivo = 'en mora: ' + t.meses_mora + ' mes(es)'; } }
+      const v = F.item.precio;
+      const fila = { fecha, seccion: 'CONSULTA', documento: doc, paciente: nom, tipo_usuario: F.usu, forma_pago: F.pago, servicios: [F.item.nombre], items: [{ nombre: F.item.nombre, precio: v, valor_hoja: F.item.valor_hoja }],
+        valor: v, efectivo: F.pago === 'EFECTIVO' ? v : 0, transferencia: F.pago === 'TRANSFERENCIA' ? v : 0, ttp_pendiente: ttpPend, ttp_motivo: motivo,
+        nota: C.vista ? 'Registrado por gerencia' : null, registrado_por: C.vista ? C.vista.nombre : YO.nombre };
+      $('cfGuardar').disabled = true;
+      const { error } = await sb.from('atenciones').insert(fila);
+      $('cfGuardar').disabled = false;
+      if (error) return msg('cfMsg', 'No se guardó: ' + esc(error.message), 'mal');
+      toast('✅ ' + F.item.nombre + ' registrada para ' + nom);
+      consVista(fecha, filtro);
+    };
+    precios(); $('cfDoc').focus();
   }
 
   /* ===== RECORRIDO DEL LABORATORIO (v80) ===== */
