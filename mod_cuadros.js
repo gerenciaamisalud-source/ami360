@@ -469,11 +469,11 @@
   const URL_REMISION = 'http://181.129.131.59/ConsultaWeb/MyLogin.aspx'; /* Enterprise · laboratorio de referencia SILVIO ALFONSO MARIN */
   async function tubosStock() {
     const [mv, fl] = await Promise.all([sb.from('lab_tubos_mov').select('*').order('creado'),
-      sb.from('lab_flujo').select('fecha,documento,muestra_en').gte('fecha', '2026-12-14').not('muestra_en', 'is', null)]);
+      sb.from('lab_flujo').select('fecha,documento,muestra_en,tubos_gastados').gte('fecha', '2026-12-14').not('muestra_en', 'is', null)]);
     if (mv.error) throw mv.error;
     const F = fl.data || [], docs = [...new Set(F.map(x => x.documento))];
     let ex = []; if (docs.length) { const r = await sb.from('lab_examenes').select('fecha,documento,tubo,utilizo_tubo').gte('fecha', '2026-12-14').in('documento', docs); ex = r.data || []; }
-    const usos = []; F.forEach(f => { const L = ex.filter(x => x.fecha === f.fecha && x.documento === f.documento); tubosDe(L).forEach(t => usos.push({ tubo: t, cuando: f.muestra_en, fecha: f.fecha })); });
+    const usos = []; F.forEach(f => { const L = ex.filter(x => x.fecha === f.fecha && x.documento === f.documento); tubosDe(L).forEach(t => { const n = Math.max(1, Number(f.tubos_gastados && f.tubos_gastados[t]) || 1); for (let k = 0; k < n; k++) usos.push({ tubo: t, cuando: f.muestra_en, fecha: f.fecha }); }); });
     const stock = {}, hoy = hoyISO(), mes = hoy.slice(0, 7), hoyU = {}, mesU = {};
     TUBOS.forEach(t => { const M = (mv.data || []).filter(m => m.tubo === t[0]); const c = [...M].reverse().find(m => m.tipo === 'CONTEO');
       const desde = c ? new Date(c.creado).getTime() : 0;
@@ -552,11 +552,11 @@
       (pest !== 'muestras' ? '' : '<div class="card" style="padding:8px 14px;margin-bottom:10px"><span class="muted">Tubos: </span>' + TUBOS.map(t => '<span style="display:inline-flex;align-items:center;gap:4px;margin-right:12px"><span style="width:14px;height:14px;border-radius:4px;background:' + t[1] + ';display:inline-block"></span>' + t[0].charAt(0) + t[0].slice(1).toLowerCase() + '</span>').join('') + '<span class="muted">· Si varios exámenes salen del mismo tubo, marque el mismo color: cuenta como un solo tubo.</span></div>') +
       F.map((f, i) => { const L = E[f.documento] || [], cerrado = !!f.muestra_en, tb = tubosDe(L);
         const tabla = pest === 'muestras'
-          ? '<table style="margin-top:8px"><tr><th>Examen</th><th>Tubo (marque con X)</th><th>Remisión</th><th>Laboratorio</th><th class="der">A pagar</th></tr>' + L.map(x => '<tr><td>' + esc(x.examen) + '</td><td style="white-space:nowrap">' + tuboBtn(x, cerrado) + '</td>' +
+          ? '<table style="margin-top:8px"><tr><th>Examen</th><th>Tubo (marque con X)</th><th>Remisión</th><th>Laboratorio</th><th class="der">A pagar</th></tr>' + L.map(x => '<tr><td>' + esc(x.examen) + '</td><td style="white-space:nowrap">' + tuboBtn(x, !!f.procesado_en) + '</td>' +
               '<td style="text-align:center"><input type="checkbox" data-ldrm="' + x.id + '"' + (esRem(x) ? ' checked' : '') + (cerrado ? ' disabled' : '') + ' style="width:22px;height:22px"></td>' +
               '<td>' + (esRem(x) ? (cerrado ? esc(x.laboratorio_ext || '—') : '<select data-ldlab="' + x.id + '"><option value="">¿A cuál?</option>' + [...LABS].map(l => '<option' + (x.laboratorio_ext === l ? ' selected' : '') + '>' + esc(l) + '</option>').join('') + '</select>') : '<span class="muted">Propio</span>') + '</td>' +
               '<td class="der">' + (esRem(x) ? (costo(x) ? pesos(costo(x)) : '<span class="muted">sin tarifa</span>') : '—') + '</td></tr>').join('') +
-            '<tr><th>Tubos de este paciente: ' + (tb.length ? tb.map(t => t.toLowerCase()).join(', ') : '—') + '</th><th colspan="3" class="der">A pagar al laboratorio</th><th class="der">' + pesos(L.reduce((a, x) => a + costo(x), 0)) + '</th></tr></table>'
+            '<tr><th>Tubos que gastó realmente: ' + (tb.length ? tb.map(t => { const c = (TUBOS.find(z => z[0] === t) || [])[1], n = Math.max(1, Number(f.tubos_gastados && f.tubos_gastados[t]) || 1); return '<span style="display:inline-flex;align-items:center;gap:4px;margin:2px 8px 2px 0;font-weight:400"><span style="background:' + c + ';color:#fff;border-radius:6px;padding:1px 8px;font-weight:700">' + t.charAt(0) + t.slice(1).toLowerCase() + '</span><select data-ldtg="' + i + '" data-t="' + t + '" style="width:auto;padding:2px 6px">' + [1, 2, 3, 4, 5].map(k => '<option' + (k === n ? ' selected' : '') + '>' + k + '</option>').join('') + '</select></span>'; }).join('') : '—') + '</th><th colspan="3" class="der">A pagar al laboratorio</th><th class="der">' + pesos(L.reduce((a, x) => a + costo(x), 0)) + '</th></tr></table>'
           : '<div style="margin-top:8px">' + (L.some(esRem) ? '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px"><span style="background:#e6f4ef;color:#0f6f5c;border-radius:20px;padding:3px 10px;font-weight:700;font-size:12.5px">🔬 ' + L.filter(x => !esRem(x)).length + ' se procesan aquí</span><span style="background:#fff0db;color:#a14d00;border-radius:20px;padding:3px 10px;font-weight:700;font-size:12.5px">📦 ' + L.filter(esRem).length + ' de remisión</span></div>' : '') +
             L.map(x => { const pend = (f.pendientes || '').indexOf(x.examen) >= 0;
               return esRem(x)
@@ -574,6 +574,8 @@
     const upd = async (id, cambio) => { const { error } = await sb.from('lab_examenes').update(Object.assign({ actualizado_por: YO.nombre }, cambio)).eq('id', id); if (error) { toast('No se guardó: ' + error.message, 6000); return false; } return true; };
     box.querySelectorAll('[data-ldtb]').forEach(b => b.onclick = async () => { const x = todosL.find(y => y.id === +b.dataset.ldtb); const quitar = x.utilizo_tubo && x.tubo === b.dataset.t;
       if (await upd(x.id, quitar ? { utilizo_tubo: null, tubo: null } : { utilizo_tubo: true, tubo: b.dataset.t })) recargar(); });
+    box.querySelectorAll('[data-ldtg]').forEach(sl => sl.onchange = async () => { const f = F[+sl.dataset.ldtg]; const tg = Object.assign({}, f.tubos_gastados || {}); tg[sl.dataset.t] = Number(sl.value);
+      const { error } = await sb.rpc('lab_tubos_gastados', { p_fecha: fecha, p_doc: f.documento, p_tubos: tg }); if (error) return toast('No se guardó: ' + error.message, 6000); toast('🧪 ' + sl.value + ' tubo(s) ' + sl.dataset.t.toLowerCase() + ' para ' + f.paciente); f.tubos_gastados = tg; });
     box.querySelectorAll('[data-ldrm]').forEach(c => c.onchange = async () => { const x = todosL.find(y => y.id === +c.dataset.ldrm); const k = COS[String(x.cod || '').toUpperCase()] || COS[String(x.examen || '').toUpperCase().trim()];
       if (await upd(x.id, c.checked ? { remision: true, laboratorio_ext: (k && k.laboratorio) || LAB_DEF, costo_remision: k && Number(k.costo) ? Number(k.costo) : null } : { remision: false, laboratorio_ext: null, costo_remision: null })) recargar(); });
     box.querySelectorAll('[data-ldlab]').forEach(s => s.onchange = async () => { const x = todosL.find(y => y.id === +s.dataset.ldlab); const c = COS[String(x.cod || '').toUpperCase()] || COS[String(x.examen || '').toUpperCase().trim()];
