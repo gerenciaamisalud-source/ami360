@@ -29,7 +29,7 @@
   }
   async function leer(){
     try { if (!YO || !YO.id) return false; } catch (e) { return false; }
-    esGer = YO.rol === 'GERENCIA';
+    esGer = YO.rol === 'GERENCIA' || !!window.CZ_VISTA; /* v81: en «Ver como» sigue siendo gerencia */
     const { data } = await fromOrig('meta').select('valor').eq('clave', 'capacitacion').maybeSingle();
     ACTIVO = !!(data && data.valor && data.valor.activo); HAB = (data && data.valor && Array.isArray(data.valor.habilitados)) ? data.valor.habilitados.map(Number) : []; yoHab = HAB.indexOf(Number(YO.id)) >= 0;
     franja(); return true;

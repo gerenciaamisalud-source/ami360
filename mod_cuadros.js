@@ -224,8 +224,8 @@
   }
   function flujoBotones(p, i) {
     const f = p.flujo || {};
-    if (!f.enviado_en) return '<button class="btn peq" data-lfenv="' + i + '">🚀 Enviar al laboratorio</button>';
-    let h = '<span style="font-weight:800;color:#1c5d93">🔒 Enviado</span>';
+    if (!f.enviado_en) return '<button class="btn peq" data-lfenv="' + i + '">🚀 Enviar comanda al laboratorio</button>';
+    let h = '<span style="font-weight:800;color:#1c5d93">🔒 Comanda enviada</span> <button class="btn sec peq" data-lfcom="' + i + '">🖨️ Comanda</button>';
     if (ger() && f.solicitud_mod) h += ' <button class="btn peq" data-lfaut="' + i + '">✅ Autorizar corregir</button>';
     else if (!f.solicitud_mod && !f.procesado_en) h += ' <button class="btn sec peq" data-lfped="' + i + '">✋ Pedir autorización para modificar</button>';
     return h;
@@ -236,14 +236,37 @@
   }
   function enlazarFlujo(box, r, fecha, recargar) {
     box.querySelectorAll('[data-lfenv]').forEach(b => b.onclick = async () => { const p = r.pacientes[+b.dataset.lfenv];
-      if (!confirm('¿Enviar al laboratorio los ' + p.examenes.length + ' exámenes de ' + p.paciente + '?\n\nDespués ya no se puede modificar sin autorización de gerencia.')) return;
-      if (await paso(fecha, p.documento, 'ENVIAR', C.vista ? C.vista.nombre : null, p.paciente)) { toast('🚀 Enviado al laboratorio'); recargar(); } });
+      if (!confirm('¿Enviar la comanda al laboratorio con los ' + p.examenes.length + ' exámenes de ' + p.paciente + '?\n\nDespués ya no se puede modificar sin autorización de gerencia.')) return;
+      if (await paso(fecha, p.documento, 'ENVIAR', C.vista ? C.vista.nombre : null, p.paciente)) { toast('🚀 Comanda enviada al laboratorio'); recargar(); } });
+    box.querySelectorAll('[data-lfcom]').forEach(b => b.onclick = () => { const p = r.pacientes[+b.dataset.lfcom]; imprimirComandas(fecha, [{ f: p.flujo, L: p.examenes, paciente: p.paciente, documento: p.documento }]); });
     box.querySelectorAll('[data-lfped]').forEach(b => b.onclick = async () => { const p = r.pacientes[+b.dataset.lfped];
       const t = prompt('¿Qué hay que corregir en los exámenes de ' + p.paciente + '?'); if (!t || !t.trim()) return;
       if (await paso(fecha, p.documento, 'PEDIR', t.trim())) { toast('✋ Solicitud enviada a gerencia'); recargar(); } });
     box.querySelectorAll('[data-lfaut]').forEach(b => b.onclick = async () => { const p = r.pacientes[+b.dataset.lfaut];
       if (!confirm('¿Autorizar corregir los exámenes de ' + p.paciente + '?\nSolicitud: ' + (p.flujo.solicitud_mod || '') + '\n\nVuelve a quedar «por enviar» hasta que lo envíen otra vez.')) return;
       if (await paso(fecha, p.documento, 'AUTORIZAR')) { toast('🔓 Autorizado'); recargar(); } });
+  }
+
+  /* Comanda imprimible: un paciente por hoja, exámenes propios y de remisión aparte */
+  function imprimirComandas(fecha, lista) {
+    const w = window.open('', '_blank'); if (!w) return toast('Permita las ventanas emergentes para imprimir.');
+    const e = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const fec = new Date(fecha + 'T12:00:00').toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    const esRem = x => !!(x.remision || x.laboratorio_ext);
+    const tabla = (L, rem) => '<table><tr><th style="width:26px">✓</th><th>Examen</th><th>Tubo</th>' + (rem ? '<th>Laboratorio</th>' : '') + '</tr>' + L.map(x => '<tr><td class="ck"></td><td>' + e(x.examen) + '</td><td>' + e(x.tubo || '') + '</td>' + (rem ? '<td>' + e(x.laboratorio_ext || '') + '</td>' : '') + '</tr>').join('') + '</table>';
+    const hoja = c => { const f = c.f || {}, L = c.L || [], P = L.filter(x => !esRem(x)), R = L.filter(esRem);
+      return '<section><div class="cab"><div><b class="marca">AMI SALUD IPS</b><br><small>Carrera 4 # 6-23, Anserma, Caldas</small></div><div class="der"><b class="tit">COMANDA DE LABORATORIO</b><br><small>' + e(fec) + '</small></div></div>' +
+        '<table class="dat"><tr><th>Paciente</th><td><b>' + e(c.paciente) + '</b></td><th>Cédula</th><td>' + e(c.documento) + '</td></tr><tr><th>Envió</th><td>' + e(f.enviado_por || '') + '</td><th>Hora de envío</th><td>' + (f.enviado_en ? new Date(f.enviado_en).toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' }) : '') + '</td></tr></table>' +
+        '<h3>🧪 Exámenes que procesa AMI SALUD (' + P.length + ')</h3>' + (P.length ? tabla(P, false) : '<p class="m">Ninguno.</p>') +
+        '<h3>📦 Exámenes de remisión (' + R.length + ')</h3>' + (R.length ? tabla(R, true) : '<p class="m">Ninguno.</p>') +
+        '<div class="firmas"><div>Toma de muestra<br><small>Nombre y hora</small></div><div>Recibe en laboratorio<br><small>Nombre y hora</small></div></div></section>'; };
+    w.document.write('<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Comandas ' + e(fecha) + '</title><style>' +
+      'body{font-family:system-ui,Arial,sans-serif;color:#12312b;margin:0}section{padding:16px 22px;page-break-after:always;max-width:780px;margin:auto}section:last-child{page-break-after:auto}' +
+      '.cab{display:flex;justify-content:space-between;border-bottom:3px solid #0f6f5c;padding-bottom:6px;margin-bottom:8px}.marca{color:#0f6f5c;font-size:20px}.tit{font-size:16px}.der{text-align:right}' +
+      'table{width:100%;border-collapse:collapse;margin:4px 0 8px}td,th{border:1px solid #b9cfc9;padding:5px 7px;font-size:13px;text-align:left}th{background:#eef6f3}.dat th{width:110px}.ck{width:26px}' +
+      'h3{margin:10px 0 2px;font-size:14px;color:#0f6f5c}.m{margin:2px 0;color:#667}.firmas{display:flex;gap:30px;margin-top:34px}.firmas div{flex:1;border-top:1px solid #12312b;padding-top:4px;font-size:13px;text-align:center}' +
+      '@media print{section{padding:8px 4px}}</style></head><body>' + lista.map(hoja).join('') + '<script>window.onload=()=>window.print()<\/script></body></html>');
+    w.document.close();
   }
 
   /* Pantalla del laboratorio (Lina: muestras y tubos · bacterióloga: resultados y procesado) */
@@ -268,15 +291,18 @@
     const cab = pest === 'muestras'
       ? '<div class="cz-kpis" style="margin-bottom:12px"><div class="cz-k p3" data-ico="🧑"><i>🧑</i><span>Pacientes enviados</span><b>' + F.length + '</b></div><div class="cz-k p4" data-ico="🩸"><i>🩸</i><span>Sin muestra</span><b>' + F.filter(f => !f.muestra_en).length + '</b></div><div class="cz-k p2" data-ico="💸"><i>💸</i><span>A pagar al laboratorio</span><b>' + pesos(totPagar) + '</b><small>Costo de remisión (no lo que se cobra)</small></div></div>'
       : '<div class="cz-kpis" style="margin-bottom:12px"><div class="cz-k p3" data-ico="🧑"><i>🧑</i><span>Pacientes</span><b>' + F.length + '</b></div><div class="cz-k p1" data-ico="✅"><i>✅</i><span>Procesados</span><b>' + F.filter(f => f.procesado_en).length + '</b></div><div class="cz-k p2" data-ico="⏳"><i>⏳</i><span>Por procesar</span><b>' + F.filter(f => !f.procesado_en).length + '</b></div></div>';
-    box.innerHTML = cab + F.map((f, i) => { const L = E[f.documento] || [], sub = L.reduce((a, x) => a + pagar(x), 0);
+    box.innerHTML = (pest === 'muestras' ? '<div style="display:flex;justify-content:flex-end;margin-bottom:10px"><button class="btn" id="ldComTodas">🖨️ Imprimir todas las comandas (' + F.length + ')</button></div>' : '') + cab + F.map((f, i) => { const L = E[f.documento] || [], sub = L.reduce((a, x) => a + pagar(x), 0);
       const tabla = pest === 'muestras'
         ? '<table style="margin-top:8px"><tr><th>Examen</th><th>Tubo</th><th>Laboratorio</th><th class="der">A pagar</th></tr>' + L.map(x => '<tr><td>' + esc(x.examen) + '</td><td>' + esc(x.tubo || (x.utilizo_tubo ? 'Sí' : '—')) + '</td><td>' + (x.remision || x.laboratorio_ext ? esc(x.laboratorio_ext || 'Remitido') : '<span class="muted">Propio</span>') + '</td><td class="der">' + (x.costo_estado === 'PENDIENTE' && !pagar(x) ? '<span class="muted">sin tarifa</span>' : pesos(pagar(x))) + '</td></tr>').join('') + '<tr><th colspan="3">Total a pagar al laboratorio</th><th class="der">' + pesos(sub) + '</th></tr></table>'
         : '<div style="margin-top:8px">' + L.map((x, j) => '<label style="display:flex;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid #eef3f1"><input type="checkbox" data-ldpen="' + i + '" value="' + esc(x.examen) + '"' + (f.procesado_en ? ' disabled' : '') + ((f.pendientes || '').indexOf(x.examen) >= 0 ? ' checked' : '') + '><span style="flex:1">' + esc(x.examen) + (x.remision || x.laboratorio_ext ? ' <span class="muted" style="font-size:12px">· remisión ' + esc(x.laboratorio_ext || '') + '</span>' : '') + '</span><span class="muted" style="font-size:12px">marcar si queda pendiente</span></label>').join('') + '</div>';
       const acc = pest === 'muestras'
-        ? (f.muestra_en ? chipF('🩸 Muestra tomada ' + hora(f.muestra_en) + ' · ' + primerNombre(f.muestra_por), '#6a3fb0') : '<button class="btn peq" data-ldmu="' + i + '">🩸 Muestra tomada</button>')
+        ? '<button class="btn sec peq" data-ldcom="' + i + '">🖨️ Comanda</button>' + (f.muestra_en ? chipF('🩸 Muestra tomada ' + hora(f.muestra_en) + ' · ' + primerNombre(f.muestra_por), '#6a3fb0') : '<button class="btn peq" data-ldmu="' + i + '">🩸 Muestra tomada</button>')
         : (f.procesado_en ? chipF('✅ Procesado ' + hora(f.procesado_en) + ' · ' + primerNombre(f.procesado_por), '#0f6f5c') : '<button class="btn peq" data-ldpr="' + i + '">📄 Cargar PDF y marcar procesado</button>');
       return '<div class="card" style="border-left:6px solid ' + (pest === 'muestras' ? '#6a3fb0' : '#0f6f5c') + ';padding:14px 16px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><div><b style="font-size:16.5px">' + (i + 1) + '. ' + esc(f.paciente || '') + '</b><br><span class="muted">C.C. ' + esc(f.documento) + ' · enviado ' + hora(f.enviado_en) + (f.enviado_por ? ' por ' + esc(primerNombre(f.enviado_por)) : '') + '</span></div><span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span style="background:#1c5d93;color:#fff;border-radius:20px;padding:4px 12px;font-weight:800">' + L.length + (L.length === 1 ? ' examen' : ' exámenes') + '</span>' + acc + '</span></div>' + tabla +
         (pest === 'resultados' && f.pendientes ? '<div class="aviso nar" style="margin-top:8px">⏳ Pendiente: ' + esc(f.pendientes) + '</div>' : '') + '</div>'; }).join('');
+    const lista = F.map(f => ({ f, L: E[f.documento] || [], paciente: f.paciente, documento: f.documento }));
+    if ($('ldComTodas')) $('ldComTodas').onclick = () => imprimirComandas(fecha, lista);
+    box.querySelectorAll('[data-ldcom]').forEach(b => b.onclick = () => imprimirComandas(fecha, [lista[+b.dataset.ldcom]]));
     box.querySelectorAll('[data-ldmu]').forEach(b => b.onclick = async () => { const f = F[+b.dataset.ldmu]; if (await paso(fecha, f.documento, 'MUESTRA')) { toast('🩸 Muestra registrada'); labDia(fecha, pest); } });
     box.querySelectorAll('[data-ldpr]').forEach(b => b.onclick = () => { const i = +b.dataset.ldpr, f = F[i];
       const pen = [...box.querySelectorAll('[data-ldpen="' + i + '"]:checked')].map(c => c.value);
