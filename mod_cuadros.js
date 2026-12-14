@@ -178,7 +178,8 @@
       k('📨', 'Solicitudes por gestionar', sol && sol.count || 0, 'Pacientes por llamar para agendar', sol && sol.count ? 'naranja' : '', 'agupend');
     }
     if (puedeVer('lab')) k('⚗', 'Exámenes en proceso', lab && lab.count || 0, '', lab && lab.count ? 'naranja' : '', 'lab');
-    if (puedeVer('ttp')) k('⚠', 'Cotizantes TTP en mora', mora && mora.count || 0, 'Para recordarles el pago', mora && mora.count ? 'rojo' : '', 'ttp');
+    const rolV = String((C.vista ? C.vista.rol : YO && YO.rol) || '');
+    if (puedeVer('ttp') && (rolV === 'GERENCIA' || /TTP/i.test(rolV))) k('⚠', 'Cotizantes TTP en mora', mora && mora.count || 0, 'Para recordarles el pago', mora && mora.count ? 'rojo' : '', 'ttp');
     return out.join('');
   }
 
