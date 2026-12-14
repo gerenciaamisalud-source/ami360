@@ -160,7 +160,7 @@
         sb.from('citas').select('codigo', { count: 'exact', head: true }).eq('fecha', man).eq('estado', 'AGENDADA').is('confirmada_en', null).then(r => r, () => ({}))]);
       const P = (pg && pg.data) || [], porEsp = {}; P.forEach(c => porEsp[c.especialidad || 'Sin servicio'] = (porEsp[c.especialidad || 'Sin servicio'] || 0) + 1);
       const nc = (cm && cm.count) || 0, tot = P.length + nc;
-      out.push('<div class="cz-k ' + (tot ? 'p5' : 'p1') + '" data-ico="📋" data-cztareas="1" style="' + (tot ? 'outline:3px solid #e0620c;' : '') + '"><i>📋</i><span>Tareas de hoy</span><b>' + (tot ? tot + ' por hacer' : '¡Al día! ✅') + '</b><small>' +
+      out.push('<div class="cz-k ' + (tot ? 'p5' : 'p1') + '" data-ico="📋" data-cztareas="' + (P.length ? 'pend' : man) + '" style="' + (tot ? 'outline:3px solid #e0620c;' : '') + '"><i>📋</i><span>Tareas de hoy</span><b>' + (tot ? tot + ' por hacer' : '¡Al día! ✅') + '</b><small>' +
         (P.length ? '📞 ' + P.length + ' cita(s) web por gestionar: ' + esc(Object.keys(porEsp).slice(0, 3).map(k => k + ' ' + porEsp[k]).join(', ')) + (Object.keys(porEsp).length > 3 ? '…' : '') : 'Sin citas web por gestionar') + (nc ? '<br>✅ ' + nc + ' cita(s) de mañana por confirmar' : '') + '</small></div>');
     }
     const cj = await misCajas(1);
@@ -239,7 +239,7 @@
     el.querySelectorAll('[data-cztub], [data-czir="tubos"]').forEach(b => b.onclick = () => tubosVista());
     el.querySelectorAll('[data-czlabr]').forEach(b => b.onclick = () => labDia(hoyISO(), 'resultados'));
     el.querySelectorAll('[data-czcons]').forEach(b => b.onclick = () => consVista(hoyISO(), null));
-    el.querySelectorAll('[data-cztareas]').forEach(b => b.onclick = () => window.agUVista && window.agUVista('pend'));
+    el.querySelectorAll('[data-cztareas]').forEach(b => b.onclick = () => b.dataset.cztareas === 'pend' ? window.agUVista && window.agUVista('pend') : window.agUFecha && window.agUFecha(b.dataset.cztareas));
     el.querySelectorAll('[data-czmed]').forEach(b => b.onclick = () => medVista(hoyISO()));
     el.querySelectorAll('[data-czesp]').forEach(b => b.onclick = () => espVista());
     el.querySelectorAll('[data-czagu]').forEach(b => b.onclick = () => window.agUVista && window.agUVista());

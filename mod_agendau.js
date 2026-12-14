@@ -197,6 +197,7 @@
   };
 
   window.agUVista = vista;
+  window.agUFecha = f => { A.fecha = f; A.filtro = null; return vista(); };
   /* Abre la agenda ya filtrada en un servicio (p. ej. 'urolog'): el especialista arranca siempre desde la cita */
   window.agUServicio = async function (txt) {
     await esps(); const n = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
