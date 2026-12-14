@@ -146,7 +146,8 @@
       '<h3 class="cz-tit">🧭 ¿Qué voy a hacer?</h3><div class="cz-mods">' + mods() + '</div>';
     $('czSalir').onclick = async () => { if (C.vista) return location.reload(); await sb.auth.signOut(); location.reload(); };
     enlazar(sec); foto();
-    try { $('czKpis').innerHTML = await kpis(); enlazar($('czKpis')); } catch (e) { $('czKpis').innerHTML = '<div class="aviso">No se pudieron cargar las cifras del día.</div>'; }
+    const tok = C.tok = (C.tok || 0) + 1;
+    try { const h = await kpis(); if (tok !== C.tok || !$('czKpis')) return; $('czKpis').innerHTML = h; enlazar($('czKpis')); } catch (e) { $('czKpis').innerHTML = '<div class="aviso">No se pudieron cargar las cifras del día.</div>'; }
   }
   /* La foto de la ficha (si ya se registró) reemplaza la inicial */
   async function foto() {
@@ -201,7 +202,9 @@
     $('czVolver').onclick = () => irA('cuadros');
     $('czLAnt').onclick = () => labsVista(mover(-1)); $('czLSig').onclick = () => labsVista(mover(1)); $('czLF').onchange = e => e.target.value && labsVista(e.target.value);
     if ($('czLAdd')) $('czLAdd').onclick = () => labForm(fecha);
+    const tok = C.tok = (C.tok || 0) + 1;
     const r = await labsDe(fecha), box = $('czLab'), todos = ger() && !C.vista;
+    if (tok !== C.tok || !box) return;
     if (r.error) { box.innerHTML = '<div class="aviso mal">No se pudieron leer los laboratorios: ' + esc(r.error.message || '') + '</div>'; return; }
     if (!r.pacientes.length) { box.innerHTML = '<div class="card"><p class="muted" style="margin:0">No hay laboratorios facturados' + (todos ? '' : ' por usted') + ' este día.' + (fecha === hoyISO() ? ' Los de hoy aparecen cuando gerencia saca la copia de Manager.' : '') + '</p></div>'; return; }
     const tot = r.pacientes.reduce((t, p) => t + p.examenes.reduce((a, x) => a + (Number(x.valor || x.valor_hoja) || 0), 0), 0);
@@ -248,7 +251,9 @@
       '<div class="card" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn sec peq" id="csAnt">◀ Día anterior</button><input type="date" id="csF" value="' + fecha + '" max="' + hoyISO() + '" style="max-width:180px"><button class="btn sec peq" id="csSig"' + (fecha >= hoyISO() ? ' disabled' : '') + '>Día siguiente ▶</button></div><div id="csBox"><div class="card"><p class="muted">Cargando…</p></div></div>';
     $('czVolver').onclick = () => irA('cuadros');
     $('csAnt').onclick = () => consVista(mover(-1), filtro); $('csSig').onclick = () => consVista(mover(1), filtro); $('csF').onchange = e => e.target.value && consVista(e.target.value, filtro);
+    const tok = C.tok = (C.tok || 0) + 1;
     const r = await consultasDe(fecha), box = $('csBox'), todos = ger() && !C.vista;
+    if (tok !== C.tok || !box) return; /* ya se pidió otra fecha */
     const tiles = '<div class="cz-kpis" style="margin-bottom:12px">' + TIPOS_CONS.map(t => '<div class="cz-k ' + t[3] + '" data-ico="' + t[1] + '" data-csf="' + t[0] + '" style="' + (filtro === t[0] ? 'outline:3px solid var(--v);' : '') + '"><i>' + t[1] + '</i><span>' + t[2] + '</span><b>' + r.porTipo[t[0]] + '</b><small>' + pesos(r.lista.filter(x => x.t === t[0]).reduce((a, x) => a + x.valor, 0)) + '</small></div>').join('') + '</div>';
     const grupos = TIPOS_CONS.filter(t => !filtro || filtro === t[0]).map(t => { const L = r.lista.filter(x => x.t === t[0]); if (!L.length) return '';
       return '<div class="card" style="border-left:6px solid #8a6fc4;padding:14px 16px"><h3 style="margin:0 0 8px;color:var(--v)">' + t[1] + ' ' + t[2] + ' (' + L.length + ')</h3><table><tr><th>Hora</th><th>Paciente</th><th>Tarifa</th><th>Pago</th>' + (todos ? '<th>Facturó</th>' : '') + '<th class="der">Valor</th></tr>' +
@@ -329,9 +334,11 @@
     $('czVolver').onclick = () => irA('cuadros');
     $('ldAnt').onclick = () => labDia(mover(-1), pest); $('ldSig').onclick = () => labDia(mover(1), pest); $('ldF').onchange = e => e.target.value && labDia(e.target.value, pest);
     $('ldMu').onclick = () => labDia(fecha, 'muestras'); $('ldRe').onclick = () => labDia(fecha, 'resultados');
+    const tok = C.tok = (C.tok || 0) + 1;
     const [fl, ex] = await Promise.all([sb.from('lab_flujo').select('*').eq('fecha', fecha).not('enviado_en', 'is', null).order('enviado_en'),
       sb.from('lab_examenes').select('id,documento,paciente,examen,resultado,tubo,utilizo_tubo,remision,laboratorio_ext,costo_remision,costo_estado').eq('fecha', fecha).neq('resultado', 'ANULADO').order('id')]);
     const box = $('ldBox');
+    if (tok !== C.tok || !box) return;
     if (fl.error || ex.error) { box.innerHTML = '<div class="aviso mal">No se pudo leer: ' + esc((fl.error || ex.error).message) + '</div>'; return; }
     const F = fl.data || [], E = {}; (ex.data || []).forEach(x => (E[x.documento] = E[x.documento] || []).push(x));
     if (!F.length) { box.innerHTML = '<div class="card"><p class="muted" style="margin:0">Recepción todavía no ha enviado pacientes al laboratorio este día.</p></div>'; return; }
