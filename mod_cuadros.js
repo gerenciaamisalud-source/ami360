@@ -195,6 +195,10 @@
   }
 
   window.cuadrosEntrar = function () { estilos(); barra(); pintar(); };
+  /* Si la app abrió antes de que cargara este archivo: poner los botones y pintar los cuadros cuando ya haya usuario */
+  const arr = setInterval(() => { try { if (typeof YO === 'undefined' || !YO) return; clearInterval(arr); estilos(); barra();
+    const sc = $('t-cuadros'); if (sc && !sc.classList.contains('oculto') && !sc.innerHTML.trim()) pintar(); } catch (e) {} }, 400);
+  setTimeout(() => clearInterval(arr), 120000);
 
   /* ===== Gerencia: «Ver como…» (solo para mirar; lo que se guarde queda a nombre de gerencia) ===== */
   async function elegirVista() {
