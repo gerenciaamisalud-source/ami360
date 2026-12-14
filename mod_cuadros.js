@@ -108,6 +108,8 @@
     out.push('<div class="cz-k p1 verde" data-ico="🗃️" data-czcaja="1"><i>🗃️</i><span>Caja del día</span><b>' + (cj.hoy ? pesos(cj.hoy.valor) : 'Sin registrar') + '</b><small>' + (cj.hoy ? 'Base con que inicié hoy' : 'Toque para registrar su caja de hoy') + '</small></div>');
     const lb = await labsDe(hoyISO());
     out.push('<div class="cz-k p6" data-ico="🧪" data-czlab="1"><i>🧪</i><span>Laboratorios que facturé</span><b>' + (lb.error ? '—' : lb.pacientes.length + ' paciente' + (lb.pacientes.length === 1 ? '' : 's')) + '</b><small>' + (lb.error ? 'Toque para ver' : lb.n + (lb.n === 1 ? ' examen' : ' exámenes') + ' hoy' + (lb.porEnviar ? ' · <b style="color:#c46200">' + lb.porEnviar + ' por enviar al laboratorio</b>' : '')) + '</small></div>');
+    const cs = await consultasDe(hoyISO());
+    out.push('<div class="cz-k p5" data-ico="🩺" data-czcons="1"><i>🩺</i><span>Consultas que facturé</span><b>' + cs.total + '</b><small>' + (cs.porTipo.MG + cs.porTipo.CMG) + ' médicas · ' + (cs.porTipo.PS + cs.porTipo.TP) + ' de psicología</small></div>');
     if (puedeVer('lab')) { const lq = await sb.from('lab_flujo').select('documento,muestra_en,procesado_en').eq('fecha', hoyISO()).not('enviado_en', 'is', null).then(r => r, () => ({})); const LQ = lq && lq.data || [];
       out.push('<div class="cz-k p3" data-ico="🔬" data-czlabd="1"><i>🔬</i><span>Laboratorio del día</span><b>' + LQ.length + ' paciente' + (LQ.length === 1 ? '' : 's') + '</b><small>' + LQ.filter(x => !x.muestra_en).length + ' sin muestra · ' + LQ.filter(x => !x.procesado_en).length + ' sin procesar</small></div>'); }
     if (puedeVer('liquida')) {
@@ -160,6 +162,7 @@
   function enlazar(el) {
     el.querySelectorAll('[data-czcaja]').forEach(b => b.onclick = () => cajaDia());
     el.querySelectorAll('[data-czlab]').forEach(b => b.onclick = () => labsVista(hoyISO()));
+    el.querySelectorAll('[data-czcons]').forEach(b => b.onclick = () => consVista(hoyISO(), null));
     el.querySelectorAll('[data-czlabd]').forEach(b => b.onclick = () => labDia(hoyISO(), 'muestras'));
     el.querySelectorAll('[data-czir]').forEach(b => b.onclick = () => { if (b.dataset.czhoy) window.LIQ_FECHA_IR = hoyISO(); irA(b.dataset.czir); });
   }
@@ -207,6 +210,52 @@
     box.innerHTML = '<div class="cz-kpis" style="margin-bottom:12px"><div class="cz-k p6" data-ico="🧑"><i>🧑</i><span>Pacientes</span><b>' + r.pacientes.length + '</b></div><div class="cz-k p3" data-ico="🧪"><i>🧪</i><span>Exámenes</span><b>' + r.n + '</b></div><div class="cz-k p1" data-ico="💵"><i>💵</i><span>Valor</span><b>' + pesos(tot) + '</b></div></div>' +
       r.pacientes.map((p, i) => '<div class="card" style="border-left:6px solid #3d8fc4;padding:14px 16px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><div><b style="font-size:16.5px">' + (i + 1) + '. ' + esc(p.paciente || '') + '</b><br><span class="muted">C.C. ' + esc(p.documento || '—') + ' · ' + esc(Object.keys(p.facturas).join(', ') || 'sin factura') + (todos ? ' · facturó ' + esc(p.cajero || '—') : '') + '</span></div><span style="background:#1c5d93;color:#fff;border-radius:20px;padding:4px 12px;font-weight:800">' + p.examenes.length + (p.examenes.length === 1 ? ' examen' : ' exámenes') + '</span>' + flujoBotones(p, i) + '</div>' + flujoLinea(p) +
         '<table style="margin-top:8px"><tr><th>Examen</th><th>Estado</th><th class="der">Valor</th></tr>' + p.examenes.map(x => '<tr><td>' + esc(x.examen || '') + (x.remision ? ' <span class="muted" style="font-size:12px">· remitido</span>' : '') + (x.manager_ref ? '' : ' <span style="font-size:11px;font-weight:800;color:#8a4b00;background:#fff1dc;border-radius:8px;padding:1px 7px;white-space:nowrap">📝 Falta en Manager</span>') + '</td><td>' + est(x) + '</td><td class="der">' + pesos(Number(x.valor || x.valor_hoja) || 0) + '</td></tr>').join('') + '</table></div>').join('');
+  }
+
+  /* ===== CONSULTAS QUE FACTURÉ (v82): solo las 4 de todos los días ===== */
+  const TIPOS_CONS = [
+    ['MG', '🩺', 'Consulta médica general', 'p1', /^8902(01|02)/, /CONSULTA.*(PRIMERA VEZ)?.*MEDICINA GENERAL/],
+    ['CMG', '🔁', 'Control medicina general', 'p3', /^8903(01|02)/, /CONTROL.*MEDICINA GENERAL|MEDICINA GENERAL.*CONTROL/],
+    ['PS', '🧠', 'Consulta psicológica', 'p4', /^89020?8|^8903(08)/, /CONSULTA.*PSICOLOG/],
+    ['TP', '💬', 'Terapia por psicología', 'p5', /^9431|^9441/, /PSICOTERAPIA|TERAPIA.*PSICOLOG|PSICOLOG.*TERAPIA/]];
+  const tipoCons = (desc, cod) => { const d = norm(desc).replace(/([A-Z])/g, '$1'), D = String(desc || '').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, ''), c = String(cod || '');
+    if (TIPOS_CONS[3][5].test(D) || TIPOS_CONS[3][4].test(c)) return 'TP';
+    if (TIPOS_CONS[1][5].test(D) || TIPOS_CONS[1][4].test(c)) return 'CMG';
+    if (TIPOS_CONS[2][5].test(D) || (/PSICOLOG/.test(D) && /CONSULTA/.test(D))) return 'PS';
+    if (TIPOS_CONS[0][5].test(D) || TIPOS_CONS[0][4].test(c)) return 'MG';
+    return null; };
+  async function consultasDe(fecha) {
+    const out = { lista: [], porTipo: { MG: 0, CMG: 0, PS: 0, TP: 0 }, total: 0, valor: 0 };
+    const todos = ger() && !C.vista, nom = nombreVista();
+    const [liq, at] = await Promise.all([sb.rpc('liq_dia', { p_fecha: fecha, p_recalcular: false }).then(r => r, () => ({})),
+      sb.from('atenciones').select('id,paciente,documento,registrado_por,tipo_usuario,forma_pago,items,servicios,creado').eq('fecha', fecha).eq('seccion', 'CONSULTA').neq('estado', 'ANULADA').then(r => r, () => ({}))]);
+    const filas = (liq && liq.data && liq.data.filas || []).filter(f => todos || (C.vista ? esMio(f.nombre, nom) : f.cajero !== 'GENERAL'));
+    const vistos = {};
+    filas.forEach(f => ((f.datos && f.datos.facturas) || []).forEach(fc => { if (fc.anulada) return; (fc.items || []).forEach(i => { const t = tipoCons(i.desc, i.cod); if (!t) return;
+      vistos[(fc.cedula || '') + '|' + t] = 1;
+      out.lista.push({ t, paciente: fc.paciente, documento: fc.cedula, hora: fc.hora, factura: fc.nro, tarifa: fc.tarifa, forma: String(fc.forma || '').replace(/\s*\(.*\)/, ''), valor: Number(i.valor) || 0, quien: f.nombre, fuente: 'Manager' }); }); }));
+    (at && at.data || []).filter(a => todos || esMio(a.registrado_por, nom)).forEach(a => ((a.items && a.items.length ? a.items : (a.servicios || []).map(n => ({ nombre: n })))).forEach(i => { const t = tipoCons(i.nombre); if (!t || vistos[(a.documento || '') + '|' + t]) return;
+      out.lista.push({ t, paciente: a.paciente, documento: a.documento, hora: a.creado ? new Date(a.creado).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit', hour12: false }) : '', factura: 'Registrada en la app', tarifa: a.tipo_usuario, forma: a.forma_pago, valor: Number(i.precio) || 0, quien: a.registrado_por, fuente: 'App' }); }));
+    out.lista.sort((a, b) => String(a.hora).localeCompare(String(b.hora)));
+    out.lista.forEach(x => { out.porTipo[x.t]++; out.total++; out.valor += x.valor; });
+    return out;
+  }
+  async function consVista(fecha, filtro) {
+    const sec = $('t-cuadros'); window.scrollTo(0, 0); document.body.classList.add('fuera-cuadros');
+    const fTxt = new Date(fecha + 'T12:00:00').toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    const mover = n => { const d = new Date(fecha + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+    sec.innerHTML = '<div class="cz-hero"><div style="font-size:40px">🩺</div><div><h2>Consultas que facturé</h2><p>' + esc(fTxt) + '</p></div><button class="cz-salir" id="czVolver">⬅ Mis cuadros</button></div>' +
+      '<div class="card" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn sec peq" id="csAnt">◀ Día anterior</button><input type="date" id="csF" value="' + fecha + '" max="' + hoyISO() + '" style="max-width:180px"><button class="btn sec peq" id="csSig"' + (fecha >= hoyISO() ? ' disabled' : '') + '>Día siguiente ▶</button></div><div id="csBox"><div class="card"><p class="muted">Cargando…</p></div></div>';
+    $('czVolver').onclick = () => irA('cuadros');
+    $('csAnt').onclick = () => consVista(mover(-1), filtro); $('csSig').onclick = () => consVista(mover(1), filtro); $('csF').onchange = e => e.target.value && consVista(e.target.value, filtro);
+    const r = await consultasDe(fecha), box = $('csBox'), todos = ger() && !C.vista;
+    const tiles = '<div class="cz-kpis" style="margin-bottom:12px">' + TIPOS_CONS.map(t => '<div class="cz-k ' + t[3] + '" data-ico="' + t[1] + '" data-csf="' + t[0] + '" style="' + (filtro === t[0] ? 'outline:3px solid var(--v);' : '') + '"><i>' + t[1] + '</i><span>' + t[2] + '</span><b>' + r.porTipo[t[0]] + '</b><small>' + pesos(r.lista.filter(x => x.t === t[0]).reduce((a, x) => a + x.valor, 0)) + '</small></div>').join('') + '</div>';
+    const grupos = TIPOS_CONS.filter(t => !filtro || filtro === t[0]).map(t => { const L = r.lista.filter(x => x.t === t[0]); if (!L.length) return '';
+      return '<div class="card" style="border-left:6px solid #8a6fc4;padding:14px 16px"><h3 style="margin:0 0 8px;color:var(--v)">' + t[1] + ' ' + t[2] + ' (' + L.length + ')</h3><table><tr><th>Hora</th><th>Paciente</th><th>Tarifa</th><th>Pago</th>' + (todos ? '<th>Facturó</th>' : '') + '<th class="der">Valor</th></tr>' +
+        L.map(x => '<tr><td>' + esc(x.hora || '') + '</td><td><b>' + esc(x.paciente || '') + '</b><br><span class="muted" style="font-size:12px">C.C. ' + esc(x.documento || '—') + ' · ' + esc(x.factura || '') + '</span></td><td>' + esc(x.tarifa || '') + '</td><td>' + esc(x.forma || '') + '</td>' + (todos ? '<td>' + esc(primerNombre(x.quien)) + '</td>' : '') + '<td class="der">' + pesos(x.valor) + '</td></tr>').join('') + '</table></div>'; }).join('');
+    box.innerHTML = tiles + (filtro ? '<p style="margin:0 0 8px"><button class="btn sec peq" id="csTodas">Ver las 4</button></p>' : '') + (grupos || '<div class="card"><p class="muted" style="margin:0">No hay consultas de estas 4 clases' + (todos ? '' : ' facturadas por usted') + ' este día.' + (fecha === hoyISO() ? ' Las de Manager aparecen cuando se saca la copia.' : '') + '</p></div>');
+    box.querySelectorAll('[data-csf]').forEach(b => b.onclick = () => consVista(fecha, filtro === b.dataset.csf ? null : b.dataset.csf));
+    if ($('csTodas')) $('csTodas').onclick = () => consVista(fecha, null);
   }
 
   /* ===== RECORRIDO DEL LABORATORIO (v80) ===== */
