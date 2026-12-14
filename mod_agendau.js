@@ -42,9 +42,11 @@
     const { data } = await sb.from('citas').select('*').eq('fecha', f).order('hora');
     if (tok !== A.tok || !$('agBox')) return;
     const L = (data || []).filter(c => !/REASIGN/i.test(c.estado)), cuenta = n => L.filter(c => c.especialidad === n && !/CANCEL/i.test(c.estado)).length;
+    const res = X => { const at = X.filter(c => c.estado === 'ATENDIDA').length, no = X.filter(c => /NO ASIST/.test(c.estado)).length, ca = X.filter(c => /CANCEL/.test(c.estado)).length, pe = X.filter(c => !/ATENDIDA|NO ASIST|CANCEL/.test(c.estado)).length;
+      return '✅ ' + at + ' atendida' + (at === 1 ? '' : 's') + ' · ⏳ ' + pe + ' por atender' + (no ? ' · ✖ ' + no + ' no vino' : '') + (ca ? ' · 🗑 ' + ca + ' cancelada' + (ca === 1 ? '' : 's') : ''); };
     const ns = [...new Set(nombres().concat(L.map(c => c.especialidad)))].filter(Boolean);
-    $('agChips').innerHTML = '<div class="cz-k p1" data-agf="" style="cursor:pointer;' + (!A.filtro ? 'outline:3px solid var(--v)' : '') + '" data-ico="🗓️"><i>🗓️</i><span>Todos</span><b>' + L.filter(c => !/CANCEL/i.test(c.estado)).length + '</b><small>' + L.filter(c => c.estado === 'ATENDIDA').length + ' atendidas</small></div>' +
-      ns.map((n, i) => '<div class="cz-k p' + ((i % 5) + 2) + '" data-agf="' + esc(n) + '" style="cursor:pointer;' + (A.filtro === n ? 'outline:3px solid var(--v)' : '') + '" data-ico="' + ICO(n) + '"><i>' + ICO(n) + '</i><span>' + esc(n) + '</span><b>' + cuenta(n) + '</b><small>' + L.filter(c => c.especialidad === n && c.estado === 'ATENDIDA').length + ' atendidas</small></div>').join('');
+    $('agChips').innerHTML = '<div class="cz-k p1" data-agf="" style="cursor:pointer;' + (!A.filtro ? 'outline:3px solid var(--v)' : '') + '" data-ico="🗓️"><i>🗓️</i><span>Todos</span><b>' + L.filter(c => !/CANCEL/i.test(c.estado)).length + '</b><small>' + res(L) + '</small></div>' +
+      ns.map((n, i) => '<div class="cz-k p' + ((i % 5) + 2) + '" data-agf="' + esc(n) + '" style="cursor:pointer;' + (A.filtro === n ? 'outline:3px solid var(--v)' : '') + '" data-ico="' + ICO(n) + '"><i>' + ICO(n) + '</i><span>' + esc(n) + '</span><b>' + cuenta(n) + '</b><small>' + res(L.filter(c => c.especialidad === n)) + '</small></div>').join('');
     $('agChips').querySelectorAll('[data-agf]').forEach(b => b.onclick = () => { A.filtro = b.dataset.agf || null; vista(); });
     const V = L.filter(c => !A.filtro || c.especialidad === A.filtro), grupos = {};
     V.forEach(c => (grupos[c.especialidad] = grupos[c.especialidad] || []).push(c));
@@ -55,7 +57,7 @@
   function fila(c) {
     const e = estado(c), fin = /ATENDIDA|CANCEL|NO ASIST/.test(e), cel = String(c.celular || '').replace(/\D/g, '').slice(-10);
     return '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid #eef3f1"><b style="min-width:58px;font-size:16px;color:#1d3a33">' + esc(c.hora || '') + '</b>' +
-      '<div style="flex:1;min-width:200px"><b>' + esc(c.paciente || '') + '</b> ' + chip(e) + '<br><span class="muted" style="font-size:12.5px">C.C. ' + esc(c.documento || '') + ' · ' + esc(c.tipo_usuario || '') + (cel ? ' · ' + cel : '') + (c.motivo ? ' · ' + esc(c.motivo) : '') + (c.origen ? ' · ' + esc(c.origen) : '') + '</span></div>' +
+      '<div style="flex:1;min-width:200px"><b>' + esc(c.paciente || '') + '</b> ' + chip(e) + '<br><span class="muted" style="font-size:12.5px">C.C. ' + esc(c.documento || '') + ' · ' + esc(c.tipo_usuario || '') + (cel ? ' · ' + cel : '') + (c.motivo ? ' · ' + esc(c.motivo) : '') + (c.origen ? ' · ' + esc(c.origen) : '') + '</span>' + (/NO ASIST|CANCEL/.test(e) ? '<br><span style="font-size:12.5px;color:#c0392b"><b>¿Por qué no se atendió?</b> ' + esc(c.gestion_nota || 'sin motivo anotado') + '</span>' : '') + '</div>' +
       '<div style="display:flex;gap:6px;flex-wrap:wrap">' + (fin ? '' :
         (e === 'AGENDADA' ? '<button class="btn sec peq" data-agc="conf" data-cod="' + c.codigo + '">✅ Confirmó</button>' : '') +
         (e !== 'LLEGO' ? '<button class="btn sec peq" data-agc="llego" data-cod="' + c.codigo + '">🚪 Llegó</button>' : '') +
@@ -71,8 +73,11 @@
       if (a === 'conf') { if (await cambiar(c, { confirmada_en: ahora, confirmada_por: YO.nombre }, { confirmada: YO.nombre })) { toast('✅ Confirmada'); vista(); } }
       else if (a === 'llego') { if (await cambiar(c, { asistencia: 'LLEGÓ' }, { asistencia: 'LLEGÓ' })) { toast('🚪 ' + c.paciente + ' está en sala de espera'); vista(); } }
       else if (a === 'atender') { if (window.czAtender) window.czAtender(c); else toast('Actualice la página (F5).'); }
-      else if (a === 'no') { if (confirm(c.paciente + ' no vino a la cita. ¿Marcar como «No asistió»?') && await cambiar(c, { estado: 'NO ASISTIÓ', asistencia: 'NO ASISTIÓ' }, { estado: 'NO ASISTIÓ' })) { toast('Marcada como no asistió'); vista(); } }
-      else if (a === 'cancel') { if (confirm('¿Cancelar la cita de ' + c.paciente + '?') && await cambiar(c, { estado: 'CANCELADA' }, { estado: 'CANCELADA' })) { toast('Cita cancelada'); vista(); } }
+      else if (a === 'no' || a === 'cancel') {
+        const m = (prompt((a === 'no' ? c.paciente + ' no vino a la cita.' : '¿Cancelar la cita de ' + c.paciente + '?') + '\n¿Por qué no se atendió? (ej.: no contestó, se le olvidó, viajó, no tenía plata, el especialista no vino):', '') || '').trim();
+        if (!m) { toast('Escriba por qué no se atendió para poder guardarlo.'); return; }
+        const est = a === 'no' ? 'NO ASISTIÓ' : 'CANCELADA', campos = { estado: est, gestion_nota: m, gestion_por: YO.nombre }; if (a === 'no') campos.asistencia = 'NO ASISTIÓ';
+        if (await cambiar(c, campos, { estado: est, motivo: m })) { toast(a === 'no' ? 'Marcada como no asistió' : 'Cita cancelada'); vista(); } }
       else if (a === 'mover') form(null, c);
     });
   }

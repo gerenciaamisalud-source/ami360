@@ -174,9 +174,7 @@
     if (puedeVer('ttp')) k('💳', 'Pagos TTP que recibí hoy', misPag.length, pesos(misPag.reduce((s, p) => s + (Number(p.valor) || 0), 0)), misPag.length ? 'verde' : '', 'ttp');
     out.push('<div class="cz-k" data-ico="💰" data-czir="liquida" data-czhoy="1" style="background:linear-gradient(135deg,#0f6f5c,#1fbf8f);color:#fff;grid-column:span 2"><i>💰</i><span style="color:#e6fff6">Dinero que debo tener</span><b style="color:#fff;font-size:34px">' + pesos(debe) + '</b><small style="color:#e6fff6">Caja ' + pesos(base) + ' + efectivo ' + pesos(ef) + ' − gastos ' + pesos(gVal) + ' · transferencias aparte: ' + pesos(tr) + '</small></div>');
     if (r) k('🧾', 'Mis facturas en Manager', r.facturas_fve || 0, pesos(r.total_fve || 0) + ' facturado', '', 'liquida', 1);
-    if (puedeVer('dia')) k('☷', 'Atenciones de hoy', ate && ate.count || 0, 'Registradas en la app', '', 'dia');
     if (puedeVer('agenda') || puedeVer('citas')) {
-      k('📅', 'Citas de hoy', cit && cit.count || 0, 'Agenda y atención del día', '', 'agu');
       k('📨', 'Solicitudes por gestionar', sol && sol.count || 0, 'Pacientes por llamar para agendar', sol && sol.count ? 'naranja' : '', 'agupend');
     }
     if (puedeVer('lab')) k('⚗', 'Exámenes en proceso', lab && lab.count || 0, '', lab && lab.count ? 'naranja' : '', 'lab');
