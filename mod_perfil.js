@@ -131,7 +131,10 @@
     if (!d.modalidad) return m('Escoja la modalidad de contrato.');
     if (d.modalidad === 'PRESTACION_SERVICIOS' && !PLANILLA) {
       const { data: ya } = await sb.from('th_planillas').select('id').gte('subido', new Date(Date.now() - 45 * 864e5).toISOString()).limit(1);
-      if (!ya || !ya.length) return m('Suba la planilla de seguridad social pagada del último mes.');
+      let pro = null; try { const r = await sb.from('meta').select('valor').eq('clave', 'planilla_prorroga').maybeSingle(); pro = r.data && r.data.valor && r.data.valor[String(YO.id)]; } catch (e) {}
+      const hoyP = new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10);
+      if ((!ya || !ya.length) && !(pro && pro >= hoyP)) return m('Suba la planilla de seguridad social pagada del último mes.');
+      if ((!ya || !ya.length) && pro) toast('Gerencia le dio plazo para subir la planilla hasta el ' + pro + '. Recuerde subirla.', 6000);
     }
     if (FOTO_NUEVA) d.foto = FOTO_NUEVA;
     const b = document.getElementById('pfGuardar'); b.disabled = true; b.textContent = 'Guardando…';
