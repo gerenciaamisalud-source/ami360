@@ -1,0 +1,145 @@
+/* AMI SALUD 360 Nube · AGENDA Y ATENCIÓN UNIFICADA (v102 · 14 dic 2026)
+   Una sola pantalla para todos los servicios (medicina general, psicología, cada especialista, radiología, laboratorio…):
+   - Arriba un botón por servicio con las citas del día; «Todos» muestra la lista general.
+   - Cada cita pasa por: Agendada → Confirmó → Llegó → Atendida (cobrada). «Atender» abre el formulario de cobro
+     que corresponde (consultas, laboratorios o especialistas) con el paciente ya puesto; al guardar, la cita queda atendida.
+   - «Por gestionar»: solicitudes de la página, de la asistente del 311 y citas sin fecha, para llamar y agendar.
+   Usa de index.html: sb, YO, $, esc, toast, hoyISO, irA, cambiarCita (si existe) y de mod_cuadros.js: czAtender. */
+(function () {
+  const A = { esp: [], filtro: null, fecha: null, tok: 0 };
+  const hm = m => ('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + (m % 60)).slice(-2);
+  const mn = t => { const p = String(t || '').split(':'); return (+p[0]) * 60 + (+p[1] || 0); };
+  const TIPOS = [['PARTICULAR', 'Particular'], ['PARTICULAR_10', 'Particular 10%'], ['TTP', 'TTP'], ['CONVENIO', 'Convenio']];
+  const ETQ2 = { TTP: 'TTP', PARTICULAR: 'Particular', PARTICULAR_10: 'Particular 10%', CONVENIO: 'Convenio' };
+  const EST = { AGENDADA: ['⏳ Agendada', '#1c5d93'], CONFIRMADA: ['✅ Confirmó', '#0f8a63'], LLEGO: ['🚪 Llegó', '#6a3fb0'], ATENDIDA: ['💵 Atendida', '#0f6f5c'], 'NO ASISTIÓ': ['✖ No asistió', '#c0392b'], CANCELADA: ['🗑 Cancelada', '#7a7a7a'], PENDIENTE: ['📞 Por llamar', '#c46200'], 'FECHA PENDIENTE': ['📅 Fecha pendiente', '#c46200'] };
+  const ICO = n => /GENERAL/i.test(n) ? '🩺' : /PSICOL/i.test(n) ? '🧠' : /UROL/i.test(n) ? '🩺' : /RADIO|ECOGR/i.test(n) ? '🩻' : /OTORR/i.test(n) ? '👂' : /DERMA/i.test(n) ? '🧴' : /GINEC/i.test(n) ? '🌸' : /INTERNA/i.test(n) ? '🫀' : /LABORAL/i.test(n) ? '👷' : /LABORAT/i.test(n) ? '🧪' : /ORTOP/i.test(n) ? '🦴' : /PSIQUI/i.test(n) ? '💭' : /ESTÉT|ESTET/i.test(n) ? '✨' : '👩‍⚕️';
+  const estado = c => c.estado === 'AGENDADA' ? (c.asistencia === 'LLEGÓ' ? 'LLEGO' : (c.confirmada_en ? 'CONFIRMADA' : 'AGENDADA')) : c.estado;
+  const chip = e => { const x = EST[e] || [e, '#555']; return '<span style="background:' + x[1] + ';color:#fff;border-radius:20px;padding:2px 10px;font-size:12px;font-weight:800;white-space:nowrap">' + x[0] + '</span>'; };
+  const fTxt = f => new Date(f + 'T12:00:00').toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' });
+  async function esps() { if (A.esp.length) return A.esp; const { data } = await sb.from('especialidades').select('*').eq('activa', true).order('nombre'); A.esp = data || []; return A.esp; }
+  const nombres = () => [...new Set(A.esp.map(e => e.nombre))];
+  async function cambiar(c, campos, cambio) {
+    if (typeof cambiarCita === 'function') return cambiarCita(c, campos, cambio);
+    const { error } = await sb.from('citas').update(Object.assign({}, campos, { hoja_estado: 'PENDIENTE', hoja_cambio: Object.assign({}, c.hoja_cambio || {}, cambio) })).eq('codigo', c.codigo);
+    if (error) { toast('No se pudo: ' + error.message); return false; } return true;
+  }
+
+  async function vista(modo) {
+    await esps(); A.fecha = A.fecha || hoyISO();
+    const sec = $('t-cuadros'); if (!sec) return; if (sec.classList.contains('oculto')) irA('cuadros');
+    window.scrollTo(0, 0); document.body.classList.add('fuera-cuadros');
+    const f = A.fecha, mover = n => { const d = new Date(f + 'T12:00:00'); d.setDate(d.getDate() + n); A.fecha = d.toISOString().slice(0, 10); vista(); };
+    sec.innerHTML = '<div class="cz-hero"><div style="font-size:40px">🗓️</div><div><h2>Agenda y atención</h2><p>Del agendamiento a la atención, todo en un solo lugar</p></div><button class="cz-salir" id="czVolver">⬅ Mis cuadros</button></div>' +
+      '<div class="card" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn sec peq" id="agAnt">◀</button><input type="date" id="agF" value="' + f + '" style="max-width:170px"><button class="btn sec peq" id="agSig">▶</button><button class="btn sec peq" id="agHoy">Hoy</button><b style="text-transform:capitalize;color:var(--v)">' + esc(fTxt(f)) + '</b>' +
+      '<span style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="agNueva">＋ Agendar cita</button><button class="btn sec" id="agPend" style="border-color:#e0620c;color:#c46200">📞 Por gestionar <b id="agPendN">…</b></button></span></div>' +
+      '<div id="agForm"></div><div id="agChips" class="cz-kpis" style="margin-bottom:10px"></div><div id="agBox"><div class="card"><p class="muted">Cargando…</p></div></div>';
+    $('czVolver').onclick = () => irA('cuadros');
+    $('agAnt').onclick = () => mover(-1); $('agSig').onclick = () => mover(1); $('agHoy').onclick = () => { A.fecha = hoyISO(); vista(); }; $('agF').onchange = e => { if (e.target.value) { A.fecha = e.target.value; vista(); } };
+    $('agNueva').onclick = () => form(null); $('agPend').onclick = () => pendientes();
+    sb.from('citas').select('codigo', { count: 'exact', head: true }).in('estado', ['PENDIENTE', 'FECHA PENDIENTE']).then(r => { if ($('agPendN')) $('agPendN').textContent = r.count || 0; });
+    if (modo === 'pend') return pendientes();
+    const tok = ++A.tok;
+    const { data } = await sb.from('citas').select('*').eq('fecha', f).order('hora');
+    if (tok !== A.tok || !$('agBox')) return;
+    const L = (data || []).filter(c => !/REASIGN/i.test(c.estado)), cuenta = n => L.filter(c => c.especialidad === n && !/CANCEL/i.test(c.estado)).length;
+    const ns = [...new Set(nombres().concat(L.map(c => c.especialidad)))].filter(Boolean);
+    $('agChips').innerHTML = '<div class="cz-k p1" data-agf="" style="cursor:pointer;' + (!A.filtro ? 'outline:3px solid var(--v)' : '') + '" data-ico="🗓️"><i>🗓️</i><span>Todos</span><b>' + L.filter(c => !/CANCEL/i.test(c.estado)).length + '</b><small>' + L.filter(c => c.estado === 'ATENDIDA').length + ' atendidas</small></div>' +
+      ns.map((n, i) => '<div class="cz-k p' + ((i % 5) + 2) + '" data-agf="' + esc(n) + '" style="cursor:pointer;' + (A.filtro === n ? 'outline:3px solid var(--v)' : '') + '" data-ico="' + ICO(n) + '"><i>' + ICO(n) + '</i><span>' + esc(n) + '</span><b>' + cuenta(n) + '</b><small>' + L.filter(c => c.especialidad === n && c.estado === 'ATENDIDA').length + ' atendidas</small></div>').join('');
+    $('agChips').querySelectorAll('[data-agf]').forEach(b => b.onclick = () => { A.filtro = b.dataset.agf || null; vista(); });
+    const V = L.filter(c => !A.filtro || c.especialidad === A.filtro), grupos = {};
+    V.forEach(c => (grupos[c.especialidad] = grupos[c.especialidad] || []).push(c));
+    $('agBox').innerHTML = Object.keys(grupos).length ? Object.keys(grupos).map(n => '<div class="card" style="border-left:6px solid #1c5d93;padding:12px 14px"><h3 style="margin:0 0 8px;color:#1c5d93">' + ICO(n) + ' ' + esc(n) + ' <span class="muted" style="font-weight:400;font-size:14px">· ' + grupos[n].length + ' cita(s)' + (grupos[n][0].profesional ? ' · ' + esc(grupos[n][0].profesional) : '') + '</span></h3>' +
+      grupos[n].map(c => fila(c)).join('') + '</div>').join('') : '<div class="card"><p class="muted" style="margin:0">No hay citas ' + (A.filtro ? 'de ' + esc(A.filtro) + ' ' : '') + 'este día. Toque «＋ Agendar cita».</p></div>';
+    enlazar($('agBox'), V);
+  }
+  function fila(c) {
+    const e = estado(c), fin = /ATENDIDA|CANCEL|NO ASIST/.test(e), cel = String(c.celular || '').replace(/\D/g, '').slice(-10);
+    return '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid #eef3f1"><b style="min-width:58px;font-size:16px;color:#1d3a33">' + esc(c.hora || '') + '</b>' +
+      '<div style="flex:1;min-width:200px"><b>' + esc(c.paciente || '') + '</b> ' + chip(e) + '<br><span class="muted" style="font-size:12.5px">C.C. ' + esc(c.documento || '') + ' · ' + esc(c.tipo_usuario || '') + (cel ? ' · ' + cel : '') + (c.motivo ? ' · ' + esc(c.motivo) : '') + (c.origen ? ' · ' + esc(c.origen) : '') + '</span></div>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap">' + (fin ? '' :
+        (e === 'AGENDADA' ? '<button class="btn sec peq" data-agc="conf" data-cod="' + c.codigo + '">✅ Confirmó</button>' : '') +
+        (e !== 'LLEGO' ? '<button class="btn sec peq" data-agc="llego" data-cod="' + c.codigo + '">🚪 Llegó</button>' : '') +
+        '<button class="btn peq" data-agc="atender" data-cod="' + c.codigo + '">💵 Atender y cobrar</button>' +
+        '<button class="btn sec peq" data-agc="mover" data-cod="' + c.codigo + '">↪ Mover</button>' +
+        '<button class="btn sec peq" data-agc="no" data-cod="' + c.codigo + '" style="color:#c0392b">✖ No vino</button>' +
+        '<button class="btn sec peq" data-agc="cancel" data-cod="' + c.codigo + '" style="color:#7a7a7a">🗑</button>') +
+        (cel ? '<a class="btn sec peq" target="_blank" rel="noopener" href="https://wa.me/57' + cel + '">WhatsApp</a>' : '') + '</div></div>';
+  }
+  function enlazar(box, L) {
+    box.querySelectorAll('[data-agc]').forEach(b => b.onclick = async () => {
+      const c = L.find(x => x.codigo === b.dataset.cod); if (!c) return; const a = b.dataset.agc, ahora = new Date().toISOString();
+      if (a === 'conf') { if (await cambiar(c, { confirmada_en: ahora, confirmada_por: YO.nombre }, { confirmada: YO.nombre })) { toast('✅ Confirmada'); vista(); } }
+      else if (a === 'llego') { if (await cambiar(c, { asistencia: 'LLEGÓ' }, { asistencia: 'LLEGÓ' })) { toast('🚪 ' + c.paciente + ' está en sala de espera'); vista(); } }
+      else if (a === 'atender') { if (window.czAtender) window.czAtender(c); else toast('Actualice la página (F5).'); }
+      else if (a === 'no') { if (confirm(c.paciente + ' no vino a la cita. ¿Marcar como «No asistió»?') && await cambiar(c, { estado: 'NO ASISTIÓ', asistencia: 'NO ASISTIÓ' }, { estado: 'NO ASISTIÓ' })) { toast('Marcada como no asistió'); vista(); } }
+      else if (a === 'cancel') { if (confirm('¿Cancelar la cita de ' + c.paciente + '?') && await cambiar(c, { estado: 'CANCELADA' }, { estado: 'CANCELADA' })) { toast('Cita cancelada'); vista(); } }
+      else if (a === 'mover') form(null, c);
+    });
+  }
+
+  /* Formulario: agendar una cita nueva, agendar una solicitud pendiente (c) o mover una cita */
+  async function form(sol, mov) {
+    await esps(); const base = sol || mov || {}, box = $('agForm'); if (!box) return; window.scrollTo(0, 0);
+    const iE = Math.max(0, A.esp.findIndex(e => e.nombre === (base.especialidad || A.filtro)));
+    box.innerHTML = '<div class="card" style="border:2px solid #0f6f5c"><h3 style="margin:0 0 10px;color:var(--v)">' + (mov ? '↪ Mover la cita de ' + esc(mov.paciente) : sol ? '📅 Agendar a ' + esc(sol.paciente || '') : '＋ Agendar cita') + '</h3>' +
+      '<div class="grid g2"><div><label>Cédula</label><input id="anDoc" inputmode="numeric" value="' + esc(base.documento || '') + '"' + (mov ? ' disabled' : '') + '></div><div><label>Nombre completo</label><input id="anNom" value="' + esc(base.paciente || '') + '"' + (mov ? ' disabled' : '') + '></div>' +
+      '<div><label>Celular (WhatsApp)</label><input id="anCel" inputmode="numeric" value="' + esc(String(base.celular || '').replace(/\D/g, '').slice(-10)) + '"></div><div><label>Tipo de usuario</label><select id="anTipo">' + TIPOS.map(t => '<option value="' + t[0] + '"' + ((base.tipo_usuario || '').toUpperCase().replace(' 10%', '_10').replace(' ', '_') === t[0] ? ' selected' : '') + '>' + t[1] + '</option>').join('') + '</select></div>' +
+      '<div><label>¿Con quién? (servicio)</label><select id="anEsp">' + A.esp.map((e, i) => '<option value="' + i + '"' + (i === iE ? ' selected' : '') + '>' + ICO(e.nombre) + ' ' + esc(e.nombre) + (e.profesional ? ' · ' + esc(e.profesional) : '') + '</option>').join('') + '</select></div>' +
+      '<div><label>Fecha</label><input type="date" id="anFecha" min="' + hoyISO() + '" value="' + (base.fecha && base.fecha >= hoyISO() ? base.fecha : (A.fecha >= hoyISO() ? A.fecha : hoyISO())) + '"><label style="display:flex;gap:6px;align-items:center;text-transform:none;font-weight:400;margin-top:4px"><input type="checkbox" id="anSin" style="width:16px;height:16px"> Todavía sin fecha (el especialista no ha dado fecha)</label></div></div>' +
+      '<label style="margin-top:8px;display:block">Hora</label><div id="anHoras" class="chips"></div><div class="muted" id="anInfo" style="font-size:12.5px;margin-top:4px"></div>' +
+      '<label style="margin-top:8px;display:block">Motivo / nota</label><input id="anMot" value="' + esc(base.motivo || '') + '" placeholder="Ej.: control, primera vez, lectura de exámenes">' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn" id="anGuardar">' + (mov ? 'Mover cita' : 'Agendar') + '</button><button class="btn sec" id="anCancelar">Cancelar</button></div><div id="anMsg"></div></div>';
+    let H = null;
+    const horas = async () => { H = null; const e = A.esp[+$('anEsp').value], sin = $('anSin').checked, f = $('anFecha').value, hb = $('anHoras'); $('anFecha').disabled = sin; hb.innerHTML = '';
+      if (!e) return; if (sin) { $('anInfo').textContent = 'Queda en «Por gestionar» con fecha pendiente; se le llama cuando haya fecha.'; return; }
+      if (!f) return; const d = new Date(f + 'T12:00:00'), letra = ['D', 'L', 'M', 'X', 'J', 'V', 'S'][d.getDay()];
+      if (d.getDay() === 0) { $('anInfo').textContent = 'Los domingos no se atiende.'; return; }
+      const aviso = (e.dias || []).length && e.dias.indexOf(letra) < 0 ? ' Ojo: normalmente no atiende ese día (atiende: ' + e.dias.join(' ') + ').' : '';
+      /* Turnos: los que tenga configurados la especialidad; si no tiene, de 7:00 a. m. a 5:00 p. m. (sábados hasta las 12:00) */
+      const tramos = e.manana_desde || e.tarde_desde ? [[e.manana_desde, e.manana_hasta], [e.tarde_desde, e.tarde_hasta]] : [['07:00', d.getDay() === 6 ? '12:00' : '17:00']];
+      const libres = []; tramos.forEach(([a, b]) => { if (a && b) for (let m = mn(a); m + (e.minutos_cita || 20) <= mn(b); m += (e.minutos_cita || 20)) libres.push(hm(m)); });
+      const { data } = await sb.from('citas').select('hora,estado,codigo').eq('fecha', f).eq('especialidad', e.nombre); const oc = {}; (data || []).forEach(c => { if (!/CANCEL|REASIGN|NO ASIST/i.test(c.estado) && (!mov || c.codigo !== mov.codigo)) oc[c.hora] = 1; });
+      let L = libres; if (f === hoyISO()) { const n = new Date(Date.now() - 5 * 3600e3), lim = n.getUTCHours() * 60 + n.getUTCMinutes(); L = L.filter(h => mn(h) >= lim); }
+      hb.innerHTML = L.map(h => '<button type="button" class="chip" data-anh="' + h + '"' + (oc[h] ? ' disabled style="opacity:.35;text-decoration:line-through"' : '') + '>' + h + '</button>').join('') || '<span class="muted">Sin horas ese día.</span>';
+      hb.querySelectorAll('[data-anh]:not([disabled])').forEach(b => b.onclick = () => { H = b.dataset.anh; hb.querySelectorAll('[data-anh]').forEach(x => x.classList.toggle('on', x === b)); });
+      $('anInfo').textContent = L.filter(h => !oc[h]).length + ' horas libres · citas de ' + (e.minutos_cita || 20) + ' min.' + aviso; };
+    $('anEsp').onchange = horas; $('anFecha').onchange = horas; $('anSin').onchange = horas; horas();
+    $('anDoc').oninput = async () => { const doc = $('anDoc').value.replace(/\D/g, ''); if (doc.length < 5) return;
+      const [t, p] = await Promise.all([sb.from('ttp').select('nombre').eq('documento', doc).maybeSingle(), sb.from('pacientes').select('nombre,celular').eq('documento', doc).maybeSingle()]);
+      if (p.data) { if (!$('anNom').value) $('anNom').value = p.data.nombre; if (!$('anCel').value && p.data.celular) $('anCel').value = String(p.data.celular).replace(/\D/g, '').slice(-10); }
+      if (t.data) { if (!$('anNom').value) $('anNom').value = t.data.nombre; $('anTipo').value = 'TTP'; } };
+    $('anCancelar').onclick = () => { box.innerHTML = ''; };
+    $('anGuardar').onclick = async () => {
+      const e = A.esp[+$('anEsp').value], sin = $('anSin').checked, nom = $('anNom').value.trim().toUpperCase().replace(/\s+/g, ' '), doc = $('anDoc').value.replace(/\D/g, ''), cel = $('anCel').value.replace(/\D/g, '').slice(-10);
+      const hora = sin ? 'Por confirmar' : H;
+      if (!e) return msg('anMsg', 'Elija el servicio.', 'mal'); if (nom.length < 5) return msg('anMsg', 'Escriba nombre y apellido.', 'mal'); if (doc.length < 4) return msg('anMsg', 'Escriba la cédula.', 'mal');
+      if (!sin && !$('anFecha').value) return msg('anMsg', 'Elija la fecha.', 'mal'); if (!sin && !hora) return msg('anMsg', 'Toque una hora libre.', 'mal');
+      const campos = { especialidad: e.nombre, profesional: e.profesional || null, fecha: sin ? null : $('anFecha').value, hora, celular: cel || null, tipo_usuario: ETQ2[$('anTipo').value], motivo: $('anMot').value.trim() || null, estado: sin ? 'FECHA PENDIENTE' : 'AGENDADA', seccion: (typeof ACI_MAPA !== 'undefined' && ACI_MAPA[e.nombre]) || (/PSICOL/i.test(e.nombre) ? 'CONSULTA' : 'PROCEDIMIENTOS'), asignada_por: YO.nombre };
+      $('anGuardar').disabled = true; let error, codigo;
+      if (mov || sol) { codigo = (mov || sol).codigo; const ok = await cambiar(mov || sol, Object.assign(campos, mov ? {} : { paciente: nom, documento: doc }), { estado: campos.estado, fecha: campos.fecha, hora, por: YO.nombre }); error = ok ? null : { message: 'no se guardó' }; }
+      else { const t = new Date(Date.now() - 5 * 3600e3).toISOString(); codigo = 'N' + t.slice(2, 4) + t.slice(5, 7) + t.slice(8, 10) + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();
+        ({ error } = await sb.from('citas').insert(Object.assign(campos, { codigo, paciente: nom, documento: doc, origen: 'App Nube 360', hoja_estado: 'PENDIENTE' }))); }
+      $('anGuardar').disabled = false; if (error) return msg('anMsg', 'No se guardó: ' + esc(error.message), 'mal');
+      sb.from('pacientes').upsert({ documento: doc, nombre: nom, celular: cel || null, tipo_usuario: $('anTipo').value }, { onConflict: 'documento' }).then(() => {});
+      toast('✔ ' + nom + ' · ' + e.nombre + (sin ? ' (fecha pendiente)' : ' · ' + campos.fecha.split('-').reverse().join('/') + ' ' + hora));
+      if (!sin && cel && typeof TP_WA !== 'undefined' && TP_WA.cita_ttp) sb.functions.invoke('avisos-wa', { body: { accion: 'cita_programada', codigo } }).then(() => {});
+      box.innerHTML = ''; if (!sin) A.fecha = campos.fecha; vista();
+    };
+  }
+
+  /* Solicitudes por gestionar: página web, asistente del 311 y citas sin fecha */
+  async function pendientes() {
+    const box = $('agBox'); if (!box) return; $('agChips').innerHTML = '';
+    const { data } = await sb.from('citas').select('*').in('estado', ['PENDIENTE', 'FECHA PENDIENTE']).order('registrada', { ascending: true }).limit(200);
+    const L = data || [];
+    box.innerHTML = '<div class="card" style="border-left:6px solid #e0620c"><h3 style="margin:0 0 4px;color:#c46200">📞 Por gestionar (' + L.length + ')</h3><p class="muted" style="margin:0 0 8px">Llame al paciente, acuerde el día y toque «📅 Agendar». Las más antiguas van primero.</p>' +
+      (L.length ? L.map(c => { const cel = String(c.celular || '').replace(/\D/g, '').slice(-10);
+        return '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid #f3e6d6"><div style="flex:1;min-width:220px"><b>' + esc(c.paciente || '') + '</b> ' + chip(c.estado) + '<br><span class="muted" style="font-size:12.5px">' + ICO(c.especialidad || '') + ' ' + esc(c.especialidad || '') + ' · C.C. ' + esc(c.documento || '') + (cel ? ' · ' + cel : '') + (c.motivo ? ' · ' + esc(c.motivo) : '') + ' · ' + esc(c.origen || '') + (c.registrada ? ' · pidió el ' + new Date(c.registrada).toLocaleDateString('es-CO') : '') + (c.gestion ? ' · ' + esc(c.gestion) : '') + '</span></div>' +
+          '<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn peq" data-agp="' + c.codigo + '">📅 Agendar</button>' + (cel ? '<a class="btn sec peq" href="tel:' + cel + '">📞 Llamar</a><a class="btn sec peq" target="_blank" rel="noopener" href="https://wa.me/57' + cel + '">WhatsApp</a>' : '') + '<button class="btn sec peq" data-agn="' + c.codigo + '">📝 Nota</button></div></div>'; }).join('') : '<p class="muted" style="margin:0">No hay solicitudes pendientes. 🎉</p>') + '</div>';
+    box.querySelectorAll('[data-agp]').forEach(b => b.onclick = () => form(L.find(x => x.codigo === b.dataset.agp)));
+    box.querySelectorAll('[data-agn]').forEach(b => b.onclick = async () => { const c = L.find(x => x.codigo === b.dataset.agn), n = prompt('Nota de la gestión (ej.: no contestó, llamar el lunes):', c.gestion_nota || ''); if (n === null) return;
+      if (await cambiar(c, { gestion: 'Llamado · ' + new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 16).replace('T', ' '), gestion_nota: n, gestion_por: YO.nombre }, { gestion: n })) { toast('Nota guardada'); pendientes(); } });
+  }
+
+  window.agUVista = vista;
+})();

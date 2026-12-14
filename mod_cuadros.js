@@ -176,8 +176,8 @@
     if (r) k('🧾', 'Mis facturas en Manager', r.facturas_fve || 0, pesos(r.total_fve || 0) + ' facturado', '', 'liquida', 1);
     if (puedeVer('dia')) k('☷', 'Atenciones de hoy', ate && ate.count || 0, 'Registradas en la app', '', 'dia');
     if (puedeVer('agenda') || puedeVer('citas')) {
-      k('📅', 'Citas de hoy', cit && cit.count || 0, 'Ver la lista del día', '', puedeVer('agenda') ? 'agenda' : 'citas');
-      k('📨', 'Solicitudes por gestionar', sol && sol.count || 0, 'Pacientes por llamar', sol && sol.count ? 'naranja' : '', puedeVer('agenda') ? 'agenda' : 'citas');
+      k('📅', 'Citas de hoy', cit && cit.count || 0, 'Agenda y atención del día', '', 'agu');
+      k('📨', 'Solicitudes por gestionar', sol && sol.count || 0, 'Pacientes por llamar para agendar', sol && sol.count ? 'naranja' : '', 'agupend');
     }
     if (puedeVer('lab')) k('⚗', 'Exámenes en proceso', lab && lab.count || 0, '', lab && lab.count ? 'naranja' : '', 'lab');
     if (puedeVer('ttp')) k('⚠', 'Cotizantes TTP en mora', mora && mora.count || 0, 'Para recordarles el pago', mora && mora.count ? 'rojo' : '', 'ttp');
@@ -185,7 +185,7 @@
   }
 
   function mods() {
-    return MODS.filter(m => m[0] !== 'registrar').filter(m => !(YO.rol === 'LABORATORIO' && m[0] === 'procs') && !(esBact() && (m[0] === 'tubos' || m[0] === 'ambiente'))).filter(m => (m[0] === 'labdia' || m[0] === 'tubos') ? puedeVer('lab') : puedeVer(m[0])).map(m => {
+    return (puedeVer('citas') || puedeVer('agenda') ? '<button class="cz-m v" data-ico="🗓️" data-czagu="1"><span class="ic">🗓️</span><b>Agenda y atención</b><small>Agendar, confirmar, atender y cobrar · todos los servicios</small></button>' : '') + MODS.filter(m => m[0] !== 'registrar' && !(['citas', 'agenda', 'especialistas'].includes(m[0]) && (puedeVer('citas') || puedeVer('agenda')))).filter(m => !(YO.rol === 'LABORATORIO' && m[0] === 'procs') && !(esBact() && (m[0] === 'tubos' || m[0] === 'ambiente'))).filter(m => (m[0] === 'labdia' || m[0] === 'tubos') ? puedeVer('lab') : puedeVer(m[0])).map(m => {
       const be = BADGES[m[0]] && $(BADGES[m[0]]), n = be && !be.classList.contains('oculto') ? be.textContent.trim() : '';
       return '<button class="cz-m ' + m[4] + '" data-ico="' + m[1] + '" data-czir="' + m[0] + '">' + (n && n !== '0' ? '<span class="bd">' + esc(n) + '</span>' : '') + '<span class="ic">' + m[1] + '</span><b>' + esc(m[2]) + '</b><small>' + esc(m[3]) + '</small></button>';
     }).join('');
@@ -224,12 +224,14 @@
     el.querySelectorAll('[data-czlabr]').forEach(b => b.onclick = () => labDia(hoyISO(), 'resultados'));
     el.querySelectorAll('[data-czcons]').forEach(b => b.onclick = () => consVista(hoyISO(), null));
     el.querySelectorAll('[data-czesp]').forEach(b => b.onclick = () => espVista());
+    el.querySelectorAll('[data-czagu]').forEach(b => b.onclick = () => window.agUVista && window.agUVista());
     el.querySelectorAll('[data-czsec]').forEach(b => b.onclick = () => secVista(b.dataset.czsec));
     el.querySelectorAll('[data-czgas]').forEach(b => b.onclick = () => gastosVista());
     el.querySelectorAll('[data-czir="labdia"]').forEach(b => { if (esBact()) { b.setAttribute('data-czlabr', '1'); b.querySelector('b').textContent = 'Resultados del laboratorio'; b.querySelector('small').textContent = 'Cargar PDF y pendientes'; } else b.setAttribute('data-czlabd', '1'); });
     el.querySelectorAll('[data-czlabr]').forEach(b => b.onclick = () => labDia(hoyISO(), 'resultados'));
     el.querySelectorAll('[data-czlabd]').forEach(b => b.onclick = () => labDia(hoyISO(), 'muestras'));
     if (YO.rol === 'LABORATORIO' && window.tlVista) el.querySelectorAll('[data-czir="ambiente"], [data-cztemp]').forEach(b => { b.removeAttribute('data-czir'); b.onclick = () => window.tlVista(); });
+    el.querySelectorAll('[data-czir="agu"], [data-czir="agupend"]').forEach(b => { const p = b.dataset.czir === 'agupend'; b.removeAttribute('data-czir'); b.onclick = () => window.agUVista && window.agUVista(p ? 'pend' : null); });
     el.querySelectorAll('[data-czir]:not([data-czir="labdia"]):not([data-czir="tubos"])').forEach(b => b.onclick = () => { if (b.dataset.czhoy) window.LIQ_FECHA_IR = hoyISO(); irA(b.dataset.czir); });
   }
   /* ===== CAJA DEL DÍA (v75): cada persona registra a mano la base con que inicia; gerencia ve la de todas.
@@ -406,6 +408,19 @@
         toast('✅ Procedimiento creado: ' + nom.toUpperCase()); nb.innerHTML = ''; cargar(); }; };
     $('efDoc').focus();
   }
+  /* v102: desde la Agenda, «Atender» abre el formulario de cobro que corresponde con el paciente ya puesto; al guardar, la cita queda atendida */
+  window.czAtender = async function (c) {
+    const sec = (typeof ACI_MAPA !== 'undefined' && ACI_MAPA[c.especialidad]) || c.seccion || (/PSICOLOG/i.test(c.especialidad) ? 'CONSULTA' : 'PROCEDIMIENTOS');
+    const doc = String(c.documento || '').replace(/\D/g, ''), nom = c.paciente || ''; window.CZ_CITA_PEND = c.codigo; const hoy = hoyISO();
+    const espera = f => new Promise(ok => { let k = 0; const t = setInterval(() => { const r = f(); if (r || ++k > 40) { clearInterval(t); ok(r); } }, 100); });
+    const llenar = (d, n) => { if ($(d)) { $(d).value = doc; $(n).value = nom; $(d).dispatchEvent(new Event('input')); } };
+    if (sec === 'CONSULTA' || /PSICOLOG/i.test(c.especialidad)) { await consVista(hoy, null); if ($('csAdd')) $('csAdd').click(); await espera(() => $('cfDoc')); llenar('cfDoc', 'cfNom');
+      const t = /PSICOLOG/i.test(c.especialidad) ? (/TERAPIA/i.test(c.motivo || '') ? 'TP' : 'PS') : (/CONTROL/i.test(c.motivo || '') ? 'CMG' : 'MG'); const b = document.querySelector('[data-cft="' + t + '"]'); if (b) setTimeout(() => b.click(), 400); }
+    else if (sec === 'LABORATORIO') { await labsVista(hoy); if ($('czLAdd')) $('czLAdd').click(); await espera(() => $('lfDoc')); llenar('lfDoc', 'lfNom'); }
+    else if (ESPS.some(e => e[0] === sec)) { await espVista(); await espForm(sec); await espera(() => $('efDoc')); llenar('efDoc', 'efNom'); }
+    else { await secVista(SECX.some(e => e[0] === sec) ? sec : 'PROCEDIMIENTOS'); await espera(() => $('efDoc')); llenar('efDoc', 'efNom'); }
+    toast('Registre el cobro de ' + nom + ': al guardar, la cita queda como atendida.', 5000);
+  };
   /* v101: cuadros propios de Procedimientos y Estética */
   async function secVista(seccion) {
     const E = SECX.find(e => e[0] === seccion), sec = $('t-cuadros'); window.scrollTo(0, 0); document.body.classList.add('fuera-cuadros');
