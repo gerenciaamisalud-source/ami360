@@ -52,7 +52,7 @@
       'body.modo-cuadros.fuera-cuadros #bCuadros{display:inline-flex;align-items:center;gap:6px}' +
       '#bVerComo{border:1px solid var(--b);border-radius:12px;background:#fff;color:var(--v);font-weight:700;padding:7px 12px;cursor:pointer;margin-left:auto;white-space:nowrap}body.modo-cuadros #bVerComo{display:none}' +
       '.cz-hero{background:linear-gradient(135deg,#0b4f43,#0f6f5c 55%,#13a37f);color:#fff;border-radius:22px;padding:22px 24px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;box-shadow:0 10px 28px #0f6f5c33;margin-bottom:16px}' +
-      '.cz-hero h2{margin:0;font-size:28px}.cz-hero p{margin:4px 0 0;opacity:.92}.cz-av{width:64px;height:64px;border-radius:50%;background:#fff;color:var(--v);display:grid;place-items:center;font-size:28px;font-weight:900;flex:0 0 64px;overflow:hidden}.cz-av img{width:100%;height:100%;object-fit:cover}' +
+      '.cz-hero h2{margin:0;font-size:28px}.cz-hero p{margin:4px 0 0;opacity:.92}.cz-av{width:76px;height:76px;border-radius:22px;border:3px solid #ffffff88;cursor:pointer;background:#fff;color:var(--v);display:grid;place-items:center;font-size:28px;font-weight:900;flex:0 0 76px;overflow:hidden}.cz-av img{width:100%;height:100%;object-fit:cover}' +
       '.cz-salir{margin-left:auto;border:1px solid #ffffff80;background:#ffffff1f;color:#fff;border-radius:12px;padding:8px 14px;font-weight:700;cursor:pointer}' +
       '.cz-tit{margin:18px 4px 10px;color:var(--v);font-size:17px}' +
       '.cz-kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}' +
@@ -127,14 +127,25 @@
     const sec = $('t-cuadros'); if (!sec) return;
     const h = new Date(Date.now() - 5 * 3600e3).getUTCHours(), nom = primerNombre(nombreVista());
     const rol = C.vista ? C.vista.rol : YO.rol;
-    sec.innerHTML = '<div class="cz-hero"><div class="cz-av">' + esc(nom.charAt(0) || '·') + '</div><div><h2>' + (h < 12 ? 'Buenos días' : h < 18 ? 'Buenas tardes' : 'Buenas noches') + ', ' + esc(nom) + '</h2>' +
+    sec.innerHTML = '<div class="cz-hero"><div class="cz-av" id="czAv" title="Mis datos y mi foto">' + esc(nom.charAt(0) || '·') + '</div><div><h2>' + (h < 12 ? 'Buenos días' : h < 18 ? 'Buenas tardes' : 'Buenas noches') + ', ' + esc(nom) + '</h2>' +
       '<p>' + esc(new Date().toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })) + ' · ' + esc(String(rol).replace(/_/g, ' ').toLowerCase().replace(/^./, c => c.toUpperCase())) + '</p></div>' +
       '<button class="cz-salir" id="czSalir">' + (C.vista ? '✖ Salir de la vista' : 'Salir') + '</button></div>' +
       '<h3 class="cz-tit">📌 Mi día</h3><div class="cz-kpis" id="czKpis"><div class="cz-k"><span>Cargando…</span></div></div>' +
       '<h3 class="cz-tit">🧭 ¿Qué voy a hacer?</h3><div class="cz-mods">' + mods() + '</div>';
     $('czSalir').onclick = async () => { if (C.vista) return location.reload(); await sb.auth.signOut(); location.reload(); };
-    enlazar(sec);
+    enlazar(sec); foto();
     try { $('czKpis').innerHTML = await kpis(); enlazar($('czKpis')); } catch (e) { $('czKpis').innerHTML = '<div class="aviso">No se pudieron cargar las cifras del día.</div>'; }
+  }
+  /* La foto de la ficha (si ya se registró) reemplaza la inicial */
+  async function foto() {
+    const av = $('czAv'); if (!av) return;
+    let f = null;
+    try {
+      if (C.vista) { if (!C.fotos) { const r = await sb.rpc('ger_perfiles'); C.fotos = {}; (r.data || []).forEach(x => { C.fotos[String(x.nombre || '').toUpperCase()] = x.foto; }); } f = C.fotos[String(C.vista.nombre || '').toUpperCase()]; }
+      else { if (C.miFoto === undefined) { const r = await sb.rpc('mi_perfil'); C.miFoto = r.data && r.data.foto || null; } f = C.miFoto; }
+    } catch (e) {}
+    if (f && $('czAv')) $('czAv').innerHTML = '<img alt="" src="' + String(f).replace(/"/g, '&quot;') + '">';
+    if (!C.vista) av.onclick = () => irA('mi');
   }
   function enlazar(el) {
     el.querySelectorAll('[data-czir]').forEach(b => b.onclick = () => { if (b.dataset.czhoy) window.LIQ_FECHA_IR = hoyISO(); irA(b.dataset.czir); });
