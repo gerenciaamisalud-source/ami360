@@ -369,7 +369,7 @@
       const { error } = await sb.from('atenciones').insert(fila);
       $('cfGuardar').disabled = false;
       if (error) return msg('cfMsg', 'No se guardó: ' + esc(error.message), 'mal');
-      toast('✅ ' + F.item.nombre + ' registrada para ' + nom);
+      toast('✅ ' + F.item.nombre + ' registrada para ' + nom); if (window.czMarcarCita) window.czMarcarCita(F.pago);
       consVista(fecha, filtro);
     };
     precios(); $('cfDoc').focus();
@@ -757,7 +757,7 @@
       const { error } = await sb.from('atenciones').insert(fila);
       $('lfGuardar').disabled = false;
       if (error) return msg('lfMsg', 'No se guardó: ' + esc(error.message), 'mal');
-      toast('✅ ' + F.items.length + (F.items.length === 1 ? ' examen guardado' : ' exámenes guardados') + ' para ' + nom);
+      toast('✅ ' + F.items.length + (F.items.length === 1 ? ' examen guardado' : ' exámenes guardados') + ' para ' + nom); if (window.czMarcarCita) window.czMarcarCita(F.pago);
       labsVista(fecha);
     };
     cargarCat(); $('lfDoc').focus();
@@ -815,6 +815,38 @@
     };
   }
 
+
+  /* ===== v97: «Registrar paciente» eliminado. Todo lo que antes abría esa pantalla (cita que asistió, ficha del paciente, TTP)
+     ahora pregunta si es consulta o laboratorio y abre ese formulario con los datos del paciente ya puestos. ===== */
+  (function () {
+    const st = document.createElement('style'); st.textContent = '#tabs button[data-t="registrar"]{display:none!important}'; document.head.appendChild(st);
+    const espera = (fn, n) => new Promise(ok => { let k = 0; const t = setInterval(() => { const r = fn(); if (r || ++k > (n || 40)) { clearInterval(t); ok(r); } }, 100); });
+    async function elegir(doc, nom, nota) {
+      const cod = (String(nota || '').match(/Cita\s+(\S+)/) || [])[1] || null;
+      let d = $('czReg'); if (d) d.remove();
+      d = document.createElement('div'); d.id = 'czReg'; d.style.cssText = 'position:fixed;inset:0;background:#0007;z-index:200;display:grid;place-items:center;padding:16px';
+      d.innerHTML = '<div class="card" style="max-width:440px;width:100%"><h3 style="margin:0 0 4px;color:var(--v)">¿Qué va a registrar?</h3><p class="muted" style="margin:0 0 12px">' + esc(nom || '') + (doc ? ' · C.C. ' + esc(doc) : '') + (cod ? ' · cita ' + esc(cod) : '') + '</p>' +
+        '<div class="cz-kpis"><div class="cz-k p5" data-ico="🩺" data-rg="c" style="cursor:pointer"><i>🩺</i><span>Consulta</span><b style="font-size:18px">Consultas que facturé</b></div><div class="cz-k p6" data-ico="🧪" data-rg="l" style="cursor:pointer"><i>🧪</i><span>Laboratorio</span><b style="font-size:18px">Laboratorios que facturé</b></div></div>' +
+        '<button class="btn sec" style="width:100%;margin-top:10px" id="czRegX">Cancelar</button></div>';
+      document.body.appendChild(d);
+      $('czRegX').onclick = () => d.remove();
+      d.querySelectorAll('[data-rg]').forEach(b => b.onclick = async () => { d.remove(); const hoy = hoyISO();
+        irA('cuadros'); await new Promise(r => setTimeout(r, 150));
+        if (b.dataset.rg === 'c') { await consVista(hoy, null); if ($('csAdd')) $('csAdd').click(); await espera(() => $('cfDoc'));
+          if ($('cfDoc')) { $('cfDoc').value = doc || ''; $('cfNom').value = nom || ''; $('cfDoc').dispatchEvent(new Event('input')); } }
+        else { await labsVista(hoy); if ($('czLAdd')) $('czLAdd').click(); await espera(() => $('lfDoc'));
+          if ($('lfDoc')) { $('lfDoc').value = doc || ''; $('lfNom').value = nom || ''; $('lfDoc').dispatchEvent(new Event('input')); } }
+        if (cod) window.CZ_CITA_PEND = cod; });
+    }
+    const ir0 = window.irA;
+    if (typeof ir0 === 'function') window.irA = function (t) {
+      if (t !== 'registrar') return ir0.apply(this, arguments);
+      setTimeout(() => elegir(($('rDoc') || {}).value, ($('rNom') || {}).value, ($('rNota') || {}).value), 60);
+    };
+    /* Al guardar una consulta o laboratorio que venía de una cita, la cita queda como atendida */
+    window.czMarcarCita = async function (pago) { const cod = window.CZ_CITA_PEND; if (!cod) return; window.CZ_CITA_PEND = null;
+      try { const c = (typeof citaPor === 'function' && citaPor(cod)) || (await sb.from('citas').select('*').eq('codigo', cod).maybeSingle()).data; if (c && typeof marcarCitaAtendida === 'function') await marcarCitaAtendida(c, pago); } catch (e) {} };
+  })();
   window.cuadrosEntrar = function () { estilos(); barra(); pintar(); };
   /* Si la app abrió antes de que cargara este archivo: poner los botones y pintar los cuadros cuando ya haya usuario */
   const arr = setInterval(() => { try { if (typeof YO === 'undefined' || !YO) return; clearInterval(arr); estilos(); barra();
