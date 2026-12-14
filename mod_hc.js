@@ -269,6 +269,7 @@
         '<div style="flex:1;min-width:210px"><b style="font-size:16px">' + esc(c.paciente || '') + '</b><br><span class="muted" style="font-size:12.5px">C.C. ' + esc(c.documento || '') + ' · ' + est + (c.motivo ? ' · ' + esc(String(c.motivo).replace(/^WhatsApp IA · /, '').slice(0, 60)) : '') + '</span></div>' +
         '<span class="chip" style="background:' + tc[0] + ';color:' + tc[1] + ';font-weight:700">' + esc(/TTP/i.test(tipo) ? 'TTP' : /CONVEN/i.test(tipo) ? 'Convenio' : 'Particular') + '</span>' +
         '<div style="min-width:150px;text-align:right"><span class="muted" style="font-size:12px">Tu liquidación</span><br>' + liq + '</div>' +
+        (pago && !(h && h.estado === 'FIRMADA') && c.estado !== 'NO ASISTIÓ' ? '<button class="btn sec" style="border-color:#e0620c;color:#c46200" onclick="window.hcLlamar(\'' + esc(c.codigo) + '\')">📢 Llamar</button>' : '') +
         '<button class="' + btn[1] + '" onclick="window.hcAbrirCod(\'' + esc(c.codigo) + '\')">' + btn[0] + '</button></div>'; }).join('');
     const titulo = (esHoy ? '🟢 Jornada de hoy' : '📅 Próxima jornada: ' + fTxt(f)) + (J ? ' · de ' + h12(String(J.desde).slice(0, 5)) + ' a ' + h12(String(J.hasta).slice(0, 5)) : '') + ' · ' + L.length + ' paciente' + (L.length === 1 ? '' : 's') + (esHoy ? ' · ' + llegaron + ' ya llegaron' : '');
     const lista = '<div class="card" style="grid-column:1/-1;margin:0"><h3 style="margin:0 0 4px;color:var(--v);text-transform:none">' + esc(titulo) + '</h3>' + (L.length ? filas +
@@ -290,6 +291,12 @@
       '<p style="margin:10px 0 4px;font-weight:700">¿Cuándo vuelves?</p><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px"><div><label style="font-size:12px">Fecha</label><input type="date" id="hcJF" min="' + hoy + '"></div><div><label style="font-size:12px">Desde</label><input type="time" id="hcJD" value="08:00" step="1200"></div><div><label style="font-size:12px">Hasta</label><input type="time" id="hcJH" value="17:00" step="1200"></div></div>' +
       '<button class="btn" style="margin-top:8px;width:100%" onclick="window.hcJornada()">✅ Registrar mi próxima jornada</button><p class="muted" style="font-size:11.5px;margin:6px 0 0">Queda de una vez en la agenda de la clínica (citas cada 20 min), en la página web y le llega el aviso a gerencia para la publicidad.</p></div>';
     return lista + '<div style="grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px">' + liqCard + agCard + '</div>';
+  };
+  window.hcLlamar = async function (cod) {
+    const c = H.miDia && H.miDia[cod]; if (!c) return; const esp = await miEspecialidad(), sec = (typeof ACI_MAPA !== 'undefined' && ACI_MAPA[esp]) || c.seccion || '';
+    const { error } = await sb.rpc('llamar_paciente', { p_cita: cod, p_documento: c.documento || '', p_seccion: sec, p_consultorio: 'Consultorio de ' + (esp || 'especialista') });
+    if (error) return toast('No se pudo llamar: ' + error.message, 6000);
+    toast('📢 Se avisó en recepción: ' + (c.paciente || '') + ' pase al consultorio.', 5000);
   };
   window.hcJornada = async function () {
     const f = $('hcJF').value, d = $('hcJD').value, h = $('hcJH').value; if (!f) return toast('Escoja la fecha en que vuelve.');

@@ -456,7 +456,9 @@
       $('efLista').innerHTML = CAT.filter(x => !q || x.nombre.toUpperCase().indexOf(q) >= 0).slice(0, 80).map((x, i) => '<label style="display:flex;gap:8px;align-items:center;padding:5px 8px;border-bottom:1px solid #eef3f1;text-transform:none;font-weight:400;color:inherit"><input type="checkbox" data-efs="' + esc(x.nombre) + '"' + (F.sel[x.nombre] ? ' checked' : '') + ' style="width:18px;height:18px;flex:none;margin:0"><span style="flex:1">' + (x.propio ? '⭐ ' : '') + esc(x.nombre) + '</span><b>' + (x.precio == null ? 'sin tarifa' : pesos(x.precio)) + '</b></label>').join('') || '<p class="muted">No hay servicios de ' + esc(E[1]) + ' para ' + F.usu + '.</p>';
       $('efLista').querySelectorAll('[data-efs]').forEach(c => c.onchange = () => { const x = CAT.find(y => y.nombre === c.dataset.efs); if (c.checked) F.sel[x.nombre] = x; else delete F.sel[x.nombre]; total(); });
       total(); };
-    const total = () => { const it = Object.values(F.sel); $('efTot').innerHTML = it.length ? '<div class="aviso info" style="margin:0">' + it.length + ' servicio(s) · <b>' + pesos(it.reduce((a, x) => a + (Number(x.precio) || 0), 0)) + '</b></div>' : ''; };
+    const total = async () => { const it = Object.values(F.sel), cob = it.reduce((a, x) => a + (Number(x.precio) || 0), 0);
+      $('efTot').innerHTML = it.length ? '<div class="aviso info" style="margin:0">' + it.length + ' servicio(s) · <b>Cobrar al paciente: ' + pesos(cob) + '</b><span id="efLiq"></span></div>' : '';
+      if (it.length && window.procLiqPrevia) { const L = await window.procLiqPrevia(seccion, it, F.usu); const el = $('efLiq'); if (el && L) el.innerHTML = '<br>👨‍⚕️ Se le liquida al especialista' + (L.profesional ? ' (' + esc(L.profesional) + ')' : '') + ': <b>' + pesos(L.total) + '</b>' + (L.pendientes ? ' <span style="color:#c46200">+ ' + L.pendientes + ' por definir</span>' : ''); } };
     const cargar = async () => { const { data } = await sb.from('servicios').select('nombre,precio,valor_hoja').eq('activo', true).eq('seccion', seccion).eq('tipo_usuario', F.usu).order('nombre').then(r => r, () => ({}));
       const RP = ESP_PROPIOS[seccion]; CAT = (data || []).filter(x => !/\[2\]\s*$/.test(x.nombre) || x.precio != null).map(x => ({ nombre: x.nombre, precio: x.precio == null ? null : (F.usu === 'TTP' && Number(x.precio) <= 1 ? 0 : Number(x.precio)), valor_hoja: x.valor_hoja, propio: !!(RP && RP.test(String(x.nombre).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase())) })).sort((a, b) => (b.propio - a.propio) || a.nombre.localeCompare(b.nombre)); F.sel = {}; pintar(); };
     const ponUsu = k => { F.usu = k; chips('efUsu', USUARIOS, F.usu, ponUsu); cargar(); };
@@ -475,7 +477,7 @@
       let ttpPend = false, motivo = null; if (F.usu === 'TTP') { const t = F.ttp; if (!t) { ttpPend = true; motivo = 'no aparece en Usuarios TTP'; } else if (String(t.estado || '').toLowerCase() !== 'activos') { ttpPend = true; motivo = 'estado ' + (t.estado || ''); } else if (t.meses_mora) { ttpPend = true; motivo = 'en mora: ' + t.meses_mora + ' mes(es)'; } }
       const v = it.reduce((a, x) => a + (Number(x.precio) || 0), 0);
       const fila = { fecha: hoyISO(), seccion, documento: doc, paciente: nom, tipo_usuario: F.usu, forma_pago: F.pago, servicios: it.map(x => x.nombre), items: it.map(x => ({ nombre: x.nombre, precio: x.precio, valor_hoja: x.valor_hoja })),
-        valor: v, efectivo: F.pago === 'EFECTIVO' ? v : 0, transferencia: F.pago === 'TRANSFERENCIA' ? v : 0, ttp_pendiente: ttpPend, ttp_motivo: motivo, nota: C.vista ? 'Registrado por gerencia' : null, registrado_por: C.vista ? C.vista.nombre : YO.nombre };
+        valor: v, efectivo: F.pago === 'EFECTIVO' ? v : 0, transferencia: F.pago === 'TRANSFERENCIA' ? v : 0, ttp_pendiente: ttpPend, ttp_motivo: motivo, nota: C.vista ? 'Registrado por gerencia' : null, registrado_por: C.vista ? C.vista.nombre : YO.nombre, cita_codigo: window.CZ_CITA_PEND || null };
       if (window.procAntesDeGuardar && !(await window.procAntesDeGuardar(fila))) return;
       $('efGuardar').disabled = true; const { error } = await sb.from('atenciones').insert(fila); $('efGuardar').disabled = false;
       if (error) return msg('efMsg', 'No se guardó: ' + esc(error.message), 'mal');
@@ -574,7 +576,7 @@
       const v = F.item.precio;
       const fila = { fecha, seccion: 'CONSULTA', documento: doc, paciente: nom, tipo_usuario: F.usu, forma_pago: F.pago, servicios: [F.item.nombre], items: [{ nombre: F.item.nombre, precio: v, valor_hoja: F.item.valor_hoja }],
         valor: v, efectivo: F.pago === 'EFECTIVO' ? v : 0, transferencia: F.pago === 'TRANSFERENCIA' ? v : 0, ttp_pendiente: ttpPend, ttp_motivo: motivo,
-        nota: [F.t === 'LE' ? (F.leOrig === 'AMI' ? 'Exámenes hechos en AMI SALUD' : 'Exámenes de otro laboratorio') : null, C.vista ? 'Registrado por gerencia' : null].filter(Boolean).join(' · ') || null, registrado_por: C.vista ? C.vista.nombre : YO.nombre };
+        nota: [F.t === 'LE' ? (F.leOrig === 'AMI' ? 'Exámenes hechos en AMI SALUD' : 'Exámenes de otro laboratorio') : null, C.vista ? 'Registrado por gerencia' : null].filter(Boolean).join(' · ') || null, registrado_por: C.vista ? C.vista.nombre : YO.nombre, cita_codigo: window.CZ_CITA_PEND || null };
       $('cfGuardar').disabled = true;
       const { error } = await sb.from('atenciones').insert(fila);
       $('cfGuardar').disabled = false;
@@ -1058,6 +1060,23 @@
     /* Al guardar una consulta o laboratorio que venía de una cita, la cita queda como atendida */
     window.czMarcarCita = async function (pago) { const cod = window.CZ_CITA_PEND; if (!cod) return; window.CZ_CITA_PEND = null;
       try { const c = (typeof citaPor === 'function' && citaPor(cod)) || (await sb.from('citas').select('*').eq('codigo', cod).maybeSingle()).data; if (c && typeof marcarCitaAtendida === 'function') await marcarCitaAtendida(c, pago); } catch (e) {} };
+  })();
+
+  /* v120: aviso en recepción cuando el médico o especialista llama a un paciente («📢 Llamar») */
+  (function avisoLlamados() {
+    const arr = setInterval(() => { try { if (typeof YO === 'undefined' || !YO || !YO.rol) return; } catch (e) { return; } clearInterval(arr);
+      if (/MEDICO|ESPECIALISTA|LABORATORIO|CALIDAD/.test(YO.rol)) return;
+      const vistos = {};
+      const sonar = () => { try { const a = new (window.AudioContext || window.webkitAudioContext)(); [0, 0.35].forEach(t => { const o = a.createOscillator(), g = a.createGain(); o.frequency.value = 880; o.connect(g); g.connect(a.destination); g.gain.setValueAtTime(0.25, a.currentTime + t); g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + t + 0.3); o.start(a.currentTime + t); o.stop(a.currentTime + t + 0.3); }); } catch (e) {} };
+      const mostrar = x => { const k = x.id + '|' + x.llamado_en; if (vistos[k]) return; vistos[k] = 1;
+        if (Date.now() - new Date(x.llamado_en).getTime() > 120000) return;
+        let d = document.getElementById('czLlamado'); if (!d) { d = document.createElement('div'); d.id = 'czLlamado'; d.style.cssText = 'position:fixed;top:70px;left:50%;transform:translateX(-50%);z-index:99999;background:#c46200;color:#fff;border-radius:16px;padding:18px 26px;box-shadow:0 10px 40px rgba(0,0,0,.35);font-size:20px;max-width:92vw;text-align:center'; document.body.appendChild(d); }
+        d.innerHTML = '📢 <b>' + esc(x.paciente || 'Paciente') + '</b>, por favor pase al <b>' + esc(x.consultorio || 'consultorio') + '</b><br><button style="margin-top:10px;background:#fff;color:#c46200;border:0;border-radius:10px;padding:8px 18px;font-weight:800;cursor:pointer" onclick="this.parentNode.remove()">Listo, ya le avisé</button>';
+        sonar(); try { if (window.speechSynthesis) { const u = new SpeechSynthesisUtterance(String(x.paciente || '').toLowerCase().split(' ').slice(0, 3).join(' ') + ', por favor pase al ' + (x.consultorio || 'consultorio')); u.lang = 'es-CO'; speechSynthesis.speak(u); } } catch (e) {}
+        try { if (window.Notification && Notification.permission === 'granted') new Notification('📢 Llamado a consultorio', { body: (x.paciente || '') + ' · ' + (x.consultorio || '') }); } catch (e) {} };
+      sb.channel('llamados').on('postgres_changes', { event: 'UPDATE', schema: 'ami360', table: 'atenciones' }, ev => { const n = ev.new || {}; if (n.llamado_en && n.consultorio && /Consultorio de/i.test(n.consultorio)) mostrar(n); }).subscribe();
+      try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {}
+    }, 700);
   })();
   window.cuadrosEntrar = function () { estilos(); barra(); pintar(); };
   /* Si la app abrió antes de que cargara este archivo: poner los botones y pintar los cuadros cuando ya haya usuario */

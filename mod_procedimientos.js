@@ -168,6 +168,15 @@
   }
 
   /* Gancho al registrar una atención (index.html → bGuardar). Devuelve false si la persona tocó «Volver». */
+  /* v120: vista previa de lo que se le liquida al especialista, antes de guardar el cobro */
+  window.procLiqPrevia = async function (seccion, items, tipo) {
+    try { const noms = [...new Set(items.map(i => i.nombre))]; if (!noms.length || SEC_ESP.indexOf(seccion) < 0) return null;
+      const [{ data: R }, { data: E }] = await Promise.all([sb.from('proc_liq').select('*').in('nombre', noms), sb.from('especialidades').select('nombre,profesional').eq('activa', true)]);
+      P.R = P.R.filter(r => noms.indexOf(r.nombre) < 0).concat(R || []);
+      const espDeSec = Object.keys(typeof ACI_MAPA !== 'undefined' ? ACI_MAPA : {}).find(k => ACI_MAPA[k] === seccion), prof = ((E || []).find(e => e.nombre === espDeSec) || {}).profesional || '';
+      let tot = 0, pend = 0; items.forEach(it => { const r = regla(seccion, it.nombre, prof, tipo); if (!r) pend++; else tot += r.tipo === 'FIJO' ? n(r.valor) : r.tipo === 'PORC' ? Math.round(n(it.precio) * n(r.valor) / 100) : 0; });
+      return { total: tot, pendientes: pend, profesional: prof };
+    } catch (e) { return null; } };
   window.procAntesDeGuardar = async function (fila) {
     try {
       const items = fila.items || []; if (!items.length) return true;
