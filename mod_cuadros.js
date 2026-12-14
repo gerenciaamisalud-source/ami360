@@ -21,7 +21,8 @@
     ['dia', '☷', 'Atenciones de hoy', 'Todo lo registrado hoy', 'v'],
     ['especialistas', '👩‍⚕️', 'Especialistas', 'Fechas y horarios de especialistas', 'v'],
     ['procs', '🧴', 'Procedimientos propios', 'Procedimientos que no están en Manager', 'v'],
-    ['lab', '⚗', 'Laboratorio', 'Exámenes, remisiones y resultados', 'a'],
+    ['labdia', '🔬', 'Comandas del laboratorio', 'Tubos, remisiones y firmas', 'a'],
+    ['lab', '⚗', 'Laboratorio (resultados y entregas)', 'Entregas, avisos y resultados', 'a'],
     ['ttp', '♙', 'Usuarios TTP', 'Consultar tarjetas y registrar pagos', 'n'],
     ['pagosl', '💳', 'Pagos TTP en línea', 'Pagos que llegan por Mercado Pago', 'n'],
     ['afiliaciones', '📝', 'Afiliaciones TTP', 'Solicitudes de afiliación en línea', 'n'],
@@ -104,6 +105,14 @@
     const misPag = (pag && pag.data || []).filter(p => !p.anulado && primerNombre(p.registrado_por).toUpperCase() === primerNombre(nombreVista()).toUpperCase());
     let pi = 1;
     const k = (ico, t, v, sub, c, ir, extra) => out.push('<div class="cz-k p' + (((pi++) % 6) + 1) + ' ' + (c || '') + '" data-ico="' + ico + '" data-czir="' + ir + '"' + (extra ? ' data-czhoy="1"' : '') + '><i>' + ico + '</i><span>' + t + '</span><b>' + v + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>');
+    const soloLab = YO.rol === 'LABORATORIO';
+    if (soloLab) {
+      const lq = await sb.from('lab_flujo').select('documento,muestra_en,procesado_en').eq('fecha', hoyISO()).not('enviado_en', 'is', null).then(r => r, () => ({})); const LQ = lq && lq.data || [];
+      out.push('<div class="cz-k p3" data-ico="🔬" data-czlabd="1"><i>🔬</i><span>Comandas del laboratorio</span><b>' + LQ.length + ' paciente' + (LQ.length === 1 ? '' : 's') + '</b><small>' + LQ.filter(x => !x.muestra_en).length + ' por firmar la muestra · ' + LQ.filter(x => !x.procesado_en).length + ' sin procesar</small></div>');
+      const lp = await sb.from('lab_examenes').select('id', { count: 'exact', head: true }).eq('resultado', 'EN PROCESO').then(r => r, () => ({}));
+      out.push('<div class="cz-k p2" data-ico="⚗"><i>⚗</i><span>Exámenes en proceso</span><b>' + (lp && lp.count || 0) + '</b><small>Por entregar resultado</small></div>');
+      return out.join('');
+    }
     const cj = await misCajas(1);
     out.push('<div class="cz-k p1 verde" data-ico="🗃️" data-czcaja="1"><i>🗃️</i><span>Caja del día</span><b>' + (cj.hoy ? pesos(cj.hoy.valor) : 'Sin registrar') + '</b><small>' + (cj.hoy ? 'Base con que inicié hoy' : 'Toque para registrar su caja de hoy') + '</small></div>');
     const lb = await labsDe(hoyISO());
@@ -129,7 +138,7 @@
   }
 
   function mods() {
-    return MODS.filter(m => puedeVer(m[0])).map(m => {
+    return MODS.filter(m => m[0] === 'labdia' ? puedeVer('lab') : puedeVer(m[0])).map(m => {
       const be = BADGES[m[0]] && $(BADGES[m[0]]), n = be && !be.classList.contains('oculto') ? be.textContent.trim() : '';
       return '<button class="cz-m ' + m[4] + '" data-ico="' + m[1] + '" data-czir="' + m[0] + '">' + (n && n !== '0' ? '<span class="bd">' + esc(n) + '</span>' : '') + '<span class="ic">' + m[1] + '</span><b>' + esc(m[2]) + '</b><small>' + esc(m[3]) + '</small></button>';
     }).join('');
@@ -165,7 +174,9 @@
     el.querySelectorAll('[data-czlab]').forEach(b => b.onclick = () => labsVista(hoyISO()));
     el.querySelectorAll('[data-czcons]').forEach(b => b.onclick = () => consVista(hoyISO(), null));
     el.querySelectorAll('[data-czlabd]').forEach(b => b.onclick = () => labDia(hoyISO(), 'muestras'));
-    el.querySelectorAll('[data-czir]').forEach(b => b.onclick = () => { if (b.dataset.czhoy) window.LIQ_FECHA_IR = hoyISO(); irA(b.dataset.czir); });
+    el.querySelectorAll('[data-czir="labdia"]').forEach(b => b.setAttribute('data-czlabd', '1'));
+    el.querySelectorAll('[data-czlabd]').forEach(b => b.onclick = () => labDia(hoyISO(), 'muestras'));
+    el.querySelectorAll('[data-czir]:not([data-czir="labdia"])').forEach(b => b.onclick = () => { if (b.dataset.czhoy) window.LIQ_FECHA_IR = hoyISO(); irA(b.dataset.czir); });
   }
   /* ===== CAJA DEL DÍA (v75): cada persona registra a mano la base con que inicia; gerencia ve la de todas.
      Se guarda en la tabla «caja» como tipo BASE (la misma que lee la liquidación). Hoy 14 dic 2026 es el día 0. ===== */
@@ -182,7 +193,7 @@
   const esMio = (cajero, nombre) => { const c = norm(cajero), n = norm(nombre), p1 = norm(String(nombre || '').split(/\s+/)[0]); return !!c && (c === n || (p1.length >= 3 && c.indexOf(p1) >= 0)); };
   async function labsDe(fecha) {
     const [{ data, error }, at] = await Promise.all([
-      sb.from('lab_examenes').select('id,fecha,documento,paciente,examen,resultado,factura,cajero,valor,valor_hoja,origen,remision,atencion_id,manager_ref').eq('fecha', fecha).neq('resultado', 'ANULADO').order('id').then(r => r, e => ({ error: e })),
+      sb.from('lab_examenes').select('id,fecha,documento,paciente,examen,resultado,factura,cajero,valor,valor_hoja,origen,remision,atencion_id,manager_ref,tubo,utilizo_tubo,laboratorio_ext').eq('fecha', fecha).neq('resultado', 'ANULADO').order('id').then(r => r, e => ({ error: e })),
       sb.from('atenciones').select('id,registrado_por,tipo_usuario,forma_pago,items').eq('fecha', fecha).eq('seccion', 'LABORATORIO').neq('estado', 'ANULADA').then(r => r, () => ({}))]);
     const fl = await sb.from('lab_flujo').select('*').eq('fecha', fecha).then(r => r, () => ({})); const FL = {}; (fl && fl.data || []).forEach(x => FL[x.documento] = x);
     if (error) return { error, pacientes: [], n: 0 };
@@ -354,67 +365,128 @@
       if (await paso(fecha, p.documento, 'AUTORIZAR')) { toast('🔓 Autorizado'); recargar(); } });
   }
 
-  /* Comanda imprimible: un paciente por hoja, exámenes propios y de remisión aparte */
+  /* ===== v84 · Tubos, remisión y firmas digitales del laboratorio ===== */
+  const TUBOS = [['ROJO', '#d93025'], ['LILA', '#8e44ad'], ['AMARILLO', '#e0b000'], ['AZUL', '#1e6fd9']];
+  const esRem = x => x.remision === true;
+  const tubosDe = L => [...new Set(L.filter(x => x.utilizo_tubo && x.tubo).map(x => x.tubo))];
+
+  /* Recuadro para firmar con el dedo o el mouse. Devuelve la imagen (PNG) o null si cancela */
+  function pedirFirma(titulo, quien) {
+    return new Promise(res => {
+      const d = document.createElement('div');
+      d.style.cssText = 'position:fixed;inset:0;background:#05221ccc;z-index:9000;display:grid;place-items:center;padding:14px';
+      d.innerHTML = '<div class="card" style="max-width:560px;width:100%;margin:0"><h3 style="margin:0 0 4px;color:var(--v)">✍️ ' + esc(titulo) + '</h3><p class="muted" style="margin:0 0 8px">Firma de <b>' + esc(quien || '') + '</b>. Firme con el dedo o con el mouse dentro del recuadro.</p>' +
+        '<canvas id="fmC" width="520" height="200" style="width:100%;height:200px;border:2px dashed #0f6f5c;border-radius:14px;background:#fff;touch-action:none"></canvas>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn" id="fmOk">Firmar y guardar</button><button class="btn sec" id="fmBorrar">Borrar</button><button class="btn sec" id="fmX">Cancelar</button></div><div id="fmMsg"></div></div>';
+      document.body.appendChild(d);
+      const c = d.querySelector('#fmC'), x = c.getContext('2d'); let pinta = false, trazos = 0;
+      x.lineWidth = 2.6; x.lineCap = 'round'; x.strokeStyle = '#0b2f8a';
+      const pos = e => { const r = c.getBoundingClientRect(), t = e.touches ? e.touches[0] : e; return [(t.clientX - r.left) * c.width / r.width, (t.clientY - r.top) * c.height / r.height]; };
+      const ini = e => { e.preventDefault(); pinta = true; trazos++; const [a, b] = pos(e); x.beginPath(); x.moveTo(a, b); };
+      const mov = e => { if (!pinta) return; e.preventDefault(); const [a, b] = pos(e); x.lineTo(a, b); x.stroke(); };
+      const fin = () => { pinta = false; };
+      c.addEventListener('pointerdown', ini); c.addEventListener('pointermove', mov); window.addEventListener('pointerup', fin);
+      d.querySelector('#fmBorrar').onclick = () => { x.clearRect(0, 0, c.width, c.height); trazos = 0; };
+      d.querySelector('#fmX').onclick = () => { window.removeEventListener('pointerup', fin); d.remove(); res(null); };
+      d.querySelector('#fmOk').onclick = () => { if (!trazos) { d.querySelector('#fmMsg').innerHTML = '<div class="aviso mal">Firme dentro del recuadro.</div>'; return; }
+        const img = c.toDataURL('image/png'); window.removeEventListener('pointerup', fin); d.remove(); res(img); };
+    });
+  }
+
+  /* Comanda: un paciente por hoja; tubos y remisión como los marcó el laboratorio; firmas si ya las hay */
   function imprimirComandas(fecha, lista) {
     const w = window.open('', '_blank'); if (!w) return toast('Permita las ventanas emergentes para imprimir.');
     const e = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const fec = new Date(fecha + 'T12:00:00').toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-    const esRem = x => !!(x.remision || x.laboratorio_ext);
-    const tabla = (L, rem) => '<table><tr><th style="width:26px">✓</th><th>Examen</th><th>Tubo</th>' + (rem ? '<th>Laboratorio</th>' : '') + '</tr>' + L.map(x => '<tr><td class="ck"></td><td>' + e(x.examen) + '</td><td>' + e(x.tubo || '') + '</td>' + (rem ? '<td>' + e(x.laboratorio_ext || '') + '</td>' : '') + '</tr>').join('') + '</table>';
-    const hoja = c => { const f = c.f || {}, L = c.L || [], P = L.filter(x => !esRem(x)), R = L.filter(esRem);
+    const hh = t => t ? new Date(t).toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' }) : '';
+    const caja = on => '<span class="cb">' + (on ? 'X' : '') + '</span>';
+    const hoja = c => { const f = c.f || {}, L = c.L || [], tb = tubosDe(L);
+      const firma = (img, quien, cuando, txt) => '<div>' + (img ? '<img src="' + img + '" alt="">' : '<div class="sinf"></div>') + '<b>' + e(txt) + '</b><br><small>' + e(quien || 'Nombre') + (cuando ? ' · ' + hh(cuando) : ' y hora') + '</small></div>';
       return '<section><div class="cab"><div><b class="marca">AMI SALUD IPS</b><br><small>Carrera 4 # 6-23, Anserma, Caldas</small></div><div class="der"><b class="tit">COMANDA DE LABORATORIO</b><br><small>' + e(fec) + '</small></div></div>' +
-        '<table class="dat"><tr><th>Paciente</th><td><b>' + e(c.paciente) + '</b></td><th>Cédula</th><td>' + e(c.documento) + '</td></tr><tr><th>Envió</th><td>' + e(f.enviado_por || '') + '</td><th>Hora de envío</th><td>' + (f.enviado_en ? new Date(f.enviado_en).toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' }) : '') + '</td></tr></table>' +
-        '<h3>🧪 Exámenes que procesa AMI SALUD (' + P.length + ')</h3>' + (P.length ? tabla(P, false) : '<p class="m">Ninguno.</p>') +
-        '<h3>📦 Exámenes de remisión (' + R.length + ')</h3>' + (R.length ? tabla(R, true) : '<p class="m">Ninguno.</p>') +
-        '<div class="firmas"><div>Toma de muestra<br><small>Nombre y hora</small></div><div>Recibe en laboratorio<br><small>Nombre y hora</small></div></div></section>'; };
+        '<table class="dat"><tr><th>Paciente</th><td><b>' + e(c.paciente) + '</b></td><th>Cédula</th><td>' + e(c.documento) + '</td></tr><tr><th>Envió</th><td>' + e(f.enviado_por || '') + '</td><th>Hora de envío</th><td>' + hh(f.enviado_en) + '</td></tr></table>' +
+        '<table><tr><th>Examen</th>' + TUBOS.map(t => '<th class="c">' + t[0].charAt(0) + t[0].slice(1).toLowerCase() + '</th>').join('') + '<th class="c">Remisión</th><th>Laboratorio</th></tr>' +
+        L.map(x => '<tr><td>' + e(x.examen) + '</td>' + TUBOS.map(t => '<td class="c">' + caja(x.utilizo_tubo && x.tubo === t[0]) + '</td>').join('') + '<td class="c">' + caja(esRem(x)) + '</td><td>' + e(esRem(x) ? (x.laboratorio_ext || '') : '') + '</td></tr>').join('') + '</table>' +
+        '<p class="m">Tubos usados: <b>' + (tb.length ? tb.map(t => t.charAt(0) + t.slice(1).toLowerCase()).join(', ') : '—') + '</b> · Exámenes: <b>' + L.length + '</b> · De remisión: <b>' + L.filter(esRem).length + '</b></p>' +
+        '<div class="firmas">' + firma(f.firma_muestra, f.muestra_por, f.muestra_en, 'Toma de muestra') + firma(f.firma_proceso, f.procesado_por, f.procesado_en, 'Bacterióloga · procesado') + '</div></section>'; };
     w.document.write('<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Comandas ' + e(fecha) + '</title><style>' +
       'body{font-family:system-ui,Arial,sans-serif;color:#12312b;margin:0}section{padding:16px 22px;page-break-after:always;max-width:780px;margin:auto}section:last-child{page-break-after:auto}' +
       '.cab{display:flex;justify-content:space-between;border-bottom:3px solid #0f6f5c;padding-bottom:6px;margin-bottom:8px}.marca{color:#0f6f5c;font-size:20px}.tit{font-size:16px}.der{text-align:right}' +
-      'table{width:100%;border-collapse:collapse;margin:4px 0 8px}td,th{border:1px solid #b9cfc9;padding:5px 7px;font-size:13px;text-align:left}th{background:#eef6f3}.dat th{width:110px}.ck{width:26px}' +
-      'h3{margin:10px 0 2px;font-size:14px;color:#0f6f5c}.m{margin:2px 0;color:#667}.firmas{display:flex;gap:30px;margin-top:34px}.firmas div{flex:1;border-top:1px solid #12312b;padding-top:4px;font-size:13px;text-align:center}' +
+      'table{width:100%;border-collapse:collapse;margin:4px 0 8px}td,th{border:1px solid #b9cfc9;padding:5px 7px;font-size:13px;text-align:left}th{background:#eef6f3}.dat th{width:110px}.c{text-align:center;width:62px}' +
+      '.cb{display:inline-grid;place-items:center;width:18px;height:18px;border:1.6px solid #12312b;border-radius:3px;font-weight:900;font-size:13px}.m{margin:2px 0;font-size:13px}' +
+      '.firmas{display:flex;gap:30px;margin-top:22px}.firmas div{flex:1;text-align:center;font-size:13px}.firmas img{height:70px;display:block;margin:0 auto;border-bottom:1px solid #12312b;width:100%;object-fit:contain}.sinf{height:70px;border-bottom:1px solid #12312b}' +
       '@media print{section{padding:8px 4px}}</style></head><body>' + lista.map(hoja).join('') + '<script>window.onload=()=>window.print()<\/script></body></html>');
     w.document.close();
   }
 
-  /* Pantalla del laboratorio (Lina: muestras y tubos · bacterióloga: resultados y procesado) */
+  /* Pantalla del laboratorio (Lina: comanda con tubos, remisión y firma · bacterióloga: resultados y firma) */
   async function labDia(fecha, pest) {
     const sec = $('t-cuadros'); window.scrollTo(0, 0); document.body.classList.add('fuera-cuadros');
     const fTxt = new Date(fecha + 'T12:00:00').toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
     const mover = n => { const d = new Date(fecha + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
     sec.innerHTML = '<div class="cz-hero"><div style="font-size:40px">🔬</div><div><h2>Laboratorio del día</h2><p>' + esc(fTxt) + '</p></div><button class="cz-salir" id="czVolver">⬅ Mis cuadros</button></div>' +
       '<div class="card" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn sec peq" id="ldAnt">◀ Día anterior</button><input type="date" id="ldF" value="' + fecha + '" max="' + hoyISO() + '" style="max-width:180px"><button class="btn sec peq" id="ldSig"' + (fecha >= hoyISO() ? ' disabled' : '') + '>Día siguiente ▶</button>' +
-      '<span style="margin-left:auto;display:flex;gap:6px"><button class="btn' + (pest === 'muestras' ? '' : ' sec') + ' peq" id="ldMu">🩸 Muestras y tubos</button><button class="btn' + (pest === 'resultados' ? '' : ' sec') + ' peq" id="ldRe">📄 Resultados</button></span></div><div id="ldBox"><div class="card"><p class="muted">Cargando…</p></div></div>';
+      '<span style="margin-left:auto;display:flex;gap:6px"><button class="btn' + (pest === 'muestras' ? '' : ' sec') + ' peq" id="ldMu">🩸 Comandas y muestras</button><button class="btn' + (pest === 'resultados' ? '' : ' sec') + ' peq" id="ldRe">📄 Resultados</button></span></div><div id="ldBox"><div class="card"><p class="muted">Cargando…</p></div></div>';
     $('czVolver').onclick = () => irA('cuadros');
     $('ldAnt').onclick = () => labDia(mover(-1), pest); $('ldSig').onclick = () => labDia(mover(1), pest); $('ldF').onchange = e => e.target.value && labDia(e.target.value, pest);
     $('ldMu').onclick = () => labDia(fecha, 'muestras'); $('ldRe').onclick = () => labDia(fecha, 'resultados');
     const tok = C.tok = (C.tok || 0) + 1;
-    const [fl, ex] = await Promise.all([sb.from('lab_flujo').select('*').eq('fecha', fecha).not('enviado_en', 'is', null).order('enviado_en'),
-      sb.from('lab_examenes').select('id,documento,paciente,examen,resultado,tubo,utilizo_tubo,remision,laboratorio_ext,costo_remision,costo_estado').eq('fecha', fecha).neq('resultado', 'ANULADO').order('id')]);
+    const [fl, ex, lc] = await Promise.all([sb.from('lab_flujo').select('*').eq('fecha', fecha).not('enviado_en', 'is', null).order('enviado_en'),
+      sb.from('lab_examenes').select('id,documento,paciente,examen,cod,resultado,tubo,utilizo_tubo,remision,laboratorio_ext,costo_remision,costo_estado').eq('fecha', fecha).neq('resultado', 'ANULADO').order('id'),
+      sb.from('lab_costos').select('cod,costo,laboratorio').then(r => r, () => ({}))]);
     const box = $('ldBox');
     if (tok !== C.tok || !box) return;
     if (fl.error || ex.error) { box.innerHTML = '<div class="aviso mal">No se pudo leer: ' + esc((fl.error || ex.error).message) + '</div>'; return; }
     const F = fl.data || [], E = {}; (ex.data || []).forEach(x => (E[x.documento] = E[x.documento] || []).push(x));
-    if (!F.length) { box.innerHTML = '<div class="card"><p class="muted" style="margin:0">Recepción todavía no ha enviado pacientes al laboratorio este día.</p></div>'; return; }
-    const pagar = x => Number(x.costo_remision) || 0;
-    const totPagar = F.reduce((t, f) => t + (E[f.documento] || []).reduce((a, x) => a + pagar(x), 0), 0);
+    const COS = {}, LABS = new Set(['Laboratorio de referencia']); (lc && lc.data || []).forEach(c => { COS[String(c.cod || '').toUpperCase()] = c; if (c.laboratorio) LABS.add(c.laboratorio); });
+    const costo = x => { if (!esRem(x)) return 0; if (Number(x.costo_remision)) return Number(x.costo_remision); const c = COS[String(x.cod || '').toUpperCase()] || COS[String(x.examen || '').toUpperCase().trim()]; return c ? Number(c.costo) || 0 : 0; };
+    if (!F.length) { box.innerHTML = '<div class="card"><p class="muted" style="margin:0">Recepción todavía no ha enviado comandas al laboratorio este día.</p></div>'; return; }
+    const todosL = F.flatMap(f => E[f.documento] || []);
+    const tubosDia = {}; F.forEach(f => tubosDe(E[f.documento] || []).forEach(t => tubosDia[t] = (tubosDia[t] || 0) + 1));
+    const totPagar = todosL.reduce((a, x) => a + costo(x), 0);
     const cab = pest === 'muestras'
-      ? '<div class="cz-kpis" style="margin-bottom:12px"><div class="cz-k p3" data-ico="🧑"><i>🧑</i><span>Pacientes enviados</span><b>' + F.length + '</b></div><div class="cz-k p4" data-ico="🩸"><i>🩸</i><span>Sin muestra</span><b>' + F.filter(f => !f.muestra_en).length + '</b></div><div class="cz-k p2" data-ico="💸"><i>💸</i><span>A pagar al laboratorio</span><b>' + pesos(totPagar) + '</b><small>Costo de remisión (no lo que se cobra)</small></div></div>'
+      ? '<div class="cz-kpis" style="margin-bottom:12px"><div class="cz-k p3" data-ico="🧑"><i>🧑</i><span>Comandas</span><b>' + F.length + '</b><small>' + F.filter(f => !f.muestra_en).length + ' sin firmar la muestra</small></div>' +
+        '<div class="cz-k p5" data-ico="🧪"><i>🧪</i><span>Tubos del día</span><b>' + Object.values(tubosDia).reduce((a, b) => a + b, 0) + '</b><small>' + (TUBOS.filter(t => tubosDia[t[0]]).map(t => tubosDia[t[0]] + ' ' + t[0].toLowerCase()).join(' · ') || 'sin marcar') + '</small></div>' +
+        '<div class="cz-k p2" data-ico="📦"><i>📦</i><span>De remisión</span><b>' + todosL.filter(esRem).length + '</b><small>A pagar al laboratorio: ' + pesos(totPagar) + '</small></div></div>'
       : '<div class="cz-kpis" style="margin-bottom:12px"><div class="cz-k p3" data-ico="🧑"><i>🧑</i><span>Pacientes</span><b>' + F.length + '</b></div><div class="cz-k p1" data-ico="✅"><i>✅</i><span>Procesados</span><b>' + F.filter(f => f.procesado_en).length + '</b></div><div class="cz-k p2" data-ico="⏳"><i>⏳</i><span>Por procesar</span><b>' + F.filter(f => !f.procesado_en).length + '</b></div></div>';
-    box.innerHTML = (pest === 'muestras' ? '<div style="display:flex;justify-content:flex-end;margin-bottom:10px"><button class="btn" id="ldComTodas">🖨️ Imprimir todas las comandas (' + F.length + ')</button></div>' : '') + cab + F.map((f, i) => { const L = E[f.documento] || [], sub = L.reduce((a, x) => a + pagar(x), 0);
-      const tabla = pest === 'muestras'
-        ? '<table style="margin-top:8px"><tr><th>Examen</th><th>Tubo</th><th>Laboratorio</th><th class="der">A pagar</th></tr>' + L.map(x => '<tr><td>' + esc(x.examen) + '</td><td>' + esc(x.tubo || (x.utilizo_tubo ? 'Sí' : '—')) + '</td><td>' + (x.remision || x.laboratorio_ext ? esc(x.laboratorio_ext || 'Remitido') : '<span class="muted">Propio</span>') + '</td><td class="der">' + (x.costo_estado === 'PENDIENTE' && !pagar(x) ? '<span class="muted">sin tarifa</span>' : pesos(pagar(x))) + '</td></tr>').join('') + '<tr><th colspan="3">Total a pagar al laboratorio</th><th class="der">' + pesos(sub) + '</th></tr></table>'
-        : '<div style="margin-top:8px">' + L.map((x, j) => '<label style="display:flex;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid #eef3f1"><input type="checkbox" data-ldpen="' + i + '" value="' + esc(x.examen) + '"' + (f.procesado_en ? ' disabled' : '') + ((f.pendientes || '').indexOf(x.examen) >= 0 ? ' checked' : '') + '><span style="flex:1">' + esc(x.examen) + (x.remision || x.laboratorio_ext ? ' <span class="muted" style="font-size:12px">· remisión ' + esc(x.laboratorio_ext || '') + '</span>' : '') + '</span><span class="muted" style="font-size:12px">marcar si queda pendiente</span></label>').join('') + '</div>';
-      const acc = pest === 'muestras'
-        ? '<button class="btn sec peq" data-ldcom="' + i + '">🖨️ Comanda</button>' + (f.muestra_en ? chipF('🩸 Muestra tomada ' + hora(f.muestra_en) + ' · ' + primerNombre(f.muestra_por), '#6a3fb0') : '<button class="btn peq" data-ldmu="' + i + '">🩸 Muestra tomada</button>')
-        : (f.procesado_en ? chipF('✅ Procesado ' + hora(f.procesado_en) + ' · ' + primerNombre(f.procesado_por), '#0f6f5c') : '<button class="btn peq" data-ldpr="' + i + '">📄 Cargar PDF y marcar procesado</button>');
-      return '<div class="card" style="border-left:6px solid ' + (pest === 'muestras' ? '#6a3fb0' : '#0f6f5c') + ';padding:14px 16px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><div><b style="font-size:16.5px">' + (i + 1) + '. ' + esc(f.paciente || '') + '</b><br><span class="muted">C.C. ' + esc(f.documento) + ' · enviado ' + hora(f.enviado_en) + (f.enviado_por ? ' por ' + esc(primerNombre(f.enviado_por)) : '') + '</span></div><span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span style="background:#1c5d93;color:#fff;border-radius:20px;padding:4px 12px;font-weight:800">' + L.length + (L.length === 1 ? ' examen' : ' exámenes') + '</span>' + acc + '</span></div>' + tabla +
-        (pest === 'resultados' && f.pendientes ? '<div class="aviso nar" style="margin-top:8px">⏳ Pendiente: ' + esc(f.pendientes) + '</div>' : '') + '</div>'; }).join('');
+    const tuboBtn = (x, cerrado) => TUBOS.map(t => { const on = x.utilizo_tubo && x.tubo === t[0];
+      return '<button type="button" title="Tubo ' + t[0].toLowerCase() + '" data-ldtb="' + x.id + '" data-t="' + t[0] + '"' + (cerrado ? ' disabled' : '') + ' style="width:34px;height:34px;border-radius:9px;border:2.5px solid ' + t[1] + ';background:' + (on ? t[1] : '#fff') + ';color:' + (on ? '#fff' : t[1]) + ';font-weight:900;font-size:16px;cursor:' + (cerrado ? 'default' : 'pointer') + '">' + (on ? 'X' : '') + '</button>'; }).join(' ');
+    box.innerHTML = (pest === 'muestras' ? '<div style="display:flex;justify-content:flex-end;margin-bottom:10px"><button class="btn" id="ldComTodas">🖨️ Imprimir todas las comandas (' + F.length + ')</button></div>' : '') + cab +
+      '<div class="card" style="padding:8px 14px;margin-bottom:10px"><span class="muted">Tubos: </span>' + TUBOS.map(t => '<span style="display:inline-flex;align-items:center;gap:4px;margin-right:12px"><span style="width:14px;height:14px;border-radius:4px;background:' + t[1] + ';display:inline-block"></span>' + t[0].charAt(0) + t[0].slice(1).toLowerCase() + '</span>').join('') + '<span class="muted">· Si varios exámenes salen del mismo tubo, marque el mismo color: cuenta como un solo tubo.</span></div>' +
+      F.map((f, i) => { const L = E[f.documento] || [], cerrado = !!f.muestra_en, tb = tubosDe(L);
+        const tabla = pest === 'muestras'
+          ? '<table style="margin-top:8px"><tr><th>Examen</th><th>Tubo (marque con X)</th><th>Remisión</th><th>Laboratorio</th><th class="der">A pagar</th></tr>' + L.map(x => '<tr><td>' + esc(x.examen) + '</td><td style="white-space:nowrap">' + tuboBtn(x, cerrado) + '</td>' +
+              '<td style="text-align:center"><input type="checkbox" data-ldrm="' + x.id + '"' + (esRem(x) ? ' checked' : '') + (cerrado ? ' disabled' : '') + ' style="width:22px;height:22px"></td>' +
+              '<td>' + (esRem(x) ? (cerrado ? esc(x.laboratorio_ext || '—') : '<select data-ldlab="' + x.id + '"><option value="">¿A cuál?</option>' + [...LABS].map(l => '<option' + (x.laboratorio_ext === l ? ' selected' : '') + '>' + esc(l) + '</option>').join('') + '</select>') : '<span class="muted">Propio</span>') + '</td>' +
+              '<td class="der">' + (esRem(x) ? (costo(x) ? pesos(costo(x)) : '<span class="muted">sin tarifa</span>') : '—') + '</td></tr>').join('') +
+            '<tr><th>Tubos de este paciente: ' + (tb.length ? tb.map(t => t.toLowerCase()).join(', ') : '—') + '</th><th colspan="3" class="der">A pagar al laboratorio</th><th class="der">' + pesos(L.reduce((a, x) => a + costo(x), 0)) + '</th></tr></table>'
+          : '<div style="margin-top:8px">' + L.map(x => '<label style="display:flex;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid #eef3f1"><input type="checkbox" data-ldpen="' + i + '" value="' + esc(x.examen) + '"' + (f.procesado_en ? ' disabled' : '') + ((f.pendientes || '').indexOf(x.examen) >= 0 ? ' checked' : '') + '><span style="flex:1">' + esc(x.examen) + (esRem(x) ? ' <span class="muted" style="font-size:12px">· remisión ' + esc(x.laboratorio_ext || '') + '</span>' : '') + '</span><span class="muted" style="font-size:12px">marcar si queda pendiente</span></label>').join('') + '</div>';
+        const acc = pest === 'muestras'
+          ? '<button class="btn sec peq" data-ldcom="' + i + '">🖨️ Comanda</button>' + (f.muestra_en ? chipF('✍️ Muestra firmada ' + hora(f.muestra_en) + ' · ' + primerNombre(f.muestra_por), '#6a3fb0') : '<button class="btn peq" data-ldmu="' + i + '">✍️ Firmar toma de muestra</button>')
+          : (f.procesado_en ? chipF('✅ Procesado y firmado ' + hora(f.procesado_en) + ' · ' + primerNombre(f.procesado_por), '#0f6f5c') : (f.muestra_en ? '<button class="btn peq" data-ldpr="' + i + '">📄 Cargar PDF y firmar procesado</button>' : chipF('Falta la firma de toma de muestra', '#c46200')));
+        return '<div class="card" style="border-left:6px solid ' + (pest === 'muestras' ? '#6a3fb0' : '#0f6f5c') + ';padding:14px 16px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><div><b style="font-size:16.5px">' + (i + 1) + '. ' + esc(f.paciente || '') + '</b><br><span class="muted">C.C. ' + esc(f.documento) + ' · comanda enviada ' + hora(f.enviado_en) + (f.enviado_por ? ' por ' + esc(primerNombre(f.enviado_por)) : '') + '</span></div><span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span style="background:#1c5d93;color:#fff;border-radius:20px;padding:4px 12px;font-weight:800">' + L.length + (L.length === 1 ? ' examen' : ' exámenes') + '</span>' + acc + '</span></div>' + tabla +
+          (pest === 'resultados' && f.pendientes ? '<div class="aviso nar" style="margin-top:8px">⏳ Pendiente: ' + esc(f.pendientes) + '</div>' : '') + '</div>'; }).join('');
+    const recargar = () => labDia(fecha, pest);
     const lista = F.map(f => ({ f, L: E[f.documento] || [], paciente: f.paciente, documento: f.documento }));
     if ($('ldComTodas')) $('ldComTodas').onclick = () => imprimirComandas(fecha, lista);
     box.querySelectorAll('[data-ldcom]').forEach(b => b.onclick = () => imprimirComandas(fecha, [lista[+b.dataset.ldcom]]));
-    box.querySelectorAll('[data-ldmu]').forEach(b => b.onclick = async () => { const f = F[+b.dataset.ldmu]; if (await paso(fecha, f.documento, 'MUESTRA')) { toast('🩸 Muestra registrada'); labDia(fecha, pest); } });
-    box.querySelectorAll('[data-ldpr]').forEach(b => b.onclick = () => { const i = +b.dataset.ldpr, f = F[i];
+    const upd = async (id, cambio) => { const { error } = await sb.from('lab_examenes').update(Object.assign({ actualizado_por: YO.nombre }, cambio)).eq('id', id); if (error) { toast('No se guardó: ' + error.message, 6000); return false; } return true; };
+    box.querySelectorAll('[data-ldtb]').forEach(b => b.onclick = async () => { const x = todosL.find(y => y.id === +b.dataset.ldtb); const quitar = x.utilizo_tubo && x.tubo === b.dataset.t;
+      if (await upd(x.id, quitar ? { utilizo_tubo: null, tubo: null } : { utilizo_tubo: true, tubo: b.dataset.t })) recargar(); });
+    box.querySelectorAll('[data-ldrm]').forEach(c => c.onchange = async () => { if (await upd(+c.dataset.ldrm, c.checked ? { remision: true } : { remision: false, laboratorio_ext: null, costo_remision: null })) recargar(); });
+    box.querySelectorAll('[data-ldlab]').forEach(s => s.onchange = async () => { const x = todosL.find(y => y.id === +s.dataset.ldlab); const c = COS[String(x.cod || '').toUpperCase()] || COS[String(x.examen || '').toUpperCase().trim()];
+      if (await upd(x.id, { laboratorio_ext: s.value || null, costo_remision: c && Number(c.costo) ? Number(c.costo) : x.costo_remision })) recargar(); });
+    box.querySelectorAll('[data-ldmu]').forEach(b => b.onclick = async () => { const f = F[+b.dataset.ldmu], L = E[f.documento] || [];
+      const sinTubo = L.filter(x => !x.utilizo_tubo && !esRem(x)).length, sinLab = L.filter(x => esRem(x) && !x.laboratorio_ext).length;
+      if (sinLab) return toast('Falta elegir el laboratorio de ' + sinLab + ' examen(es) de remisión.', 6000);
+      if (sinTubo && !confirm(sinTubo + ' examen(es) no tienen tubo marcado. ¿Firmar así?')) return;
+      const quien = C.vista ? C.vista.nombre : YO.nombre;
+      const img = await pedirFirma('Firmar toma de muestra · ' + f.paciente, quien); if (!img) return;
+      const { error } = await sb.rpc('lab_flujo_paso', { p_fecha: fecha, p_doc: f.documento, p_paso: 'MUESTRA', p_texto: C.vista ? C.vista.nombre : null, p_firma: img });
+      if (error) return toast('No se pudo: ' + error.message, 6000);
+      toast('✍️ Toma de muestra firmada'); recargar(); });
+    box.querySelectorAll('[data-ldpr]').forEach(b => b.onclick = async () => { const i = +b.dataset.ldpr, f = F[i];
       const pen = [...box.querySelectorAll('[data-ldpen="' + i + '"]:checked')].map(c => c.value);
+      const img = await pedirFirma('Firmar resultados procesados · ' + f.paciente, YO.nombre); if (!img) return;
       const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'application/pdf';
       inp.onchange = async () => { const a = inp.files[0]; if (!a) return;
         if (!/pdf$/i.test(a.type) && !/\.pdf$/i.test(a.name)) return toast('El resultado debe ser un archivo PDF.');
@@ -425,12 +497,13 @@
         const ruta = f.documento + '/' + fecha + '_' + Date.now() + '.pdf';
         const up = await sb.storage.from('resultados').upload(ruta, a, { contentType: 'application/pdf', upsert: false });
         if (up.error) return toast('No se pudo subir: ' + up.error.message, 6000);
-        const ex = (E[f.documento] || []).map(x => x.examen).filter(x => pen.indexOf(x) < 0).join(', ') + (pen.length ? ' · Pendiente: ' + pen.join(', ') : '');
-        const rg = await sb.rpc('lab_pdf_registrar', { p: { documento: f.documento, paciente: f.paciente, fecha, examen: ex, ruta, bytes: a.size, celular: cel, avisar: /^3\d{9}$/.test(cel) } });
+        const exs = (E[f.documento] || []).map(x => x.examen).filter(x => pen.indexOf(x) < 0).join(', ') + (pen.length ? ' · Pendiente: ' + pen.join(', ') : '');
+        const rg = await sb.rpc('lab_pdf_registrar', { p: { documento: f.documento, paciente: f.paciente, fecha, examen: exs, ruta, bytes: a.size, celular: cel, avisar: /^3\d{9}$/.test(cel) } });
         if (rg.error) { await sb.storage.from('resultados').remove([ruta]); return toast('No se registró: ' + rg.error.message, 6000); }
-        await paso(fecha, f.documento, 'PROCESADO', pen.join(', '));
-        toast(rg.data && rg.data.aviso ? '✅ Procesado y avisado al paciente por WhatsApp' : '✅ Procesado (el paciente no tiene celular válido: no se le avisó)', 6000);
-        labDia(fecha, pest);
+        const { error } = await sb.rpc('lab_flujo_paso', { p_fecha: fecha, p_doc: f.documento, p_paso: 'PROCESADO', p_texto: pen.join(', '), p_firma: img });
+        if (error) toast('El PDF quedó publicado, pero no se guardó la firma: ' + error.message, 7000);
+        else toast(rg.data && rg.data.aviso ? '✅ Procesado, firmado y avisado al paciente por WhatsApp' : '✅ Procesado y firmado (el paciente no tiene celular válido: no se le avisó)', 6000);
+        recargar();
       };
       inp.click(); });
   }
