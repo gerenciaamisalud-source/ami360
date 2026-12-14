@@ -175,7 +175,7 @@
     out.push('<div class="cz-k" data-ico="💰" data-czir="liquida" data-czhoy="1" style="background:linear-gradient(135deg,#0f6f5c,#1fbf8f);color:#fff;grid-column:span 2"><i>💰</i><span style="color:#e6fff6">Dinero que debo tener</span><b style="color:#fff;font-size:34px">' + pesos(debe) + '</b><small style="color:#e6fff6">Caja ' + pesos(base) + ' + efectivo ' + pesos(ef) + ' − gastos ' + pesos(gVal) + ' · transferencias aparte: ' + pesos(tr) + '</small></div>');
     if (r) k('🧾', 'Mis facturas en Manager', r.facturas_fve || 0, pesos(r.total_fve || 0) + ' facturado', '', 'liquida', 1);
     if (puedeVer('agenda') || puedeVer('citas')) {
-      k('📨', 'Solicitudes por gestionar', sol && sol.count || 0, 'Pacientes por llamar para agendar', sol && sol.count ? 'naranja' : '', 'agupend');
+      k('📨', 'Pacientes por gestionar', sol && sol.count || 0, 'Dirigirlos a médico, laboratorio, especialista o psicología', sol && sol.count ? 'naranja' : '', 'agupend');
     }
     if (puedeVer('lab')) k('⚗', 'Exámenes en proceso', lab && lab.count || 0, '', lab && lab.count ? 'naranja' : '', 'lab');
     const rolV = String((C.vista ? C.vista.rol : YO && YO.rol) || '');
@@ -184,7 +184,7 @@
   }
 
   function mods() {
-    return (puedeVer('citas') || puedeVer('agenda') ? '<button class="cz-m v" data-ico="🗓️" data-czagu="1"><span class="ic">🗓️</span><b>Agenda y atención</b><small>Agendar, confirmar, atender y cobrar · todos los servicios</small></button>' : '') + MODS.filter(m => m[0] !== 'registrar' && !(['citas', 'agenda', 'especialistas'].includes(m[0]) && (puedeVer('citas') || puedeVer('agenda')))).filter(m => !(YO.rol === 'LABORATORIO' && m[0] === 'procs') && !(esBact() && (m[0] === 'tubos' || m[0] === 'ambiente'))).filter(m => (m[0] === 'labdia' || m[0] === 'tubos') ? puedeVer('lab') : puedeVer(m[0])).map(m => {
+    return (puedeVer('citas') || puedeVer('agenda') ? '<button class="cz-m v" data-ico="🗓️" data-czagu="1"><span class="ic">🗓️</span><b>Agenda y atención</b><small>Agendar, confirmar, atender y cobrar · todos los servicios</small></button>' : '') + MODS.filter(m => m[0] !== 'registrar' && !(['citas', 'agenda', 'especialistas'].includes(m[0]) && (puedeVer('citas') || puedeVer('agenda')))).filter(m => !(m[0] === 'afiliaciones' && !/GERENCIA|TTP/i.test(String((C.vista ? C.vista.rol : YO.rol) || '')))).filter(m => !(YO.rol === 'LABORATORIO' && m[0] === 'procs') && !(esBact() && (m[0] === 'tubos' || m[0] === 'ambiente'))).filter(m => (m[0] === 'labdia' || m[0] === 'tubos') ? puedeVer('lab') : puedeVer(m[0])).map(m => {
       const be = BADGES[m[0]] && $(BADGES[m[0]]), n = be && !be.classList.contains('oculto') ? be.textContent.trim() : '';
       return '<button class="cz-m ' + m[4] + '" data-ico="' + m[1] + '" data-czir="' + m[0] + '">' + (n && n !== '0' ? '<span class="bd">' + esc(n) + '</span>' : '') + '<span class="ic">' + m[1] + '</span><b>' + esc(m[2]) + '</b><small>' + esc(m[3]) + '</small></button>';
     }).join('');
