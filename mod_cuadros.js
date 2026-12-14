@@ -531,10 +531,14 @@
               '<td>' + (esRem(x) ? (cerrado ? esc(x.laboratorio_ext || '—') : '<select data-ldlab="' + x.id + '"><option value="">¿A cuál?</option>' + [...LABS].map(l => '<option' + (x.laboratorio_ext === l ? ' selected' : '') + '>' + esc(l) + '</option>').join('') + '</select>') : '<span class="muted">Propio</span>') + '</td>' +
               '<td class="der">' + (esRem(x) ? (costo(x) ? pesos(costo(x)) : '<span class="muted">sin tarifa</span>') : '—') + '</td></tr>').join('') +
             '<tr><th>Tubos de este paciente: ' + (tb.length ? tb.map(t => t.toLowerCase()).join(', ') : '—') + '</th><th colspan="3" class="der">A pagar al laboratorio</th><th class="der">' + pesos(L.reduce((a, x) => a + costo(x), 0)) + '</th></tr></table>'
-          : '<div style="margin-top:8px">' + L.map(x => '<label style="display:flex;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid #eef3f1"><input type="checkbox" data-ldpen="' + i + '" value="' + esc(x.examen) + '"' + (f.procesado_en ? ' disabled' : '') + ((f.pendientes || '').indexOf(x.examen) >= 0 ? ' checked' : '') + '><span style="flex:1">' + esc(x.examen) + (esRem(x) ? ' <span class="muted" style="font-size:12px">· remisión ' + esc(x.laboratorio_ext || '') + '</span>' : '') + '</span><span class="muted" style="font-size:12px">marcar si queda pendiente</span></label>').join('') + '</div>';
+          : '<div style="margin-top:8px">' + (L.some(esRem) ? '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px"><span style="background:#e6f4ef;color:#0f6f5c;border-radius:20px;padding:3px 10px;font-weight:700;font-size:12.5px">🔬 ' + L.filter(x => !esRem(x)).length + ' se procesan aquí</span><span style="background:#fff0db;color:#a14d00;border-radius:20px;padding:3px 10px;font-weight:700;font-size:12.5px">📦 ' + L.filter(esRem).length + ' de remisión</span></div>' : '') +
+            L.map(x => { const pend = (f.pendientes || '').indexOf(x.examen) >= 0;
+              return esRem(x)
+              ? '<div style="display:flex;gap:8px;align-items:center;padding:6px 8px;margin:3px 0;border-radius:10px;background:#fff6ea;border:1.5px dashed #f0b56b"><input type="checkbox" data-ldpen="' + i + '" data-rem="1" value="' + esc(x.examen) + '" checked disabled style="width:18px;height:18px"><span style="flex:1"><b>' + esc(x.examen) + '</b><br><span style="font-size:12.5px;color:#a14d00">📦 REMISIÓN · ' + esc(x.laboratorio_ext || LAB_DEF) + ' · no va en este PDF</span></span><span style="font-size:12px;font-weight:700;color:' + (f.procesado_en && !pend ? '#0f6f5c">✅ Resultado recibido' : '#c46200">⏳ Esperando resultado') + '</span></div>'
+              : '<label style="display:flex;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid #eef3f1"><input type="checkbox" data-ldpen="' + i + '" value="' + esc(x.examen) + '"' + (f.procesado_en ? ' disabled' : '') + (pend ? ' checked' : '') + '><span style="flex:1">' + esc(x.examen) + '</span><span class="muted" style="font-size:12px">marcar si queda pendiente</span></label>'; }).join('') + '</div>';
         const acc = pest === 'muestras'
           ? '<button class="btn sec peq" data-ldcom="' + i + '">🖨️ Comanda</button>' + (f.muestra_en ? chipF('✍️ Muestra firmada ' + hora(f.muestra_en) + ' · ' + primerNombre(f.muestra_por), '#6a3fb0') : '<button class="btn peq" data-ldmu="' + i + '">✍️ Firmar toma de muestra</button>')
-          : (f.procesado_en ? chipF('✅ Procesado y firmado ' + hora(f.procesado_en) + ' · ' + primerNombre(f.procesado_por), '#0f6f5c') : (f.muestra_en ? '<button class="btn peq" data-ldpr="' + i + '">📄 Cargar PDF y firmar procesado</button>' : chipF('Falta la firma de toma de muestra', '#c46200')));
+          : (f.procesado_en ? chipF('✅ Procesado y firmado ' + hora(f.procesado_en) + ' · ' + primerNombre(f.procesado_por), '#0f6f5c') + (f.pendientes ? ' <button class="btn peq" data-ldrr="' + i + '" style="background:#e0620c">📦 Cargar resultado pendiente</button>' : '') : (f.muestra_en ? '<button class="btn peq" data-ldpr="' + i + '">📄 Cargar PDF y firmar procesado</button>' : chipF('Falta la firma de toma de muestra', '#c46200')));
         return '<div class="card" style="border-left:6px solid ' + (pest === 'muestras' ? '#6a3fb0' : '#0f6f5c') + ';padding:14px 16px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><div><b style="font-size:16.5px">' + (i + 1) + '. ' + esc(f.paciente || '') + '</b><br><span class="muted">C.C. ' + esc(f.documento) + ' · comanda enviada ' + hora(f.enviado_en) + (f.enviado_por ? ' por ' + esc(primerNombre(f.enviado_por)) : '') + '</span></div><span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span style="background:#1c5d93;color:#fff;border-radius:20px;padding:4px 12px;font-weight:800">' + L.length + (L.length === 1 ? ' examen' : ' exámenes') + '</span>' + acc + '</span></div>' + tabla +
           (pest === 'resultados' && f.pendientes ? '<div class="aviso nar" style="margin-top:8px">⏳ Pendiente: ' + esc(f.pendientes) + '</div>' : '') + '</div>'; }).join('');
     const recargar = () => labDia(fecha, pest);
@@ -557,8 +561,9 @@
       const { error } = await sb.rpc('lab_flujo_paso', { p_fecha: fecha, p_doc: f.documento, p_paso: 'MUESTRA', p_texto: C.vista ? C.vista.nombre : null, p_firma: img });
       if (error) return toast('No se pudo: ' + error.message, 6000);
       toast('✍️ Toma de muestra firmada'); recargar(); });
+    box.querySelectorAll('[data-ldrr]').forEach(b => b.onclick = async () => { const f = F[+b.dataset.ldrr]; if (await window.czRemisionRecibida(fecha, f, E[f.documento] || [])) recargar(); });
     box.querySelectorAll('[data-ldpr]').forEach(b => b.onclick = async () => { const i = +b.dataset.ldpr, f = F[i];
-      const pen = [...box.querySelectorAll('[data-ldpen="' + i + '"]:checked')].map(c => c.value);
+      const pen = [...box.querySelectorAll('[data-ldpen="' + i + '"]:checked')].map(c => c.value); const remPen = (E[f.documento] || []).filter(esRem).map(x => x);
       const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'application/pdf';
       inp.onchange = async () => { const a = inp.files[0]; if (!a) return;
         if (!/pdf$/i.test(a.type) && !/\.pdf$/i.test(a.name)) return toast('El resultado debe ser un archivo PDF.');
@@ -576,7 +581,8 @@
         const ruta = f.documento + '/' + fecha + '_' + Date.now() + '.pdf';
         const up = await sb.storage.from('resultados').upload(ruta, a, { contentType: 'application/pdf', upsert: false });
         if (up.error) return toast('No se pudo subir: ' + up.error.message, 6000);
-        const exs = (E[f.documento] || []).map(x => x.examen).filter(x => pen.indexOf(x) < 0).join(', ') + (pen.length ? ' · Pendiente: ' + pen.join(', ') : '');
+        const listos = (E[f.documento] || []).map(x => x.examen).filter(x => pen.indexOf(x) < 0), penProp = pen.filter(x => !remPen.some(r => r.examen === x));
+        const exs = listos.join(', ') + (remPen.length ? ' (excepto ' + remPen.map(r => r.examen).join(', ') + ', que se remitió al laboratorio ' + [...new Set(remPen.map(r => r.laboratorio_ext || LAB_DEF))].join(', ') + '; le avisaremos cuando llegue)' : '') + (penProp.length ? ' (pendiente: ' + penProp.join(', ') + ')' : '');
         const rg = await sb.rpc('lab_pdf_registrar', { p: { documento: f.documento, paciente: f.paciente, fecha, examen: exs, ruta, bytes: a.size, celular: cel, avisar: /^3\d{9}$/.test(cel) } });
         if (rg.error) { await sb.storage.from('resultados').remove([ruta]); return toast('No se registró: ' + rg.error.message, 6000); }
         const { error } = await sb.rpc('lab_flujo_paso', { p_fecha: fecha, p_doc: f.documento, p_paso: 'PROCESADO', p_texto: pen.join(', '), p_firma: img });
@@ -587,6 +593,29 @@
       };
       inp.click(); });
   }
+
+  /* ===== v90: resultado de una remisión (o de un pendiente) que llega después ===== */
+  window.czRemisionRecibida = async function (fecha, f, L) {
+    const pend = String(f.pendientes || '').split(/\s*,\s*/).filter(Boolean);
+    const X = L.filter(x => pend.indexOf(x.examen) >= 0); if (!X.length) return toast('No hay exámenes pendientes para este paciente.');
+    return new Promise(res => { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'application/pdf';
+      inp.onchange = async () => { const a = inp.files[0]; if (!a) return res(false);
+        if (a.size > 10 * 1024 * 1024) { toast('El PDF pesa más de 10 MB.'); return res(false); }
+        let A; try { A = await analizarPdf(a, f, X); } catch (e) { A = { error: e.message, paciente: false, examenes: X.map(x => ({ examen: x.examen, ok: false })), valores: [], fuera: [], estado: 'DUDA' }; }
+        const ok = await revisarLectura(f, A, [], []); if (!ok) return res(false);
+        const img = await pedirFirma('Firmar resultado de remisión · ' + f.paciente, YO.nombre); if (!img) return res(false);
+        const pc = await sb.from('pacientes').select('celular').eq('documento', f.documento).maybeSingle().then(r => r, () => ({}));
+        const cel = String(pc && pc.data && pc.data.celular || '').replace(/\D/g, '').slice(-10);
+        const ruta = f.documento + '/' + fecha + '_rem_' + Date.now() + '.pdf';
+        const up = await sb.storage.from('resultados').upload(ruta, a, { contentType: 'application/pdf', upsert: false });
+        if (up.error) { toast('No se pudo subir: ' + up.error.message, 6000); return res(false); }
+        const rg = await sb.rpc('lab_pdf_registrar', { p: { documento: f.documento, paciente: f.paciente, fecha, examen: X.map(x => x.examen).join(', ') + ' (resultado del laboratorio de remisión)', ruta, bytes: a.size, celular: cel, avisar: /^3\d{9}$/.test(cel) } });
+        if (rg.error) { await sb.storage.from('resultados').remove([ruta]); toast('No se registró: ' + rg.error.message, 6000); return res(false); }
+        const { error } = await sb.rpc('lab_remision_recibida', { p_fecha: fecha, p_doc: f.documento, p_examenes: X.map(x => x.examen), p_firma: img, p_estado: A.estado });
+        toast(error ? 'El PDF quedó publicado, pero no se cerró el pendiente: ' + error.message : '✅ Resultado de remisión publicado' + (rg.data && rg.data.aviso ? ' · paciente avisado por WhatsApp' : ''), 7000);
+        res(true); };
+      inp.click(); });
+  };
 
   /* ===== Lectura automática del PDF (v88): verifica paciente y exámenes, y compara cada valor con su rango de referencia ===== */
   async function pdfjs() {
