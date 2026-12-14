@@ -316,9 +316,9 @@
     const fTxt = new Date(fecha + 'T12:00:00').toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
     const mover = n => { const d = new Date(fecha + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
     sec.innerHTML = '<div class="cz-hero"><div style="font-size:40px">🩺</div><div><h2>Consultas que facturé</h2><p>' + esc(fTxt) + '</p></div><button class="cz-salir" id="czVolver">⬅ Mis cuadros</button></div>' +
-      '<div class="card" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn sec peq" id="csAnt">◀ Día anterior</button><input type="date" id="csF" value="' + fecha + '" max="' + hoyISO() + '" style="max-width:180px"><button class="btn sec peq" id="csSig"' + (fecha >= hoyISO() ? ' disabled' : '') + '>Día siguiente ▶</button>' + (fecha === hoyISO() ? '<button class="btn" id="csAdd" style="margin-left:auto">＋ Agregar consulta</button>' : '') + '</div><div id="csForm"></div><div id="csBox"><div class="card"><p class="muted">Cargando…</p></div></div>';
+      '<div class="card" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn sec peq" id="csAnt">◀ Día anterior</button><input type="date" id="csF" value="' + fecha + '" max="' + hoyISO() + '" style="max-width:180px"><button class="btn sec peq" id="csSig"' + (fecha >= hoyISO() ? ' disabled' : '') + '>Día siguiente ▶</button>' + (fecha === hoyISO() ? '<button class="btn" id="csAdd" style="margin-left:auto">🗓️ Agendar o atender consulta</button>' : '') + '</div><div id="csForm"></div><div id="csBox"><div class="card"><p class="muted">Cargando…</p></div></div>';
     $('czVolver').onclick = () => irA('cuadros');
-    if ($('csAdd')) $('csAdd').onclick = () => consForm(fecha, filtro);
+    if ($('csAdd')) $('csAdd').onclick = () => window.agUServicio ? window.agUServicio(filtro === 'PS' || filtro === 'TP' ? 'psicolog' : 'medicina general') : consForm(fecha, filtro);
     $('csAnt').onclick = () => consVista(mover(-1), filtro); $('csSig').onclick = () => consVista(mover(1), filtro); $('csF').onchange = e => e.target.value && consVista(e.target.value, filtro);
     const tok = C.tok = (C.tok || 0) + 1;
     const r = await consultasDe(fecha), box = $('csBox'), todos = ger() && !C.vista;

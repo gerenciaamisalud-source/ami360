@@ -150,6 +150,14 @@
   /* Abre la agenda ya filtrada en un servicio (p. ej. 'urolog'): el especialista arranca siempre desde la cita */
   window.agUServicio = async function (txt) {
     await esps(); const n = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-    A.filtro = nombres().find(x => n(x).includes(n(txt))) || null; A.fecha = hoyISO(); return vista();
+    A.filtro = nombres().find(x => n(x).includes(n(txt))) || null; A.fecha = hoyISO();
+    /* Si hoy no hay citas de ese servicio, abre el próximo día que sí tenga (p. ej. la jornada de urología de mañana) */
+    if (A.filtro) {
+      const hoy = hoyISO(), { data } = await sb.from('citas').select('fecha,estado').eq('especialidad', A.filtro).gte('fecha', hoy).order('fecha').limit(200);
+      const fs = (data || []).filter(c => !/CANCEL|REASIGN/i.test(c.estado) && c.fecha).map(c => c.fecha);
+      const e = A.esp.find(x => x.nombre === A.filtro), prog = ((e && e.fechas) || []).filter(f => f >= hoy).sort();
+      if (!fs.includes(hoy)) { const sig = fs[0] || prog[0]; if (sig) { A.fecha = sig; toast('Hoy no hay citas de ' + A.filtro + '. Le muestro la próxima fecha: ' + fTxt(sig)); } }
+    }
+    return vista();
   };
 })();
