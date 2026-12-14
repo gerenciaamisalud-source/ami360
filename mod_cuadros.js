@@ -175,7 +175,7 @@
   }
 
   function mods() {
-    return MODS.filter(m => m[0] !== 'registrar' || ger()).filter(m => !(YO.rol === 'LABORATORIO' && m[0] === 'procs') && !(esBact() && (m[0] === 'tubos' || m[0] === 'ambiente'))).filter(m => (m[0] === 'labdia' || m[0] === 'tubos') ? puedeVer('lab') : puedeVer(m[0])).map(m => {
+    return MODS.filter(m => m[0] !== 'registrar').filter(m => !(YO.rol === 'LABORATORIO' && m[0] === 'procs') && !(esBact() && (m[0] === 'tubos' || m[0] === 'ambiente'))).filter(m => (m[0] === 'labdia' || m[0] === 'tubos') ? puedeVer('lab') : puedeVer(m[0])).map(m => {
       const be = BADGES[m[0]] && $(BADGES[m[0]]), n = be && !be.classList.contains('oculto') ? be.textContent.trim() : '';
       return '<button class="cz-m ' + m[4] + '" data-ico="' + m[1] + '" data-czir="' + m[0] + '">' + (n && n !== '0' ? '<span class="bd">' + esc(n) + '</span>' : '') + '<span class="ic">' + m[1] + '</span><b>' + esc(m[2]) + '</b><small>' + esc(m[3]) + '</small></button>';
     }).join('');
