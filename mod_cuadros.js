@@ -106,6 +106,8 @@
     const k = (ico, t, v, sub, c, ir, extra) => out.push('<div class="cz-k p' + (((pi++) % 6) + 1) + ' ' + (c || '') + '" data-ico="' + ico + '" data-czir="' + ir + '"' + (extra ? ' data-czhoy="1"' : '') + '><i>' + ico + '</i><span>' + t + '</span><b>' + v + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>');
     const cj = await misCajas(1);
     out.push('<div class="cz-k p1 verde" data-ico="🗃️" data-czcaja="1"><i>🗃️</i><span>Caja del día</span><b>' + (cj.hoy ? pesos(cj.hoy.valor) : 'Sin registrar') + '</b><small>' + (cj.hoy ? 'Base con que inicié hoy' : 'Toque para registrar su caja de hoy') + '</small></div>');
+    const lb = await labsDe(hoyISO());
+    out.push('<div class="cz-k p6" data-ico="🧪" data-czlab="1"><i>🧪</i><span>Laboratorios que facturé</span><b>' + (lb.error ? '—' : lb.pacientes.length + ' paciente' + (lb.pacientes.length === 1 ? '' : 's')) + '</b><small>' + (lb.error ? 'Toque para ver' : lb.n + ' examen' + (lb.n === 1 ? '' : 'es') + ' hoy') + '</small></div>');
     if (puedeVer('liquida')) {
       k('💵', 'Mi efectivo de hoy', r ? pesos(r.efectivo_entregar || 0) : '—', r ? 'Lo que entrego en efectivo' : 'Aún sin facturas de hoy en Manager', 'verde', 'liquida', 1);
       k('🏦', 'Mis transferencias de hoy', r ? pesos(r.transferencias || 0) : '—', 'Toque para ver cada una', 'verde', 'liquida', 1);
@@ -155,6 +157,7 @@
   }
   function enlazar(el) {
     el.querySelectorAll('[data-czcaja]').forEach(b => b.onclick = () => cajaDia());
+    el.querySelectorAll('[data-czlab]').forEach(b => b.onclick = () => labsVista(hoyISO()));
     el.querySelectorAll('[data-czir]').forEach(b => b.onclick = () => { if (b.dataset.czhoy) window.LIQ_FECHA_IR = hoyISO(); irA(b.dataset.czir); });
   }
   /* ===== CAJA DEL DÍA (v75): cada persona registra a mano la base con que inicia; gerencia ve la de todas.
@@ -167,6 +170,34 @@
     const L = data || [], hoy = hoyISO();
     return { lista: L, hoy: (C.vista || !ger()) ? L.find(x => x.fecha === hoy) : (L.filter(x => x.fecha === hoy).length ? { valor: L.filter(x => x.fecha === hoy).reduce((t, x) => t + (Number(x.valor) || 0), 0) } : null) };
   }
+  /* ===== LABORATORIOS QUE FACTURÉ (v78): agrupados por paciente, cada paciente con todos sus exámenes ===== */
+  const norm = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z]/g, '');
+  const esMio = (cajero, nombre) => { const c = norm(cajero), n = norm(nombre), p1 = norm(String(nombre || '').split(/\s+/)[0]); return !!c && (c === n || (p1.length >= 3 && c.indexOf(p1) >= 0)); };
+  async function labsDe(fecha) {
+    const { data, error } = await sb.from('lab_examenes').select('id,fecha,documento,paciente,examen,resultado,factura,cajero,valor,valor_hoja,origen,remision').eq('fecha', fecha).neq('resultado', 'ANULADO').order('id').then(r => r, e => ({ error: e }));
+    if (error) return { error, pacientes: [], n: 0 };
+    const todos = ger() && !C.vista, L = (data || []).filter(x => todos || esMio(x.cajero, nombreVista()));
+    const P = {}; L.forEach(x => { const k = x.documento || x.paciente; (P[k] = P[k] || { documento: x.documento, paciente: x.paciente, cajero: x.cajero, facturas: {}, examenes: [] }).examenes.push(x); if (x.factura) P[k].facturas[x.factura] = 1; });
+    return { pacientes: Object.values(P), n: L.length };
+  }
+  async function labsVista(fecha) {
+    const sec = $('t-cuadros'); window.scrollTo(0, 0); document.body.classList.add('fuera-cuadros');
+    const fTxt = new Date(fecha + 'T12:00:00').toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    const mover = n => { const d = new Date(fecha + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+    sec.innerHTML = '<div class="cz-hero"><div style="font-size:40px">🧪</div><div><h2>Laboratorios que facturé</h2><p>' + esc(fTxt) + '</p></div><button class="cz-salir" id="czVolver">⬅ Mis cuadros</button></div>' +
+      '<div class="card" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn sec peq" id="czLAnt">◀ Día anterior</button><input type="date" id="czLF" value="' + fecha + '" max="' + hoyISO() + '" style="max-width:180px"><button class="btn sec peq" id="czLSig"' + (fecha >= hoyISO() ? ' disabled' : '') + '>Día siguiente ▶</button></div><div id="czLab"><div class="card"><p class="muted">Cargando…</p></div></div>';
+    $('czVolver').onclick = () => irA('cuadros');
+    $('czLAnt').onclick = () => labsVista(mover(-1)); $('czLSig').onclick = () => labsVista(mover(1)); $('czLF').onchange = e => e.target.value && labsVista(e.target.value);
+    const r = await labsDe(fecha), box = $('czLab'), todos = ger() && !C.vista;
+    if (r.error) { box.innerHTML = '<div class="aviso mal">No se pudieron leer los laboratorios: ' + esc(r.error.message || '') + '</div>'; return; }
+    if (!r.pacientes.length) { box.innerHTML = '<div class="card"><p class="muted" style="margin:0">No hay laboratorios facturados' + (todos ? '' : ' por usted') + ' este día.' + (fecha === hoyISO() ? ' Los de hoy aparecen cuando gerencia saca la copia de Manager.' : '') + '</p></div>'; return; }
+    const tot = r.pacientes.reduce((t, p) => t + p.examenes.reduce((a, x) => a + (Number(x.valor || x.valor_hoja) || 0), 0), 0);
+    const est = x => { const e = String(x.resultado || 'PENDIENTE').toUpperCase(); const c = /LISTO|ENTREG/.test(e) ? '#0f6f5c' : /PROCESO/.test(e) ? '#c46200' : '#5b6b67'; return '<span style="font-size:11.5px;font-weight:800;color:' + c + ';background:' + c + '14;border-radius:8px;padding:2px 8px;white-space:nowrap">' + esc(e) + '</span>'; };
+    box.innerHTML = '<div class="cz-kpis" style="margin-bottom:12px"><div class="cz-k p6" data-ico="🧑"><i>🧑</i><span>Pacientes</span><b>' + r.pacientes.length + '</b></div><div class="cz-k p3" data-ico="🧪"><i>🧪</i><span>Exámenes</span><b>' + r.n + '</b></div><div class="cz-k p1" data-ico="💵"><i>💵</i><span>Valor</span><b>' + pesos(tot) + '</b></div></div>' +
+      r.pacientes.map((p, i) => '<div class="card" style="border-left:6px solid #3d8fc4;padding:14px 16px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><div><b style="font-size:16.5px">' + (i + 1) + '. ' + esc(p.paciente || '') + '</b><br><span class="muted">C.C. ' + esc(p.documento || '—') + ' · ' + esc(Object.keys(p.facturas).join(', ') || 'sin factura') + (todos ? ' · facturó ' + esc(p.cajero || '—') : '') + '</span></div><span style="background:#1c5d93;color:#fff;border-radius:20px;padding:4px 12px;font-weight:800">' + p.examenes.length + ' examen' + (p.examenes.length === 1 ? '' : 'es') + '</span></div>' +
+        '<table style="margin-top:8px"><tr><th>Examen</th><th>Estado</th><th class="der">Valor</th></tr>' + p.examenes.map(x => '<tr><td>' + esc(x.examen || '') + (x.remision ? ' <span class="muted" style="font-size:12px">· remitido</span>' : '') + '</td><td>' + est(x) + '</td><td class="der">' + pesos(Number(x.valor || x.valor_hoja) || 0) + '</td></tr>').join('') + '</table></div>').join('');
+  }
+
   async function corregir(x) {
     if (!x || !ger()) return;
     const t = prompt('Corregir la caja de ' + (x.registrado_por || '') + ' del ' + x.fecha + '.\nValor actual: ' + pesos(x.valor) + '\nEscriba el valor correcto (0 para anularla):', String(x.valor));
