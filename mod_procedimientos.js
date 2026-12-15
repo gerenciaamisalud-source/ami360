@@ -13,7 +13,7 @@
   const P = { vista: 'cat', L: [], R: [], ESP: [] };
   const ger = () => typeof YO !== 'undefined' && YO && YO.rol === 'GERENCIA';
   const crea = () => typeof YO !== 'undefined' && YO && YO.rol && ['PENDIENTE', 'SERVICIOS GENERALES'].indexOf(YO.rol) < 0; /* v57: todos los que manejan módulos */
-  const SEC_ESP = ['RADIOLOGIA', 'DERMATOLOGIA', 'GINECOLOGIA', 'MEDICINA_INTERNA', 'OTORRINOLARINGOLOGIA', 'MEDICINA_LABORAL', 'UROLOGIA'];
+  const SEC_ESP = ['RADIOLOGIA', 'DERMATOLOGIA', 'GINECOLOGIA', 'MEDICINA_INTERNA', 'OTORRINOLARINGOLOGIA', 'MEDICINA_LABORAL', 'UROLOGIA', 'PSIQUIATRIA'];
   const secTxt = s => ((typeof SECCIONES !== 'undefined' && SECCIONES.find(x => x[0] === s)) || [s, s])[1];
   const n = v => Number(v) || 0;
   const reglaTxt = r => !r ? 'sin definir' : r.tipo === 'NO' ? 'no se le liquida' : r.tipo === 'PORC' ? n(r.valor) + ' %' : pesos(r.valor);

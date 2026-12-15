@@ -447,9 +447,9 @@
   }
 
   /* ===== v98: ESPECIALISTAS QUE FACTURÉ, GASTOS y dinero del día ===== */
-  const ESPS = [['DERMATOLOGIA', 'Dermatología', '🧴'], ['GINECOLOGIA', 'Ginecología', '🌸'], ['MEDICINA_INTERNA', 'Medicina interna', '🫀'], ['OTORRINOLARINGOLOGIA', 'Otorrino', '👂'], ['RADIOLOGIA', 'Ecografías y radiología', '🩻'], ['MEDICINA_LABORAL', 'Medicina laboral', '👷'], ['UROLOGIA', 'Urología', '🩺']];
+  const ESPS = [['DERMATOLOGIA', 'Dermatología', '🧴'], ['GINECOLOGIA', 'Ginecología', '🌸'], ['MEDICINA_INTERNA', 'Medicina interna', '🫀'], ['OTORRINOLARINGOLOGIA', 'Otorrino', '👂'], ['RADIOLOGIA', 'Ecografías y radiología', '🩻'], ['MEDICINA_LABORAL', 'Medicina laboral', '👷'], ['UROLOGIA', 'Urología', '🩺'], ['PSIQUIATRIA', 'Psiquiatría y neuropsiquiatría', '🧩']];
   const SECX = ESPS.concat([['PROCEDIMIENTOS', 'Procedimientos', '💉'], ['ESTETICA', 'Estética', '✨']]);
-  const ESP_PROPIOS = { DERMATOLOGIA: /DERMATOL|CAUTERIZ|CRIOTERAP|BIOPSIA DE PIEL|NEVUS|LESION/, GINECOLOGIA: /GINECOL|CITOLOG|COLPOSC|ECOGRAFIA (PELVICA|TRANSVAG|OBSTET)|DIU|IMPLANTE SUBDERM/, MEDICINA_INTERNA: /MEDICINA INTERNA|ESPIROMETR|ELECTROCARDIO/, OTORRINOLARINGOLOGIA: /OTORRINO|LAVADO DE OIDO|AUDIOMETR|NASOFARINGO/, RADIOLOGIA: /ECOGRAF|RADIOGRAF|DOPPLER/, MEDICINA_LABORAL: /MEDICINA (DEL TRABAJO|LABORAL)|OCUPACIONAL|EVALUACION MEDICA/, UROLOGIA: /(^|[^E])UROLOG|PROSTAT|VASECTOM|CISTOSC|UROFLUJO|CIRCUNCIS|ECOGRAFIA (DE VIAS URINARIAS|RENAL|TESTIC|ESCROT)|DOPPLER TESTIC/ };
+  const ESP_PROPIOS = { DERMATOLOGIA: /DERMATOL|CAUTERIZ|CRIOTERAP|BIOPSIA DE PIEL|NEVUS|LESION/, GINECOLOGIA: /GINECOL|CITOLOG|COLPOSC|ECOGRAFIA (PELVICA|TRANSVAG|OBSTET)|DIU|IMPLANTE SUBDERM/, MEDICINA_INTERNA: /MEDICINA INTERNA|ESPIROMETR|ELECTROCARDIO/, OTORRINOLARINGOLOGIA: /OTORRINO|LAVADO DE OIDO|AUDIOMETR|NASOFARINGO/, RADIOLOGIA: /ECOGRAF|RADIOGRAF|DOPPLER/, MEDICINA_LABORAL: /MEDICINA (DEL TRABAJO|LABORAL)|OCUPACIONAL|EVALUACION MEDICA/, UROLOGIA: /(^|[^E])UROLOG|PROSTAT|VASECTOM|CISTOSC|UROFLUJO|CIRCUNCIS|ECOGRAFIA (DE VIAS URINARIAS|RENAL|TESTIC|ESCROT)|DOPPLER TESTIC/, PSIQUIATRIA: /PSIQUIATR/ };
   async function misAtHoy() {
     const { data } = await sb.from('atenciones').select('id,seccion,paciente,documento,servicios,valor,efectivo,transferencia,forma_pago,tipo_usuario,registrado_por,creado,estado').eq('fecha', hoyISO()).neq('estado', 'ANULADA').then(r => r, () => ({}));
     const todos = ger() && !C.vista; return (data || []).filter(a => todos || esMio(a.registrado_por, nombreVista()));
@@ -463,7 +463,7 @@
     sec.innerHTML = '<div class="cz-hero"><div style="font-size:40px">👩‍⚕️</div><div><h2>Especialistas</h2><p>Cada paciente empieza con su cita: toque la especialidad para agendar, y cuando llegue, «Atender y cobrar»</p></div><button class="cz-salir" id="czVolver">⬅ Mis cuadros</button></div>' +
       '<div class="cz-mods" style="margin-bottom:12px">' + ESPS.map(e => '<button class="cz-m a" data-ico="' + e[2] + '" data-esp="' + e[0] + '"><span class="ic">' + e[2] + '</span><b>' + esc(e[1]) + '</b><small>Agendar · confirmar · atender y cobrar</small></button>').join('') + '</div><div id="espForm"></div><div id="espBox"><div class="card"><p class="muted">Cargando…</p></div></div>';
     $('czVolver').onclick = () => irA('cuadros');
-    const ESP_AG = { DERMATOLOGIA: 'dermatolog', GINECOLOGIA: 'ginecolog', MEDICINA_INTERNA: 'medicina interna', OTORRINOLARINGOLOGIA: 'otorrino', RADIOLOGIA: 'radiolog', MEDICINA_LABORAL: 'laboral', UROLOGIA: 'urolog' };
+    const ESP_AG = { DERMATOLOGIA: 'dermatolog', GINECOLOGIA: 'ginecolog', MEDICINA_INTERNA: 'medicina interna', OTORRINOLARINGOLOGIA: 'otorrino', RADIOLOGIA: 'radiolog', MEDICINA_LABORAL: 'laboral', UROLOGIA: 'urolog', PSIQUIATRIA: 'psiquiatr' };
     sec.querySelectorAll('[data-esp]').forEach(b => b.onclick = () => window.agUServicio ? window.agUServicio(ESP_AG[b.dataset.esp] || b.dataset.esp) : espForm(b.dataset.esp));
     const L = (await misAtHoy()).filter(a => ESPS.some(e => e[0] === a.seccion)); if (!$('espBox')) return;
     const tot = L.reduce((x, a) => x + (Number(a.valor) || 0), 0);
