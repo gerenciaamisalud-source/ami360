@@ -181,6 +181,9 @@
     h.id = r.data.id; if (g) g.textContent = '✅ Guardado ' + new Date().toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' });
   }
 
+  /* Datos del profesional para el pie de los formatos: cédula, registro y si ya tiene firma */
+  const PROF = {};
+  async function prof(id) { if (!id) return null; if (PROF[id]) return PROF[id]; const r = await sb.rpc('hc_prof', { p_id: id }).then(x => x, () => ({})); return r.data ? PROF[id] = r.data : null; }
   /* ───── Firmar ───── */
   async function firmar() {
     const c = H.h.contenido, falta = [];
@@ -189,6 +192,8 @@
     if (!(c.diagnosticos || []).some(d => d.descripcion)) falta.push('al menos un diagnóstico');
     if (falta.length) return toast('Antes de firmar falta: ' + falta.join(', ') + '.');
     if (!confirm('¿Revisó toda la historia de ' + (H.pac.nombre || 'este paciente') + '?\n\nAl firmar queda cerrada con su nombre y no se puede modificar (solo agregar notas aclaratorias).')) return;
+    /* v129: la firma del profesional va estampada; si aún no la ha registrado, se le pide una sola vez */
+    if (!H.h.demo && window.firmaVentana && !vista()) { const pr = await prof(YO.id); if (pr && !pr.tiene_firma) { const f = await window.firmaVentana(YO.id, YO.nombre); if (!f && !confirm('Todavía no hay firma guardada. ¿Firmar solo con la firma electrónica (nombre, cédula y código)?')) return; delete PROF[YO.id]; } }
     detener(); clearTimeout(H.guardarT); await guardar(); if (!H.h.id) return;
     const { data, error } = await sb.from('historias').update({ estado: 'FIRMADA' }).eq('id', H.h.id).select().single();
     if (error) return toast('No se pudo firmar: ' + error.message);
@@ -198,7 +203,9 @@
   async function guardarNota() { const t = $('hcNota').value.trim(); if (!t) return; const { error } = await sb.from('historias_notas').insert({ historia_id: H.h.id, texto: t, por: YO.nombre, por_id: YO.id }); if (error) return toast('No se guardó: ' + error.message); $('hcNota').value = ''; notas(); }
 
   /* ───── Impresión: historia, fórmula y órdenes ───── */
-  function imprimir(tipo, h) {
+  async function imprimir(tipo, h) {
+    const w = window.open('', '_blank'); if (!w) return toast('Permita las ventanas emergentes para imprimir.');
+    const pf = h.demo ? h.prof || { cedula: '1053770384' } : await prof(h.profesional_id || (h.id ? null : quien().id)) || {};
     const c = Object.assign(vacio(), h.contenido || {}), P = H.pac && H.pac.documento === h.documento ? H.pac : { nombre: h.paciente, documento: h.documento };
     const e = x => esc(String(x || '')), sec = (t, v) => String(v || '').trim() ? '<h3>' + t + '</h3><p>' + e(v).replace(/\n/g, '<br>') + '</p>' : '';
     const an = c.antecedentes || {}, antTxt = [['Patológicos', an.personales], ['Quirúrgicos', an.quirurgicos], ['Farmacológicos', an.farmacologicos], ['Alérgicos', an.alergicos], ['Familiares', an.familiares], ['Tóxicos', an.toxicos], ['Otros', an.otros]].filter(x => String(x[1] || '').trim());
@@ -227,10 +234,10 @@
       '<div class="pac"><div><b>Paciente:</b> ' + e(P.nombre) + '</div><div><b>Documento:</b> ' + e(P.tipo_doc || 'CC') + ' ' + e(P.documento) + '</div><div><b>Edad:</b> ' + e(edad(P.fecha_nac)) + '</div><div><b>Sexo:</b> ' + e(P.sexo) + '</div>' +
       '<div><b>Fecha:</b> ' + e(fh(h.firmada_en || h.creado || new Date())) + '</div><div><b>Servicio:</b> ' + e(h.especialidad) + '</div><div><b>Aseguradora:</b> ' + e(P.eapb || (H.cita && H.cita.tipo_usuario) || 'Particular') + '</div><div><b>Celular:</b> ' + e(P.celular) + '</div></div>' +
       cuerpo +
-      '<div class="fir"><div class="l"><b>' + e(h.profesional) + '</b><br>' + e(h.especialidad) + (h.registro_profesional ? '<br>Registro profesional: ' + e(h.registro_profesional) : '') + '</div>' + (firmada ? '<div style="font-size:9px;text-align:right">Firmado electrónicamente el ' + e(fh(h.firmada_en)) + '<br>Código de verificación: ' + e(String(h.huella || '').slice(0, 16).toUpperCase()) + '</div>' : '') + '</div>' +
+      '<div class="fir"><div>' + (firmada && /^data:image\/png;base64,/.test(h.firma_img || '') ? '<img alt="Firma" src="' + e(h.firma_img) + '" style="display:block;max-height:76px;max-width:240px;margin:0 0 -4px 8px">' : '') + '<div class="l"><b>' + e(h.profesional || pf.nombre) + '</b><br>' + e(h.especialidad) + (h.profesional_cedula || pf.cedula ? '<br>C.C. ' + e(Number(h.profesional_cedula || pf.cedula).toLocaleString('es-CO')) : '') + (h.registro_profesional || pf.registro ? '<br>Registro médico: ' + e(h.registro_profesional || pf.registro) : '') + '</div></div>' + (firmada ? '<div style="font-size:9px;text-align:right">Firmado electrónicamente el ' + e(fh(h.firmada_en)) + '<br>Código de verificación: ' + e(String(h.huella || '').slice(0, 16).toUpperCase()) + '</div>' : '') + '</div>' +
       '<div class="pie">Documento de la historia clínica de ' + IPS.nombre + ' (Res. 1995 de 1999 y Ley 2015 de 2020). Elaborado con apoyo de transcripción por voz e inteligencia artificial; revisado y firmado por el profesional tratante. Información confidencial, sujeta a reserva legal.</div>' +
       (h.demo ? '' : '<script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script>') + '</body></html>';
-    const w = window.open('', '_blank'); if (!w) return toast('Permita las ventanas emergentes para imprimir.'); w.document.write(html); w.document.close();
+    w.document.write(html); w.document.close();
   }
 
   /* Resumen para «Mi día» del médico/especialista */
