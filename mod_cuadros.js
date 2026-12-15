@@ -106,13 +106,19 @@
   async function cargarBact() { if (C.bact) return C.bact; const { data } = await sb.from('meta').select('valor').eq('clave', 'lab_bacteriologas').maybeSingle().then(r => r, () => ({})); C.bact = new Set(((data && data.valor && data.valor.ids) || []).map(Number)); return C.bact; }
   const esBact = () => !!C.bact && C.bact.has(Number(C.vista ? C.vista.id : YO && YO.id));
 
+  /* v126: la liquidación del día se pide una sola vez (la comparten varios cuadros) y los cuadros cargan a la vez, no en fila */
+  const LQD = {};
+  const liqDia = f => { const c = LQD[f]; if (c && Date.now() - c.t < 10000) return c.p; const p = sb.rpc('liq_dia', { p_fecha: f, p_recalcular: false }).then(r => r, () => ({})); LQD[f] = { t: Date.now(), p }; return p; };
   async function kpis() {
     const hoy = hoyISO(), ini = hoy + 'T05:00:00Z', out = [];
     if (/^(MEDICO|ESPECIALISTA)$/.test(String((C.vista ? C.vista.rol : YO && YO.rol) || '')) && window.hcMiDia) {
       const html = await window.hcMiDia().catch(e => '<div class="aviso">No se pudo cargar: ' + esc(e.message) + '</div>'); return html;
     }
+    const D = YO.rol === 'LABORATORIO' ? {} : { cj: misCajas(1), lb: labsDe(hoy), cs: consultasDe(hoy), md: medsDe(hoy), ma: misAtHoy(), g: gastosDe(hoy), rc: window.resConteo ? window.resConteo() : null,
+      lf: puedeVer('lab') ? sb.from('lab_flujo').select('documento,muestra_en,procesado_en').eq('fecha', hoy).not('enviado_en', 'is', null).then(r => r, () => ({})) : null };
+    Object.values(D).forEach(p => p && p.catch && p.catch(() => {}));
     const q = [];
-    q.push(puedeVer('liquida') ? sb.rpc('liq_dia', { p_fecha: hoy, p_recalcular: false }).then(r => r, () => ({})) : Promise.resolve({}));
+    q.push(puedeVer('liquida') ? liqDia(hoy) : Promise.resolve({}));
     q.push(puedeVer('agenda') || puedeVer('citas') ? sb.from('citas').select('codigo', { count: 'exact', head: true }).eq('fecha', hoy).not('estado', 'in', '("CANCELADA","REASIGNADA")') : Promise.resolve({}));
     q.push(puedeVer('agenda') || puedeVer('citas') ? sb.from('citas').select('codigo', { count: 'exact', head: true }).eq('estado', 'PENDIENTE') : Promise.resolve({}));
     q.push(puedeVer('dia') ? sb.from('atenciones').select('id', { count: 'exact', head: true }).eq('fecha', hoy).neq('estado', 'ANULADA') : Promise.resolve({}));
@@ -163,26 +169,26 @@
       out.push('<div class="cz-k ' + (tot ? 'p5' : 'p1') + '" data-ico="📋" data-cztareas="' + (P.length ? 'pend' : man) + '" style="' + (tot ? 'outline:3px solid #e0620c;' : '') + '"><i>📋</i><span>Tareas de hoy</span><b>' + (tot ? tot + ' por hacer' : '¡Al día! ✅') + '</b><small>' +
         (P.length ? '📞 ' + P.length + ' cita(s) web por gestionar: ' + esc(Object.keys(porEsp).slice(0, 3).map(k => k + ' ' + porEsp[k]).join(', ')) + (Object.keys(porEsp).length > 3 ? '…' : '') : 'Sin citas web por gestionar') + (nc ? '<br>✅ ' + nc + ' cita(s) de mañana por confirmar' : '') + '</small></div>');
     }
-    const cj = await misCajas(1);
+    const cj = await D.cj;
     out.push('<div class="cz-k p1 verde" data-ico="🗃️" data-czcaja="1"><i>🗃️</i><span>Caja del día</span><b>' + (cj.hoy ? pesos(cj.hoy.valor) : 'Sin registrar') + '</b><small>' + (cj.hoy ? 'Base con que inicié hoy' : 'Toque para registrar su caja de hoy') + '</small></div>');
-    const lb = await labsDe(hoyISO()), lbVal = lb.error ? 0 : lb.pacientes.reduce((a, p) => a + p.examenes.reduce((b, x) => b + (Number(x.valor) || 0), 0), 0);
+    const lb = await D.lb, lbVal = lb.error ? 0 : lb.pacientes.reduce((a, p) => a + p.examenes.reduce((b, x) => b + (Number(x.valor) || 0), 0), 0);
     out.push('<div class="cz-k p6" data-ico="🧪" data-czlab="1"><i>🧪</i><span>Laboratorios que facturé</span><b>' + (lb.error ? '—' : lb.pacientes.length + ' · ' + pesos(lbVal)) + '</b><small>' + (lb.error ? 'Toque para ver' : lb.n + (lb.n === 1 ? ' examen' : ' exámenes') + ' de ' + lb.pacientes.length + ' paciente' + (lb.pacientes.length === 1 ? '' : 's') + (lb.porEnviar ? ' · <b style="color:#c46200">' + lb.porEnviar + ' por enviar al laboratorio</b>' : '')) + '</small></div>');
-    const cs = await consultasDe(hoyISO());
+    const cs = await D.cs;
     out.push('<div class="cz-k p5" data-ico="🩺" data-czcons="1"><i>🩺</i><span>Consultas que facturé</span><b>' + cs.total + ' · ' + pesos(cs.valor) + '</b><small>' + (cs.porTipo.MG + cs.porTipo.CMG) + ' médicas · ' + (cs.porTipo.PS + cs.porTipo.TP) + ' de psicología · ' + cs.porTipo.LE + ' lectura' + (cs.porTipo.LE === 1 ? '' : 's') + '</small></div>');
-    const md = await medsDe(hoyISO());
+    const md = await D.md;
     out.push('<div class="cz-k p2" data-ico="💊" data-czmed="1"><i>💊</i><span>Medicamentos que facturé</span><b>' + md.lista.length + ' · ' + pesos(md.valor) + '</b><small>' + ['PARTICULAR', 'TTP', 'CONVENIO'].map(t => md.lista.filter(x => x.tipo === t).length + ' ' + (t === 'PARTICULAR' ? 'particular' : t === 'TTP' ? 'TTP' : 'convenio')).join(' · ') + '</small></div>');
-    const MA = await misAtHoy(), esp = MA.filter(a => ESPS.some(e => e[0] === a.seccion)), espVal = esp.reduce((x, a) => x + (Number(a.valor) || 0), 0);
+    const MA = await D.ma, esp = MA.filter(a => ESPS.some(e => e[0] === a.seccion)), espVal = esp.reduce((x, a) => x + (Number(a.valor) || 0), 0);
     out.push('<div class="cz-k p3" data-ico="👩‍⚕️" data-czesp="1"><i>👩‍⚕️</i><span>Especialistas que facturé</span><b>' + esp.length + ' · ' + pesos(espVal) + '</b><small>' + (esp.length ? [...new Set(esp.map(a => (ESPS.find(e => e[0] === a.seccion) || [, a.seccion])[1]))].join(', ') : 'Toque para agendar o atender') + '</small></div>');
     [['PROCEDIMIENTOS', 'p4', 'Procedimientos que facturé'], ['ESTETICA', 'p1', 'Estética que facturé']].forEach(z => { const L = MA.filter(a => a.seccion === z[0]), E = SECX.find(e => e[0] === z[0]);
       out.push('<div class="cz-k ' + z[1] + '" data-ico="' + E[2] + '" data-czsec="' + z[0] + '"><i>' + E[2] + '</i><span>' + z[2] + '</span><b>' + L.length + ' · ' + pesos(L.reduce((x, a) => x + (Number(a.valor) || 0), 0)) + '</b><small>Toque para registrar' + (z[0] === 'ESTETICA' ? ' o crear un procedimiento' : '') + '</small></div>'); });
-    const G = await gastosDe(hoyISO()), gVal = G.reduce((x, g) => x + (Number(g.valor) || 0), 0);
+    const G = await D.g, gVal = G.reduce((x, g) => x + (Number(g.valor) || 0), 0);
     out.push('<div class="cz-k p2" data-ico="🧾" data-czgas="1"><i>🧾</i><span>Gastos</span><b>' + G.length + ' · ' + pesos(gVal) + '</b><small>' + (G.length ? esc(G.slice(0, 2).map(g => g.descripcion).join(', ')) + (G.length > 2 ? '…' : '') : 'Toque para registrar un gasto') + '</small></div>');
-    if (puedeVer('lab')) { const lq = await sb.from('lab_flujo').select('documento,muestra_en,procesado_en').eq('fecha', hoyISO()).not('enviado_en', 'is', null).then(r => r, () => ({})); const LQ = lq && lq.data || [];
+    if (puedeVer('lab')) { const lq = await D.lf; const LQ = lq && lq.data || [];
       out.push('<div class="cz-k p3" data-ico="🔬" data-czlabd="1"><i>🔬</i><span>Laboratorio del día</span><b>' + LQ.length + ' paciente' + (LQ.length === 1 ? '' : 's') + '</b><small>' + LQ.filter(x => !x.muestra_en).length + ' sin muestra · ' + LQ.filter(x => !x.procesado_en).length + ' sin procesar</small></div>'); }
     /* Dinero del día: lo registrado en la app (consultas, laboratorios, especialistas) + pagos TTP, menos los gastos */
     const efApp = MA.reduce((x, a) => x + (Number(a.efectivo) || 0), 0), trApp = MA.reduce((x, a) => x + (Number(a.transferencia) || 0), 0);
     const ttpEf = misPag.filter(p => !/TRANSF|NEQUI|DAVIP|BANCO|MERCADO|PSE/i.test(p.medio || '')).reduce((x, p) => x + (Number(p.valor) || 0), 0), ttpTr = misPag.reduce((x, p) => x + (Number(p.valor) || 0), 0) - ttpEf;
-    const cjB = (await misCajas(1)).hoy, base = cjB ? Number(cjB.valor) || 0 : 0;
+    const cjB = cj.hoy, base = cjB ? Number(cjB.valor) || 0 : 0;
     const ef = efApp + ttpEf, tr = trApp + ttpTr, debe = base + ef - gVal;
     k('💵', 'Mi efectivo de hoy', pesos(ef), 'App ' + pesos(efApp) + ' + TTP ' + pesos(ttpEf) + (r ? ' · Manager: ' + pesos(r.efectivo_entregar || 0) : ''), 'verde', 'liquida', 1);
     k('🏦', 'Mis transferencias de hoy', pesos(tr), 'App ' + pesos(trApp) + ' + TTP ' + pesos(ttpTr) + (r ? ' · Manager: ' + pesos(r.transferencias || 0) : ''), 'verde', 'liquida', 1);
@@ -191,7 +197,7 @@
     if (r) k('🧾', 'Mis facturas en Manager', r.facturas_fve || 0, pesos(r.total_fve || 0) + ' facturado', '', 'liquida', 1);
     if (puedeVer('agenda') || puedeVer('citas')) {
       k('📨', 'Pacientes por gestionar', sol && sol.count || 0, 'Dirigirlos a médico, laboratorio, especialista o psicología', sol && sol.count ? 'naranja' : '', 'agupend');
-      if (window.resConsulta) out.push('<div class="cz-k p6" data-ico="📄" data-czres="1"><i>📄</i><span>Resultados laboratorio</span><b>' + (await window.resConteo()) + '</b><small>Buscar por cédula e imprimir al paciente</small></div>');
+      if (window.resConsulta) out.push('<div class="cz-k p6" data-ico="📄" data-czres="1"><i>📄</i><span>Resultados laboratorio</span><b>' + (await D.rc) + '</b><small>Buscar por cédula e imprimir al paciente</small></div>');
     }
     if (puedeVer('lab')) k('⚗', 'Exámenes en proceso', lab && lab.count || 0, '', lab && lab.count ? 'naranja' : '', 'lab');
     const rolV = String((C.vista ? C.vista.rol : YO && YO.rol) || '');
@@ -320,7 +326,7 @@
   async function consultasDe(fecha) {
     const out = { lista: [], porTipo: { MG: 0, CMG: 0, PS: 0, TP: 0, LE: 0 }, total: 0, valor: 0, sinTipo: [] };
     const todos = ger() && !C.vista, nom = nombreVista();
-    const [liq, at] = await Promise.all([sb.rpc('liq_dia', { p_fecha: fecha, p_recalcular: false }).then(r => r, () => ({})),
+    const [liq, at] = await Promise.all([liqDia(fecha),
       sb.from('atenciones').select('id,paciente,documento,registrado_por,tipo_usuario,forma_pago,items,servicios,creado,nota').eq('fecha', fecha).eq('seccion', 'CONSULTA').neq('estado', 'ANULADA').then(r => r, () => ({}))]);
     const filas = (liq && liq.data && liq.data.filas || []).filter(f => todos || (C.vista ? esMio(f.nombre, nom) : f.cajero !== 'GENERAL'));
     const vistos = {};
@@ -364,7 +370,7 @@
   const tipoMed = t => /TTP/i.test(t || '') ? 'TTP' : /CONVEN/i.test(t || '') ? 'CONVENIO' : 'PARTICULAR';
   async function medsDe(fecha) {
     const out = { lista: [], valor: 0 }, todos = ger() && !C.vista, nom = nombreVista();
-    const [liq, at] = await Promise.all([sb.rpc('liq_dia', { p_fecha: fecha, p_recalcular: false }).then(r => r, () => ({})),
+    const [liq, at] = await Promise.all([liqDia(fecha),
       sb.from('atenciones').select('id,paciente,documento,registrado_por,tipo_usuario,forma_pago,items,valor,creado').eq('fecha', fecha).eq('seccion', 'MEDICAMENTOS').neq('estado', 'ANULADA').then(r => r, () => ({}))]);
     const filas = (liq && liq.data && liq.data.filas || []).filter(f => todos || (C.vista ? esMio(f.nombre, nom) : f.cajero !== 'GENERAL'));
     filas.forEach(f => ((f.datos && f.datos.facturas) || []).forEach(fc => { if (fc.anulada) return; const M = (fc.items || []).filter(i => i.clase && i.clase !== 'SERVICIO'); if (!M.length) return;
