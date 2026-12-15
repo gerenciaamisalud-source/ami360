@@ -210,6 +210,7 @@
     const rolHC = String((C.vista ? C.vista.rol : YO && YO.rol) || '');
     const doc = /^(MEDICO|ESPECIALISTA)$/.test(rolHC), DOC_MODS = ['mensajes', 'mi', 'seguridad'];
     return (/^(MEDICO|ESPECIALISTA)$/.test(rolHC) ? '<button class="cz-m v" data-ico="🩺" data-czhc="1"><span class="ic">🩺</span><b>Mi agenda e historias</b><small>Otros días, buscar un paciente o ver historias</small></button>' + '<button class="cz-m a" data-ico="✍️" data-czfirma="1"><span class="ic">✍️</span><b>Mi firma</b><small>La que sale en historias, fórmulas y órdenes</small></button>' : '') + (window.hcModulo && /^(MEDICO|ESPECIALISTA|GERENCIA)$/.test(rolHC) ? '<button class="cz-m v" data-ico="📚" data-czhm="1"><span class="ic">📚</span><b>Historias clínicas</b><small>Archivo, formatos por especialidad y control RIPS</small></button>' : '') + (!doc && (puedeVer('citas') || puedeVer('agenda')) ? '<button class="cz-m v" data-ico="🗓️" data-czagu="1"><span class="ic">🗓️</span><b>Agenda y atención</b><small>Agendar, confirmar, atender y cobrar · todos los servicios</small></button>' : '') +
+      (window.sumPuede && window.sumPuede() ? window.sumBoton() : '') +
       (window.envVista && /^(GERENCIA|ATENCION|RECEPCION|ADMINISTRATIVO|ADMINISTRATIVO_TTP)$/.test(rolHC) ? '<button class="cz-m a" data-ico="🖨️" data-czenv="1"><span class="bd" id="czEnvN"' + (window.envFalta ? '' : ' style="display:none"') + '>' + (window.envFalta || '') + '</span><span class="ic">🖨️</span><b>Papeles para imprimir</b><small>Historias, fórmulas y órdenes que mandan los especialistas</small></button>' : '') +
       (window.facVista && /^(GERENCIA|ATENCION|RECEPCION|ADMINISTRATIVO|ADMINISTRATIVO_TTP)$/.test(rolHC) ? '<button class="cz-m v" data-ico="🧾" data-czfac="1"><span class="ic">🧾</span><b>Facturación (prueba)</b><small>Nota, pago, factura y cartera · ensayo</small></button>' : '') + MODS.filter(m => m[0] !== 'registrar' && !(['citas', 'agenda', 'especialistas'].includes(m[0]) && (puedeVer('citas') || puedeVer('agenda')))).filter(m => !doc || DOC_MODS.includes(m[0])).filter(m => !(m[0] === 'afiliaciones' && !/GERENCIA|TTP/i.test(String((C.vista ? C.vista.rol : YO.rol) || '')))).filter(m => !(YO.rol === 'LABORATORIO' && m[0] === 'procs') && !(esBact() && (m[0] === 'tubos' || m[0] === 'ambiente'))).filter(m => (m[0] === 'labdia' || m[0] === 'tubos') ? puedeVer('lab') : puedeVer(m[0])).map(m => {
       const be = BADGES[m[0]] && $(BADGES[m[0]]), n = be && !be.classList.contains('oculto') ? be.textContent.trim() : '';
@@ -219,7 +220,7 @@
 
   async function pintar() {
     const sec = $('t-cuadros'); if (!sec) return;
-    if (YO.rol === 'LABORATORIO') await cargarBact();
+    if (YO.rol === 'LABORATORIO') await cargarBact(); if (window.sumListo) await window.sumListo();
     const h = new Date(Date.now() - 5 * 3600e3).getUTCHours(), nom = primerNombre(nombreVista());
     const rol = C.vista ? C.vista.rol : YO.rol;
     sec.innerHTML = '<div class="cz-hero"><div class="cz-av" id="czAv" title="Mis datos y mi foto">' + esc(nom.charAt(0) || '·') + '</div><div><h2>' + (h < 12 ? 'Buenos días' : h < 18 ? 'Buenas tardes' : 'Buenas noches') + ', ' + (/^(MEDICO|ESPECIALISTA)$/.test(String(rol)) ? 'Doctor ' : '') + esc(nom) + '</h2>' +
@@ -248,6 +249,7 @@
     el.querySelectorAll('[data-czhm]').forEach(b => b.onclick = () => window.hcModulo());
     el.querySelectorAll('[data-czfirma]').forEach(b => b.onclick = () => window.firmaVentana(C.vista ? C.vista.id : YO.id, nombreVista()));
     el.querySelectorAll('[data-czfac]').forEach(b => b.onclick = () => window.facVista());
+    el.querySelectorAll('[data-czsum]').forEach(b => { b.onclick = () => window.sumVista(); window.sumContar().then(n => { const x = b.querySelector('.bd'); if (x) { x.textContent = n || ''; x.style.display = n ? '' : 'none'; } }); });
     el.querySelectorAll('[data-czenv]').forEach(b => { b.onclick = () => window.envVista(); window.envContar().then(n => { const x = b.querySelector('.bd'); if (x) { x.textContent = n || ''; x.style.display = n ? '' : 'none'; } }); });
     el.querySelectorAll('[data-czres]').forEach(b => b.onclick = () => window.resConsulta());
     el.querySelectorAll('[data-czlab]').forEach(b => b.onclick = () => labsVista(hoyISO()));

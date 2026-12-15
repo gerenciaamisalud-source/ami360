@@ -28,8 +28,8 @@
     const f = H.fecha, mover = n => { const d = new Date(f + 'T12:00:00'); d.setDate(d.getDate() + n); H.fecha = d.toISOString().slice(0, 10); lista(); };
     pantalla('<div class="cz-hero"><div style="font-size:40px">🩺</div><div><h2>Mis pacientes · ' + esc(esp || 'Consulta') + '</h2><p>Toque «Historia» y dicte: la IA escribe por usted. Usted revisa y firma.</p></div><button class="cz-salir" id="czVolver">⬅ Mis cuadros</button></div>' +
       '<div class="card" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn sec peq" id="hcAnt">◀</button><input type="date" id="hcF" value="' + f + '" style="max-width:170px"><button class="btn sec peq" id="hcSig">▶</button><button class="btn sec peq" id="hcHoy">Hoy</button><b style="text-transform:capitalize;color:var(--v)">' + esc(fTxt(f)) + '</b>' +
-      '<span style="margin-left:auto;display:flex;gap:6px"><input id="hcDoc" placeholder="Cédula (paciente sin cita)" style="max-width:210px"><button class="btn sec" id="hcBus">Abrir historia</button></span></div><div id="hcBox"><div class="card"><p class="muted">Cargando…</p></div></div>');
-    $('czVolver').onclick = () => irA('cuadros'); $('hcAnt').onclick = () => mover(-1); $('hcSig').onclick = () => mover(1); $('hcHoy').onclick = () => { H.fecha = hoyISO(); lista(); }; $('hcF').onchange = e => { if (e.target.value) { H.fecha = e.target.value; lista(); } };
+      '<span style="margin-left:auto;display:flex;gap:6px"><input id="hcDoc" placeholder="Cédula (paciente sin cita)" style="max-width:210px"><button class="btn sec" id="hcBus">Abrir historia</button></span>' + (esp ? '<button class="btn sec" id="hcPrac">🎓 Practicar con un ejemplo</button>' : '') + '</div><div id="hcBox"><div class="card"><p class="muted">Cargando…</p></div></div>');
+    if ($('hcPrac')) $('hcPrac').onclick = () => window.hcDemo(esp); $('czVolver').onclick = () => irA('cuadros'); $('hcAnt').onclick = () => mover(-1); $('hcSig').onclick = () => mover(1); $('hcHoy').onclick = () => { H.fecha = hoyISO(); lista(); }; $('hcF').onchange = e => { if (e.target.value) { H.fecha = e.target.value; lista(); } };
     $('hcBus').onclick = () => { const d = $('hcDoc').value.replace(/\D/g, ''); if (d.length < 5) return toast('Escriba la cédula'); H.aCuadros = false; abrir({ documento: d }); };
     let q = sb.from('citas').select('*').eq('fecha', f).order('hora'); if (esp) q = q.eq('especialidad', esp);
     const { data } = await q; const L = (data || []).filter(c => !/CANCEL|REASIGN/i.test(c.estado));
@@ -86,7 +86,7 @@
       ta('revision_sistemas', 'Revisión por sistemas', 2, c.revision_sistemas) +
       bl('signos_vitales', '<label class="hcL">Signos vitales</label><div class="hcSV">' + sv.map(s => '<div><label>' + s[1] + '</label><input data-k="signos_vitales.' + s[0] + '" value="' + esc(c.signos_vitales[s[0]] || '') + '"' + ro + '></div>').join('') + '</div>') +
       ta('examen_fisico', 'Examen físico', 4, c.examen_fisico) + HF.seccion(h.especialidad, 'ef', c.esp, firm) + ta('paraclinicos', 'Paraclínicos (resultados que trae)', 3, c.paraclinicos) + ta('escalas', 'Escalas y calculadoras (se llenan desde «🧮 Calculadoras»)', 2, c.escalas) + ta('analisis', 'Análisis', 4, c.analisis) +
-      '<label class="hcL">Diagnósticos (CIE-10)</label><div id="hcFq" style="margin:2px 0 6px"></div><div id="hcDx"></div>' + HF.seccion(h.especialidad, 'plan', c.esp, firm) + ta('plan', 'Plan / conducta', 4, c.plan) +
+      '<label class="hcL">Diagnósticos (CIE-10)</label><div id="hcFq" style="margin:2px 0 6px"></div><div id="hcDx"></div>' + HF.seccion(h.especialidad, 'plan', c.esp, firm) + '<div id="hcSum"></div>' + ta('plan', 'Plan / conducta', 4, c.plan) +
       bl('ordenes', '<label class="hcL">Órdenes (exámenes, imágenes, procedimientos, remisiones)</label>') + '<div id="hcOr"' + (no('ordenes') ? ' style="display:none"' : '') + '></div>' +
       bl('formula', '<label class="hcL">Fórmula médica</label>') + '<div id="hcFo"' + (no('formula') ? ' style="display:none"' : '') + '></div>' + ta('recomendaciones', 'Recomendaciones al paciente', 3, c.recomendaciones) +
       (fmt.noRips ? '' : incapHTML(c, ro)) + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div>' + ta('incapacidad', 'Incapacidad (texto que sale en la historia)', 1, c.incapacidad) + '</div><div>' + ta('control', 'Control', 1, c.control) + '</div></div>' + HF.ripsHTML(h.especialidad, c, firm) + (firm ? '' : '<div id="hcRev"></div>') +
@@ -98,7 +98,7 @@
     window.hcDxUI($('hcDx'), c.diagnosticos = c.diagnosticos || [], programarGuardar, firm);
     filas('hcOr', 'ordenes', [['tipo', 'Tipo', '120px'], ['descripcion', 'Descripción', '']]);
     window.hcFoUI($('hcFo'), c.formula = c.formula || [], programarGuardar, firm, () => window.hcCtx());
-    alertas(); revision();
+    alertas(); revision(); if (window.sumEnHistoria) window.sumEnHistoria($('hcSum'), h, P);
     if (!firm) HF.frecuentes($('hcFq'), h.especialidad, x => { const L = c.diagnosticos; if (L.some(d => d.cie10 === x.cie10)) return toast('Ese diagnóstico ya está.'); const v = L.find(d => !d.cie10 && !d.descripcion); if (v) Object.assign(v, x); else L.push(Object.assign({ tipo: L.some(d => d.tipo === 'principal') ? 'relacionado' : 'principal', estado: 'impresion' }, x)); window.hcDxUI($('hcDx'), L, programarGuardar, firm); programarGuardar(); });
     document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { document.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('on', x === b)); document.querySelectorAll('[data-pan]').forEach(x => x.style.display = x.dataset.pan === b.dataset.tab ? '' : 'none'); });
     if (window.labMedico && !h.demo) window.labMedico($('hcLab'), P.documento);
@@ -347,6 +347,7 @@
   };
   window.hcImprimirActual = t => imprimir(t || 'hc', H.h);
   /* Puente para el asistente y las calculadoras (mod_hc_ia.js) */
+  window.hcGuardarYa = () => guardar();
   window.hcCtx = () => ({ h: H.h, esp: H.esp, pac: H.pac, edad: edad(H.pac && H.pac.fecha_nac) });
   window.hcAgregar = function (tipo, val) {
     if (!H.h || H.h.estado === 'FIRMADA') return; const c = H.h.contenido;

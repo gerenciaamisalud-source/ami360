@@ -111,17 +111,18 @@
     const yo = M.R && M.R.yo; if (m.de === yo) return;
     const conv = m.canal ? 'c:' + m.canal : 'd:' + m.de, abierto = !$('t-mensajes').classList.contains('oculto') && M.conv === conv && !document.hidden;
     if (m.envio && window.envRecibe && window.envRecibe()) { window.envContar(); window.envRefrescar && window.envRefrescar(); }
+    if (m.suministro && window.sumLlego) window.sumLlego();
     if (abierto) { historial(); return; }
     const donde = m.canal ? ((M.R && (M.R.canales || []).find(c => c.id === m.canal)) || {}).nombre || m.canal : 'mensaje directo';
     resumen().then(() => { if (!$('t-mensajes').classList.contains('oculto')) lista(); });
     if (m.canal && !(M.R && (M.R.canales || []).some(c => c.id === m.canal))) return;
-    avisar('💬 ' + m.de_nombre.split(' ')[0] + ' (' + donde + ')', m.texto, conv, !!m.envio);
+    avisar('💬 ' + m.de_nombre.split(' ')[0] + ' (' + donde + ')', m.texto, conv, !!m.envio, m.suministro);
   }
-  function avisar(tit, txt, conv, fijo) {
+  function avisar(tit, txt, conv, fijo, sum) {
     const v = $('msAviso'); if (v) v.remove();
     document.body.insertAdjacentHTML('beforeend', '<div id="msAviso" style="position:fixed;right:14px;bottom:14px;z-index:1100;background:#0f6f5c;color:#fff;border-radius:14px;padding:12px 14px;max-width:320px;box-shadow:0 10px 26px #0005;cursor:pointer"><b>' + esc(tit) + '</b><div style="font-size:13.5px;margin-top:3px;opacity:.95">' + esc(String(txt).slice(0, 140)) + '</div><small style="opacity:.8">Toque para abrir</small></div>');
-    $('msAviso').onclick = () => { $('msAviso').remove(); if (fijo && window.envRecibe && window.envRecibe()) { irA('cuadros'); return setTimeout(() => window.envVista(), 300); } irA('mensajes'); setTimeout(() => abrir(conv), 300); };
-    if (fijo) { $('msAviso').style.background = '#e0620c'; try { const A = new (window.AudioContext || window.webkitAudioContext)(); [0, .28].forEach((t, i) => { const o = A.createOscillator(), g = A.createGain(); o.frequency.value = i ? 1046 : 784; g.gain.value = .12; o.connect(g); g.connect(A.destination); o.start(A.currentTime + t); o.stop(A.currentTime + t + .22); }); } catch (e) {} }
+    $('msAviso').onclick = () => { $('msAviso').remove(); if (sum && window.sumVista) { irA('cuadros'); return setTimeout(() => window.sumVista(), 300); } if (fijo && window.envRecibe && window.envRecibe()) { irA('cuadros'); return setTimeout(() => window.envVista(), 300); } irA('mensajes'); setTimeout(() => abrir(conv), 300); };
+    if (fijo || sum) { $('msAviso').style.background = '#e0620c'; try { const A = new (window.AudioContext || window.webkitAudioContext)(); [0, .28].forEach((t, i) => { const o = A.createOscillator(), g = A.createGain(); o.frequency.value = i ? 1046 : 784; g.gain.value = .12; o.connect(g); g.connect(A.destination); o.start(A.currentTime + t); o.stop(A.currentTime + t + .22); }); } catch (e) {} }
     else { const este = $('msAviso'); setTimeout(() => este.remove(), 9000); }
     try { if (document.hidden && 'Notification' in window && Notification.permission === 'granted') { const n = new Notification(tit, { body: String(txt).slice(0, 140), icon: 'icono-192.png', tag: 'ami360-msg' }); n.onclick = () => { window.focus(); irA('mensajes'); abrir(conv); n.close(); }; } } catch (e) {}
   }
