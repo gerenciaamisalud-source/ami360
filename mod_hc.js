@@ -82,7 +82,7 @@
       bl('ordenes', '<label class="hcL">Órdenes (exámenes, imágenes, procedimientos, remisiones)</label>') + '<div id="hcOr"' + (no('ordenes') ? ' style="display:none"' : '') + '></div>' +
       bl('formula', '<label class="hcL">Fórmula médica</label>') + '<div id="hcFo"' + (no('formula') ? ' style="display:none"' : '') + '></div>' + ta('recomendaciones', 'Recomendaciones al paciente', 3, c.recomendaciones) +
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div>' + ta('incapacidad', 'Incapacidad', 1, c.incapacidad) + '</div><div>' + ta('control', 'Control', 1, c.control) + '</div></div>' + HF.ripsHTML(h.especialidad, c, firm) + (firm ? '' : '<div id="hcRev"></div>') +
-      (firm ? '' : '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn" id="hcFirmar" style="font-size:16px">✍️ Revisé la historia: firmar</button><span id="hcGuard" class="muted" style="align-self:center"></span></div>') + '</div>' +
+      (firm ? '' : '<div style="position:sticky;bottom:8px;z-index:6;display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px;padding:10px 12px;background:#fff;border:1px solid #dcece6;border-radius:14px;box-shadow:0 6px 24px #0002"><button class="btn peq" id="hcGuardar" style="background:#1c5d93">💾 Guardar</button><button class="btn sec peq" data-bor="hc">👁 Ver historia</button><button class="btn sec peq" data-bor="formula">💊 Ver fórmula</button><button class="btn sec peq" data-bor="ordenes">🧾 Ver órdenes</button><button class="btn peq" id="hcFirmar" style="background:#e0620c" title="Firma la historia y la manda a recepción para imprimir">📨 Firmar y enviar a recepción</button><span id="hcGuard" class="muted" style="font-size:13px"></span></div>') + '</div>' +
       '<div><div class="card" style="padding:10px"><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"><button class="hcTab on" data-tab="ia">🤖 Asistente</button><button class="hcTab" data-tab="calc">🧮 Calculadoras</button><button class="hcTab" data-tab="prev">📂 Anteriores <span id="hcNAnt">(' + H.previas.length + ')</span></button></div>' +
       '<div data-pan="ia">' + (window.hcAsistenteHTML ? window.hcAsistenteHTML() : '') + '</div><div data-pan="calc" style="display:none">' + (window.hcCalcHTML ? window.hcCalcHTML() : '') + '</div><div data-pan="prev" style="display:none">' + (H.previas.length ? H.previas.map(x => '<div style="padding:6px 0;border-top:1px solid #eef3f1;cursor:pointer" data-prev="' + x.id + '"><b>' + esc(fh(x.firmada_en || x.creado)) + '</b> · ' + esc(x.especialidad || '') + '<br><span class="muted" style="font-size:12.5px">' + esc(((x.contenido && x.contenido.diagnosticos) || []).map(d => (d.cie10 ? d.cie10 + ' ' : '') + d.descripcion).join('; ') || (x.contenido && x.contenido.motivo) || '') + '</span></div>').join('') : '<p class="muted" style="margin:0 0 6px">Es la primera historia de este paciente en la app.</p>') + '<div id="hcLab"></div><div id="hcAnt"></div></div>' + '</div>' +
       (firm ? '<div class="card"><h3 style="margin:0 0 6px;color:var(--v)">Notas aclaratorias</h3><div id="hcNotas"><p class="muted">Cargando…</p></div><textarea id="hcNota" rows="3" style="width:100%;box-sizing:border-box" placeholder="Escriba la aclaración…"></textarea><button class="btn sec peq" id="hcNotaG" style="margin-top:6px">Agregar nota</button></div>' : '') + '</div></div>');
@@ -107,6 +107,8 @@
     $('hcVerD').onclick = () => { const b = $('hcDictBox'); b.style.display = b.style.display === 'none' ? '' : 'none'; };
     $('hcDict').addEventListener('input', () => { H.h.transcripcion = $('hcDict').value; if (H.enviado > H.h.transcripcion.length) H.enviado = H.h.transcripcion.length; programarGuardar(); });
     $('hcFirmar').onclick = firmar;
+    $('hcGuardar').onclick = async () => { if (h.demo) return toast('Es un ejemplo: no se guarda. Con un paciente real sí queda guardada.', 5000); const b = $('hcGuardar'); b.disabled = true; clearTimeout(H.guardarT); const ok = await guardar(); if ($('hcGuardar')) $('hcGuardar').disabled = false; toast(ok ? '💾 Historia guardada. Puede seguir después; falta firmarla.' : 'No se guardó. Mire el aviso junto a los botones.', 5000); };
+    document.querySelectorAll('[data-bor]').forEach(b => b.onclick = () => { const t = b.dataset.bor; if (t === 'formula' && !(c.formula || []).some(x => x.medicamento)) return toast('Todavía no hay medicamentos en la fórmula.'); if (t === 'ordenes' && !(c.ordenes || []).some(x => x.descripcion)) return toast('Todavía no hay órdenes en esta historia.'); clearTimeout(H.guardarT); guardar(); imprimir(t, h); });
   }
   function revision() { const b = $('hcRev'); if (b && H.h) b.innerHTML = window.HCF.revisionHTML(window.HCF.revisar(H.h, H.pac || {}, H.cita)); const q = $('hcCups'); if (q) q.innerHTML = window.HCF.cupsLinea(H.h.especialidad, H.h.contenido); }
   function fijar(k, v) { const p = k.split('.'); if (p.length === 2) (H.h.contenido[p[0]] = H.h.contenido[p[0]] || {})[p[1]] = v; else H.h.contenido[k] = v; }
@@ -174,16 +176,18 @@
   function pintarConservando() { const dict = H.dictando, rec = H.rec; H.rec = null; H.dictando = false; pintar(); if (dict) { H.rec = rec; H.dictando = true; const m = $('hcMic'); m.classList.add('on'); m.textContent = '⏸'; $('hcEst').textContent = '🔴 Escuchando… (la IA ya organizó lo anterior)'; $('hcDictBox').style.display = ''; } }
 
   /* ───── Guardar borrador ───── */
-  function programarGuardar() { clearTimeout(H.revT); H.revT = setTimeout(revision, 350); clearTimeout(H.guardarT); H.guardarT = setTimeout(guardar, 1800); const g = $('hcGuard'); if (g) g.textContent = 'Guardando…'; }
-  async function guardar() {
-    const h = H.h; if (h.estado === 'FIRMADA' || h.demo) return;
+  function programarGuardar() { clearTimeout(H.revT); H.revT = setTimeout(revision, 350); clearTimeout(H.guardarT); H.guardarT = setTimeout(guardar, 1800); const g = $('hcGuard'); if (g) g.textContent = H.h && H.h.demo ? 'Ejemplo: no se guarda' : 'Guardando…'; }
+  /* v134 · un guardado a la vez: evita que el botón y el guardado automático creen dos historias */
+  function guardar() { return H.colaG = (H.colaG || Promise.resolve()).then(guardarYa, guardarYa); }
+  async function guardarYa() {
+    const h = H.h; if (!h || h.estado === 'FIRMADA' || h.demo) return;
     const fila = { contenido: h.contenido, transcripcion: h.transcripcion || '' };
     let r;
     if (h.id) r = await sb.from('historias').update(fila).eq('id', h.id).select().single();
     else r = await sb.from('historias').insert(Object.assign(fila, { cita_codigo: H.cita ? H.cita.codigo : null, documento: H.pac.documento, paciente: H.pac.nombre || '', especialidad: h.especialidad || H.esp || '', profesional_id: YO.id, profesional: YO.nombre, registro_profesional: YO.registro_profesional || null })).select().single();
     const g = $('hcGuard');
-    if (r.error) { if (g) g.textContent = '⚠ No se guardó: ' + r.error.message; return; }
-    h.id = r.data.id; if (g) g.textContent = '✅ Guardado ' + new Date().toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' });
+    if (r.error) { if (g) g.textContent = '⚠ No se guardó: ' + r.error.message; return false; }
+    h.id = r.data.id; if (g) g.textContent = '✅ Guardado ' + new Date().toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' }); return true;
   }
 
   /* Datos del profesional para el pie de los formatos: cédula, registro y si ya tiene firma */
@@ -193,8 +197,8 @@
   async function firmar() {
     const R = window.HCF.revisar(H.h, H.pac || {}, H.cita); revision();
     if (R.falta.length) { const b = $('hcRev'); if (b) b.scrollIntoView({ behavior: 'smooth', block: 'center' }); return toast('Antes de firmar falta: ' + R.falta.slice(0, 3).join(' · ') + (R.falta.length > 3 ? ' y ' + (R.falta.length - 3) + ' más' : ''), 6000); }
-    if (H.h.demo) return toast('Es un ejemplo: no se guarda ni se firma.');
-    if (!confirm('¿Revisó toda la historia de ' + (H.pac.nombre || 'este paciente') + '?\n\nAl firmar queda cerrada con su nombre y no se puede modificar (solo agregar notas aclaratorias).')) return;
+    if (H.h.demo) { toast('Es un ejemplo: no se firma. Así escoge qué mandar a recepción:', 5000); return window.envMandar(Object.assign({ paciente: H.pac.nombre }, H.h)); }
+    if (!confirm('¿Revisó toda la historia de ' + (H.pac.nombre || 'este paciente') + '?\n\nAl firmar queda cerrada con su nombre y no se puede modificar (solo agregar notas aclaratorias). Enseguida escoge qué le manda a recepción: historia, fórmula u órdenes.')) return;
     /* v129: la firma del profesional va estampada; si aún no la ha registrado, se le pide una sola vez */
     if (!H.h.demo && window.firmaVentana && !vista()) { const pr = await prof(YO.id); if (pr && !pr.tiene_firma) { const f = await window.firmaVentana(YO.id, YO.nombre); if (!f && !confirm('Todavía no hay firma guardada. ¿Firmar solo con la firma electrónica (nombre, cédula y código)?')) return; delete PROF[YO.id]; } }
     detener(); clearTimeout(H.guardarT); await guardar(); if (!H.h.id) return;
