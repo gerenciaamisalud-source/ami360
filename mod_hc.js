@@ -47,6 +47,8 @@
     const doc = String(cita.documento || '').trim();
     const [p, prev] = await Promise.all([sb.from('pacientes').select('*').eq('documento', doc).maybeSingle(), sb.from('historias').select('*').eq('documento', doc).order('creado', { ascending: false }).limit(30)]);
     H.pac = Object.assign({ documento: doc, nombre: cita.paciente || '' }, p.data || {}); if (!H.pac.nombre && p.data) H.pac.nombre = p.data.nombre;
+    /* En la ficha el sexo va con código RIPS (M = Mujer, H = Hombre): aquí se escribe completo para que nadie lea «M» como masculino */
+    H.pac.sexo = { M: 'Femenino', H: 'Masculino', I: 'Indeterminado' }[H.pac.sexo] || H.pac.sexo || ''; H.pac.eapb = H.pac.eps || H.pac.eapb || '';
     const todas = prev.data || [];
     H.h = (H.cita && todas.find(h => h.cita_codigo === H.cita.codigo)) || todas.find(h => h.estado === 'BORRADOR' && h.profesional_id === YO.id && String(h.creado).slice(0, 10) === hoyISO()) || null;
     H.previas = todas.filter(h => h.estado === 'FIRMADA' && (!H.h || h.id !== H.h.id));
