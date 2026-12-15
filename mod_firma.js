@@ -20,11 +20,11 @@
   }
   window.firmaLimpiar = limpiar;
   /* Abre la ventana; devuelve la firma guardada, o null si cerró sin guardar */
-  window.firmaVentana = async function (id, nombre) {
-    const r = await sb.rpc('hc_prof', { p_id: id }); if (r.error) { toast('No pude abrir la firma: ' + r.error.message, 6000); return null; } const P = r.data || {};
+  window.firmaVentana = async function (id, nombre, lab) {
+    const r = await sb.rpc(lab ? 'lab_prof' : 'hc_prof', { p_id: id }); if (r.error) { toast('No pude abrir la firma: ' + r.error.message, 6000); return null; } const P = r.data || {};
     return new Promise(fin => {
       const D = document.createElement('div'); D.style.cssText = 'position:fixed;inset:0;background:#05221ccc;z-index:90;display:grid;place-items:center;padding:14px';
-      D.innerHTML = '<div class="card" role="dialog" aria-modal="true" aria-label="Firma del profesional" style="max-width:580px;width:100%;margin:0;max-height:92vh;overflow:auto"><h3 style="margin:0 0 4px;color:var(--v)">✍️ Firma de ' + esc(nombre || P.nombre || '') + '</h3><p class="muted" style="margin:0 0 10px">Se guarda una sola vez. Queda puesta en la historia, la fórmula y las órdenes cuando el profesional las firme.</p>' +
+      D.innerHTML = '<div class="card" role="dialog" aria-modal="true" aria-label="Firma del profesional" style="max-width:580px;width:100%;margin:0;max-height:92vh;overflow:auto"><h3 style="margin:0 0 4px;color:var(--v)">✍️ Firma de ' + esc(nombre || P.nombre || '') + '</h3><p class="muted" style="margin:0 0 10px">Se guarda una sola vez. ' + (lab ? 'Queda puesta en los resultados de laboratorio cuando la bacterióloga los firme.' : 'Queda puesta en la historia, la fórmula y las órdenes cuando el profesional las firme.') + '</p>' +
         '<div data-v style="min-height:130px;border:1px solid var(--b);border-radius:14px;background:#fff;display:grid;place-items:center;padding:8px"></div><canvas data-c width="1040" height="380" style="display:none;width:100%;border:2px dashed #0f6f5c;border-radius:14px;background:#fff;touch-action:none"></canvas>' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><label class="btn sec" style="cursor:pointer;margin:0;text-transform:none">📷 Subir foto de la firma<input type="file" accept="image/*" data-f style="display:none"></label><button class="btn sec" data-d>🖊 Dibujarla aquí</button></div><p class="muted" style="font-size:13px;margin:8px 0 0">Para la foto: firme con lapicero oscuro en una hoja blanca y tómela de cerca, sin el sello ni otros textos.</p><div data-m></div><div style="display:flex;gap:8px;margin-top:12px"><button class="btn" data-g disabled>Guardar firma</button><button class="btn sec" data-x>Cerrar</button></div></div>';
       document.body.appendChild(D); const q = s => D.querySelector(s), cv = q('[data-c]'), x = cv.getContext('2d'); let img = null, dib = false, pinta = false, trazos = 0;
@@ -36,7 +36,7 @@
       const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; };
       cv.onpointerdown = e => { e.preventDefault(); pinta = true; trazos++; x.beginPath(); x.moveTo(...pos(e)); }; cv.onpointermove = e => { if (!pinta) return; x.lineTo(...pos(e)); x.stroke(); }; window.addEventListener('pointerup', sube);
       q('[data-x]').onclick = () => cerrar(null);
-      q('[data-g]').onclick = async () => { const s = dib ? (trazos ? limpiar(cv, false) : null) : img; if (!s) return mal('Firme dentro del recuadro.'); q('[data-g]').disabled = true; const { error } = await sb.rpc('firma_guardar', { p_id: id, p_firma: s }).then(x => x, e => ({ error: e })); if (error) { q('[data-g]').disabled = false; return mal('No se guardó: ' + esc(error.message)); } toast('✔ Firma guardada'); cerrar(s); };
+      q('[data-g]').onclick = async () => { const s = dib ? (trazos ? limpiar(cv, false) : null) : img; if (!s) return mal('Firme dentro del recuadro.'); q('[data-g]').disabled = true; const { error } = await sb.rpc(lab ? 'lab_prof_guardar' : 'firma_guardar', { p_id: id, p_firma: s }).then(x => x, e => ({ error: e })); if (error) { q('[data-g]').disabled = false; return mal('No se guardó: ' + esc(error.message)); } toast('✔ Firma guardada'); cerrar(s); };
     });
   };
 })();
