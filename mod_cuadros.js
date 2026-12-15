@@ -208,7 +208,8 @@
   function mods() {
     const rolHC = String((C.vista ? C.vista.rol : YO && YO.rol) || '');
     const doc = /^(MEDICO|ESPECIALISTA)$/.test(rolHC), DOC_MODS = ['mensajes', 'mi', 'seguridad'];
-    return (/^(MEDICO|ESPECIALISTA)$/.test(rolHC) ? '<button class="cz-m v" data-ico="🩺" data-czhc="1"><span class="ic">🩺</span><b>Mi agenda e historias</b><small>Otros días, buscar un paciente o ver historias</small></button>' : '') + (!doc && (puedeVer('citas') || puedeVer('agenda')) ? '<button class="cz-m v" data-ico="🗓️" data-czagu="1"><span class="ic">🗓️</span><b>Agenda y atención</b><small>Agendar, confirmar, atender y cobrar · todos los servicios</small></button>' : '') + MODS.filter(m => m[0] !== 'registrar' && !(['citas', 'agenda', 'especialistas'].includes(m[0]) && (puedeVer('citas') || puedeVer('agenda')))).filter(m => !doc || DOC_MODS.includes(m[0])).filter(m => !(m[0] === 'afiliaciones' && !/GERENCIA|TTP/i.test(String((C.vista ? C.vista.rol : YO.rol) || '')))).filter(m => !(YO.rol === 'LABORATORIO' && m[0] === 'procs') && !(esBact() && (m[0] === 'tubos' || m[0] === 'ambiente'))).filter(m => (m[0] === 'labdia' || m[0] === 'tubos') ? puedeVer('lab') : puedeVer(m[0])).map(m => {
+    return (/^(MEDICO|ESPECIALISTA)$/.test(rolHC) ? '<button class="cz-m v" data-ico="🩺" data-czhc="1"><span class="ic">🩺</span><b>Mi agenda e historias</b><small>Otros días, buscar un paciente o ver historias</small></button>' : '') + (!doc && (puedeVer('citas') || puedeVer('agenda')) ? '<button class="cz-m v" data-ico="🗓️" data-czagu="1"><span class="ic">🗓️</span><b>Agenda y atención</b><small>Agendar, confirmar, atender y cobrar · todos los servicios</small></button>' : '') +
+      (window.facVista && /^(GERENCIA|ATENCION|RECEPCION|ADMINISTRATIVO|ADMINISTRATIVO_TTP)$/.test(rolHC) ? '<button class="cz-m v" data-ico="🧾" data-czfac="1"><span class="ic">🧾</span><b>Facturación (prueba)</b><small>Nota, pago, factura y cartera · ensayo</small></button>' : '') + MODS.filter(m => m[0] !== 'registrar' && !(['citas', 'agenda', 'especialistas'].includes(m[0]) && (puedeVer('citas') || puedeVer('agenda')))).filter(m => !doc || DOC_MODS.includes(m[0])).filter(m => !(m[0] === 'afiliaciones' && !/GERENCIA|TTP/i.test(String((C.vista ? C.vista.rol : YO.rol) || '')))).filter(m => !(YO.rol === 'LABORATORIO' && m[0] === 'procs') && !(esBact() && (m[0] === 'tubos' || m[0] === 'ambiente'))).filter(m => (m[0] === 'labdia' || m[0] === 'tubos') ? puedeVer('lab') : puedeVer(m[0])).map(m => {
       const be = BADGES[m[0]] && $(BADGES[m[0]]), n = be && !be.classList.contains('oculto') ? be.textContent.trim() : '';
       return '<button class="cz-m ' + m[4] + '" data-ico="' + m[1] + '" data-czir="' + m[0] + '">' + (n && n !== '0' ? '<span class="bd">' + esc(n) + '</span>' : '') + '<span class="ic">' + m[1] + '</span><b>' + esc(m[2]) + '</b><small>' + esc(m[3]) + '</small></button>';
     }).join('');
@@ -242,6 +243,7 @@
   }
   function enlazar(el) {
     el.querySelectorAll('[data-czcaja]').forEach(b => b.onclick = () => cajaDia());
+    el.querySelectorAll('[data-czfac]').forEach(b => b.onclick = () => window.facVista());
     el.querySelectorAll('[data-czres]').forEach(b => b.onclick = () => window.resConsulta());
     el.querySelectorAll('[data-czlab]').forEach(b => b.onclick = () => labsVista(hoyISO()));
     el.querySelectorAll('[data-cztub], [data-czir="tubos"]').forEach(b => b.onclick = () => tubosVista());
@@ -1119,7 +1121,7 @@
     d.querySelectorAll('[data-czv]').forEach(b => b.onclick = () => { d.remove(); verComo(L[+b.dataset.czv]); });
   }
   function verComo(p) {
-    window.CZ_VISTA = true;
+    window.CZ_VISTA = true; window.CZ_VISTA_NOMBRE = p.nombre;
     C.vista = { id: p.id, nombre: p.nombre, rol: p.rol };
     YO.rol = p.rol; /* solo en esta pantalla: la base sigue reconociendo a gerencia */
     document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('oculto', !puedeVer(b.dataset.t)));
