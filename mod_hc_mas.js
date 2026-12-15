@@ -17,6 +17,7 @@
     SIN.forEach(s => q = q.replace(s[0], s[1])); const P = q.split(/\s+/).filter(p => p.length > 1 && !/^(de|la|el|del|en|con|por|los|las|y)$/.test(p)); if (!P.length) return [];
     return CIE.filter(x => P.every(p => x[2].includes(p))).map(x => [x, P.reduce((a, p) => a + (x[2].startsWith(p) ? 0 : new RegExp('\\b' + p.replace(/[^a-z0-9ñ]/g, '')).test(x[2]) ? 1 : 3), 0)]).sort((a, b) => a[1] - b[1] || (P.length > 1 || /diabet/.test(q) ? 0 : a[0][2].length - b[0][2].length) || (a[0][0] < b[0][0] ? -1 : 1)).map(x => x[0]);
   }
+  window.hcCieNombre = async C => { await cargar(); return C.map(k => CIE.find(x => x[0] === k)).filter(Boolean); };
   window.hcCieBuscar = async t => { await cargar(); return buscar(t); };
   /* Lista que se abre debajo de una casilla: flechas, Enter, Escape o clic */
   function lista(inp, pedir, pinta, elegir) {
@@ -31,7 +32,7 @@
     inp.addEventListener('keydown', ev => { if (!box || !L.length) return; if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') { ev.preventDefault(); sel = Math.max(0, Math.min(Math.min(L.length, 300) - 1, sel + (ev.key === 'ArrowDown' ? 1 : -1))); dib(); const o = box.querySelector('.on'); o && o.scrollIntoView({ block: 'nearest' }); } else if (ev.key === 'Enter') { ev.preventDefault(); const x = L[sel]; cerrar(); elegir(x); } else if (ev.key === 'Escape') cerrar(); });
   }
   window.hcDxUI = function (box, L, guardar, firm) {
-    const TIPO = [['principal', 'Principal'], ['relacionado', 'Relacionado']], EST = [['impresion', 'Impresión diagnóstica'], ['confirmado', 'Confirmado'], ['confirmado nuevo', 'Confirmado nuevo'], ['confirmado repetido', 'Confirmado repetido']];
+    const TIPO = [['principal', 'Principal'], ['relacionado', 'Relacionado']], EST = [['impresion', 'Impresión diagnóstica'], ['confirmado nuevo', 'Confirmado nuevo'], ['confirmado repetido', 'Confirmado repetido']];
     const sel = (k, i, O, v) => '<select data-i="' + i + '" data-c="' + k + '"' + (firm ? ' disabled' : '') + '>' + (O.some(o => o[0] === v) || !v ? '' : '<option selected>' + e(v) + '</option>') + O.map(o => '<option value="' + o[0] + '"' + (o[0] === v ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select>';
     const dib = foco => {
       box.innerHTML = L.map((r, i) => '<div class="hcDxF"><input data-i="' + i + '" data-c="cie10" placeholder="Código" value="' + e(r.cie10) + '"' + (firm ? ' readonly' : '') + '><input data-i="' + i + '" data-c="descripcion" placeholder="Escriba el diagnóstico: diabetes, próstata, cálculo…" value="' + e(r.descripcion) + '"' + (firm ? ' readonly' : '') + '>' + sel('tipo', i, TIPO, r.tipo) + sel('estado', i, EST, r.estado) + (firm ? '' : '<button class="btn sec peq" data-x="' + i + '" title="Quitar">✖</button>') + '</div>').join('') + (firm ? (L.length ? '' : '<p class="muted" style="margin:0">—</p>') : '<button class="btn sec peq" data-mas="1">＋ Agregar diagnóstico</button>');
@@ -96,7 +97,7 @@
     if (!box) return; box.innerHTML = '<p class="muted">Buscando si ya ha venido…</p>';
     let D; try { if (demo) D = demo; else if (cache[doc]) D = cache[doc]; else { const { data, error } = await sb.rpc('hc_anteriores', { p_doc: doc }); if (error) throw error; D = cache[doc] = data; } } catch (x) { box.innerHTML = '<div class="aviso nar">No pude traer los antecedentes: ' + e(x.message) + '</div>'; return; }
     const g = (ico, t, L, f) => '<details class="hcAn"' + (L.length ? '' : ' data-v="1"') + '><summary>' + ico + ' ' + t + ' <b>(' + L.length + ')</b></summary>' + (L.length ? L.map(f).join('') : '<p class="muted" style="margin:4px 0">No hay registros.</p>') + '</details>';
-    const X = D.examenes || [], F = D.formulas || [], O = D.ordenes || [];
+    D = D || {}; const X = D.examenes || [], F = D.formulas || [], O = D.ordenes || [];
     box.innerHTML = '<div data-respdfs="1" style="font-size:13px"></div>' + g('🧪', 'Exámenes de laboratorio', X, (x, i) => { const a = x.filas.filter(fuera).length; return '<details class="hcAd"' + (i ? '' : ' open') + '><summary>' + fe(x.fecha) + (a ? ' · <span style="color:#c0392b">' + a + ' fuera de rango</span>' : '') + '</summary><table class="hcAt">' + x.filas.filter(f => f[0]).map(f => /^\W*$/.test(f[1]) ? '<tr><th colspan="3">' + e(f[0].replace(/\*/g, '')) + '</th></tr>' : '<tr' + (fuera(f) ? ' style="color:#c0392b;font-weight:700"' : '') + '><td>' + e(f[0]) + '</td><td>' + fuera(f) + ' ' + e(f[1]) + ' ' + e(f[2]) + '</td><td class="muted">' + e((f[3] + ' ' + f[4]).trim()) + '</td></tr>').join('') + '</table><button class="hcChip" data-pasa="' + i + '">＋ Pasar a paraclínicos</button></details>'; }) +
       g('💊', 'Fórmulas anteriores', F, x => '<div class="hcAi"><b>' + fe(x.fecha) + '</b>' + x.filas.map(f => '<div>' + e(f[0]) + (f[1] ? '<br><span class="muted">' + e(f[1]) + (f[2] ? ' · cant. ' + e(f[2].replace(/\.0+$/, '')) : '') + '</span>' : '') + '</div>').join('') + '</div>') +
       g('🧾', 'Consultas y órdenes registradas', O, x => '<div class="hcAi"><b>' + fe(x.fecha) + '</b>' + x.filas.map(f => '<div>' + e(f[0]) + (f[1] ? ' · ' + e(f[1]) : '') + (f[2] ? '<br><span class="muted">Dx: ' + e(f[2]) + '</span>' : '') + '</div>').join('') + '</div>') +
