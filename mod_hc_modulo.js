@@ -5,7 +5,7 @@
   const mes = () => hoyISO().slice(0, 7), dx = h => ((h.contenido || {}).diagnosticos || []).find(d => d.tipo === 'principal') || ((h.contenido || {}).diagnosticos || [])[0] || {};
   window.hcModulo = function (tab) {
     M.tab = tab || M.tab; const s = $('t-cuadros'); if (s.classList.contains('oculto')) irA('cuadros'); window.scrollTo(0, 0); document.body.classList.add('fuera-cuadros');
-    s.innerHTML = '<div class="cz-hero"><div style="font-size:40px">📚</div><div><h2>Historias clínicas</h2><p>Todas las especialidades en un solo archivo, cada una con su formato.</p></div><button class="cz-salir" id="hmV">⬅ Mis cuadros</button></div>' +
+    s.innerHTML = '<div class="cz-hero"><div style="font-size:40px">📚</div><div><h2>Historias clínicas</h2><p>Cada profesional ve solo las historias que él hizo; gerencia administra el archivo.</p></div><button class="cz-salir" id="hmV">⬅ Mis cuadros</button></div>' +
       '<div class="card" style="display:flex;gap:6px;flex-wrap:wrap;padding:10px">' + [['hist', '📂 Archivo'], ['fmt', '🎨 Formatos por especialidad'], ['rips', '🧾 Control RIPS']].map(t => '<button class="hmT' + (M.tab === t[0] ? ' on' : '') + '" data-t="' + t[0] + '">' + t[1] + '</button>').join('') + '</div><div id="hmB"></div>';
     $('hmV').onclick = () => irA('cuadros'); s.querySelectorAll('.hmT').forEach(b => b.onclick = () => window.hcModulo(b.dataset.t)); ({ hist: archivo, fmt: formatos, rips: control })[M.tab]();
   };
@@ -28,8 +28,9 @@
   }
 
   /* ───── Formatos ───── */
-  function formatos() {
-    $('hmB').innerHTML = '<div class="card"><p style="margin:0">Cada cita abre sola el formato de su especialidad. Aquí puede revisarlos con un paciente inventado: <b>no guarda nada</b>.</p></div><div class="hmG">' + window.HCF.lista().map(k => { const f = window.HCF.F[k], n = f.g.reduce((a, g) => a + g.items.length, 0); return '<div class="hmC" style="--hf:' + f.col + '"><div class="hmCt"><span>' + f.i + '</span><b>' + e(k) + '</b></div><p>' + e(f.g.map(g => g.t).filter(t => !/si aplica/.test(t)).join(' · ')) + '</p><small>' + (f.noRips ? 'Informe · servicio REPS ' + f.serv : 'CUPS ' + f.cups.join(' y ') + ' · REPS ' + f.serv + ' · sede ' + (f.sede || '01')) + '</small><div><button class="btn sec peq" data-d="' + e(k) + '">Ver en pantalla</button><button class="btn peq" data-i="' + e(k) + '">Ver impresa</button></div></div>'; }).join('') + '</div>';
+  async function formatos() {
+    const AC = await window.HCF.activas(); if (!$('hmB') || M.tab !== 'fmt') return;
+    $('hmB').innerHTML = '<div class="card"><p style="margin:0">Solo se pueden hacer historias de las especialidades habilitadas. Aquí puede revisarlos con un paciente inventado: <b>no guarda nada</b>.</p></div><div class="hmG">' + window.HCF.lista().map(k => { const f = window.HCF.F[k], n = f.g.reduce((a, g) => a + g.items.length, 0); return '<div class="hmC" style="--hf:' + f.col + '"><div class="hmCt"><span>' + f.i + '</span><b>' + e(k) + '</b></div><div><span class="chip" style="' + (AC.includes(k) ? 'background:#e2f5ee;color:#0f6f5c">✔ Habilitada' : 'background:#eef1f0;color:#56736b">🔒 En preparación') + '</span></div><p>' + e(f.g.map(g => g.t).filter(t => !/si aplica/.test(t)).join(' · ')) + '</p><small>' + (f.noRips ? 'Informe · servicio REPS ' + f.serv : 'CUPS ' + f.cups.join(' y ') + ' · REPS ' + f.serv + ' · sede ' + (f.sede || '01')) + '</small><div><button class="btn sec peq" data-d="' + e(k) + '">Ver en pantalla</button><button class="btn peq" data-i="' + e(k) + '">Ver impresa</button></div></div>'; }).join('') + '</div>';
     $('hmB').querySelectorAll('[data-d]').forEach(b => b.onclick = () => window.hcDemo(b.dataset.d)); $('hmB').querySelectorAll('[data-i]').forEach(b => b.onclick = () => { window.hcDemo(b.dataset.i); window.hcImprimirActual('hc'); window.hcModulo('fmt'); });
   }
 

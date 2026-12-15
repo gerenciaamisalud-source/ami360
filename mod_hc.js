@@ -52,7 +52,7 @@
     const todas = prev.data || [];
     H.h = (H.cita && todas.find(h => h.cita_codigo === H.cita.codigo)) || todas.find(h => h.estado === 'BORRADOR' && h.profesional_id === YO.id && String(h.creado).slice(0, 10) === hoyISO()) || null;
     H.previas = todas.filter(h => h.estado === 'FIRMADA' && (!H.h || h.id !== H.h.id));
-    if (!H.h) H.h = { contenido: vacio(), transcripcion: '', estado: 'BORRADOR' };
+    if (!H.h) { const es = (H.cita && H.cita.especialidad) || H.esp || ''; if (window.HCF && !(await window.HCF.activas()).includes(es)) return toast('🔒 La historia clínica de ' + (es || 'esta especialidad') + ' todavía no está habilitada.', 6000); H.h = { contenido: vacio(), transcripcion: '', estado: 'BORRADOR' }; }
     H.h.contenido = Object.assign(vacio(), H.h.contenido || {});
     H.h.especialidad = H.h.especialidad || (H.cita && H.cita.especialidad) || H.esp || ''; /* el formato sale de la especialidad de la cita */
     if (window.HCF && H.h.estado !== 'FIRMADA') window.HCF.iniciar(H.h.contenido, H.h.especialidad, /control|seguimiento/i.test((H.cita && (H.cita.motivo + ' ' + (H.cita.servicio || ''))) || '') || H.previas.some(x => x.especialidad === H.h.especialidad));
