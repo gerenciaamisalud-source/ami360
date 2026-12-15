@@ -87,7 +87,9 @@
     const hist = $('msHist');
     if (error) { hist.innerHTML = '<div class="aviso mal">No se pudieron cargar: ' + esc(error.message) + '</div>'; return; }
     const L = (data || []).reverse(); M.L = L; L.forEach(m => M.vistos[m.id] = 1);
-    hist.innerHTML = L.length ? L.map(m => '<div class="ms-m' + (m.de === yo ? ' yo' : '') + '">' + (m.de === yo ? '' : '<b>' + esc(m.de_nombre) + '</b>') + enlaces(m.texto) + (m.enlace ? '<br>🔗 <a href="' + esc(m.enlace) + '" target="_blank" rel="noopener">' + esc(m.enlace.slice(0, 60)) + '</a>' : '') + '<small>' + hora(m.creado) + '</small></div>').join('') : '<p class="muted">Aún no hay mensajes. ¡Escriba el primero!</p>';
+    const EV = {}, idsE = L.map(m => m.envio).filter(Boolean); if (idsE.length && window.envLeer) { try { (await window.envLeer(idsE)).forEach(v => EV[v.id] = v); } catch (e) {} if (M.conv !== conv) return; }
+    hist.innerHTML = L.length ? L.map(m => '<div class="ms-m' + (m.de === yo ? ' yo' : '') + '">' + (m.de === yo ? '' : '<b>' + esc(m.de_nombre) + '</b>') + enlaces(m.texto) + (m.envio && EV[m.envio] ? window.envBotones(EV[m.envio]) : '') + (m.enlace ? '<br>🔗 <a href="' + esc(m.enlace) + '" target="_blank" rel="noopener">' + esc(m.enlace.slice(0, 60)) + '</a>' : '') + '<small>' + hora(m.creado) + '</small></div>').join('') : '<p class="muted">Aún no hay mensajes. ¡Escriba el primero!</p>';
+    if (window.envEnlazar) window.envEnlazar(hist, historial);
     hist.scrollTop = hist.scrollHeight;
     await sb.rpc('msg_leido', { p_conv: conv }); resumen().then(() => { if (!$('t-mensajes').classList.contains('oculto')) lista(); });
   }
@@ -108,17 +110,19 @@
     if (!m || M.vistos[m.id]) return; M.vistos[m.id] = 1;
     const yo = M.R && M.R.yo; if (m.de === yo) return;
     const conv = m.canal ? 'c:' + m.canal : 'd:' + m.de, abierto = !$('t-mensajes').classList.contains('oculto') && M.conv === conv && !document.hidden;
+    if (m.envio && window.envRecibe && window.envRecibe()) { window.envContar(); window.envRefrescar && window.envRefrescar(); }
     if (abierto) { historial(); return; }
     const donde = m.canal ? ((M.R && (M.R.canales || []).find(c => c.id === m.canal)) || {}).nombre || m.canal : 'mensaje directo';
     resumen().then(() => { if (!$('t-mensajes').classList.contains('oculto')) lista(); });
     if (m.canal && !(M.R && (M.R.canales || []).some(c => c.id === m.canal))) return;
-    avisar('💬 ' + m.de_nombre.split(' ')[0] + ' (' + donde + ')', m.texto, conv);
+    avisar('💬 ' + m.de_nombre.split(' ')[0] + ' (' + donde + ')', m.texto, conv, !!m.envio);
   }
-  function avisar(tit, txt, conv) {
+  function avisar(tit, txt, conv, fijo) {
     const v = $('msAviso'); if (v) v.remove();
     document.body.insertAdjacentHTML('beforeend', '<div id="msAviso" style="position:fixed;right:14px;bottom:14px;z-index:1100;background:#0f6f5c;color:#fff;border-radius:14px;padding:12px 14px;max-width:320px;box-shadow:0 10px 26px #0005;cursor:pointer"><b>' + esc(tit) + '</b><div style="font-size:13.5px;margin-top:3px;opacity:.95">' + esc(String(txt).slice(0, 140)) + '</div><small style="opacity:.8">Toque para abrir</small></div>');
-    $('msAviso').onclick = () => { $('msAviso').remove(); irA('mensajes'); setTimeout(() => abrir(conv), 300); };
-    setTimeout(() => { const x = $('msAviso'); if (x) x.remove(); }, 9000);
+    $('msAviso').onclick = () => { $('msAviso').remove(); if (fijo && window.envRecibe && window.envRecibe()) { irA('cuadros'); return setTimeout(() => window.envVista(), 300); } irA('mensajes'); setTimeout(() => abrir(conv), 300); };
+    if (fijo) { $('msAviso').style.background = '#e0620c'; try { const A = new (window.AudioContext || window.webkitAudioContext)(); [0, .28].forEach((t, i) => { const o = A.createOscillator(), g = A.createGain(); o.frequency.value = i ? 1046 : 784; g.gain.value = .12; o.connect(g); g.connect(A.destination); o.start(A.currentTime + t); o.stop(A.currentTime + t + .22); }); } catch (e) {} }
+    else { const este = $('msAviso'); setTimeout(() => este.remove(), 9000); }
     try { if (document.hidden && 'Notification' in window && Notification.permission === 'granted') { const n = new Notification(tit, { body: String(txt).slice(0, 140), icon: 'icono-192.png', tag: 'ami360-msg' }); n.onclick = () => { window.focus(); irA('mensajes'); abrir(conv); n.close(); }; } } catch (e) {}
   }
   function tiempoReal() {
