@@ -118,10 +118,12 @@
         ya.onclick = () => { const n = new Date(Date.now() - 5 * 3600e3); H = hm(n.getUTCHours() * 60 + n.getUTCMinutes()); hb.querySelectorAll('[data-anh]').forEach(x => x.classList.remove('on')); ya.classList.add('on'); window._agYa = true; $('anInfo').textContent = 'Se agenda para ahora (' + H + ') y queda en sala de espera.'; };
         hb.prepend(ya); } };
     $('anEsp').onchange = horas; $('anFecha').onchange = horas; $('anSin').onchange = horas; horas();
-    const pacPone = d => { $('anNom').value = d.nombre || $('anNom').value; if (d.celular) $('anCel').value = d.celular; };
+    let auto = null; /* datos puestos solos: si cambia la cédula se borran, para no agendar con el nombre de otro */
+    const pacPone = d => { auto = { doc: $('anDoc').value.replace(/\D/g, '') }; $('anNom').value = d.nombre || $('anNom').value; if (d.celular) $('anCel').value = d.celular; };
     if (!mov && base.documento && window.pacRevisar) window.pacRevisar(String(base.documento).replace(/\D/g, ''), $('anPac'), pacPone);
-    $('anDoc').oninput = async () => { const doc = $('anDoc').value.replace(/\D/g, ''); if (window.pacRevisar) window.pacRevisar(doc, $('anPac'), pacPone); if (doc.length < 5) return;
+    $('anDoc').oninput = async () => { const doc = $('anDoc').value.replace(/\D/g, ''); if (auto && auto.doc !== doc) { $('anNom').value = ''; $('anCel').value = ''; $('anTipo').value = 'PARTICULAR'; auto = null; } if (window.pacRevisar) window.pacRevisar(doc, $('anPac'), pacPone); if (doc.length < 5) return;
       const [t, p] = await Promise.all([sb.from('ttp').select('nombre').eq('documento', doc).maybeSingle(), sb.from('pacientes').select('nombre,celular').eq('documento', doc).maybeSingle()]);
+      if ($('anDoc').value.replace(/\D/g, '') !== doc) return; if (p.data || t.data) auto = { doc };
       if (p.data) { if (!$('anNom').value) $('anNom').value = p.data.nombre; if (!$('anCel').value && p.data.celular) $('anCel').value = String(p.data.celular).replace(/\D/g, '').slice(-10); }
       if (t.data) { if (!$('anNom').value) $('anNom').value = t.data.nombre; $('anTipo').value = 'TTP'; } };
     $('anCancelar').onclick = () => { box.innerHTML = ''; };
@@ -129,6 +131,8 @@
       /* «Llegó sin cita: atender ya»: el paciente está presente, la ficha va completa antes de guardar */
       if (window._agYa && window.pacExigir && !window._agFichaOk) { const d0 = $('anDoc').value.replace(/\D/g, ''); if (d0.length < 4) return msg('anMsg', 'Escriba la cédula.', 'mal'); return window.pacExigir({ documento: d0, paciente: $('anNom').value, celular: $('anCel').value }, d => { window._agFichaOk = true; const b = $('anGuardar'); if (b) b.click(); window._agFichaOk = false; }); }
       const e = A.esp[+$('anEsp').value], sin = $('anSin').checked, nom = $('anNom').value.trim().toUpperCase().replace(/\s+/g, ' '), doc = $('anDoc').value.replace(/\D/g, ''), cel = $('anCel').value.replace(/\D/g, '').slice(-10);
+      /* Antes de agendar, la ficha del paciente tiene que haberse creado o actualizado */
+      const pb = $('anPac'); if (!mov && pb && window.pacRevisar && doc.length >= 5 && !(pb.dataset.doc === doc && pb.dataset.ok)) { const b = pb.querySelector('button'); if (pb.dataset.doc === doc && b) { msg('anMsg', 'Primero actualice la ficha del paciente.', 'nar'); return b.click(); } if (pb.dataset.doc !== doc && !/No pude consultar/.test(pb.textContent)) { msg('anMsg', 'Estoy revisando la ficha del paciente. Toque «Agendar» otra vez.', 'nar'); return window.pacRevisar(doc, pb, pacPone); } }
       const hora = sin ? 'Por confirmar' : H;
       if (!e) return msg('anMsg', 'Elija el servicio.', 'mal'); if (nom.length < 5) return msg('anMsg', 'Escriba nombre y apellido.', 'mal'); if (doc.length < 4) return msg('anMsg', 'Escriba la cédula.', 'mal'); if (!/^3\d{9}$/.test(cel)) return msg('anMsg', 'El celular es obligatorio: 10 números y empieza por 3.', 'mal');
       if (!sin && !$('anFecha').value) return msg('anMsg', 'Elija la fecha.', 'mal'); if (!sin && !hora) return msg('anMsg', 'Toque una hora libre.', 'mal');

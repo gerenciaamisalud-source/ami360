@@ -191,6 +191,7 @@
     if (r) k('🧾', 'Mis facturas en Manager', r.facturas_fve || 0, pesos(r.total_fve || 0) + ' facturado', '', 'liquida', 1);
     if (puedeVer('agenda') || puedeVer('citas')) {
       k('📨', 'Pacientes por gestionar', sol && sol.count || 0, 'Dirigirlos a médico, laboratorio, especialista o psicología', sol && sol.count ? 'naranja' : '', 'agupend');
+      if (window.resConsulta) out.push('<div class="cz-k p6" data-ico="📄" data-czres="1"><i>📄</i><span>Resultados laboratorio</span><b>' + (await window.resConteo()) + '</b><small>Buscar por cédula e imprimir al paciente</small></div>');
     }
     if (puedeVer('lab')) k('⚗', 'Exámenes en proceso', lab && lab.count || 0, '', lab && lab.count ? 'naranja' : '', 'lab');
     const rolV = String((C.vista ? C.vista.rol : YO && YO.rol) || '');
@@ -235,6 +236,7 @@
   }
   function enlazar(el) {
     el.querySelectorAll('[data-czcaja]').forEach(b => b.onclick = () => cajaDia());
+    el.querySelectorAll('[data-czres]').forEach(b => b.onclick = () => window.resConsulta());
     el.querySelectorAll('[data-czlab]').forEach(b => b.onclick = () => labsVista(hoyISO()));
     el.querySelectorAll('[data-cztub], [data-czir="tubos"]').forEach(b => b.onclick = () => tubosVista());
     el.querySelectorAll('[data-czlabr]').forEach(b => b.onclick = () => labDia(hoyISO(), 'resultados'));
@@ -673,7 +675,7 @@
     const caja = on => '<span class="cb">' + (on ? 'X' : '') + '</span>';
     const hoja = c => { const f = c.f || {}, L = c.L || [], tb = tubosDe(L);
       const firma = (img, quien, cuando, txt) => '<div>' + (img ? '<img src="' + img + '" alt="">' : '<div class="sinf"></div>') + '<b>' + e(txt) + '</b><br><small>' + e(quien || 'Nombre') + (cuando ? ' · ' + hh(cuando) : ' y hora') + '</small></div>';
-      return '<section><div class="cab"><div><b class="marca">AMI SALUD IPS</b><br><small>Carrera 4 # 6-23, Anserma, Caldas</small></div><div class="der"><b class="tit">COMANDA DE LABORATORIO</b><br><small>' + e(fec) + '</small></div></div>' +
+      return '<section><div class="cab"><div>' + (window.amiLogo ? window.amiLogo(56) : '<b class="marca">AMI SALUD IPS</b>') + '<br><small>Carrera 4 # 6-23, Anserma, Caldas</small></div><div class="der"><b class="tit">COMANDA DE LABORATORIO</b><br><small>' + e(fec) + '</small></div></div>' +
         '<table class="dat"><tr><th>Paciente</th><td><b>' + e(c.paciente) + '</b></td><th>Cédula</th><td>' + e(c.documento) + '</td></tr><tr><th>Envió</th><td>' + e(f.enviado_por || '') + '</td><th>Hora de envío</th><td>' + hh(f.enviado_en) + '</td></tr></table>' +
         '<table><tr><th>Examen</th>' + TUBOS.map(t => '<th class="c">' + t[0].charAt(0) + t[0].slice(1).toLowerCase() + '</th>').join('') + '<th class="c">Remisión</th><th>Laboratorio</th></tr>' +
         L.map(x => '<tr><td>' + e(x.examen) + '</td>' + TUBOS.map(t => '<td class="c">' + caja(x.utilizo_tubo && x.tubo === t[0]) + '</td>').join('') + '<td class="c">' + caja(esRem(x)) + '</td><td>' + e(esRem(x) ? (x.laboratorio_ext || '') : '') + '</td></tr>').join('') + '</table>' +

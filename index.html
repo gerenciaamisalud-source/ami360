@@ -254,7 +254,7 @@ body:has(#login:not(.oculto)) #login.lg2{position:relative;z-index:2}
   <div class="lf-pie">AMI SALUD 360 · Portal de funcionarios · Atención Médica Integral</div>
 </div>
 <section id="login" class="card lg2 oculto">
-  <div class="lg-marca"><i>✚</i><div><b>AMI SALUD 360</b><small>PORTAL DE FUNCIONARIOS</small></div></div>
+  <div class="lg-marca"><img src="logo_ami.png" alt="AMI SALUD IPS" style="height:66px;width:auto"><div><b>AMI SALUD 360</b><small>PORTAL DE FUNCIONARIOS</small></div></div>
   <h2 id="lgTit">Bienvenido</h2>
   <p class="lg-sub" id="lgSub">Entre con su correo y su clave personal.</p>
   <div><label for="lCorreo">Correo</label><input id="lCorreo" type="email" autocomplete="username" placeholder="su.correo@gmail.com">
@@ -270,7 +270,7 @@ body:has(#login:not(.oculto)) #login.lg2{position:relative;z-index:2}
 
 <div id="app" class="oculto layout">
 <aside class="side" id="side">
-  <div class="marca"><div class="logo">✚</div><div><b>AMI SALUD 360</b><small>EN LA NUBE</small></div></div>
+  <div class="marca"><div class="logo" style="width:62px;height:54px;padding:4px"><img src="logo_ami.png" alt="AMI SALUD IPS" style="max-width:100%;max-height:100%"></div><div><b>AMI SALUD 360</b><small>EN LA NUBE</small></div></div>
   <nav id="tabs">
     <div class="grupo">Principal</div>
     <button data-t="mi"><span class="ico">🏠</span>Mi espacio</button>
@@ -2941,6 +2941,7 @@ async function miManual(){
   $('miManTxt').innerHTML = error || !data ? '<p class="muted">No se pudo cargar el manual. Pídalo a gerencia.</p>' : '<p class="muted" style="margin:0 0 8px">📘 Solo lectura · ' + esc(data.codigo || '') + '</p>' + data.html;
 }
 </script>
+<script src="mod_logo.js?v=125"></script>
 <script src="mod_agenda.js?v=43c"></script>
 <script src="mod_calidad.js?v=41"></script>
 <script src="mod_nomina.js?v=43"></script>
@@ -2965,11 +2966,13 @@ async function miManual(){
 <script src="mod_acceso.js?v=51"></script>
 <script src="mod_capacitacion.js?v=81"></script>
 <script src="mod_res256.js?v=45"></script>
-<script src="mod_cuadros.js?v=122"></script>
+<script src="mod_cuadros.js?v=125"></script>
 <script src="mod_templab.js?v=89"></script>
-<script src="mod_paciente.js?v=123"></script>
-<script src="mod_agendau.js?v=123"></script>
-<script src="mod_hc.js?v=124"></script>
+<script src="mod_paciente.js?v=125"></script>
+<script src="mod_agendau.js?v=125"></script>
+<script src="mod_hc_mas.js?v=125"></script>
+<script src="mod_rescons.js?v=125"></script>
+<script src="mod_hc.js?v=125"></script>
 <script src="mod_hc_ia.js?v=114"></script>
 </body>
 </html>
