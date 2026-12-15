@@ -1130,7 +1130,7 @@ function waResultados0(x){
 function tablaLab(lista, conFecha){
   return grupoLab(lista).map(g => {
     const x0 = g[0], todosListos = g.every(x => x.resultado !== 'EN PROCESO');
-    return '<div style="border:1px solid var(--b);border-radius:12px;padding:10px;margin-bottom:10px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><div><b>' + esc(x0.paciente) + '</b> <span class="muted">' + esc(x0.documento || '') + (conFecha ? ' · ' + x0.fecha.split('-').reverse().join('/') : '') + '</span></div><div>' + (todosListos && g.some(x => x.resultado === 'LISTO') ? waResultados(x0) : '') + '</div></div>' +
+    return '<div style="border:1px solid var(--b);border-radius:12px;padding:10px;margin-bottom:10px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><div><b>' + esc(x0.paciente) + '</b> <span class="muted">' + esc(x0.documento || '') + (conFecha ? ' · ' + x0.fecha.split('-').reverse().join('/') : '') + '</span></div><div>' + (window.resBoton ? window.resBoton(x0.documento, x0.paciente) + ' ' : '') + (todosListos && g.some(x => x.resultado === 'LISTO') ? waResultados(x0) : '') + '</div></div>' +
       '<table style="margin-top:6px"><tr><th>Examen</th>' + (conFecha ? '' : '<th>Remisión</th><th>Tubo</th>') + '<th>Resultado</th><th>Hoja</th></tr>' + g.map(x => '<tr><td>' + esc(x.examen) + '</td>' +
       (conFecha ? '' : '<td><select data-lab="' + x.id + '" data-c="remision"><option value=""' + (x.remision == null ? ' selected' : '') + '>—</option><option value="1"' + (x.remision === true ? ' selected' : '') + '>Sí</option><option value="0"' + (x.remision === false ? ' selected' : '') + '>No</option></select></td>' +
       '<td><select data-lab="' + x.id + '" data-c="tubo"><option value=""' + (x.utilizo_tubo == null ? ' selected' : '') + '>—</option><option value="NO"' + (x.utilizo_tubo === false ? ' selected' : '') + '>No usó</option>' + ['LILA', 'AMARILLO', 'AZUL'].map(t => '<option' + (x.utilizo_tubo && x.tubo === t ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></td>') +
@@ -1685,7 +1685,8 @@ async function verFicha(doc){
     '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">' + (t ? '<span class="est ' + (alDia ? 'COPIADA' : 'ERROR') + '" style="font-size:13px">TTP ' + (alDia ? 'al día' : (t.meses_mora ? t.meses_mora + ' mes(es) en mora' : t.estado)) + '</span>' : '<span class="est PENDIENTE" style="font-size:13px">No es TTP</span>') +
     (c10.length === 10 ? '<a class="btn sec peq" target="_blank" rel="noopener" href="https://wa.me/57' + c10 + '">WhatsApp</a>' : '') + '<button class="btn peq" id="bFichaReg">Registrar atención</button><button class="btn sec peq" id="bFichaCita">Nueva cita</button></div></div>' +
     '<div class="kpis" style="margin-top:12px"><div class="kpi2"><span>Atenciones en la hoja</span><b>' + hojaL.length + '</b></div><div class="kpi2"><span>Citas</span><b>' + (cit.data || []).length + '</b></div><div class="kpi2"><span>Exámenes</span><b>' + (lab.data || []).length + '</b></div><div class="kpi2 verde"><span>Total pagado (hoja)</span><b>' + pesos(gastado) + '</b></div></div>' +
-    '<h3 style="margin:6px 0;color:var(--v)">Historial</h3>' + (linea.length ? '<table><tr><th>Fecha</th><th>Qué</th><th>Detalle</th><th class="der">Valor</th></tr>' + linea.map(x => '<tr><td style="white-space:nowrap">' + esc(String(x.f || '').split('-').reverse().join('/')) + '</td><td>' + esc(x.t) + '</td><td>' + esc(x.d) + '</td><td class="der">' + esc(x.v || '') + '</td></tr>').join('') + '</table>' : '<p class="muted">Sin historial en la nube todavía (el historial de la hoja se está cargando esta noche).</p>') + '</div>';
+    '<h3 style="margin:6px 0;color:var(--v)">📄 Resultados de laboratorio</h3><div id="pFichaRes" style="margin-bottom:14px"></div><h3 style="margin:6px 0;color:var(--v)">Historial</h3>' + (linea.length ? '<table><tr><th>Fecha</th><th>Qué</th><th>Detalle</th><th class="der">Valor</th></tr>' + linea.map(x => '<tr><td style="white-space:nowrap">' + esc(String(x.f || '').split('-').reverse().join('/')) + '</td><td>' + esc(x.t) + '</td><td>' + esc(x.d) + '</td><td class="der">' + esc(x.v || '') + '</td></tr>').join('') + '</table>' : '<p class="muted">Sin historial en la nube todavía (el historial de la hoja se está cargando esta noche).</p>') + '</div>';
+  if (window.resBloque) window.resBloque($('pFichaRes'), doc);
   pintarRecordatorios(doc, nombre, c10);
   $('bFichaReg').onclick = () => { irA('registrar'); limpiar(); $('rDoc').value = doc; $('rNom').value = nombre; buscarDoc(); };
   $('bFichaCita').onclick = async () => { irA('agenda'); await cargarEsps(); $('bNuevaCita').click(); $('nDoc').value = doc; $('nPac').value = nombre; if (c10) $('nCel').value = c10; };
@@ -2966,12 +2967,12 @@ async function miManual(){
 <script src="mod_acceso.js?v=51"></script>
 <script src="mod_capacitacion.js?v=81"></script>
 <script src="mod_res256.js?v=45"></script>
-<script src="mod_cuadros.js?v=126"></script>
+<script src="mod_cuadros.js?v=127"></script>
 <script src="mod_templab.js?v=89"></script>
 <script src="mod_paciente.js?v=125"></script>
 <script src="mod_agendau.js?v=125"></script>
-<script src="mod_hc_mas.js?v=125"></script>
-<script src="mod_rescons.js?v=125"></script>
+<script src="mod_hc_mas.js?v=127"></script>
+<script src="mod_rescons.js?v=127"></script>
 <script src="mod_hc.js?v=125"></script>
 <script src="mod_hc_ia.js?v=114"></script>
 </body>
