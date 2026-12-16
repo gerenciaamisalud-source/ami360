@@ -1,0 +1,72 @@
+/* AMI SALUD 360 Nube · COBRO DENTRO DE CADA CUADRO (v145 · 16 dic 2026)
+   El mismo recorrido en laboratorios, consultas, medicamentos, especialistas, procedimientos y estética:
+   1 cédula → si falta algo se actualiza la ficha → 2 lo que se le hace → 3 pago → se guarda, se factura (prueba) y se imprime.
+   Usa de mod_paciente: pacExigir. De mod_factura: facPac, facImprimir. Los formularios viven en mod_cuadros. */
+(function () {
+  const solo = v => Number(String(v == null ? '' : v).replace(/\D/g, '')) || 0;
+  const mas = n => { const d = new Date(hoyISO() + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+
+  /* ── Paso 1: el paciente. Mientras la ficha no esté completa, lo demás no aparece ── */
+  window.cobPaciente = function (px, F, ponUsu, listo) {
+    const el = s => $(px + s); let n = 0, tk = null, auto = '';
+    const ver = ok => { F.listo = ok; el('Resto').hidden = !ok; el('Guardar').hidden = !ok; };
+    ver(false); el('Nom').readOnly = true;
+    async function revisar(ya) {
+      const doc = el('Doc').value.replace(/\D/g, ''), nomCita = el('Nom').value, t = ++n; ver(false); F.ttp = null; F.pac = null; F.US = null; if (doc.length < 5) { el('Info').innerHTML = ''; el('Nom').value = ''; return; }
+      el('Info').innerHTML = '<p class="muted" style="margin:8px 0 0">Buscando al paciente…</p>';
+      let r; try { r = await window.facPac(doc); } catch (e) { if (t !== n || !el('Info')) return; /* sin internet no se frena la atención */
+        el('Nom').readOnly = false; el('Info').innerHTML = '<div class="aviso nar">📴 No pude consultar la ficha. Escriba el nombre y registre; la factura se hace cuando vuelva el internet.</div>'; ver(true); return; }
+      if (t !== n || !el('Info')) return;
+      if (!r.p || r.faltan.length) {
+        const nom = r.p && r.p.nombre || r.tt && r.tt.nombre || nomCita || '';
+        const abrir = () => window.pacExigir({ documento: doc, paciente: nom }, () => revisar(true));
+        el('Info').innerHTML = '<div class="aviso nar" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:220px">' + (r.conocido ? '📋 <b>' + esc(nom || 'Ya es paciente') + '</b>: primero hay que actualizar su ficha.' : '🆕 <b>Paciente nuevo.</b> Primero hay que crear su ficha.') + '</span><button type="button" class="btn" id="' + px + 'Ficha">' + (r.conocido ? '📝 Actualizar datos' : '➕ Crear paciente') + '</button></div>';
+        el('Ficha').onclick = abrir; if (r.conocido && auto !== doc && !document.getElementById('pacVel')) { auto = doc; abrir(); } return;
+      }
+      F.pac = r.p; F.ttp = r.tt; F.bloq = r.bloq; F.alerta = r.alerta; if (r.bloq) F.US = USUARIOS.filter(u => u[0] !== 'TTP');
+      el('Nom').readOnly = true; el('Nom').value = r.p.nombre;
+      el('Info').innerHTML = r.bloq ? '<div class="aviso mal">🔒 <b>Su TTP está bloqueado</b> ' + esc(r.bloq) + '. Se cobra como particular hasta que se ponga al día.</div>' : r.alerta ? '<div class="aviso nar">⚠ ' + esc(r.alerta) + '</div>' : '<div class="aviso ok">✔ Ficha completa · ' + (r.tt ? '<b>TTP activo y al día</b>' : 'no es TTP') + '</div>';
+      ponUsu(r.usu); ver(true); if (listo) listo();
+    }
+    el('Doc').oninput = e => { clearTimeout(tk); n++; if (e.isTrusted) el('Nom').value = ''; ver(false); tk = setTimeout(revisar, 700); };
+    el('Doc').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(tk); revisar(); } };
+  };
+
+  /* ── Paso 3: el pago ── */
+  const MED = [['EFECTIVO', '💵 Efectivo'], ['TRANSFERENCIA', '🏦 Transferencia'], ['DATAFONO', '💳 Datáfono'], ['MIXTO', '➗ Mixto'], ['CREDITO', '📅 Crédito']];
+  window.cobPagoHtml = px => '<div class="cob-pago"><div class="cob-t"><span>Total a cobrar</span><b id="' + px + 'PT">$0</b></div><label>Forma de pago</label><div class="chips" id="' + px + 'Pago"></div><div id="' + px + 'PD" style="margin-top:8px"></div><div id="' + px + 'PV"></div></div>';
+  window.cobPago = function (px, F, total) {
+    const el = s => $(px + s), val = s => el(s) ? solo(el(s).value) : 0; F.pago = 'EFECTIVO';
+    const caja = (id, t) => '<div><label for="' + px + id + '">' + t + '</label><input id="' + px + id + '" data-pl inputmode="numeric" autocomplete="off" placeholder="$ 0"></div>', ref = '<div><label for="' + px + 'Re">N.º de comprobante (opcional)</label><input id="' + px + 'Re" autocomplete="off"></div>';
+    const rep = () => { const T = total(), k = F.pago, ef = val('Ef'), tr = val('Tr'); return k === 'EFECTIVO' ? { ef: T, tr: 0, cr: 0 } : k === 'MIXTO' ? { ef, tr: T - ef, cr: 0 } : k === 'CREDITO' ? { ef, tr, cr: T - ef - tr } : { ef: 0, tr: T, cr: 0 }; };
+    const ver = F.verPago = () => { if (!el('PT')) return; const T = total(), k = F.pago, r = rep(); el('PT').textContent = pesos(T); let h = '';
+      if (k === 'EFECTIVO' && val('Con')) { const d = val('Con') - T; h = d < 0 ? '<div class="aviso mal">Faltan ' + pesos(-d) + '</div>' : '<div class="aviso ok">Devuelva <b style="font-size:19px">' + pesos(d) + '</b></div>'; }
+      if (k === 'MIXTO') h = '<div class="aviso ' + (r.ef > 0 && r.tr > 0 ? 'ok' : 'nar') + '">Por transferencia: <b>' + pesos(Math.max(0, r.tr)) + '</b></div>';
+      if (k === 'CREDITO') h = '<div class="aviso nar">Queda debiendo <b style="font-size:19px">' + pesos(Math.max(0, r.cr)) + '</b></div>'; el('PV').innerHTML = h; };
+    const pon = k => { F.pago = k; chips(px + 'Pago', MED, k, pon);
+      el('PD').innerHTML = k === 'EFECTIVO' ? caja('Con', '¿Con cuánto paga? (opcional)') : k === 'MIXTO' ? '<div class="grid g2">' + caja('Ef', 'En efectivo') + ref + '</div>' : k === 'CREDITO' ? '<div class="grid g3">' + caja('Ef', 'Abona en efectivo') + caja('Tr', 'Abona por transferencia') + '<div><label for="' + px + 'Ve">Se compromete a pagar el</label><input type="date" id="' + px + 'Ve" min="' + hoyISO() + '" value="' + mas(30) + '"></div></div>' : ref;
+      el('PD').querySelectorAll('[data-pl]').forEach(i => i.oninput = () => { const v = solo(i.value); i.value = v ? v.toLocaleString('es-CO') : ''; ver(); }); ver(); }; pon('EFECTIVO');
+    /* Devuelve lo que se paga, o { mal } con lo que hay que corregir */
+    F.leerPago = () => { const T = total(), k = F.pago, r = rep();
+      if (k === 'EFECTIVO' && val('Con') && val('Con') < T) return { mal: 'Lo que entrega no alcanza para el total.' };
+      if (k === 'MIXTO' && (r.ef <= 0 || r.tr <= 0)) return { mal: 'En pago mixto escriba cuánto es en efectivo (menos que el total).' };
+      if (k === 'CREDITO' && r.cr <= 0) return { mal: 'El abono cubre todo: no es crédito. Elija otra forma de pago.' };
+      if (k === 'CREDITO' && (!el('Ve').value || el('Ve').value < hoyISO())) return { mal: 'Escriba la fecha en que se compromete a pagar.' };
+      const c = el('Re') ? el('Re').value.trim() : ''; return Object.assign(r, { k, vence: k === 'CREDITO' ? el('Ve').value : null, ref: k === 'DATAFONO' ? ('Datáfono ' + c).trim() : c || null }); };
+  };
+
+  /* ── Guarda la atención, hace la factura de prueba y la imprime. Si la factura falla, la atención ya quedó guardada ── */
+  window.cobGuardar = async function (fila, F, r) {
+    Object.assign(fila, { forma_pago: r.k, efectivo: r.ef, transferencia: r.tr });
+    const p = F.pac, hay = p && !fila.items.some(i => i.precio == null) && (fila.valor > 0 || fila.tipo_usuario === 'TTP'), w = hay ? window.open('', '_blank') : null, cerrar = () => { try { w && w.close(); } catch (e) {} };
+    const a = await sb.from('atenciones').insert(fila).select('id').single().then(x => x, e => ({ error: e })); if (a.error) { cerrar(); return a; }
+    if (!hay || !a.data) { cerrar(); return { sin: !a.data ? 'se factura cuando vuelva el internet' : !p ? 'falta la ficha' : fila.items.some(i => i.precio == null) ? 'hay un servicio sin precio: avísele a gerencia' : '' }; }
+    const f = await sb.rpc('fac_guardar', { p: { clave: crypto.randomUUID(), documento: fila.documento, paciente: fila.paciente, datos: { tipo_doc: p.tipo_doc || 'CC', celular: p.celular || '', correo: p.correo || '', direccion: p.direccion || '', municipio: p.municipio || '' }, tipo_usuario: fila.tipo_usuario, tarifa_nota: F.bloq ? 'TTP bloqueado ' + F.bloq : F.alerta || null,
+      items: fila.items.map(i => ({ nombre: i.nombre, codigo: i.codigo || null, cantidad: Number(i.cantidad) || 1, precio: Number(i.precio) })), efectivo: r.ef, transferencia: r.tr, es_credito: r.k === 'CREDITO', transf_ref: r.ref, vence: r.vence, nota: null, atenciones: [a.data.id], por: window.CZ_VISTA ? (window.CZ_VISTA_NOMBRE || YO.nombre) : null } }).then(x => x, e => ({ error: e }));
+    if (f.error) { cerrar(); return { sin: 'no se pudo facturar (' + (f.error.message || 'revise el internet') + '). Hágala en «Facturas y cartera»' }; }
+    window.facImprimir(f.data, w); return { nro: f.data.nro };
+  };
+  window.cobAviso = (r, t) => toast((r.sin ? '⚠ ' : '✅ ') + t + (r.nro ? ' · factura de prueba ' + r.nro : r.sin ? ' · Quedó registrado, pero ' + r.sin : ''), r.sin ? 8000 : 4000);
+
+  const css = document.createElement('style'); css.textContent = '.cob-p{display:flex;align-items:center;gap:8px;margin:16px 0 8px;color:var(--v);font-size:16px;font-weight:800}.cob-p i{font-style:normal;display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--v);color:#fff;font-size:14px}.cob-pago{background:#f3f9f7;border:1px solid var(--b);border-radius:14px;padding:12px 14px}.cob-t{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid var(--v2);margin-bottom:10px;padding-bottom:4px}.cob-t b{font-size:28px;color:var(--v)}input[readonly]{background:#f3f6f5}[hidden]{display:none!important}'; document.head.appendChild(css);
+})();

@@ -212,7 +212,7 @@
     return (/^(MEDICO|ESPECIALISTA)$/.test(rolHC) ? '<button class="cz-m v" data-ico="🩺" data-czhc="1"><span class="ic">🩺</span><b>Mi agenda e historias</b><small>Otros días, buscar un paciente o ver historias</small></button>' + '<button class="cz-m a" data-ico="✍️" data-czfirma="1"><span class="ic">✍️</span><b>Mi firma</b><small>La que sale en historias, fórmulas y órdenes</small></button>' : '') + (window.hcModulo && /^(MEDICO|ESPECIALISTA|GERENCIA)$/.test(rolHC) ? '<button class="cz-m v" data-ico="📚" data-czhm="1"><span class="ic">📚</span><b>Historias clínicas</b><small>Archivo, formatos por especialidad y control RIPS</small></button>' : '') + (!doc && (puedeVer('citas') || puedeVer('agenda')) ? '<button class="cz-m v" data-ico="🗓️" data-czagu="1"><span class="ic">🗓️</span><b>Agenda y atención</b><small>Agendar, confirmar, atender y cobrar · todos los servicios</small></button>' : '') +
       (window.sumPuede && window.sumPuede() ? window.sumBoton() : '') +
       (window.envVista && /^(GERENCIA|ATENCION|RECEPCION|ADMINISTRATIVO|ADMINISTRATIVO_TTP)$/.test(rolHC) ? '<button class="cz-m a" data-ico="🖨️" data-czenv="1"><span class="bd" id="czEnvN"' + (window.envFalta ? '' : ' style="display:none"') + '>' + (window.envFalta || '') + '</span><span class="ic">🖨️</span><b>Papeles para imprimir</b><small>Historias, fórmulas y órdenes que mandan los especialistas</small></button>' : '') +
-      (window.facVista && /^(GERENCIA|ATENCION|RECEPCION|ADMINISTRATIVO|ADMINISTRATIVO_TTP)$/.test(rolHC) ? '<button class="cz-m v" data-ico="🧾" data-czfac="1"><span class="ic">🧾</span><b>Facturación (prueba)</b><small>Nota, pago, factura y cartera · ensayo</small></button>' : '') + MODS.filter(m => m[0] !== 'registrar' && !(['citas', 'agenda', 'especialistas'].includes(m[0]) && (puedeVer('citas') || puedeVer('agenda')))).filter(m => !doc || DOC_MODS.includes(m[0])).filter(m => !(m[0] === 'afiliaciones' && !/GERENCIA|TTP/i.test(String((C.vista ? C.vista.rol : YO.rol) || '')))).filter(m => !(YO.rol === 'LABORATORIO' && m[0] === 'procs') && !(esBact() && (m[0] === 'tubos' || m[0] === 'ambiente'))).filter(m => (m[0] === 'labdia' || m[0] === 'tubos') ? puedeVer('lab') : puedeVer(m[0])).map(m => {
+      (window.facVista && /^(GERENCIA|ATENCION|RECEPCION|ADMINISTRATIVO|ADMINISTRATIVO_TTP)$/.test(rolHC) ? '<button class="cz-m v" data-ico="🧾" data-czfac="1"><span class="ic">🧾</span><b>Facturas y cartera</b><small>Las de hoy, reimprimir, número de Manager y quién debe</small></button>' : '') + MODS.filter(m => m[0] !== 'registrar' && !(['citas', 'agenda', 'especialistas'].includes(m[0]) && (puedeVer('citas') || puedeVer('agenda')))).filter(m => !doc || DOC_MODS.includes(m[0])).filter(m => !(m[0] === 'afiliaciones' && !/GERENCIA|TTP/i.test(String((C.vista ? C.vista.rol : YO.rol) || '')))).filter(m => !(YO.rol === 'LABORATORIO' && m[0] === 'procs') && !(esBact() && (m[0] === 'tubos' || m[0] === 'ambiente'))).filter(m => (m[0] === 'labdia' || m[0] === 'tubos') ? puedeVer('lab') : puedeVer(m[0])).map(m => {
       const be = BADGES[m[0]] && $(BADGES[m[0]]), n = be && !be.classList.contains('oculto') ? be.textContent.trim() : '';
       return '<button class="cz-m ' + m[4] + '" data-ico="' + m[1] + '" data-czir="' + m[0] + '">' + (n && n !== '0' ? '<span class="bd">' + esc(n) + '</span>' : '') + '<span class="ic">' + m[1] + '</span><b>' + esc(m[2]) + '</b><small>' + esc(m[3]) + '</small></button>';
     }).join('');
@@ -289,8 +289,8 @@
       sb.from('atenciones').select('id,registrado_por,tipo_usuario,forma_pago,items').eq('fecha', fecha).eq('seccion', 'LABORATORIO').neq('estado', 'ANULADA').then(r => r, () => ({}))]);
     const fl = await sb.from('lab_flujo').select('*').eq('fecha', fecha).then(r => r, () => ({})); const FL = {}; (fl && fl.data || []).forEach(x => FL[x.documento] = x);
     if (error) return { error, pacientes: [], n: 0 };
-    const AT = {}; (at && at.data || []).forEach(a => AT[a.id] = a);
-    (data || []).forEach(x => { const a = AT[x.atencion_id]; if (a) { x.registro = a.registrado_por; if (!x.valor) { const it = (a.items || []).find(i => String(i.nombre || '').toUpperCase() === String(x.examen || '').toUpperCase()); if (it) x.valor = it.precio; } } });
+    const AT = {}; (at && at.data || []).forEach(a => AT[a.id] = a); const fp = await sb.from('fac_prueba').select('nro,atenciones').eq('fecha', fecha).eq('estado', 'EMITIDA').then(r => r, () => ({})), FP = {}; (fp && fp.data || []).forEach(f => (f.atenciones || []).forEach(i => FP[i] = f.nro));
+    (data || []).forEach(x => { const a = AT[x.atencion_id]; if (a) { if (!x.factura && FP[x.atencion_id]) x.factura = FP[x.atencion_id]; x.registro = a.registrado_por; if (!x.valor) { const it = (a.items || []).find(i => String(i.nombre || '').toUpperCase() === String(x.examen || '').toUpperCase()); if (it) x.valor = it.precio; } } });
     const todos = ger() && !C.vista, L = (data || []).filter(x => todos || esMio(x.cajero, nombreVista()) || (x.registro && esMio(x.registro, nombreVista())));
     const P = {}; L.forEach(x => { const k = x.documento || x.paciente; (P[k] = P[k] || { documento: x.documento, paciente: x.paciente, cajero: x.cajero || x.registro, facturas: {}, examenes: [] }).examenes.push(x); if (x.factura) P[k].facturas[x.factura] = 1; });
     Object.values(P).forEach(p => p.flujo = FL[p.documento] || null);
@@ -410,41 +410,39 @@
     const F = { usu: 'PARTICULAR', pago: 'EFECTIVO', L: [], R: [] }, box = $('mdForm'); $('mdAdd').style.display = 'none';
     const precio = m => Number(F.usu === 'TTP' ? m.ttp : F.usu === 'CONVENIO' ? m.convenio : m.particular) || 0;
     box.innerHTML = '<div class="card" style="border:2px solid #2a7fc0"><h3 style="margin:0 0 10px;color:#1c5d93">＋ Facturar medicamentos</h3>' +
-      '<div class="grid g2"><div><label>Cédula</label><input id="mfDoc" inputmode="numeric" placeholder="Solo números"></div><div><label>Nombre completo</label><input id="mfNom" placeholder="Nombre del paciente"></div></div><div id="mfInfo"></div>' +
-      '<div class="grid g2" style="margin-top:6px"><div><label>Tipo de usuario</label><div class="chips" id="mfUsu"></div></div><div><label>Forma de pago</label><div class="chips" id="mfPago"></div></div></div>' +
+      '<div class="cob-p"><i>1</i>Paciente</div><div class="grid g2"><div><label>Cédula</label><input id="mfDoc" inputmode="numeric" placeholder="Solo números"></div><div><label>Nombre completo</label><input id="mfNom" placeholder="Nombre del paciente"></div></div><div id="mfInfo"></div><div id="mfResto" hidden><div class="cob-p"><i>2</i>Medicamentos</div><label>Tarifa</label><div class="chips" id="mfUsu"></div>' +
       '<label style="margin-top:10px;display:block">Buscar medicamento (nombre, código o código de barras)</label><input id="mfBus" placeholder="Ej.: acetaminofen, losartan…"><div id="mfRes" style="margin-top:6px"></div>' +
       '<div id="mfLin" style="margin-top:10px"></div>' +
-      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn" id="mfGuardar">Guardar</button><button class="btn sec" id="mfCancelar">Cancelar</button></div><div id="mfMsg"></div><p class="muted" style="font-size:12px;margin:8px 0 0">Precios de Manager: lista 1 particular, lista 2 TTP, lista 3 convenio. Recuerde facturarlo también en Manager.</p></div>';
+      '<div class="cob-p"><i>3</i>Pago</div>' + window.cobPagoHtml('mf') + '</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn" id="mfGuardar">🧾 Guardar, facturar e imprimir</button><button class="btn sec" id="mfCancelar">Cancelar</button></div><div id="mfMsg"></div><p class="muted" style="font-size:12px;margin:8px 0 0">Precios de Manager: lista 1 particular, lista 2 TTP, lista 3 convenio. Recuerde facturarlo también en Manager.</p></div>';
     const USU = [['PARTICULAR', 'Particular'], ['TTP', 'TTP'], ['CONVENIO', 'Convenio']];
     const lineas = () => { const tot = F.L.reduce((a, l) => a + l.cant * precio(l.m), 0);
       $('mfLin').innerHTML = F.L.length ? '<table><tr><th>Medicamento</th><th>Cant.</th><th class="der">Precio ' + esc(USU.find(u => u[0] === F.usu)[1]) + '</th><th class="der">Subtotal</th><th></th></tr>' + F.L.map((l, i) => '<tr><td>' + esc(l.m.nombre) + (precio(l.m) ? '' : ' <b style="color:#c0392b">sin precio</b>') + '</td><td><input type="number" min="1" value="' + l.cant + '" data-mfc="' + i + '" style="width:70px"></td><td class="der">' + pesos(precio(l.m)) + '</td><td class="der">' + pesos(l.cant * precio(l.m)) + '</td><td><button class="btn sec peq" data-mfx="' + i + '">✖</button></td></tr>').join('') + '<tr><td colspan="3"><b>Total</b></td><td class="der"><b>' + pesos(tot) + '</b></td><td></td></tr></table>' : '<p class="muted" style="margin:0">Busque y toque los medicamentos para agregarlos.</p>';
-      $('mfLin').querySelectorAll('[data-mfc]').forEach(x => x.onchange = () => { F.L[+x.dataset.mfc].cant = Math.max(1, +x.value || 1); lineas(); });
+      F.verPago && F.verPago(); $('mfLin').querySelectorAll('[data-mfc]').forEach(x => x.onchange = () => { F.L[+x.dataset.mfc].cant = Math.max(1, +x.value || 1); lineas(); });
       $('mfLin').querySelectorAll('[data-mfx]').forEach(x => x.onclick = () => { F.L.splice(+x.dataset.mfx, 1); lineas(); }); };
     const resultados = () => { $('mfRes').innerHTML = F.R.length ? F.R.map((m, i) => '<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid #eef3f1;cursor:pointer" data-mfa="' + i + '"><div style="flex:1"><b>' + esc(m.nombre) + '</b><br><span class="muted" style="font-size:12px">Cód. ' + esc(m.codigo) + ' · bodega ' + esc(m.bodega) + ' · ' + (Number(m.existen) > 0 ? Number(m.existen) + ' disponibles' : '<b style="color:#c0392b">agotado</b>') + '</span></div><span style="font-size:12.5px;text-align:right">Part. ' + pesos(m.particular) + '<br>TTP ' + pesos(m.ttp) + ' · Conv. ' + pesos(m.convenio) + '</span><button class="btn peq">＋</button></div>').join('') : '';
       $('mfRes').querySelectorAll('[data-mfa]').forEach(x => x.onclick = () => { const m = F.R[+x.dataset.mfa], ya = F.L.find(l => l.m.codigo === m.codigo); if (ya) ya.cant++; else F.L.push({ m, cant: 1 }); $('mfBus').value = ''; F.R = []; resultados(); lineas(); }); };
-    const ponUsu = k => { F.usu = k; chips('mfUsu', USU, F.usu, ponUsu); lineas(); };
-    chips('mfUsu', USU, F.usu, ponUsu); chips('mfPago', PAGOS, F.pago, k => F.pago = k); lineas();
+    const ponUsu = k => { F.usu = k; chips('mfUsu', F.US ? USU.filter(u => u[0] !== 'TTP') : USU, F.usu, ponUsu); lineas(); };
+    chips('mfUsu', USU, F.usu, ponUsu); window.cobPago('mf', F, () => F.L.reduce((a, l) => a + l.cant * precio(l.m), 0)); lineas();
     let tB = null; $('mfBus').oninput = () => { clearTimeout(tB); tB = setTimeout(async () => { const t = $('mfBus').value.trim(); if (t.length < 3) { F.R = []; return resultados(); }
       const { data, error } = await sb.rpc('med_buscar', { p_texto: t }); F.R = error ? [] : (data || []); if (error) $('mfRes').innerHTML = '<p class="muted">No se pudo buscar: ' + esc(error.message) + '</p>'; else resultados(); }, 350); };
-    let tD = null; $('mfDoc').oninput = () => { clearTimeout(tD); tD = setTimeout(async () => { const doc = $('mfDoc').value.replace(/\D/g, ''); $('mfInfo').innerHTML = ''; F.ttp = null; if (doc.length < 5) return;
-      const [t, p] = await Promise.all([sb.from('ttp').select('nombre,estado,meses_mora,beneficiario').eq('documento', doc).maybeSingle(), sb.from('pacientes').select('nombre').eq('documento', doc).maybeSingle()]);
-      if (t.data) { F.ttp = t.data; if (!$('mfNom').value) $('mfNom').value = t.data.nombre; const ok = String(t.data.estado || '').toLowerCase() === 'activos' && !t.data.meses_mora; ponUsu('TTP'); $('mfInfo').innerHTML = '<div class="aviso ' + (ok ? 'ok' : 'nar') + '">TTP ' + (t.data.beneficiario ? 'beneficiario' : 'cotizante') + ' · ' + (ok ? 'activo y al día' : 'estado ' + esc(t.data.estado || '—') + (t.data.meses_mora ? ' · ' + t.data.meses_mora + ' mes(es) en mora' : '')) + '</div>'; }
-      else if (p.data) { if (!$('mfNom').value) $('mfNom').value = p.data.nombre; $('mfInfo').innerHTML = '<div class="aviso info">Paciente conocido.</div>'; } }, 350); };
+    window.cobPaciente('mf', F, ponUsu, () => $('mfBus').focus());
     $('mfCancelar').onclick = () => { box.innerHTML = ''; $('mdAdd').style.display = ''; };
     $('mfGuardar').onclick = async () => {
       const doc = $('mfDoc').value.replace(/\D/g, ''), nom = $('mfNom').value.trim().replace(/\s+/g, ' ').toUpperCase();
       if (!/^\d{4,20}$/.test(doc)) return msg('mfMsg', 'Escriba la cédula (solo números).', 'mal');
+      if (!F.listo) return msg('mfMsg', 'Primero complete la ficha del paciente.', 'mal');
       if (nom.length < 5) return msg('mfMsg', 'Escriba el nombre completo.', 'mal');
       if (!F.L.length) return msg('mfMsg', 'Agregue al menos un medicamento.', 'mal');
       if (F.L.some(l => !precio(l.m))) return msg('mfMsg', 'Hay medicamentos sin precio para ' + F.usu.toLowerCase() + '. Avísele a gerencia.', 'mal');
+      const PG = F.leerPago(); if (PG.mal) return msg('%sMsg', PG.mal, 'mal');
       let ttpPend = false, motivo = null;
       if (F.usu === 'TTP') { const t = F.ttp; if (!t) { ttpPend = true; motivo = 'no aparece en Usuarios TTP'; } else if (String(t.estado || '').toLowerCase() !== 'activos') { ttpPend = true; motivo = 'estado ' + (t.estado || 'sin estado'); } else if (t.meses_mora) { ttpPend = true; motivo = 'en mora: ' + t.meses_mora + ' mes(es)'; } }
       const items = F.L.map(l => ({ codigo: l.m.codigo, nombre: l.m.nombre, cantidad: l.cant, precio: precio(l.m), bodega: l.m.bodega })), v = items.reduce((a, i) => a + i.cantidad * i.precio, 0);
-      const fila = { fecha, seccion: 'MEDICAMENTOS', documento: doc, paciente: nom, tipo_usuario: F.usu, forma_pago: F.pago, servicios: items.map(i => i.cantidad + ' × ' + i.nombre), items, valor: v,
-        efectivo: F.pago === 'EFECTIVO' ? v : 0, transferencia: F.pago === 'TRANSFERENCIA' ? v : 0, ttp_pendiente: ttpPend, ttp_motivo: motivo, nota: C.vista ? 'Registrado por gerencia' : null, registrado_por: C.vista ? C.vista.nombre : YO.nombre };
-      $('mfGuardar').disabled = true; const { error } = await sb.from('atenciones').insert(fila); $('mfGuardar').disabled = false;
+      const fila = { fecha, seccion: 'MEDICAMENTOS', documento: doc, paciente: nom, tipo_usuario: F.usu, forma_pago: PG.k, servicios: items.map(i => i.cantidad + ' × ' + i.nombre), items, valor: v,
+        efectivo: PG.ef, transferencia: PG.tr, ttp_pendiente: ttpPend, ttp_motivo: motivo, nota: C.vista ? 'Registrado por gerencia' : null, registrado_por: C.vista ? C.vista.nombre : YO.nombre };
+      $('mfGuardar').disabled = true; const G = await window.cobGuardar(fila, F, PG), error = G.error; $('mfGuardar').disabled = false;
       if (error) return msg('mfMsg', 'No se guardó: ' + esc(error.message), 'mal');
-      toast('✅ Medicamentos registrados para ' + nom + ' · ' + pesos(v)); medVista(fecha);
+      window.cobAviso(G, 'Medicamentos registrados para ' + nom + ' · ' + pesos(v)); medVista(fecha);
     };
   }
 
@@ -475,42 +473,40 @@
   async function espForm(seccion) {
     const E = SECX.find(e => e[0] === seccion), F = { usu: 'PARTICULAR', pago: 'EFECTIVO', sel: {} }, box = $('espForm'); window.scrollTo(0, 0);
     box.innerHTML = '<div class="card" style="border:2px solid #1c5d93"><h3 style="margin:0 0 10px;color:#1c5d93">' + E[2] + ' ' + esc(E[1]) + ' · registrar paciente</h3>' +
-      '<div class="grid g2"><div><label>Cédula</label><input id="efDoc" inputmode="numeric" placeholder="Solo números"></div><div><label>Nombre completo</label><input id="efNom"></div></div><div id="efInfo"></div>' +
-      '<div class="grid g2" style="margin-top:6px"><div><label>Tipo de usuario</label><div class="chips" id="efUsu"></div></div><div><label>Forma de pago</label><div class="chips" id="efPago"></div></div></div>' +
+      '<div class="cob-p"><i>1</i>Paciente</div><div class="grid g2"><div><label>Cédula</label><input id="efDoc" inputmode="numeric" placeholder="Solo números"></div><div><label>Nombre completo</label><input id="efNom"></div></div><div id="efInfo"></div><div id="efResto" hidden><div class="cob-p"><i>2</i>Servicios</div><label>Tarifa</label><div class="chips" id="efUsu"></div>' +
       '<div style="display:flex;justify-content:space-between;align-items:end;gap:8px;margin-top:10px"><label style="display:block">Servicios</label>' + (seccion === 'ESTETICA' || seccion === 'PROCEDIMIENTOS' ? '<button class="btn sec peq" id="efNuevo" type="button">＋ Crear procedimiento nuevo</button>' : '') + '</div><div id="efNuevoBox"></div><input id="efBus" placeholder="Buscar servicio…"><div id="efLista" style="max-height:260px;overflow:auto;margin-top:6px"></div><div id="efTot" style="margin-top:8px"></div>' +
-      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn" id="efGuardar">Guardar</button><button class="btn sec" id="efCancelar">Cancelar</button></div><div id="efMsg"></div></div>';
+      '<div class="cob-p"><i>3</i>Pago</div>' + window.cobPagoHtml('ef') + '</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn" id="efGuardar">🧾 Guardar, facturar e imprimir</button><button class="btn sec" id="efCancelar">Cancelar</button></div><div id="efMsg"></div></div>';
     let CAT = [];
     const pintar = () => { const q = ($('efBus').value || '').toUpperCase();
       $('efLista').innerHTML = CAT.filter(x => !q || x.nombre.toUpperCase().indexOf(q) >= 0).slice(0, 80).map((x, i) => '<label style="display:flex;gap:8px;align-items:center;padding:5px 8px;border-bottom:1px solid #eef3f1;text-transform:none;font-weight:400;color:inherit"><input type="checkbox" data-efs="' + esc(x.nombre) + '"' + (F.sel[x.nombre] ? ' checked' : '') + ' style="width:18px;height:18px;flex:none;margin:0"><span style="flex:1">' + (x.propio ? '⭐ ' : '') + esc(x.nombre) + '</span><b>' + (x.precio == null ? 'sin tarifa' : pesos(x.precio)) + '</b></label>').join('') || '<p class="muted">No hay servicios de ' + esc(E[1]) + ' para ' + F.usu + '.</p>';
       $('efLista').querySelectorAll('[data-efs]').forEach(c => c.onchange = () => { const x = CAT.find(y => y.nombre === c.dataset.efs); if (c.checked) F.sel[x.nombre] = x; else delete F.sel[x.nombre]; total(); });
       total(); };
     const total = async () => { const it = Object.values(F.sel), cob = it.reduce((a, x) => a + (Number(x.precio) || 0), 0);
-      $('efTot').innerHTML = it.length ? '<div class="aviso info" style="margin:0">' + it.length + ' servicio(s) · <b>Cobrar al paciente: ' + pesos(cob) + '</b><span id="efLiq"></span></div>' : '';
+      F.verPago && F.verPago(); $('efTot').innerHTML = it.length ? '<div class="aviso info" style="margin:0">' + it.length + ' servicio(s) · <b>Cobrar al paciente: ' + pesos(cob) + '</b><span id="efLiq"></span></div>' : '';
       if (it.length && window.procLiqPrevia) { const L = await window.procLiqPrevia(seccion, it, F.usu); const el = $('efLiq'); if (el && L) el.innerHTML = '<br>👨‍⚕️ Se le liquida al especialista' + (L.profesional ? ' (' + esc(L.profesional) + ')' : '') + ': <b>' + pesos(L.total) + '</b>' + (L.pendientes ? ' <span style="color:#c46200">+ ' + L.pendientes + ' por definir</span>' : ''); } };
     const cargar = async () => { const { data } = await sb.from('servicios').select('nombre,precio,valor_hoja').eq('activo', true).eq('seccion', seccion).eq('tipo_usuario', F.usu).order('nombre').then(r => r, () => ({}));
       const RP = ESP_PROPIOS[seccion]; CAT = (data || []).filter(x => !/\[2\]\s*$/.test(x.nombre) || x.precio != null).map(x => ({ nombre: x.nombre, precio: x.precio == null ? null : (F.usu === 'TTP' && Number(x.precio) <= 1 ? 0 : Number(x.precio)), valor_hoja: x.valor_hoja, propio: !!(RP && RP.test(String(x.nombre).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase())) })).sort((a, b) => (b.propio - a.propio) || a.nombre.localeCompare(b.nombre)); F.sel = {}; pintar(); };
-    const ponUsu = k => { F.usu = k; chips('efUsu', USUARIOS, F.usu, ponUsu); cargar(); };
-    chips('efUsu', USUARIOS, F.usu, ponUsu); chips('efPago', PAGOS, F.pago, k => F.pago = k); $('efBus').oninput = pintar; cargar();
-    let tD = null; $('efDoc').oninput = () => { clearTimeout(tD); tD = setTimeout(async () => { const doc = $('efDoc').value.replace(/\D/g, ''); $('efInfo').innerHTML = ''; F.ttp = null; if (doc.length < 5) return;
-      const [t, p] = await Promise.all([sb.from('ttp').select('nombre,estado,meses_mora,beneficiario').eq('documento', doc).maybeSingle(), sb.from('pacientes').select('nombre').eq('documento', doc).maybeSingle()]);
-      if (t.data) { F.ttp = t.data; if (!$('efNom').value) $('efNom').value = t.data.nombre; const ok = String(t.data.estado || '').toLowerCase() === 'activos' && !t.data.meses_mora; $('efInfo').innerHTML = '<div class="aviso ' + (ok ? 'ok' : 'nar') + '">TTP · ' + (ok ? 'activo y al día' : 'estado ' + esc(t.data.estado || '—') + ' · quedará como TTP por verificar') + '</div>'; ponUsu('TTP'); }
-      else if (p.data && !$('efNom').value) $('efNom').value = p.data.nombre; }, 350); };
+    const ponUsu = k => { F.usu = k; chips('efUsu', F.US || USUARIOS, F.usu, ponUsu); cargar(); };
+    chips('efUsu', USUARIOS, F.usu, ponUsu); window.cobPago('ef', F, () => Object.values(F.sel).reduce((a, x) => a + (Number(x.precio) || 0), 0)); $('efBus').oninput = pintar; cargar();
+    window.cobPaciente('ef', F, ponUsu, () => $('efBus').focus());
     $('efCancelar').onclick = () => { box.innerHTML = ''; };
     $('efGuardar').onclick = async () => {
       const doc = $('efDoc').value.replace(/\D/g, ''), nom = $('efNom').value.trim().replace(/\s+/g, ' ').toUpperCase(), it = Object.values(F.sel);
       if (!/^\d{4,20}$/.test(doc)) return msg('efMsg', 'Escriba la cédula (solo números).', 'mal');
+      if (!F.listo) return msg('efMsg', 'Primero complete la ficha del paciente.', 'mal');
       if (nom.length < 5) return msg('efMsg', 'Escriba el nombre completo.', 'mal');
       if (!it.length) return msg('efMsg', 'Marque al menos un servicio.', 'mal');
       if (it.some(x => x.precio === null)) return msg('efMsg', 'Hay un servicio sin tarifa. Avísele a gerencia.', 'mal');
+      const PG = F.leerPago(); if (PG.mal) return msg('%sMsg', PG.mal, 'mal');
       let ttpPend = false, motivo = null; if (F.usu === 'TTP') { const t = F.ttp; if (!t) { ttpPend = true; motivo = 'no aparece en Usuarios TTP'; } else if (String(t.estado || '').toLowerCase() !== 'activos') { ttpPend = true; motivo = 'estado ' + (t.estado || ''); } else if (t.meses_mora) { ttpPend = true; motivo = 'en mora: ' + t.meses_mora + ' mes(es)'; } }
       const v = it.reduce((a, x) => a + (Number(x.precio) || 0), 0);
-      const fila = { fecha: hoyISO(), seccion, documento: doc, paciente: nom, tipo_usuario: F.usu, forma_pago: F.pago, servicios: it.map(x => x.nombre), items: it.map(x => ({ nombre: x.nombre, precio: x.precio, valor_hoja: x.valor_hoja })),
-        valor: v, efectivo: F.pago === 'EFECTIVO' ? v : 0, transferencia: F.pago === 'TRANSFERENCIA' ? v : 0, ttp_pendiente: ttpPend, ttp_motivo: motivo, nota: C.vista ? 'Registrado por gerencia' : null, registrado_por: C.vista ? C.vista.nombre : YO.nombre, cita_codigo: window.CZ_CITA_PEND || null };
+      const fila = { fecha: hoyISO(), seccion, documento: doc, paciente: nom, tipo_usuario: F.usu, forma_pago: PG.k, servicios: it.map(x => x.nombre), items: it.map(x => ({ nombre: x.nombre, precio: x.precio, valor_hoja: x.valor_hoja })),
+        valor: v, efectivo: PG.ef, transferencia: PG.tr, ttp_pendiente: ttpPend, ttp_motivo: motivo, nota: C.vista ? 'Registrado por gerencia' : null, registrado_por: C.vista ? C.vista.nombre : YO.nombre, cita_codigo: window.CZ_CITA_PEND || null };
       if (window.procAntesDeGuardar && !(await window.procAntesDeGuardar(fila))) return;
-      $('efGuardar').disabled = true; const { error } = await sb.from('atenciones').insert(fila); $('efGuardar').disabled = false;
+      $('efGuardar').disabled = true; const G = await window.cobGuardar(fila, F, PG), error = G.error; $('efGuardar').disabled = false;
       if (error) return msg('efMsg', 'No se guardó: ' + esc(error.message), 'mal');
       sb.from('pacientes').upsert({ documento: doc, nombre: nom, tipo_usuario: F.usu }, { onConflict: 'documento' }).then(() => {});
-      toast('✅ ' + E[1] + ' registrada para ' + nom); if (window.czMarcarCita) window.czMarcarCita(F.pago); if (ESPS.some(e => e[0] === seccion)) espVista(); else secVista(seccion);
+      window.cobAviso(G, E[1] + ' registrada para ' + nom); if (window.czMarcarCita) window.czMarcarCita(PG.k); if (ESPS.some(e => e[0] === seccion)) espVista(); else secVista(seccion);
     };
     if ($('efNuevo')) $('efNuevo').onclick = () => { const nb = $('efNuevoBox'); if (nb.innerHTML) { nb.innerHTML = ''; return; }
       nb.innerHTML = '<div class="card" style="background:#fff8ef;border:1.5px dashed #f0b56b;margin:8px 0"><b>＋ Procedimiento nuevo de ' + esc(E[1]) + '</b><div class="grid g2" style="margin-top:6px"><div style="grid-column:1/-1"><label>Nombre del procedimiento</label><input id="enNom" placeholder="Ej.: LIMPIEZA FACIAL PROFUNDA"></div>' +
@@ -574,42 +570,39 @@
     const F = { usu: 'PARTICULAR', pago: 'EFECTIVO', t: null, item: null }, box = $('csForm');
     $('csAdd').style.display = 'none';
     box.innerHTML = '<div class="card" style="border:2px solid #8a6fc4"><h3 style="margin:0 0 10px;color:#6a3fb0">＋ Agregar consulta</h3>' +
-      '<div class="grid g2"><div><label>Cédula</label><input id="cfDoc" inputmode="numeric" placeholder="Solo números"></div><div><label>Nombre completo</label><input id="cfNom" placeholder="Nombre del paciente"></div></div><div id="cfInfo"></div>' +
-      '<div class="grid g2" style="margin-top:6px"><div><label>Tipo de usuario</label><div class="chips" id="cfUsu"></div></div><div><label>Forma de pago</label><div class="chips" id="cfPago"></div></div></div>' +
+      '<div class="cob-p"><i>1</i>Paciente</div><div class="grid g2"><div><label>Cédula</label><input id="cfDoc" inputmode="numeric" placeholder="Solo números"></div><div><label>Nombre completo</label><input id="cfNom" placeholder="Nombre del paciente"></div></div><div id="cfInfo"></div><div id="cfResto" hidden><div class="cob-p"><i>2</i>Consulta</div><label>Tarifa</label><div class="chips" id="cfUsu"></div>' +
       '<label style="margin-top:10px;display:block">¿Qué consulta?</label><div class="cz-kpis" id="cfTipos" style="margin-top:4px">' + TIPOS_CONS.map(t => '<div class="cz-k ' + t[3] + '" data-ico="' + t[1] + '" data-cft="' + t[0] + '"><i>' + t[1] + '</i><span>' + t[2] + '</span><small data-cfp="' + t[0] + '">—</small></div>').join('') + '</div>' +
       '<div id="cfLE" style="display:none;margin-top:10px"><label>¿Dónde se hizo los exámenes?</label><div class="chips" id="cfLeOrig"></div></div><div id="cfRes" style="margin-top:10px"></div>' +
-      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn" id="cfGuardar">Guardar consulta</button><button class="btn sec" id="cfCancelar">Cancelar</button></div><div id="cfMsg"></div></div>';
+      '<div class="cob-p"><i>3</i>Pago</div>' + window.cobPagoHtml('cf') + '</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn" id="cfGuardar">🧾 Guardar, facturar e imprimir</button><button class="btn sec" id="cfCancelar">Cancelar</button></div><div id="cfMsg"></div></div>';
     const precios = async () => { for (const t of TIPOS_CONS) { const it = await precioCons(t[0], F.usu); const el = box.querySelector('[data-cfp="' + t[0] + '"]'); if (el) el.textContent = it.precio === null ? 'sin tarifa' : pesos(it.precio); if (F.t === t[0]) F.item = it; } pintarRes(); };
-    const pintarRes = () => { box.querySelectorAll('[data-cft]').forEach(b => b.style.outline = b.dataset.cft === F.t ? '4px solid #6a3fb0' : '');
+    const pintarRes = () => { F.verPago && F.verPago(); box.querySelectorAll('[data-cft]').forEach(b => b.style.outline = b.dataset.cft === F.t ? '4px solid #6a3fb0' : '');
       $('cfRes').innerHTML = F.item ? '<div class="aviso info" style="margin:0">Va a registrar: <b>' + esc(F.item.nombre) + '</b> · ' + (F.item.precio === null ? '<b style="color:#c0392b">sin tarifa</b>' : '<b>' + pesos(F.item.precio) + '</b>') + '</div>' : ''; };
     box.querySelectorAll('[data-cft]').forEach(b => b.onclick = async () => { F.t = b.dataset.cft; F.item = await precioCons(F.t, F.usu); $('cfLE').style.display = F.t === 'LE' ? '' : 'none'; pintarRes(); });
     F.leOrig = null; const ponLe = k => { F.leOrig = k; chips('cfLeOrig', [['AMI', 'En AMI SALUD'], ['OTRO', 'En otro laboratorio']], F.leOrig, ponLe); }; ponLe(null);
-    const ponUsu = k => { F.usu = k; chips('cfUsu', USUARIOS, F.usu, ponUsu); precios(); };
-    chips('cfUsu', USUARIOS, F.usu, ponUsu); chips('cfPago', PAGOS, F.pago, k => F.pago = k);
-    let tD = null;
-    $('cfDoc').oninput = () => { clearTimeout(tD); tD = setTimeout(async () => { const doc = $('cfDoc').value.replace(/\D/g, ''); $('cfInfo').innerHTML = ''; F.ttp = null; if (doc.length < 5) return;
-      const [t, p] = await Promise.all([sb.from('ttp').select('nombre,estado,meses_mora,beneficiario').eq('documento', doc).maybeSingle(), sb.from('pacientes').select('nombre').eq('documento', doc).maybeSingle()]);
-      if (t.data) { F.ttp = t.data; if (!$('cfNom').value) $('cfNom').value = t.data.nombre; const ok = String(t.data.estado || '').toLowerCase() === 'activos' && !t.data.meses_mora; $('cfInfo').innerHTML = '<div class="aviso ' + (ok ? 'ok' : 'nar') + '">TTP ' + (t.data.beneficiario ? 'beneficiario' : 'cotizante') + ' · ' + (ok ? 'activo y al día' : 'estado ' + esc(t.data.estado || '—') + (t.data.meses_mora ? ' · ' + t.data.meses_mora + ' mes(es) en mora' : '') + ' · quedará como TTP pendiente por verificar') + '</div>'; ponUsu('TTP'); }
-      else if (p.data) { if (!$('cfNom').value) $('cfNom').value = p.data.nombre; $('cfInfo').innerHTML = '<div class="aviso info">Paciente conocido.</div>'; } }, 350); };
+    const ponUsu = k => { F.usu = k; chips('cfUsu', F.US || USUARIOS, F.usu, ponUsu); precios(); };
+    chips('cfUsu', USUARIOS, F.usu, ponUsu); window.cobPago('cf', F, () => F.item && F.item.precio || 0);
+    window.cobPaciente('cf', F, ponUsu);
     $('cfCancelar').onclick = () => { box.innerHTML = ''; $('csAdd').style.display = ''; };
     $('cfGuardar').onclick = async () => {
       const doc = $('cfDoc').value.replace(/\D/g, ''), nom = $('cfNom').value.trim().replace(/\s+/g, ' ').toUpperCase();
       if (!/^\d{4,20}$/.test(doc)) return msg('cfMsg', 'Escriba la cédula (solo números).', 'mal');
+      if (!F.listo) return msg('cfMsg', 'Primero complete la ficha del paciente.', 'mal');
       if (nom.length < 5) return msg('cfMsg', 'Escriba el nombre completo.', 'mal');
       if (!F.item) return msg('cfMsg', 'Toque cuál de las 5 consultas es.', 'mal');
       if (F.t === 'LE' && !F.leOrig) return msg('cfMsg', 'Indique dónde se hizo los exámenes (en AMI SALUD o en otro laboratorio).', 'mal');
       if (F.item.precio === null) return msg('cfMsg', 'Esa consulta no tiene tarifa para ' + F.usu + '. Avísele a gerencia.', 'mal');
+      const PG = F.leerPago(); if (PG.mal) return msg('%sMsg', PG.mal, 'mal');
       let ttpPend = false, motivo = null;
       if (F.usu === 'TTP') { const t = F.ttp; if (!t) { ttpPend = true; motivo = 'no aparece en Usuarios TTP'; } else if (String(t.estado || '').toLowerCase() !== 'activos') { ttpPend = true; motivo = 'estado ' + (t.estado || 'sin estado'); } else if (t.meses_mora) { ttpPend = true; motivo = 'en mora: ' + t.meses_mora + ' mes(es)'; } }
       const v = F.item.precio;
-      const fila = { fecha, seccion: 'CONSULTA', documento: doc, paciente: nom, tipo_usuario: F.usu, forma_pago: F.pago, servicios: [F.item.nombre], items: [{ nombre: F.item.nombre, precio: v, valor_hoja: F.item.valor_hoja }],
-        valor: v, efectivo: F.pago === 'EFECTIVO' ? v : 0, transferencia: F.pago === 'TRANSFERENCIA' ? v : 0, ttp_pendiente: ttpPend, ttp_motivo: motivo,
+      const fila = { fecha, seccion: 'CONSULTA', documento: doc, paciente: nom, tipo_usuario: F.usu, forma_pago: PG.k, servicios: [F.item.nombre], items: [{ nombre: F.item.nombre, precio: v, valor_hoja: F.item.valor_hoja }],
+        valor: v, efectivo: PG.ef, transferencia: PG.tr, ttp_pendiente: ttpPend, ttp_motivo: motivo,
         nota: [F.t === 'LE' ? (F.leOrig === 'AMI' ? 'Exámenes hechos en AMI SALUD' : 'Exámenes de otro laboratorio') : null, C.vista ? 'Registrado por gerencia' : null].filter(Boolean).join(' · ') || null, registrado_por: C.vista ? C.vista.nombre : YO.nombre, cita_codigo: window.CZ_CITA_PEND || null };
       $('cfGuardar').disabled = true;
-      const { error } = await sb.from('atenciones').insert(fila);
+      const G = await window.cobGuardar(fila, F, PG), error = G.error;
       $('cfGuardar').disabled = false;
       if (error) return msg('cfMsg', 'No se guardó: ' + esc(error.message), 'mal');
-      toast('✅ ' + F.item.nombre + ' registrada para ' + nom); if (window.czMarcarCita) window.czMarcarCita(F.pago);
+      window.cobAviso(G, F.item.nombre + ' registrada para ' + nom); if (window.czMarcarCita) window.czMarcarCita(PG.k);
       consVista(fecha, filtro);
     };
     precios(); $('cfDoc').focus();
@@ -988,47 +981,44 @@
     const F = { usu: 'PARTICULAR', pago: 'EFECTIVO', items: [], cat: [] }, box = $('czLForm');
     $('czLAdd').style.display = 'none';
     box.innerHTML = '<div class="card" style="border:2px solid #3d8fc4"><h3 style="margin:0 0 10px;color:#1c5d93">＋ Agregar laboratorios de un paciente</h3>' +
-      '<div class="grid g2"><div><label>Cédula</label><input id="lfDoc" inputmode="numeric" placeholder="Solo números"></div><div><label>Nombre completo</label><input id="lfNom" placeholder="Nombre del paciente"></div></div><div id="lfInfo"></div>' +
-      '<div class="grid g2" style="margin-top:6px"><div><label>Tipo de usuario</label><div class="chips" id="lfUsu"></div></div><div><label>Forma de pago</label><div class="chips" id="lfPago"></div></div></div>' +
+      '<div class="cob-p"><i>1</i>Paciente</div><div class="grid g2"><div><label>Cédula</label><input id="lfDoc" inputmode="numeric" placeholder="Solo números"></div><div><label>Nombre completo</label><input id="lfNom" placeholder="Nombre del paciente"></div></div><div id="lfInfo"></div><div id="lfResto" hidden><div class="cob-p"><i>2</i>Exámenes</div><label>Tarifa</label><div class="chips" id="lfUsu"></div>' +
       '<label style="margin-top:8px;display:block">Buscar examen</label><input id="lfBus" placeholder="Escriba parte del nombre: glucosa, hemograma, orina…"><div id="lfRes" style="max-height:220px;overflow:auto;margin-top:6px"></div>' +
       '<h4 style="margin:12px 0 6px;color:#1c5d93">Exámenes de este paciente</h4><div id="lfSel"></div>' +
-      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn" id="lfGuardar">Guardar laboratorios</button><button class="btn sec" id="lfCancelar">Cancelar</button></div><div id="lfMsg"></div></div>';
+      '<div class="cob-p"><i>3</i>Pago</div>' + window.cobPagoHtml('lf') + '</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn" id="lfGuardar">🧾 Guardar, facturar e imprimir</button><button class="btn sec" id="lfCancelar">Cancelar</button></div><div id="lfMsg"></div></div>';
     const cargarCat = async () => { F.cat = await serviciosDe('LABORATORIO', F.usu); F.items = F.items.map(it => F.cat.find(c => c.nombre === it.nombre) || it); pintarRes(); pintarSel(); };
     const pintarSel = () => { const t = F.items.reduce((a, x) => a + (Number(x.precio) || 0), 0);
-      $('lfSel').innerHTML = F.items.length ? '<table>' + F.items.map((x, i) => '<tr><td>' + esc(x.nombre) + '</td><td class="der">' + pesos(Number(x.precio) || 0) + '</td><td><button class="btn sec peq" data-lfq="' + i + '">✕</button></td></tr>').join('') + '<tr><th>' + F.items.length + (F.items.length === 1 ? ' examen' : ' exámenes') + '</th><th class="der">' + pesos(t) + '</th><th></th></tr></table>' : '<p class="muted" style="margin:0">Todavía no ha agregado exámenes.</p>';
-      $('lfSel').querySelectorAll('[data-lfq]').forEach(b => b.onclick = () => { F.items.splice(+b.dataset.lfq, 1); pintarSel(); pintarRes(); }); };
+      $('lfSel').innerHTML = F.items.length ? '<table>' + F.items.map((x, i) => '<tr><td>' + esc(x.nombre) + '</td><td class="der">' + (x.precio == null ? '<b style="color:#c0392b">sin tarifa</b>' : pesos(Number(x.precio) || 0)) + '</td><td><button class="btn sec peq" data-lfq="' + i + '">✕</button></td></tr>').join('') + '<tr><th>' + F.items.length + (F.items.length === 1 ? ' examen' : ' exámenes') + '</th><th class="der">' + pesos(t) + '</th><th></th></tr></table>' : '<p class="muted" style="margin:0">Todavía no ha agregado exámenes.</p>';
+      F.verPago && F.verPago(); $('lfSel').querySelectorAll('[data-lfq]').forEach(b => b.onclick = () => { F.items.splice(+b.dataset.lfq, 1); pintarSel(); pintarRes(); }); };
     const pintarRes = () => { const q = norm($('lfBus').value); if (q.length < 2) { $('lfRes').innerHTML = ''; return; }
       const L = F.cat.filter(c => norm(c.nombre).indexOf(q) >= 0 && !F.items.some(i => i.nombre === c.nombre)).slice(0, 30);
-      $('lfRes').innerHTML = L.length ? L.map((c, i) => '<button type="button" class="btn sec peq" style="display:flex;width:100%;justify-content:space-between;margin:3px 0;text-align:left" data-lfa="' + i + '"><span>' + esc(c.nombre) + '</span><b>' + pesos(Number(c.precio) || 0) + '</b></button>').join('') : '<p class="muted" style="margin:0">No aparece ese examen en la lista de laboratorio.</p>';
+      $('lfRes').innerHTML = L.length ? L.map((c, i) => '<button type="button" class="btn sec peq" style="display:flex;width:100%;justify-content:space-between;margin:3px 0;text-align:left" data-lfa="' + i + '"><span>' + esc(c.nombre) + '</span><b>' + (c.precio == null ? 'sin tarifa' : pesos(Number(c.precio) || 0)) + '</b></button>').join('') : '<p class="muted" style="margin:0">No aparece ese examen en la lista de laboratorio.</p>';
       $('lfRes').querySelectorAll('[data-lfa]').forEach(b => b.onclick = () => { F.items.push(L[+b.dataset.lfa]); $('lfBus').value = ''; $('lfRes').innerHTML = ''; pintarSel(); $('lfBus').focus(); }); };
-    chips('lfUsu', USUARIOS, F.usu, k => { F.usu = k; cargarCat(); });
-    chips('lfPago', PAGOS, F.pago, k => F.pago = k);
-    let tD = null;
-    $('lfDoc').oninput = () => { clearTimeout(tD); tD = setTimeout(async () => { const doc = $('lfDoc').value.replace(/\D/g, ''); $('lfInfo').innerHTML = ''; F.ttp = null; if (doc.length < 5) return;
-      const [t, p] = await Promise.all([sb.from('ttp').select('nombre,estado,meses_mora,beneficiario,cotizante').eq('documento', doc).maybeSingle(), sb.from('pacientes').select('nombre').eq('documento', doc).maybeSingle()]);
-      if (t.data) { F.ttp = t.data; if (!$('lfNom').value) $('lfNom').value = t.data.nombre; const ok = String(t.data.estado || '').toLowerCase() === 'activos' && !t.data.meses_mora; $('lfInfo').innerHTML = '<div class="aviso ' + (ok ? 'ok' : 'nar') + '">TTP ' + (t.data.beneficiario ? 'beneficiario' : 'cotizante') + ' · ' + (ok ? 'activo y al día' : 'estado ' + esc(t.data.estado || '—') + (t.data.meses_mora ? ' · ' + t.data.meses_mora + ' mes(es) en mora' : '')) + '</div>'; F.usu = 'TTP'; chips('lfUsu', USUARIOS, F.usu, k => { F.usu = k; cargarCat(); }); cargarCat(); }
-      else if (p.data) { if (!$('lfNom').value) $('lfNom').value = p.data.nombre; $('lfInfo').innerHTML = '<div class="aviso info">Paciente conocido.</div>'; } }, 350); };
+    const ponUsu = k => { F.usu = k; chips('lfUsu', F.US || USUARIOS, F.usu, ponUsu); return cargarCat(); }; chips('lfUsu', USUARIOS, F.usu, ponUsu);
+    window.cobPago('lf', F, () => F.items.reduce((a, x) => a + (Number(x.precio) || 0), 0));
+    window.cobPaciente('lf', F, ponUsu, () => $('lfBus').focus());
     $('lfBus').oninput = pintarRes;
     $('lfCancelar').onclick = () => { box.innerHTML = ''; $('czLAdd').style.display = ''; };
     $('lfGuardar').onclick = async () => {
       const doc = $('lfDoc').value.replace(/\D/g, ''), nom = $('lfNom').value.trim().replace(/\s+/g, ' ').toUpperCase();
       if (!/^\d{4,20}$/.test(doc)) return msg('lfMsg', 'Escriba la cédula (solo números).', 'mal');
+      if (!F.listo) return msg('lfMsg', 'Primero complete la ficha del paciente.', 'mal');
       if (nom.length < 5) return msg('lfMsg', 'Escriba el nombre completo.', 'mal');
       if (!F.items.length) return msg('lfMsg', 'Agregue al menos un examen.', 'mal');
       const ya = await sb.from('lab_flujo').select('enviado_en').eq('fecha', fecha).eq('documento', doc).maybeSingle().then(r => r, () => ({}));
       if (ya && ya.data && ya.data.enviado_en) return msg('lfMsg', '🔒 Los exámenes de este paciente ya se enviaron al laboratorio. Pida autorización a gerencia para modificar.', 'mal');
+      const PG = F.leerPago(); if (PG.mal) return msg('%sMsg', PG.mal, 'mal');
       let ttpPend = false, motivo = null;
       if (F.usu === 'TTP') { const t = F.ttp; if (!t) { ttpPend = true; motivo = 'no aparece en Usuarios TTP'; } else if (String(t.estado || '').toLowerCase() !== 'activos') { ttpPend = true; motivo = 'estado ' + (t.estado || 'sin estado'); } else if (t.meses_mora) { ttpPend = true; motivo = 'en mora: ' + t.meses_mora + ' mes(es)'; } }
       const valor = F.items.reduce((a, x) => a + (Number(x.precio) || 0), 0);
-      const fila = { fecha, seccion: 'LABORATORIO', documento: doc, paciente: nom, tipo_usuario: F.usu, forma_pago: F.pago,
+      const fila = { fecha, seccion: 'LABORATORIO', documento: doc, paciente: nom, tipo_usuario: F.usu, forma_pago: PG.k,
         servicios: F.items.map(x => x.nombre), items: F.items.map(x => ({ nombre: x.nombre, precio: x.precio, valor_hoja: x.valor_hoja })),
-        valor, efectivo: F.pago === 'EFECTIVO' ? valor : 0, transferencia: F.pago === 'TRANSFERENCIA' ? valor : 0, ttp_pendiente: ttpPend, ttp_motivo: motivo,
+        valor, efectivo: PG.ef, transferencia: PG.tr, ttp_pendiente: ttpPend, ttp_motivo: motivo,
         nota: C.vista ? 'Registrado por gerencia' : null, registrado_por: C.vista ? C.vista.nombre : YO.nombre };
       $('lfGuardar').disabled = true;
-      const { error } = await sb.from('atenciones').insert(fila);
+      const G = await window.cobGuardar(fila, F, PG), error = G.error;
       $('lfGuardar').disabled = false;
       if (error) return msg('lfMsg', 'No se guardó: ' + esc(error.message), 'mal');
-      toast('✅ ' + F.items.length + (F.items.length === 1 ? ' examen guardado' : ' exámenes guardados') + ' para ' + nom); if (window.czMarcarCita) window.czMarcarCita(F.pago);
+      window.cobAviso(G, F.items.length + (F.items.length === 1 ? ' examen guardado' : ' exámenes guardados') + ' para ' + nom); if (window.czMarcarCita) window.czMarcarCita(PG.k);
       labsVista(fecha);
     };
     cargarCat(); $('lfDoc').focus();
