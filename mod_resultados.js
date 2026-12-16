@@ -13,6 +13,8 @@
     if (archivo.size > 10 * 1024 * 1024) return toast('El PDF pesa más de 10 MB.');
     const cel = String(celular || '').replace(/\D/g, '').slice(-10);
     if (!/^3\d{9}$/.test(cel) && !confirm('Este paciente no tiene un celular válido: el resultado queda publicado pero NO le llega el aviso ni podrá pedir el código.\n\n¿Publicarlo así?')) return;
+    if (typeof window.czVerificarPdf !== 'function') return toast('Falta cargar la revisión del PDF. Actualice la página (F5) y vuelva a intentar.', 7000);
+    if (!(await window.czVerificarPdf(archivo, { documento: doc, paciente: nombre }))) return;
     const ruta = doc + '/' + fecha + '_' + Date.now() + '.pdf';
     const up = await sb.storage.from('resultados').upload(ruta, archivo, { contentType: 'application/pdf', upsert: false });
     if (up.error) return toast('No se pudo subir: ' + up.error.message, 6000);
