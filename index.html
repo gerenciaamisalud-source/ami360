@@ -2541,7 +2541,7 @@ async function cargarConta(){
   else { const cl = { 1: 'Activo', 2: 'Pasivo', 3: 'Patrimonio', 4: 'Ingresos', 5: 'Gastos', 6: 'Costos de ventas', 7: 'Costos de producción' }, tot = {};
     S.filter(x => String(x.cuenta).length === 1 || String(x.cuenta).length === 2).forEach(x => { const c = String(x.cuenta)[0]; if (String(x.cuenta).length === 1) tot[c] = Number(x.saldo); });
     const res = Math.abs(tot[4] || 0) - Math.abs(tot[5] || 0) - Math.abs(tot[6] || 0);
-    $('coPuc').innerHTML = '<div class="kpis">' + ['1', '2', '3', '4', '5', '6'].filter(c => tot[c] != null).map(c => '<div class="kpi2"><i>' + c + '</i><span>' + cl[c] + '</span><b>' + pesos(Math.abs(tot[c])) + '</b></div>').join('') + '<div class="kpi2 ' + (res >= 0 ? 'verde' : 'rojo') + '"><i>=</i><span>Utilidad contable del mes</span><b>' + pesos(res) + '</b></div></div>' +
+    $('coPuc').innerHTML = '<div class="kpis">' + ['1', '2', '3', '4', '5', '6'].filter(c => tot[c] != null).map(c => '<div class="kpi2"><i>' + c + '</i><span>' + cl[c] + '</span><b>' + pesos(Math.abs(tot[c])) + '</b></div>').join('') + '<div class="kpi2 ' + (res >= 0 ? 'verde' : 'rojo') + '"><i>=</i><span>Utilidad acumulada del año (faltan gastos en Manager)</span><b>' + pesos(res) + '</b></div></div>' +
       '<input id="coBus" placeholder="Buscar cuenta o nombre…" style="margin:8px 0"><div id="coPucT" style="max-height:420px;overflow:auto"></div><p class="muted" style="font-size:12px">Fuente: Manager · actualizado ' + esc(new Date(S[0].actualizado).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' })) + '</p>';
     const pinta = () => { const q = $('coBus').value.trim().toUpperCase(); $('coPucT').innerHTML = '<table><tr><th>Cuenta</th><th>Nombre</th><th class="der">Débito</th><th class="der">Crédito</th><th class="der">Saldo</th></tr>' + S.filter(x => !q || (x.cuenta + ' ' + x.nombre).toUpperCase().includes(q)).slice(0, 400).map(x => '<tr' + (String(x.cuenta).length <= 2 ? ' style="font-weight:800;background:#f3f7f6"' : '') + '><td>' + esc(x.cuenta) + '</td><td>' + esc(x.nombre || '') + '</td><td class="der">' + pesos(x.debito) + '</td><td class="der">' + pesos(x.credito) + '</td><td class="der"><b>' + pesos(x.saldo) + '</b></td></tr>').join('') + '</table>'; };
     $('coBus').oninput = pinta; pinta(); }
@@ -2975,6 +2975,7 @@ async function miManual(){
 <script src="mod_rescons.js?v=127"></script>
 <script src="mod_factura.js?v=145"></script>
 <script src="mod_cobro.js?v=146"></script>
+<script src="mod_conta.js?v=147"></script>
 <script src="mod_firma.js?v=133"></script>
 <script src="mod_envios.js?v=135"></script>
 <script src="mod_labres.js?v=141"></script>
