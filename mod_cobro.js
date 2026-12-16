@@ -32,6 +32,20 @@
     el('Doc').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(tk); revisar(); } };
   };
 
+  /* ── v154 · Lo que no está en la lista: se escribe con su precio. Queda marcado «manual» para que gerencia lo vea y lo cree después ── */
+  window.cobLibre = function (box, o, agregar) {
+    if (!box) return; const cerrado = () => { box.innerHTML = '<button type="button" class="btn sec peq" data-lb style="margin-top:8px">✍️ ¿No aparece? Escribirlo con su precio</button>'; box.querySelector('[data-lb]').onclick = abrir; };
+    function abrir() {
+      box.innerHTML = '<div style="background:#fff8ef;border:1.5px dashed #f0b56b;border-radius:12px;padding:10px 12px;margin-top:8px"><b>✍️ ' + o.titulo + '</b><div class="grid g2" style="margin-top:6px"><div><label>Nombre</label><input data-ln autocomplete="off" maxlength="160" placeholder="' + o.ej + '"></div><div><label>Precio</label><input data-lp inputmode="numeric" autocomplete="off" placeholder="$ 0"></div></div><div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="btn peq" data-la>＋ Agregar</button><button type="button" class="btn sec peq" data-lc>Cancelar</button></div><div data-lm></div><p class="muted" style="margin:6px 0 0;font-size:12.5px">Busque primero en la lista. Si lo escribe, no descuenta inventario, y el precio no cambia con la tarifa.</p></div>';
+      const q = s => box.querySelector(s), N = q('[data-ln]'), V = q('[data-lp]'), mal = t => { q('[data-lm]').innerHTML = '<div class="aviso mal">' + t + '</div>'; };
+      N.value = (o.texto ? o.texto() : '').trim(); V.oninput = () => { const v = solo(V.value); V.value = v ? v.toLocaleString('es-CO') : ''; };
+      const ok = () => { const nombre = N.value.trim().replace(/\s+/g, ' ').toUpperCase(), precio = solo(V.value); if (nombre.length < 4) { N.focus(); return mal('Escriba el nombre completo.'); } if (!precio) { V.focus(); return mal('Escriba el precio.'); } if (precio > 20000000) return mal('Revise el precio: es demasiado alto.');
+        if (agregar({ nombre, precio, manual: true }) === false) return mal('Ya está en la nota.'); cerrado(); };
+      q('[data-la]').onclick = ok; q('[data-lc]').onclick = cerrado; [N, V].forEach(x => x.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); ok(); } }); (N.value ? V : N).focus();
+    }
+    cerrado();
+  };
+
   /* ── Paso 3: el pago ── */
   const MED = [['EFECTIVO', '💵 Efectivo'], ['TRANSFERENCIA', '🏦 Transferencia'], ['DATAFONO', '💳 Datáfono'], ['MIXTO', '➗ Mixto'], ['CREDITO', '📅 Crédito']];
   window.cobPagoHtml = px => '<div class="cob-pago"><div class="cob-t"><span>Total a cobrar</span><b id="' + px + 'PT">$0</b></div><label>Forma de pago</label><div class="chips" id="' + px + 'Pago"></div><div id="' + px + 'PD" style="margin-top:8px"></div><div id="' + px + 'PV"></div></div>';
@@ -62,7 +76,7 @@
     const a = await sb.from('atenciones').insert(fila).select('id').single().then(x => x, e => ({ error: e })); if (a.error) { cerrar(); return a; }
     if (!hay || !a.data) { cerrar(); return { id: a.data && a.data.id, sin: !a.data ? 'se factura cuando vuelva el internet' : !p ? 'falta la ficha' : fila.items.some(i => i.precio == null) ? 'hay un servicio sin precio: avísele a gerencia' : '' }; }
     const f = await sb.rpc('fac_guardar', { p: { clave: crypto.randomUUID(), documento: fila.documento, paciente: fila.paciente, datos: { tipo_doc: p.tipo_doc || 'CC', celular: p.celular || '', correo: p.correo || '', direccion: p.direccion || '', municipio: p.municipio || '' }, tipo_usuario: fila.tipo_usuario, tarifa_nota: F.bloq ? 'TTP bloqueado ' + F.bloq : F.alerta || null,
-      items: fila.items.map(i => ({ nombre: i.nombre, codigo: i.codigo || null, cantidad: Number(i.cantidad) || 1, precio: Number(i.precio) })), efectivo: r.ef, transferencia: r.tr, es_credito: r.k === 'CREDITO', transf_ref: r.ref, vence: r.vence, nota: null, atenciones: [a.data.id], por: window.CZ_VISTA ? (window.CZ_VISTA_NOMBRE || YO.nombre) : null } }).then(x => x, e => ({ error: e }));
+      items: fila.items.map(i => ({ manual: i.manual || undefined, nombre: i.nombre, codigo: i.codigo || null, cantidad: Number(i.cantidad) || 1, precio: Number(i.precio) })), efectivo: r.ef, transferencia: r.tr, es_credito: r.k === 'CREDITO', transf_ref: r.ref, vence: r.vence, nota: null, atenciones: [a.data.id], por: window.CZ_VISTA ? (window.CZ_VISTA_NOMBRE || YO.nombre) : null } }).then(x => x, e => ({ error: e }));
     if (f.error) { cerrar(); return { id: a.data.id, sin: 'no se pudo facturar (' + (f.error.message || 'revise el internet') + '). Hágala en «Facturas y cartera»' }; }
     window.facImprimir(f.data, w); return { id: a.data.id, nro: f.data.nro };
   };
