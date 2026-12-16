@@ -60,11 +60,11 @@
     Object.assign(fila, { forma_pago: r.k, efectivo: r.ef, transferencia: r.tr });
     const p = F.pac, hay = p && !fila.items.some(i => i.precio == null) && (fila.valor > 0 || fila.tipo_usuario === 'TTP'), w = hay ? window.open('', '_blank') : null, cerrar = () => { try { w && w.close(); } catch (e) {} };
     const a = await sb.from('atenciones').insert(fila).select('id').single().then(x => x, e => ({ error: e })); if (a.error) { cerrar(); return a; }
-    if (!hay || !a.data) { cerrar(); return { sin: !a.data ? 'se factura cuando vuelva el internet' : !p ? 'falta la ficha' : fila.items.some(i => i.precio == null) ? 'hay un servicio sin precio: avísele a gerencia' : '' }; }
+    if (!hay || !a.data) { cerrar(); return { id: a.data && a.data.id, sin: !a.data ? 'se factura cuando vuelva el internet' : !p ? 'falta la ficha' : fila.items.some(i => i.precio == null) ? 'hay un servicio sin precio: avísele a gerencia' : '' }; }
     const f = await sb.rpc('fac_guardar', { p: { clave: crypto.randomUUID(), documento: fila.documento, paciente: fila.paciente, datos: { tipo_doc: p.tipo_doc || 'CC', celular: p.celular || '', correo: p.correo || '', direccion: p.direccion || '', municipio: p.municipio || '' }, tipo_usuario: fila.tipo_usuario, tarifa_nota: F.bloq ? 'TTP bloqueado ' + F.bloq : F.alerta || null,
       items: fila.items.map(i => ({ nombre: i.nombre, codigo: i.codigo || null, cantidad: Number(i.cantidad) || 1, precio: Number(i.precio) })), efectivo: r.ef, transferencia: r.tr, es_credito: r.k === 'CREDITO', transf_ref: r.ref, vence: r.vence, nota: null, atenciones: [a.data.id], por: window.CZ_VISTA ? (window.CZ_VISTA_NOMBRE || YO.nombre) : null } }).then(x => x, e => ({ error: e }));
-    if (f.error) { cerrar(); return { sin: 'no se pudo facturar (' + (f.error.message || 'revise el internet') + '). Hágala en «Facturas y cartera»' }; }
-    window.facImprimir(f.data, w); return { nro: f.data.nro };
+    if (f.error) { cerrar(); return { id: a.data.id, sin: 'no se pudo facturar (' + (f.error.message || 'revise el internet') + '). Hágala en «Facturas y cartera»' }; }
+    window.facImprimir(f.data, w); return { id: a.data.id, nro: f.data.nro };
   };
   window.cobAviso = (r, t) => toast((r.sin ? '⚠ ' : '✅ ') + t + (r.nro ? ' · factura de prueba ' + r.nro : r.sin ? ' · Quedó registrado, pero ' + r.sin : ''), r.sin ? 8000 : 4000);
 

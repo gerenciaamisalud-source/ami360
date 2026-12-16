@@ -181,7 +181,7 @@
     const MA = await D.ma, esp = MA.filter(a => ESPS.some(e => e[0] === a.seccion)), espVal = esp.reduce((x, a) => x + (Number(a.valor) || 0), 0);
     out.push('<div class="cz-k p3" data-ico="👩‍⚕️" data-czesp="1"><i>👩‍⚕️</i><span>Especialistas que facturé</span><b>' + esp.length + ' · ' + pesos(espVal) + '</b><small>' + (esp.length ? [...new Set(esp.map(a => (ESPS.find(e => e[0] === a.seccion) || [, a.seccion])[1]))].join(', ') : 'Toque para agendar o atender') + '</small></div>');
     [['PROCEDIMIENTOS', 'p4', 'Procedimientos que facturé'], ['ESTETICA', 'p1', 'Estética que facturé']].forEach(z => { const L = MA.filter(a => a.seccion === z[0]), E = SECX.find(e => e[0] === z[0]);
-      out.push('<div class="cz-k ' + z[1] + '" data-ico="' + E[2] + '" data-czsec="' + z[0] + '"><i>' + E[2] + '</i><span>' + z[2] + '</span><b>' + L.length + ' · ' + pesos(L.reduce((x, a) => x + (Number(a.valor) || 0), 0)) + '</b><small>Toque para registrar' + (z[0] === 'ESTETICA' ? ' o crear un procedimiento' : '') + '</small></div>'); });
+      out.push('<div class="cz-k ' + z[1] + '" data-ico="' + E[2] + '" data-czsec="' + z[0] + '"><i>' + E[2] + '</i><span>' + z[2] + '</span><b>' + L.length + ' · ' + pesos(L.reduce((x, a) => x + (Number(a.valor) || 0), 0)) + '</b><small>Toque para registrar' + (z[0] === 'ESTETICA' ? ' o crear un procedimiento' : '') + '</small>' + (z[0] === 'PROCEDIMIENTOS' ? '<small id="czPorCob" style="font-weight:800;color:#a3261c"></small>' : '') + '</div>'); });
     const G = await D.g, gVal = G.reduce((x, g) => x + (Number(g.valor) || 0), 0);
     out.push('<div class="cz-k p2" data-ico="🧾" data-czgas="1"><i>🧾</i><span>Gastos</span><b>' + G.length + ' · ' + pesos(gVal) + '</b><small>' + (G.length ? esc(G.slice(0, 2).map(g => g.descripcion).join(', ')) + (G.length > 2 ? '…' : '') : 'Toque para registrar un gasto') + '</small></div>');
     if (puedeVer('lab')) { const lq = await D.lf; const LQ = lq && lq.data || [];
@@ -231,7 +231,7 @@
     $('czSalir').onclick = async () => { if (C.vista) return location.reload(); await sb.auth.signOut(); location.reload(); };
     enlazar(sec); foto();
     const tok = C.tok = (C.tok || 0) + 1;
-    try { const h = await kpis(); if (tok !== C.tok || !$('czKpis')) return; $('czKpis').innerHTML = h; enlazar($('czKpis')); } catch (e) { $('czKpis').innerHTML = '<div class="aviso">No se pudieron cargar las cifras del día.</div>'; }
+    try { const h = await kpis(); if (tok !== C.tok || !$('czKpis')) return; $('czKpis').innerHTML = h; enlazar($('czKpis')); if (window.sumPorCobrarN) window.sumPorCobrarN(); } catch (e) { $('czKpis').innerHTML = '<div class="aviso">No se pudieron cargar las cifras del día.</div>'; }
   }
   /* La foto de la ficha (si ya se registró) reemplaza la inicial */
   async function foto() {
@@ -535,8 +535,8 @@
   /* v101: cuadros propios de Procedimientos y Estética */
   async function secVista(seccion) {
     const E = SECX.find(e => e[0] === seccion), sec = $('t-cuadros'); window.scrollTo(0, 0); document.body.classList.add('fuera-cuadros');
-    sec.innerHTML = '<div class="cz-hero"><div style="font-size:40px">' + E[2] + '</div><div><h2>' + esc(E[1]) + ' que facturé</h2><p>Registre al paciente y lo que se le hizo</p></div><button class="cz-salir" id="czVolver">⬅ Mis cuadros</button></div><div id="espForm"></div><div id="espBox"><div class="card"><p class="muted">Cargando…</p></div></div>';
-    $('czVolver').onclick = () => irA('cuadros');
+    sec.innerHTML = '<div class="cz-hero"><div style="font-size:40px">' + E[2] + '</div><div><h2>' + esc(E[1]) + ' que facturé</h2><p>Registre al paciente y lo que se le hizo</p></div><button class="cz-salir" id="czVolver">⬅ Mis cuadros</button></div><div id="czSala"></div><div id="espForm"></div><div id="espBox"><div class="card"><p class="muted">Cargando…</p></div></div>';
+    $('czVolver').onclick = () => irA('cuadros'); if (seccion === 'PROCEDIMIENTOS' && window.sumCobros) { $('czSala')._fin = () => secVista(seccion); window.sumCobros($('czSala'), $('czSala')._fin); }
     espForm(seccion);
     const L = (await misAtHoy()).filter(a => a.seccion === seccion); if (!$('espBox')) return; const tot = L.reduce((x, a) => x + (Number(a.valor) || 0), 0);
     $('espBox').innerHTML = '<div class="card"><h3 style="margin:0 0 8px;color:var(--v)">Hoy: ' + L.length + ' · ' + pesos(tot) + '</h3>' + (L.length ? '<table><tr><th>Paciente</th><th>Servicios</th><th>Tipo</th><th>Pago</th><th class="der">Valor</th></tr>' + L.map(a => '<tr><td><b>' + esc(a.paciente || '') + '</b><br><span class="muted" style="font-size:12px">C.C. ' + esc(a.documento || '') + '</span></td><td style="font-size:12.5px">' + esc((a.servicios || []).join(', ')) + '</td><td>' + esc(a.tipo_usuario || '') + '</td><td>' + esc(a.forma_pago || '') + '</td><td class="der">' + pesos(a.valor || 0) + '</td></tr>').join('') + '</table>' : '<p class="muted" style="margin:0">Todavía no ha registrado nada hoy.</p>') + '</div>';
