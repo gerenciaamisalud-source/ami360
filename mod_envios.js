@@ -3,7 +3,7 @@
    La historia no viaja en el mensaje: recepción solo puede abrir lo que le enviaron, por 3 días, y queda registrado quién imprimió.
    Base: hc_envios, rpc hc_enviar y hc_envio_abrir. */
 (function () {
-  const N = { formula: ['💊', 'Fórmula'], ordenes: ['🧾', 'Órdenes'], incapacidad: ['📄', 'Incapacidad'], hc: ['🖨', 'Historia clínica'] }, REC = /^(ATENCION|RECEPCION|ADMINISTRATIVO|ADMINISTRATIVO_TTP|GERENCIA)$/;
+  const N = Object.assign({ formula: ['💊', 'Fórmula'], ordenes: ['🧾', 'Órdenes'], incapacidad: ['📄', 'Incapacidad'] }, window.hgNombre || {}, { hc: ['🖨', 'Historia clínica'] }), REC = /^(ATENCION|RECEPCION|ADMINISTRATIVO|ADMINISTRATIVO_TTP|GERENCIA)$/;
   const hora = t => new Date(t).toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' }), corto = n => String(n || '').split(' ')[0], cap = n => { const x = corto(n).toLowerCase(); return x.charAt(0).toUpperCase() + x.slice(1); };
   const rol = () => { const v = window.czVista && window.czVista(); return String((v ? v.rol : typeof YO !== 'undefined' && YO && YO.rol) || ''); };
   const ult = (v, t) => (v.impresos || []).filter(x => x.tipo === t).slice(-1)[0], falta = v => v.tipos.filter(t => !ult(v, t)).length;

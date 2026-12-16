@@ -157,6 +157,7 @@
     if (/laboral/i.test(esp || '')) { if (vac(d.tipo_eval)) falta.push('Tipo de evaluación ocupacional'); if (vac(d.concepto)) falta.push('Concepto de aptitud'); }
     if (f.noRips) { if (vac(d.estudio)) falta.push('Estudio realizado'); if (!/^\d{6}$/.test(d.cups_est || '')) falta.push('Código CUPS del estudio (6 números)'); if (vac(d.hallazgos)) falta.push('Hallazgos'); }
     (cc.formula || []).filter(x => !vac(x.medicamento)).forEach(x => { const q = [['dosis', 'dosis'], ['via', 'vía'], ['frecuencia', 'frecuencia'], ['duracion', 'duración'], ['cantidad', 'cantidad']].filter(z => vac(x[z[0]])).map(z => z[1]); if (q.length) falta.push('Fórmula, ' + x.medicamento + ': ' + q.join(', ')); });
+    if (window.hgAvisos && !f.noRips) try { avisa.unshift(...window.hgAvisos(cc, P, esp)); } catch (x) { console.warn(x); }
     /* Lo que completa atención al usuario: no frena la firma, pero sí el reporte */
     const ed = anios(P.fecha_nac), td = P.tipo_doc || '';
     if (!td) admin.push('tipo de documento'); if (ed === null) admin.push('fecha de nacimiento'); if (!hombre(P) && !mujer(P) && !/^I/i.test(P.sexo || '')) admin.push('sexo');

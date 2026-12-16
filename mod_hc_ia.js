@@ -151,6 +151,11 @@
   });
   const PARA = [[/urolog/i, 'ipss iief vol psad libre dup damico iciq tfg'], [/psiquiat/i, 'cssrs phq9 hamd madrs gad7 hama ymrs mdq bprs cgi pcl5 asrs audit fager gds15 pfeif lawton aims glasgow qtc tfg imc'], [/psicolog/i, 'cssrs phq9 gad7 hamd hama pcl5 asrs audit mdq gds15 glasgow'], [/ginec/i, 'gesta imc iciq phq9'], [/interna/i, 'tfg imc findrisc chads eva'], [/nutric/i, 'imc findrisc tfg'], [/ortoped|laboral/i, 'eva imc'], [/pediat/i, 'eva glasgow'], [/general/i, 'imc findrisc tfg eva phq9 gad7 cssrs audit fager gds15 pfeif glasgow']];
   const grupos = () => { const C = window.hcCtx ? window.hcCtx() : {}, es = (C.h && C.h.especialidad) || C.esp || '', p = (PARA.find(x => x[0].test(es)) || [0, ''])[1].split(' ').filter(k => CALCS[k]), o = k => '<option value="' + k + '">' + CALCS[k][0] + '</option>'; return p.length ? '<optgroup label="Para ' + e(es) + '">' + p.map(o).join('') + '</optgroup><optgroup label="Otras">' + Object.keys(CALCS).filter(k => !p.includes(k)).map(o).join('') + '</optgroup>' : Object.keys(CALCS).map(o).join(''); };
+  /* v151 · otras especialidades pueden agregar sus calculadoras */
+  window.hcCalcMas = (o, re, lista) => { Object.assign(CALCS, o); PARA.unshift([re, lista]); };
+  (window.hcCalcCola || []).forEach(x => window.hcCalcMas(...x));
+  window.hcCalcNombre = k => CALCS[k] ? CALCS[k][0] : '';
+  window.hcCalcAbrir = k => { const t = document.querySelector('[data-tab="calc"]'), s = document.getElementById('hcCSel'); if (!t || !s) return; t.click(); s.value = k; s.onchange(); s.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
   window.hcCalcHTML = () => '<div class="hcCalc"><div style="font-size:12.5px;color:#56736b;margin-bottom:4px">Escoja la escala o calculadora. El resultado se puede pasar a la historia con un toque.</div><select id="hcCSel"><option value="">— Escoja —</option>' + grupos() + '</select><div id="hcCBox"></div></div>';
   window.hcCalcEnlazar = function () {
     const sel = document.getElementById('hcCSel'); if (!sel) return;
