@@ -40,8 +40,8 @@
     h += '<h4>Canales</h4>' + (R.canales || []).map(c => it('c:' + c.id, c.icono || '#', c.nombre, c.ultimo ? c.ultimo.de.split(' ')[0] + ': ' + c.ultimo.texto : 'Sin mensajes', +c.no_leidos)).join('');
     h += '<h4 style="display:flex;justify-content:space-between;align-items:center">Directos <a href="#" id="msNuevoD" style="text-transform:none;font-size:12.5px">+ Nuevo</a></h4>' +
       ((R.directos || []).length ? R.directos.map(d => it('d:' + d.id, '👤', d.nombre || 'Persona', d.ultimo, +d.no_leidos)).join('') : '<p class="muted" style="font-size:12.5px;margin:4px 8px">Toque «+ Nuevo» para escribirle a un compañero.</p>');
-    $('msLista').innerHTML = h;
-    $('msLista').querySelectorAll('[data-conv]').forEach(b => b.onclick = () => abrir(b.dataset.conv));
+    $('mjLista').innerHTML = h;
+    $('mjLista').querySelectorAll('[data-conv]').forEach(b => b.onclick = () => abrir(b.dataset.conv));
     $('msNuevoD').onclick = async e => { e.preventDefault(); await nuevoDirecto(); };
   }
   async function nuevoDirecto() {
@@ -55,7 +55,7 @@
   }
   async function abrir(conv) {
     M.conv = conv; $('t-mensajes').querySelector('.msm').classList.add('chat'); lista();
-    const cab = $('msCab'), hist = $('msHist'), form = $('msForm');
+    const cab = $('mjCab'), hist = $('mjHist'), form = $('mjForm');
     if (conv === 'com') {
       cab.innerHTML = '<button class="btn sec peq" id="msAtras">◀</button><h3>📣 Comunicados de gerencia</h3>' + (ger() ? '<button class="btn peq" id="msComN">+ Publicar</button>' : '<span></span>');
       form.innerHTML = ''; hist.innerHTML = '<p class="muted">Cargando…</p>';
@@ -84,7 +84,7 @@
     q = conv.startsWith('c:') ? q.eq('canal', id) : q.or('and(de.eq.' + yo + ',para.eq.' + (+id) + '),and(de.eq.' + (+id) + ',para.eq.' + yo + ')');
     const { data, error } = await q;
     if (M.conv !== conv) return;
-    const hist = $('msHist');
+    const hist = $('mjHist');
     if (error) { hist.innerHTML = '<div class="aviso mal">No se pudieron cargar: ' + esc(error.message) + '</div>'; return; }
     const L = (data || []).reverse(); M.L = L; L.forEach(m => M.vistos[m.id] = 1);
     const EV = {}, idsE = L.map(m => m.envio).filter(Boolean); if (idsE.length && window.envLeer) { try { (await window.envLeer(idsE)).forEach(v => EV[v.id] = v); } catch (e) {} if (M.conv !== conv) return; }
@@ -135,8 +135,8 @@
 
   window.msgEntrar = async function () {
     estilos(); const s = $('t-mensajes');
-    if (!s.dataset.ok) { s.dataset.ok = '1'; s.innerHTML = '<div class="msm"><div class="ms-l" id="msLista"><p class="muted">Cargando…</p></div><div class="ms-c"><div class="ms-cab" id="msCab"><h3>💬 Mensajes</h3></div><div class="ms-hist" id="msHist"><p class="muted">Escoja un canal o una persona a la izquierda.</p></div><div class="ms-f" id="msForm"></div></div></div>'; }
-    await resumen(); lista(); if (M.conv) historial();
+    if (!s.dataset.ok) { s.dataset.ok = '1'; s.innerHTML = '<div class="msm"><div class="ms-l" id="mjLista"><p class="muted">Cargando…</p></div><div class="ms-c"><div class="ms-cab" id="mjCab"><h3>💬 Mensajes</h3></div><div class="ms-hist" id="mjHist"><p class="muted">Escoja un canal o una persona a la izquierda.</p></div><div class="ms-f" id="mjForm"></div></div></div>'; }
+    const r = await resumen().catch(() => null); if (!r && !M.R) { $('mjLista').innerHTML = '<div class="aviso nar">No pude traer los mensajes. Revise el internet.</div><button class="btn sec peq" id="mjRe">🔄 Intentar otra vez</button>'; $('mjRe').onclick = window.msgEntrar; return; } lista(); if (M.conv) historial();
   };
   /* Tarjeta en «Mi espacio» */
   window.msgMiTarjeta = function () {
