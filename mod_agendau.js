@@ -195,16 +195,50 @@
     const { data } = await sb.from('citas').select('*').in('estado', ['PENDIENTE', 'FECHA PENDIENTE']).order('registrada', { ascending: true }).limit(200);
     /* v169 · primero los que se van a reubicar, en el orden de la hora que tenían */
     const L = (data || []).map((c, i) => [c, antes(c) ? minHora(antes(c)) : 99999, i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(x => x[0]);
-    box.innerHTML = '<div class="card" style="border-left:6px solid #e0620c"><h3 style="margin:0 0 4px;color:#c46200">📞 Por gestionar (' + L.length + ')</h3><p class="muted" style="margin:0 0 8px">Llame al paciente, acuerde el día y toque «📅 Agendar». Las más antiguas van primero.</p>' +
-      '<div class="aviso nar" style="margin:0 0 10px"><b>📌 Norma al confirmar citas de la página y de la asistente:</b><br>1️⃣ Pregunte: <b>«¿La cita es para Anserma, Caldas?»</b> Esta agenda es solo para Anserma. Si es de otra ciudad, toque <b>«🚫 No es de Anserma»</b> (se cancela con ese motivo).<br>2️⃣ Pregunte: <b>«¿En qué horario prefiere la cita: mañana o tarde, y a qué hora?»</b> y agéndela en esa hora libre.</div>' +
+    box.innerHTML = '<div class="card" style="border-left:6px solid #e0620c"><h3 style="margin:0 0 4px;color:#c46200">📞 Por gestionar (' + L.length + ')<button class="btn sec peq" id="agArchV" style="float:right">🗄 Archivados <b id="agArchN"></b></button></h3><p class="muted" style="margin:0 0 8px">Llame al paciente, acuerde el día y toque «📅 Agendar». Las más antiguas van primero.</p>' +
+      '<div class="aviso nar" style="margin:0 0 10px"><b>📌 Norma al confirmar citas de la página y de la asistente:</b><br>1️⃣ Pregunte: <b>«¿La cita es para Anserma, Caldas?»</b> Esta agenda es solo para Anserma. Si es de otra ciudad, toque <b>«🚫 No es de Anserma»</b> (sale de la lista y queda en «🗄 Archivados»).<br>2️⃣ Pregunte: <b>«¿En qué horario prefiere la cita: mañana o tarde, y a qué hora?»</b> y agéndela en esa hora libre.</div>' +
       (L.length ? L.map(c => { const cel = String(c.celular || '').replace(/\D/g, '').slice(-10);
         return '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid #f3e6d6"><div style="flex:1;min-width:220px"><b>' + esc(c.paciente || '') + '</b> ' + chip(c.estado) + '<br><span class="muted" style="font-size:12.5px">' + ICO(c.especialidad || '') + ' ' + esc(c.especialidad || '') + ' · C.C. ' + esc(c.documento || '') + (cel ? ' · ' + cel : '') + (c.motivo ? ' · ' + esc(c.motivo) : '') + ' · ' + esc(c.origen || '') + (c.registrada ? ' · pidió el ' + new Date(c.registrada).toLocaleDateString('es-CO') : '') + (c.gestion ? ' · ' + esc(c.gestion) : '') + (antes(c) ? '<br><b style="color:#1c5d93">🕘 ' + esc(antes(c)) + '</b>' : '') + '</span></div>' +
-          '<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn peq" data-agp="' + c.codigo + '">📅 Agendar</button>' + (cel ? '<a class="btn sec peq" href="tel:' + cel + '">📞 Llamar</a><a class="btn sec peq" target="_blank" rel="noopener" href="https://wa.me/57' + cel + '">WhatsApp</a>' : '') + '<button class="btn sec peq" data-agn="' + c.codigo + '">📝 Nota</button><button class="btn sec peq" data-agx="' + c.codigo + '" style="color:#c0392b">🚫 No es de Anserma</button></div></div>'; }).join('') : '<p class="muted" style="margin:0">No hay solicitudes pendientes. 🎉</p>') + '</div>';
+          '<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn peq" data-agp="' + c.codigo + '">📅 Agendar</button>' + (cel ? '<a class="btn sec peq" href="tel:' + cel + '">📞 Llamar</a><a class="btn sec peq" target="_blank" rel="noopener" href="https://wa.me/57' + cel + '">WhatsApp</a>' : '') + '<button class="btn sec peq" data-agn="' + c.codigo + '">📝 Nota</button><button class="btn sec peq" data-agx="' + c.codigo + '" style="color:#c0392b">🚫 No es de Anserma</button><button class="btn sec peq" data-agarch="' + c.codigo + '" style="color:#5a5f66">🗄 Archivar</button></div></div>'; }).join('') : '<p class="muted" style="margin:0">No hay solicitudes pendientes. 🎉</p>') + '</div>';
     box.querySelectorAll('[data-agp]').forEach(b => b.onclick = () => form(L.find(x => x.codigo === b.dataset.agp)));
-    box.querySelectorAll('[data-agx]').forEach(b => b.onclick = async () => { const c = L.find(x => x.codigo === b.dataset.agx); if (!confirm('¿Cancelar la solicitud de ' + c.paciente + ' porque la cita no es para Anserma, Caldas?')) return;
-      if (await cambiar(c, { estado: 'CANCELADA', gestion_nota: 'No es de Anserma, Caldas (la agenda es solo para Anserma)', gestion_por: YO.nombre }, { estado: 'CANCELADA', motivo: 'No es de Anserma' })) { toast('Solicitud cancelada: no es de Anserma'); pendientes(); } });
+    $('agArchV').onclick = () => archivados();
+    sb.from('citas').select('codigo', { count: 'exact', head: true }).not('archivada_en', 'is', null).then(r => { if ($('agArchN')) $('agArchN').textContent = r.count || 0; });
+    box.querySelectorAll('[data-agx]').forEach(b => b.onclick = async () => { const c = L.find(x => x.codigo === b.dataset.agx); if (!confirm('¿' + c.paciente + ' no es de Anserma? Sale de esta lista y queda guardado en «Archivados».')) return;
+      if (await archivar(c, 'No es de Anserma, Caldas (la agenda es solo para Anserma)')) pendientes(); });
+    box.querySelectorAll('[data-agarch]').forEach(b => b.onclick = () => pideMotivo(b, L.find(x => x.codigo === b.dataset.agarch)));
     box.querySelectorAll('[data-agn]').forEach(b => b.onclick = async () => { const c = L.find(x => x.codigo === b.dataset.agn), n = prompt('Nota de la gestión (ej.: no contestó, llamar el lunes):', c.gestion_nota || ''); if (n === null) return;
       if (await cambiar(c, { gestion: 'Llamado · ' + new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 16).replace('T', ' '), gestion_nota: n, gestion_por: YO.nombre }, { gestion: n })) { toast('Nota guardada'); pendientes(); } });
+  }
+
+  /* v173 · Archivar: el paciente sale de «Por gestionar» sin perder nada; se consulta y se devuelve desde «🗄 Archivados» */
+  const MOTARCH = ['No es de la zona', 'No contestó', 'Ya no quiere la cita', 'Solicitud repetida', 'Ya fue atendido'];
+  async function archivar(c, m) {
+    const ok = await cambiar(c, { estado: 'CANCELADA', archivada_en: new Date().toISOString(), archivada_por: YO.nombre, archivada_motivo: m, archivada_estado: c.estado, gestion_por: YO.nombre }, { estado: 'CANCELADA', motivo: 'Archivado: ' + m });
+    if (ok) toast('🗄 ' + (c.paciente || 'Paciente') + ' quedó en Archivados');
+    return ok;
+  }
+  function pideMotivo(b, c) {
+    const fila = b.parentElement.parentElement, ya = fila.querySelector('.ag-mot'); if (ya) { ya.remove(); return; }
+    const d = document.createElement('div'); d.className = 'ag-mot'; d.style.cssText = 'flex:1 0 100%;display:flex;gap:6px;flex-wrap:wrap;align-items:center;background:#f5f7f8;border-radius:12px;padding:10px';
+    d.innerHTML = '<b style="font-size:14px">¿Por qué lo archiva?</b>' + MOTARCH.map(m => '<button class="btn sec peq" data-mot="' + esc(m) + '">' + esc(m) + '</button>').join('') + '<button class="btn sec peq" data-mot="">Otro motivo…</button>';
+    fila.appendChild(d);
+    d.querySelectorAll('[data-mot]').forEach(x => x.onclick = async () => { const m = x.dataset.mot || (prompt('Escriba el motivo:', '') || '').trim(); if (!m) return; d.querySelectorAll('button').forEach(y => y.disabled = true);
+      if (await archivar(c, m)) pendientes(); else d.querySelectorAll('button').forEach(y => y.disabled = false); });
+  }
+  async function archivados() {
+    const box = $('agBox'); if (!box) return; $('agChips').innerHTML = '';
+    const { data, error } = await sb.from('citas').select('*').not('archivada_en', 'is', null).order('archivada_en', { ascending: false }).limit(500);
+    if (error) return toast('No se pudo abrir Archivados: ' + error.message, 6000);
+    const L = data || [], sin = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    box.innerHTML = '<div class="card" style="border-left:6px solid #5a5f66"><h3 style="margin:0 0 4px">🗄 Archivados (' + L.length + ')<button class="btn sec peq" id="agArchX" style="float:right">⬅ Por gestionar</button></h3><p class="muted" style="margin:0 0 8px">Aquí queda todo lo que ya se gestionó: datos, notas, motivo y quién lo archivó. Si el paciente vuelve a llamar, toque «↩ Devolver».</p>' +
+      '<input id="agArchQ" placeholder="Buscar por nombre, cédula, celular, especialidad o motivo" style="width:100%;margin-bottom:6px"><div id="agArchL"></div></div>';
+    $('agArchX').onclick = () => pendientes();
+    const lista = () => { const q = sin($('agArchQ').value).trim(), X = L.filter(c => !q || sin([c.paciente, c.documento, c.celular, c.especialidad, c.archivada_motivo, c.motivo].join(' ')).includes(q));
+      $('agArchL').innerHTML = X.length ? X.map(c => { const cel = String(c.celular || '').replace(/\D/g, '').slice(-10);
+        return '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid #e6eaec"><div style="flex:1;min-width:220px"><b>' + esc(c.paciente || '') + '</b> <span style="background:#eceff1;color:#4a5157;border-radius:20px;padding:2px 10px;font-size:12.5px;font-weight:700">' + esc(c.archivada_motivo || 'Archivado') + '</span><br><span class="muted" style="font-size:12.5px">' + ICO(c.especialidad || '') + ' ' + esc(c.especialidad || '') + ' · C.C. ' + esc(c.documento || '') + (cel ? ' · ' + cel : '') + (c.motivo ? ' · ' + esc(c.motivo) : '') + ' · ' + esc(c.origen || '') + (c.registrada ? ' · pidió el ' + new Date(c.registrada).toLocaleDateString('es-CO') : '') + (c.gestion_nota ? '<br>📝 ' + esc(c.gestion_nota) : '') + '<br>🗄 ' + esc(c.archivada_por || '') + ' · ' + new Date(c.archivada_en).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' }) + '</span></div><button class="btn sec peq" data-agdev="' + c.codigo + '">↩ Devolver</button></div>'; }).join('') : '<p class="muted" style="margin:0">' + (q ? 'No hay archivados con esa búsqueda.' : 'Todavía no hay pacientes archivados.') + '</p>';
+      $('agArchL').querySelectorAll('[data-agdev]').forEach(b => b.onclick = async () => { const c = L.find(x => x.codigo === b.dataset.agdev), e = /PENDIENTE/.test(c.archivada_estado || '') ? c.archivada_estado : 'PENDIENTE'; b.disabled = true;
+        if (await cambiar(c, { estado: e, archivada_en: null, archivada_por: null, archivada_motivo: null, archivada_estado: null, gestion_por: YO.nombre }, { estado: e, motivo: 'Devuelto de Archivados' })) { toast('↩ ' + (c.paciente || '') + ' volvió a «Por gestionar»'); archivados(); } else b.disabled = false; }); };
+    $('agArchQ').oninput = lista; lista();
   }
 
 
