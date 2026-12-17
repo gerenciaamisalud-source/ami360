@@ -783,7 +783,7 @@ const PERMISOS = {
   ATENCION: ['inicio','registrar','pacientes','citas','agenda','sala','dia','especialistas','ttp','pagosl','afiliaciones','missol','seguridad','farmacia','ambiente','liquida'],
   /* Administrativo TTP: lo de atención + editar tarjetas, aprobar solicitudes del portal e indicadores TTP */
   PENDIENTE: ['seguridad'],
-  ADMINISTRATIVO_TTP: ['inicio','registrar','pacientes','citas','agenda','sala','dia','especialistas','ttp','pagosl','afiliaciones','missol','seguridad','farmacia','ambiente','liquida'],
+  ADMINISTRATIVO_TTP: ['inicio','registrar','pacientes','citas','agenda','sala','dia','especialistas','ttp','pagosl','afiliaciones','missol','seguridad','liquida'],
   LABORATORIO: ['inicio','lab','ambiente','missol','seguridad'], /* v84: Lina solo laboratorio */
   ENFERMERIA: ['inicio','registrar','citas','agenda','pacientes','lab','sala','seguimiento','ambiente','dia','caja','calidad','missol','seguridad','liquida'],
   FARMACIA: ['inicio','registrar','pacientes','farmacia','ambiente','tatama','dia','caja','calidad','missol','seguridad','liquida'],
@@ -889,12 +889,9 @@ async function buscarDoc(){
   const doc = $('rDoc').value.replace(/\D/g, ''); R.ttp = null; $('rTtp').innerHTML = '';
   if (doc.length < 5) return;
   const [t, p] = await Promise.all([sb.from('ttp').select('*').eq('documento', doc).maybeSingle(), sb.from('pacientes').select('nombre,celular,tipo_usuario').eq('documento', doc).maybeSingle()]);
-  if (t.data) {
-    R.ttp = t.data; if (!$('rNom').value) $('rNom').value = t.data.nombre;
-    const alDia = String(t.data.estado||'').toLowerCase() === 'activos' && !t.data.meses_mora;
-    $('rTtp').innerHTML = '<div class="aviso '+(alDia?'ok':'nar')+'">TTP '+(t.data.beneficiario?'beneficiario de '+esc(t.data.cotizante):'cotizante')+' · '+esc(t.data.entidad||'')+' · '+(alDia?'Activo y al día':'Estado: '+esc(t.data.estado||'sin estado')+(t.data.meses_mora?' · '+t.data.meses_mora+' mes(es) en mora':'')+' — quedará como TTP PENDIENTE POR VERIFICAR')+'</div>';
-    R.usu = 'TTP'; chips('rUsu', USUARIOS, R.usu, k => { R.usu = k; R.items = []; pintarServicios(); }); pintarServicios();
-  } else if (p.data) { if (!$('rNom').value) $('rNom').value = p.data.nombre; $('rTtp').innerHTML = '<div class="aviso info">Paciente conocido.</div>'; }
+  const u = await window.usuTipo(doc).catch(() => null); if ($('rDoc').value.replace(/\D/g, '') !== doc) return;
+  if (t.data) R.ttp = t.data; const nm = (p.data && p.data.nombre) || (t.data && t.data.nombre); if (nm && !$('rNom').value) $('rNom').value = nm;
+  if (u) { $('rTtp').innerHTML = window.usuAviso(u); R.usu = u.tipo; chips('rUsu', USUARIOS.filter(x => x[0] !== 'TTP' || u.tipo === 'TTP'), R.usu, k => { R.usu = k; R.items = []; pintarServicios(); }); pintarServicios(); }
 }
 $('bLimpiar').onclick = limpiar;
 function limpiar(){ ['rDoc','rNom','rNota','rBuscar'].forEach(i => $(i).value = ''); R.items = []; R.ttp = null; R.aux = ''; R.cita = null; R.usu = 'PARTICULAR'; R.pago = 'EFECTIVO'; $('rTtp').innerHTML = ''; armarRegistro(); msg('rMsg',''); $('rDoc').focus(); }
@@ -1082,7 +1079,7 @@ $('nDoc').oninput = async () => {
   const doc = $('nDoc').value.replace(/\D/g, ''); if (doc.length < 5) return;
   const [t, p] = await Promise.all([sb.from('ttp').select('nombre,estado,meses_mora').eq('documento', doc).maybeSingle(), sb.from('pacientes').select('nombre,celular').eq('documento', doc).maybeSingle()]);
   if (p.data) { if (!$('nPac').value) $('nPac').value = p.data.nombre; if (!$('nCel').value && p.data.celular) $('nCel').value = p.data.celular; }
-  if (t.data) { if (!$('nPac').value) $('nPac').value = t.data.nombre; $('nTipo').value = 'TTP'; }
+  if (t.data && !$('nPac').value) $('nPac').value = t.data.nombre; window.usuPoner(doc, 'nTipo');
 };
 $('bGuardarCita').onclick = async () => {
   const e = ESPS[+$('nEsp').value]; const sin = $('nSinFecha').checked;
@@ -1691,7 +1688,8 @@ async function verFicha(doc){
     '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">' + (t ? '<span class="est ' + (alDia ? 'COPIADA' : 'ERROR') + '" style="font-size:13px">TTP ' + (alDia ? 'al día' : (t.meses_mora ? t.meses_mora + ' mes(es) en mora' : t.estado)) + '</span>' : '<span class="est PENDIENTE" style="font-size:13px">No es TTP</span>') +
     (c10.length === 10 ? '<a class="btn sec peq" target="_blank" rel="noopener" href="https://wa.me/57' + c10 + '">WhatsApp</a>' : '') + '<button class="btn peq" id="bFichaReg">Registrar atención</button><button class="btn sec peq" id="bFichaCita">Nueva cita</button></div></div>' +
     '<div class="kpis" style="margin-top:12px"><div class="kpi2"><span>Atenciones en la hoja</span><b>' + hojaL.length + '</b></div><div class="kpi2"><span>Citas</span><b>' + (cit.data || []).length + '</b></div><div class="kpi2"><span>Exámenes</span><b>' + (lab.data || []).length + '</b></div><div class="kpi2 verde"><span>Total pagado (hoja)</span><b>' + pesos(gastado) + '</b></div></div>' +
-    '<h3 style="margin:6px 0;color:var(--v)">📄 Resultados de laboratorio</h3><div id="pFichaRes" style="margin-bottom:14px"></div><h3 style="margin:6px 0;color:var(--v)">Historial</h3>' + (linea.length ? '<table><tr><th>Fecha</th><th>Qué</th><th>Detalle</th><th class="der">Valor</th></tr>' + linea.map(x => '<tr><td style="white-space:nowrap">' + esc(String(x.f || '').split('-').reverse().join('/')) + '</td><td>' + esc(x.t) + '</td><td>' + esc(x.d) + '</td><td class="der">' + esc(x.v || '') + '</td></tr>').join('') + '</table>' : '<p class="muted">Sin historial en la nube todavía (el historial de la hoja se está cargando esta noche).</p>') + '</div>';
+    '<div id="pTipoU" style="margin-bottom:10px"></div><h3 style="margin:6px 0;color:var(--v)">📄 Resultados de laboratorio</h3><div id="pFichaRes" style="margin-bottom:14px"></div><h3 style="margin:6px 0;color:var(--v)">Historial</h3>' + (linea.length ? '<table><tr><th>Fecha</th><th>Qué</th><th>Detalle</th><th class="der">Valor</th></tr>' + linea.map(x => '<tr><td style="white-space:nowrap">' + esc(String(x.f || '').split('-').reverse().join('/')) + '</td><td>' + esc(x.t) + '</td><td>' + esc(x.d) + '</td><td class="der">' + esc(x.v || '') + '</td></tr>').join('') + '</table>' : '<p class="muted">Sin historial en la nube todavía (el historial de la hoja se está cargando esta noche).</p>') + '</div>';
+  window.usuTipo(doc).then(u => { if ($('pTipoU')) $('pTipoU').innerHTML = window.usuAviso(u); }, () => {});
   if (window.resBloque) window.resBloque($('pFichaRes'), doc);
   pintarRecordatorios(doc, nombre, c10);
   $('bFichaReg').onclick = () => { irA('registrar'); limpiar(); $('rDoc').value = doc; $('rNom').value = nombre; buscarDoc(); };
@@ -2990,19 +2988,21 @@ async function miManual(){
 <script src="mod_acceso.js?v=51"></script>
 <script src="mod_capacitacion.js?v=81"></script>
 <script src="mod_res256.js?v=45"></script>
-<script src="mod_ttp_gestion.js?v=174"></script>
-<script src="mod_cuadros.js?v=174"></script>
+<script src="mod_tipo.js?v=175"></script>
+<script src="mod_facenvio.js?v=175"></script>
+<script src="mod_ttp_gestion.js?v=175"></script>
+<script src="mod_cuadros.js?v=175"></script>
 <script src="mod_templab.js?v=89"></script>
 <script src="mod_paciente.js?v=130"></script>
-<script src="mod_agendau.js?v=174"></script>
+<script src="mod_agendau.js?v=175"></script>
 <script src="mod_hc_general.js?v=170"></script>
 <script src="mod_fechas.js?v=157"></script><script src="mod_dsm.js?v=155"></script><script src="mod_hc_mas.js?v=156"></script>
 <script src="mod_rescons.js?v=152"></script>
-<script src="mod_factura.js?v=154"></script>
-<script src="mod_cobro.js?v=154"></script>
+<script src="mod_factura.js?v=175"></script>
+<script src="mod_cobro.js?v=175"></script>
 <script src="mod_conta.js?v=156"></script>
 <script src="mod_firma.js?v=155"></script>
-<script src="mod_envios.js?v=170"></script>
+<script src="mod_envios.js?v=175"></script>
 <script src="mod_labres.js?v=152"></script>
 <script src="mod_suministro.js?v=154"></script>
 <script src="mod_hc_formatos.js?v=170"></script>

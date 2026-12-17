@@ -44,10 +44,10 @@
   /* Paciente + TTP con la regla del bloqueo; lo usan también los cuadros (mod_cobro) */
   window.facPac = async function (doc) {
     const q = x => x.then(r => { if (r.error) throw r.error; return r.data; });
-    const [p, tt, mg] = await Promise.all([q(sb.from('pacientes').select('*').eq('documento', doc).maybeSingle()), q(sb.from('ttp').select('documento,nombre,estado,meses_mora,beneficiario,cotizante,doc_cotizante').eq('documento', doc).maybeSingle()), sb.rpc('pac_manager', { p_doc: doc }).then(r => r.data, () => null)]);
+    const [p, tt, mg] = await Promise.all([q(sb.from('pacientes').select('*').eq('documento', doc).maybeSingle()), q(sb.from('ttp').select('documento,nombre,estado,meses_mora,beneficiario,cotizante,doc_cotizante').eq('documento', doc).maybeSingle()), sb.rpc('pac_manager', { p_doc: doc }).then(r => r.data, () => null)]), u = await window.usuTipo(doc).catch(() => null);
     if (tt && tt.beneficiario && (tt.doc_cotizante || tt.cotizante)) { const c = await q(sb.from('ttp').select('nombre,estado,meses_mora').eq('beneficiario', false).eq(tt.doc_cotizante ? 'documento' : 'nombre', tt.doc_cotizante || tt.cotizante).limit(2)); if (c && c.length === 1) tt.cot = c[0]; }
     const z = regla(tt); if (tt && tt.cot) tt.meses_mora = Math.max(Number(tt.meses_mora) || 0, Number(tt.cot.meses_mora) || 0);
-    return Object.assign({ p, tt, faltan: p ? window.pacFaltan(p) : [], conocido: !!(p || tt || mg) }, z);
+    return Object.assign({ p, tt, faltan: p ? window.pacFaltan(p) : [], conocido: !!(p || tt || mg) }, z, u ? { u, usu: u.tipo, tipoV: u.tipo, bloq: u.nivel === 'bloq' ? u.aviso : '', alerta: u.nivel === 'alerta' ? u.aviso : '' } : { u: null, tipoV: z.usu });
   };
   async function paciente(doc) {
     const t = ++tp; $('fcN').hidden = $('fcPg').hidden = true; S.doc = ''; S.L = []; if (doc.length < 5) { $('fcPac').innerHTML = ''; return; }
@@ -62,10 +62,11 @@
       const abrir = () => window.pacExigir({ documento: doc, paciente: p && p.nombre || tt && tt.nombre || '' }, () => paciente(doc));
       $('fcPac').innerHTML = '<div class="aviso nar" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1">' + (p ? '📋 <b>' + esc(p.nombre) + '</b>: faltan ' + fal.length + ' datos. Actualice la ficha para poder facturar.' : '🆕 No tiene ficha. Créela para poder facturar.') + '</span><button class="btn" id="fcFi">📝 ' + (p ? 'Actualizar datos' : 'Crear paciente') + '</button></div>'; $('fcFi').onclick = abrir; return;
     }
-    S.doc = doc; S.p = p; S.nom = p.nombre; S.ttp = tt; tarifa();
+    const u = await window.usuTipo(doc).catch(() => null); if (t !== tp || !$('fcPac')) return;
+    S.doc = doc; S.p = p; S.nom = p.nombre; S.ttp = tt; tarifa(); if (u) { S.usu = u.tipo; S.bloq = u.nivel === 'bloq' ? u.aviso : ''; S.alerta = u.nivel === 'alerta' ? u.aviso : ''; }
     const av = !tt ? '<span class="est PENDIENTE">No es TTP</span>' : S.bloq ? '' : '<span class="est COPIADA">TTP activo</span>';
     $('fcPac').innerHTML = '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="font-size:18px">' + esc(p.nombre) + '</b>' + av + '</div><span class="muted">C.C. ' + esc(doc) + (p.celular ? ' · ' + esc(p.celular) : '') + '</span>' +
-      (S.bloq ? '<div class="aviso mal" style="margin-top:8px">🔒 <b>Su TTP está bloqueado</b> ' + esc(S.bloq) + '. Solo se puede facturar como particular hasta que se ponga al día.</div>' : S.alerta ? '<div class="aviso nar" style="margin-top:8px">⚠ ' + esc(S.alerta) + '</div>' : '');
+      (S.bloq ? '<div class="aviso mal" style="margin-top:8px">🔒 ' + esc(S.bloq) + '</div>' : S.alerta ? '<div class="aviso nar" style="margin-top:8px">⚠ ' + esc(S.alerta) + '</div>' : '');
     $('fcN').hidden = $('fcPg').hidden = false; tarifas(); hoy(); buscador(); lineas();
   }
   /* 1 o 2 meses debiendo: conserva la tarifa con alerta. Al entrar a deber el tercero: bloqueado, solo particular. El beneficiario sigue a su titular. */
@@ -124,7 +125,7 @@
     if (S.pago === 'CREDITO' && r.cr <= 0) return mal('El abono cubre todo: no es crédito. Elija efectivo, transferencia o mixto.');
     if (S.pago === 'CREDITO' && (!$('fcVe').value || $('fcVe').value < hoyISO())) return mal('Escriba la fecha en que se compromete a pagar.');
     const w = window.open('', '_blank'), b = $('fcGo'), p = S.p; b.disabled = true;
-    const { data, error } = await sb.rpc('fac_guardar', { p: { clave: S.clave, documento: S.doc, paciente: S.nom, datos: { tipo_doc: p.tipo_doc || 'CC', celular: p.celular || '', correo: p.correo || '', direccion: p.direccion || '', municipio: p.municipio || '' }, tipo_usuario: S.usu, tarifa_nota: S.bloq ? 'TTP bloqueado ' + S.bloq : S.alerta || null,
+    const { data, error } = await sb.rpc('fac_guardar', { p: { clave: S.clave, documento: S.doc, paciente: S.nom, datos: { tipo_doc: p.tipo_doc || 'CC', celular: p.celular || '', correo: p.correo || '', direccion: p.direccion || '', municipio: p.municipio || '' }, tipo_usuario: S.usu, tarifa_nota: S.bloq || S.alerta || null,
       items: S.L.map(l => ({ manual: l.manual || undefined, nombre: l.nombre, codigo: l.codigo, cantidad: l.cantidad, precio: l.precio })), efectivo: r.ef, transferencia: r.tr, es_credito: S.pago === 'CREDITO', transf_ref: $('fcRe') ? ((S.pago === 'DATAFONO' ? 'Datáfono ' : '') + $('fcRe').value).trim() : null, vence: $('fcVe') ? $('fcVe').value : null, nota: $('fcNo').value, atenciones: [...new Set(S.L.map(l => l.at).filter(Boolean))], por: window.CZ_VISTA ? quien() : null } }).then(x => x, e => ({ error: e }));
     if (error) { b.disabled = false; w && w.close(); return mal('No se guardó: ' + esc(error.message || 'revise el internet')); }
     toast('✅ Factura de prueba ' + data.nro); imprimir(data, w); nueva();

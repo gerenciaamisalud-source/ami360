@@ -158,11 +158,12 @@
     let auto = null; /* datos puestos solos: si cambia la cédula se borran, para no agendar con el nombre de otro */
     const pacPone = d => { auto = { doc: $('anDoc').value.replace(/\D/g, '') }; $('anNom').value = d.nombre || $('anNom').value; if (d.celular) $('anCel').value = d.celular; };
     if (!mov && base.documento && window.pacRevisar) window.pacRevisar(String(base.documento).replace(/\D/g, ''), $('anPac'), pacPone);
-    $('anDoc').oninput = async () => { const doc = $('anDoc').value.replace(/\D/g, ''); if (auto && auto.doc !== doc) { $('anNom').value = ''; $('anCel').value = ''; $('anTipo').value = 'PARTICULAR'; auto = null; } if (window.pacRevisar) window.pacRevisar(doc, $('anPac'), pacPone); if (doc.length < 5) return;
+    $('anDoc').oninput = async () => { const doc = $('anDoc').value.replace(/\D/g, ''); if (auto && auto.doc !== doc) { $('anNom').value = ''; $('anCel').value = ''; $('anTipo').value = 'PARTICULAR'; auto = null; } if ($('anTipoAv')) $('anTipoAv').innerHTML = ''; if (window.pacRevisar) window.pacRevisar(doc, $('anPac'), pacPone); if (doc.length < 5) return;
       const [t, p] = await Promise.all([sb.from('ttp').select('nombre').eq('documento', doc).maybeSingle(), sb.from('pacientes').select('nombre,celular').eq('documento', doc).maybeSingle()]);
       if ($('anDoc').value.replace(/\D/g, '') !== doc) return; if (p.data || t.data) auto = { doc };
       if (p.data) { if (!$('anNom').value) $('anNom').value = p.data.nombre; if (!$('anCel').value && p.data.celular) $('anCel').value = String(p.data.celular).replace(/\D/g, '').slice(-10); }
-      if (t.data) { if (!$('anNom').value) $('anNom').value = t.data.nombre; $('anTipo').value = 'TTP'; } };
+      if (t.data && !$('anNom').value) $('anNom').value = t.data.nombre; window.usuPoner(doc, 'anTipo'); };
+    if (base.documento) window.usuPoner(base.documento, 'anTipo');
     $('anCancelar').onclick = () => { box.innerHTML = ''; };
     $('anGuardar').onclick = async () => {
       /* «Llegó sin cita: atender ya»: el paciente está presente, la ficha va completa antes de guardar */

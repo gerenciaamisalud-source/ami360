@@ -23,9 +23,9 @@
         el('Info').innerHTML = '<div class="aviso nar" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:220px">' + (r.conocido ? '📋 <b>' + esc(nom || 'Ya es paciente') + '</b>: primero hay que actualizar su ficha.' : '🆕 <b>Paciente nuevo.</b> Primero hay que crear su ficha.') + '</span><button type="button" class="btn" id="' + px + 'Ficha">' + (r.conocido ? '📝 Actualizar datos' : '➕ Crear paciente') + '</button></div>';
         el('Ficha').onclick = abrir; if (r.conocido && auto !== doc && !document.getElementById('pacVel')) { auto = doc; abrir(); } return;
       }
-      F.pac = r.p; F.ttp = r.tt; F.bloq = r.bloq; F.alerta = r.alerta; if (r.bloq) F.US = USUARIOS.filter(u => u[0] !== 'TTP');
+      F.pac = r.p; F.ttp = r.tt; F.bloq = r.bloq; F.alerta = r.alerta; if (r.tipoV !== 'TTP') F.US = USUARIOS.filter(u => u[0] !== 'TTP');
       el('Nom').readOnly = true; el('Nom').value = r.p.nombre;
-      el('Info').innerHTML = r.bloq ? '<div class="aviso mal">🔒 <b>Su TTP está bloqueado</b> ' + esc(r.bloq) + '. Se cobra como particular hasta que se ponga al día.</div>' : r.alerta ? '<div class="aviso nar">⚠ ' + esc(r.alerta) + '</div>' : '<div class="aviso ok">✔ Ficha completa · ' + (r.tt ? '<b>TTP activo y al día</b>' : 'no es TTP') + '</div>';
+      el('Info').innerHTML = r.u ? window.usuAviso(r.u) : r.bloq ? '<div class="aviso mal">🔒 ' + esc(r.bloq) + '</div>' : r.alerta ? '<div class="aviso nar">⚠ ' + esc(r.alerta) + '</div>' : '<div class="aviso ok">✔ Ficha completa · ' + (r.tt ? '<b>TTP activo y al día</b>' : 'no es TTP') + '</div>';
       ponUsu(r.usu); ver(true); if (listo) listo();
     }
     el('Doc').oninput = e => { clearTimeout(tk); n++; if (e.isTrusted) el('Nom').value = ''; ver(false); tk = setTimeout(revisar, 700); };
@@ -75,7 +75,7 @@
     const p = F.pac, hay = p && !fila.items.some(i => i.precio == null) && (fila.valor > 0 || fila.tipo_usuario === 'TTP'), w = hay ? window.open('', '_blank') : null, cerrar = () => { try { w && w.close(); } catch (e) {} };
     const a = await sb.from('atenciones').insert(fila).select('id').single().then(x => x, e => ({ error: e })); if (a.error) { cerrar(); return a; }
     if (!hay || !a.data) { cerrar(); return { id: a.data && a.data.id, sin: !a.data ? 'se factura cuando vuelva el internet' : !p ? 'falta la ficha' : fila.items.some(i => i.precio == null) ? 'hay un servicio sin precio: avísele a gerencia' : '' }; }
-    const f = await sb.rpc('fac_guardar', { p: { clave: crypto.randomUUID(), documento: fila.documento, paciente: fila.paciente, datos: { tipo_doc: p.tipo_doc || 'CC', celular: p.celular || '', correo: p.correo || '', direccion: p.direccion || '', municipio: p.municipio || '' }, tipo_usuario: fila.tipo_usuario, tarifa_nota: F.bloq ? 'TTP bloqueado ' + F.bloq : F.alerta || null,
+    const f = await sb.rpc('fac_guardar', { p: { clave: crypto.randomUUID(), documento: fila.documento, paciente: fila.paciente, datos: { tipo_doc: p.tipo_doc || 'CC', celular: p.celular || '', correo: p.correo || '', direccion: p.direccion || '', municipio: p.municipio || '' }, tipo_usuario: fila.tipo_usuario, tarifa_nota: F.bloq || F.alerta || null,
       items: fila.items.map(i => ({ manual: i.manual || undefined, nombre: i.nombre, codigo: i.codigo || null, cantidad: Number(i.cantidad) || 1, precio: Number(i.precio) })), efectivo: r.ef, transferencia: r.tr, es_credito: r.k === 'CREDITO', transf_ref: r.ref, vence: r.vence, nota: null, atenciones: [a.data.id], por: window.CZ_VISTA ? (window.CZ_VISTA_NOMBRE || YO.nombre) : null } }).then(x => x, e => ({ error: e }));
     if (f.error) { cerrar(); return { id: a.data.id, sin: 'no se pudo facturar (' + (f.error.message || 'revise el internet') + '). Hágala en «Facturas y cartera»' }; }
     window.facImprimir(f.data, w); return { id: a.data.id, nro: f.data.nro };
