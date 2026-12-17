@@ -19,7 +19,13 @@
 .ta-t b{display:block;font-size:14px}.ta-t .m{font-size:12px;color:#5b6f6a;margin-top:3px}.ta-pill{display:inline-block;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:800;background:#eef6f3;color:#0f6f5c;margin-right:3px}.ta-pill.r{background:#fdecea;color:#c0392b}
 #taDlg{position:fixed;inset:0;background:#0008;z-index:1000;display:flex;align-items:flex-start;justify-content:center;padding:14px;overflow:auto}#taDlg .card{max-width:560px;width:100%;margin:20px 0}
 .ta-co{border-left:3px solid #cfe3dd;padding:4px 8px;margin:6px 0;font-size:13px}.ta-co small{color:#6b7f7a}
+#taOjo{display:flex;align-items:center;gap:14px;width:100%;text-align:left;margin:12px 0 4px;padding:14px 18px;border:0;border-radius:16px;background:#d68910;color:#fff;font:inherit;cursor:pointer;box-shadow:0 4px 14px #0002}#taOjo.urg{background:#c0392b;animation:taOj 1.6s ease-in-out infinite}
+#taOjo i{font-style:normal;font-size:34px;line-height:1}#taOjo span{flex:1;min-width:0}#taOjo b{display:block;font-size:18px}#taOjo em{font-style:normal;font-size:15px;overflow-wrap:anywhere}#taOjo strong{background:#fff;color:#a3261c;border-radius:10px;padding:8px 14px;white-space:nowrap}
+@keyframes taOj{50%{box-shadow:0 0 0 7px #c0392b44}}@media(prefers-reduced-motion:reduce){#taOjo.urg{animation:none}}
 @media(max-width:900px){.tam .ta-cols{grid-template-columns:1fr}}`;
+  /* v158: a quién pertenece la pantalla (en «Ver como» es la persona que se está mirando) */
+  const quien = () => (window.czVista && window.czVista()) || YO || {};
+  const esMia = t => { const q = quien(); return !!t && ((q.id && t.responsable_id === q.id) || (!!q.nombre && t.responsable === q.nombre)); };
   function estilos() { if ($('taCss')) return; const s = document.createElement('style'); s.id = 'taCss'; s.textContent = CSS; document.head.appendChild(s); }
   async function cargar() {
     const [a, p] = await Promise.all([sb.from('tareas').select('*').order('fecha_limite', { ascending: true, nullsFirst: false }).order('creado', { ascending: false }).limit(500),
@@ -69,7 +75,7 @@
     if (!t) return;
     const { data: co } = await sb.from('tareas_coment').select('*').eq('tarea_id', t.id).order('creado');
     const v = $('taDlg'); if (v) v.remove();
-    const p = PRI[t.prioridad] || PRI.MEDIA, at = atrasada(t), mia = YO && t.responsable === YO.nombre;
+    const p = PRI[t.prioridad] || PRI.MEDIA, at = atrasada(t), mia = esMia(t);
     document.body.insertAdjacentHTML('beforeend', '<div id="taDlg" class="tam"><div class="card"><div style="display:flex;justify-content:space-between;gap:8px"><h3 style="margin:0;color:var(--v)">' + p[1] + ' ' + esc(t.titulo) + '</h3>' + (ger() ? '<button class="btn sec peq" id="taEdit">Editar</button>' : '') + '</div>' +
       '<p class="muted" style="margin:4px 0 8px">👤 ' + esc(t.responsable) + ' · prioridad <b style="color:' + p[0] + '">' + esc(t.prioridad) + '</b>' + (t.fecha_limite ? ' · límite <b' + (at ? ' style="color:#c0392b"' : '') + '>' + fec(t.fecha_limite) + (at ? ' (atrasada)' : '') + '</b>' : '') + ' · asignó ' + esc(t.creada_por || 'gerencia') + '</p>' +
       (t.descripcion ? '<p style="white-space:pre-line;margin:0 0 8px">' + esc(t.descripcion) + '</p>' : '') + (t.evidencia ? '<p style="margin:0 0 8px">🔗 Evidencia: <a href="' + esc(t.evidencia) + '" target="_blank" rel="noopener">' + esc(t.evidencia.slice(0, 70)) + '</a></p>' : '') +
@@ -82,7 +88,7 @@
     if ($('taGuardar')) $('taGuardar').onclick = async () => {
       const ev = $('taEv').value.trim(); if (ev && !/^https:\/\//.test(ev)) return toast('La evidencia debe ser un enlace https://');
       const { error } = await sb.rpc('tarea_actualizar', { p_id: t.id, p_estado: $('taEst').value, p_evidencia: ev || null });
-      if (error) return toast('No se guardó: ' + error.message); toast('✓ Tarea actualizada'); $('taDlg').remove(); await cargar(); pintar(); miExtras();
+      if (error) return toast('No se guardó: ' + error.message); toast('✓ Tarea actualizada'); $('taDlg').remove(); await cargar(); pintar(); miExtras(); window.tarCuadro();
     };
     if ($('taCoOk')) $('taCoOk').onclick = async () => {
       const tx = $('taCoT').value.trim(), l = $('taCoL').value.trim(); if (!tx) return; if (l && !/^https:\/\//.test(l)) return toast('El enlace debe empezar por https://');
@@ -129,5 +135,45 @@
       (mias.length ? '<div style="margin-top:8px">' + mias.slice(0, 5).map(tarjeta).join('') + '</div>' : '<p class="muted" style="margin:8px 0 0">No tiene tareas pendientes.</p>') + '</div>' + (window.msgMiTarjeta ? msgMiTarjeta() : '');
     box.querySelectorAll('[data-tat]').forEach(x => x.onclick = () => ver(T.L.find(t => t.id === +x.dataset.tat)));
   };
+  /* v158: cuadro «Tareas que me asignó gerencia» de primero en la pantalla de cada persona, y aviso cuando le llega una nueva */
+  async function abiertas() {
+    const q = quien(); if (!q.nombre) return [];
+    const r = await sb.from('tareas').select('*').in('estado', ['PENDIENTE', 'EN CURSO']).order('fecha_limite', { ascending: true, nullsFirst: false }).limit(300);
+    if (r.error) throw r.error; return (r.data || []).filter(esMia);
+  }
+  const visto = t => { try { const k = 'ta_vistas', v = JSON.parse(localStorage.getItem(k) || '[]'); if (v.indexOf(t.id) >= 0) return true; localStorage.setItem(k, JSON.stringify(v.concat(t.id).slice(-200))); } catch (e) {} return false; };
+  window.tarCuadro = async function () {
+    const k = $('czKpis'); if (!k) return; let L; try { L = await abiertas(); } catch (e) { return; }
+    ['taCz', 'taOjo'].forEach(x => { const o = $(x); if (o) o.remove(); }); if (!$('czKpis') || !L.length) return; estilos();
+    const atr = L.filter(atrasada).length, t = L[0], d = document.createElement('div');
+    d.id = 'taCz'; d.className = 'cz-k p5'; d.dataset.ico = '📌'; d.style.outline = '3px solid #c0392b';
+    d.innerHTML = '<i>📌</i><span>Tareas que me asignó gerencia</span><b>' + L.length + ' por hacer</b><small>' + L.slice(0, 2).map(x => (PRI[x.prioridad] || PRI.MEDIA)[1] + ' ' + esc(x.titulo) + (x.fecha_limite ? ' · ' + (x.fecha_limite === hoyISO() ? 'para hoy' : fec(x.fecha_limite)) : '')).join('<br>') + (L.length > 2 ? '<br>y ' + (L.length - 2) + ' más' : '') + (atr ? '<br><b style="color:#c0392b">' + atr + ' atrasada' + (atr > 1 ? 's' : '') + '</b>' : '') + '</small>';
+    d.onclick = () => L.length === 1 ? (estilos(), ver(t)) : lista(L);
+    $('czKpis').prepend(d);
+    /* alerta pegada al saludo */
+    const h = document.querySelector('.cz-hero'); if (!h) return;
+    const u = L.find(x => x.prioridad === 'URGENTE') || L.find(atrasada) || t, urg = u.prioridad === 'URGENTE' || atrasada(u), o = document.createElement('button');
+    o.id = 'taOjo'; o.type = 'button'; o.className = urg ? 'urg' : '';
+    o.innerHTML = '<i>👁️</i><span><b>' + (urg ? '¡OJO! TAREA DE GERENCIA URGENTE' : 'TAREA DE GERENCIA') + '</b><em>' + esc(u.titulo) + (u.fecha_limite ? ' · ' + (u.fecha_limite === hoyISO() ? 'para hoy' : (atrasada(u) ? 'venció el ' : 'para el ') + fec(u.fecha_limite)) : '') + (L.length > 1 ? ' · y ' + (L.length - 1) + ' más' : '') + '</em></span><strong>Ver tarea</strong>';
+    o.onclick = () => L.length === 1 ? ver(t) : lista(L);
+    h.insertAdjacentElement('afterend', o);
+  };
+  function lista(L) {
+    estilos(); const v = $('taDlg'); if (v) v.remove();
+    document.body.insertAdjacentHTML('beforeend', '<div id="taDlg" class="tam"><div class="card"><h3 style="margin:0 0 8px;color:var(--v)">📌 Tareas que me asignó gerencia</h3>' + L.map(tarjeta).join('') + '<div style="text-align:right;margin-top:8px"><button class="btn sec" id="taX">Cerrar</button></div></div></div>');
+    $('taX').onclick = () => $('taDlg').remove();
+    $('taDlg').querySelectorAll('[data-tat]').forEach(x => x.onclick = () => ver(L.find(t => t.id === +x.dataset.tat)));
+  }
+  async function vigilar() {
+    if (document.hidden || typeof YO === 'undefined' || !YO || (window.czVista && window.czVista())) return;
+    let L; try { L = await abiertas(); } catch (e) { return; }
+    window.tarCuadro();
+    const n = L.filter(t => t.creada_por !== YO.nombre && !visto(t)); if (!n.length || $('taAviso')) return;
+    estilos();
+    document.body.insertAdjacentHTML('beforeend', '<div id="taAviso" style="position:fixed;right:16px;bottom:16px;z-index:900;max-width:340px;background:#fff;border-left:6px solid #c0392b;border-radius:14px;box-shadow:0 8px 30px #0004;padding:14px 16px"><b>📌 Gerencia le asignó ' + (n.length === 1 ? 'una tarea' : n.length + ' tareas') + '</b><div style="margin:6px 0 10px">' + n.slice(0, 3).map(t => esc(t.titulo)).join('<br>') + '</div><button class="btn peq" id="taAvV">Ver</button> <button class="btn sec peq" id="taAvX">Después</button></div>');
+    $('taAvX').onclick = () => $('taAviso').remove();
+    $('taAvV').onclick = () => { $('taAviso').remove(); n.length === 1 ? ver(n[0]) : lista(n); };
+  }
+  setInterval(vigilar, 60000); setTimeout(vigilar, 6000);
   const espera = setInterval(() => { if (typeof YO !== 'undefined' && YO) { clearInterval(espera); cargar().catch(() => {}); const t = $('t-tareas'); if (t && !t.classList.contains('oculto')) window.tarEntrar(); } }, 1400);
 })();
