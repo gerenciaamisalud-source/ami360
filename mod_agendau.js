@@ -174,7 +174,7 @@
       if (!sin && !$('anFecha').value) return msg('anMsg', 'Elija la fecha.', 'mal'); if (!sin && !hora) return msg('anMsg', 'Toque una hora libre.', 'mal');
       const pq = mov && $('anPq') ? $('anPq').value.trim() : ''; if (mov && pq.length < 4) return msg('anMsg', 'Escriba por qué se cambia la cita.', 'mal');
       const campos = { especialidad: e.nombre, profesional: e.profesional || null, fecha: sin ? null : $('anFecha').value, hora, celular: cel || null, tipo_usuario: ETQ2[$('anTipo').value], motivo: $('anMot').value.trim() || null, estado: sin ? 'FECHA PENDIENTE' : 'AGENDADA', seccion: (typeof ACI_MAPA !== 'undefined' && ACI_MAPA[e.nombre]) || (/PSICOL/i.test(e.nombre) ? 'CONSULTA' : 'PROCEDIMIENTOS'), asignada_por: YO.nombre };
-      if (mov) Object.assign(campos, anota(mov, 'Movida: ' + [mov.especialidad, mov.fecha, mov.hora].filter(Boolean).join(' ') + ' → ' + [e.nombre, campos.fecha || 'sin fecha', hora].join(' '), pq));
+      if (mov) Object.assign(campos, { recordada_en: null, recordada_por: null }, anota(mov, 'Movida: ' + [mov.especialidad, mov.fecha, mov.hora].filter(Boolean).join(' ') + ' → ' + [e.nombre, campos.fecha || 'sin fecha', hora].join(' '), pq));
       if (window._agYa) { campos.asistencia = 'LLEGÓ'; window._agYa = false; }
       $('anGuardar').disabled = true; let error, codigo;
       if (mov || sol) { codigo = (mov || sol).codigo; const ok = await cambiar(mov || sol, Object.assign(campos, mov ? {} : { paciente: nom, documento: doc }), { estado: campos.estado, fecha: campos.fecha, hora, por: YO.nombre }); error = ok ? null : { message: 'no se guardó' }; }
