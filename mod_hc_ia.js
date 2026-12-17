@@ -12,29 +12,33 @@
     ['Diagnósticos posibles', 'Según lo registrado, ¿cuáles son los diagnósticos diferenciales más probables? Dame código CIE-10.'],
     ['Medicamentos disponibles', 'Busca en nuestro inventario qué medicamentos tenemos disponibles para este caso.'],
     ['Laboratorios que hacemos', 'Busca en nuestro catálogo qué exámenes de laboratorio le puedo ordenar para este caso.'],
+    ['📝 Llenar una escala', 'Escalas'],
     ['Escalas sugeridas', '¿Qué escalas o calculadoras debería aplicarle a este paciente y por qué?'],
     ['Explicación al paciente', 'Redacta recomendaciones claras y sencillas para entregar al paciente según el plan.']
   ];
   window.hcAsistenteHTML = () => '<div style="font-size:12.5px;color:#56736b;margin-bottom:4px">Pregúntele lo que necesite. Ve la historia que está llenando y busca en <b>nuestro inventario</b> y <b>nuestros laboratorios</b>.</div>' +
     '<div>' + ATAJOS.map((a, i) => '<button class="hcChip" data-atajo="' + i + '">' + a[0] + '</button>').join('') + '</div>' +
     '<div id="hcChat" style="max-height:380px;overflow:auto;margin:6px 0"></div>' +
-    '<div style="display:flex;gap:5px"><textarea id="hcPreg" rows="2" style="flex:1;font-size:13.5px" placeholder="Ej.: ¿tenemos ciprofloxacino? / ¿qué dosis de tamsulosina?"></textarea><div style="display:flex;flex-direction:column;gap:4px"><button class="btn peq" id="hcEnv">➤</button><button class="btn sec peq" id="hcPMic" title="Preguntar hablando">🎙️</button></div></div>';
+    '<div style="display:flex;gap:5px"><textarea id="hcPreg" rows="2" style="flex:1;font-size:13.5px" placeholder="Ej.: abra la escala de Hamilton / ¿tenemos sertralina?"></textarea><div style="display:flex;flex-direction:column;gap:4px"><button class="btn peq" id="hcEnv">➤</button><button class="btn sec peq" id="hcPMic" title="Preguntar hablando">🎙️</button></div></div>';
   function pintarChat() {
     const box = document.getElementById('hcChat'); if (!box) return;
     box.innerHTML = A.msgs.map((m, i) => '<div class="hcMsg ' + (m.rol === 'yo' ? 'yo' : 'ia') + '">' + e(m.texto).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|\n)\*(\S[^*\n]*?)\*(?=\n|$)/g, '$1<b>$2</b>') +
-      (m.items && m.items.length ? '<div style="margin-top:6px">' + m.items.map((it, j) => '<div style="display:flex;justify-content:space-between;gap:6px;align-items:center;border-top:1px dashed #d9d0ee;padding:3px 0;font-size:12.5px"><span>' + (it.tipo === 'medicamento' ? '💊 ' : '🧪 ') + e(it.nombre) + ' <span class="muted">· ' + e(it.detalle) + '</span></span><button class="hcChip" data-it="' + i + '-' + j + '">＋ ' + (it.tipo === 'medicamento' ? 'Fórmula' : 'Orden') + '</button></div>').join('') + '</div>' : '') + '</div>').join('') +
+      (m.items && m.items.length ? '<div style="margin-top:6px">' + m.items.map((it, j) => '<div style="display:flex;justify-content:space-between;gap:6px;align-items:center;border-top:1px dashed #d9d0ee;padding:3px 0;font-size:12.5px"><span>' + (it.tipo === 'medicamento' ? '💊 ' : '🧪 ') + e(it.nombre) + ' <span class="muted">· ' + e(it.detalle) + '</span></span><button class="hcChip" data-it="' + i + '-' + j + '">＋ ' + (it.tipo === 'medicamento' ? 'Fórmula' : 'Orden') + '</button></div>').join('') + '</div>' : '') + (m.esc && m.esc.length ? '<div style="margin-top:7px;display:flex;flex-direction:column;gap:5px">' + m.esc.map(k => '<button class="btn peq" style="text-align:left" data-esk="' + k + '">📝 Llenar: ' + e(window.hcCalcNombre(k)) + '</button>').join('') + '</div>' : '') + '</div>').join('') +
       (A.ocupado ? '<div class="hcMsg ia">🤖 Pensando…</div>' : '');
     box.scrollTop = box.scrollHeight;
+    box.querySelectorAll('[data-esk]').forEach(b => b.onclick = () => window.hcEscala(b.dataset.esk));
     box.querySelectorAll('[data-it]').forEach(b => b.onclick = () => { const [i, j] = b.dataset.it.split('-').map(Number), it = A.msgs[i].items[j];
       if (it.tipo === 'medicamento') window.hcAgregar('formula', { medicamento: it.nombre }); else window.hcAgregar('ordenes', { tipo: 'laboratorio', descripcion: it.nombre }); });
   }
   async function preguntar(q) {
     q = String(q || '').trim(); if (!q || A.ocupado) return; const C = window.hcCtx();
+    /* v164 · si pide una escala, se abre para llenarla ahí mismo (sin esperar a la IA) */
+    const pe = pideEscala(q); if (pe) { A.msgs.push({ rol: 'yo', texto: q }, { rol: 'ia', texto: pe.txt, esc: pe.k }); pintarChat(); if (pe.k.length === 1) window.hcEscala(pe.k[0], pe.nom); return; }
     A.msgs.push({ rol: 'yo', texto: q }); A.ocupado = true; pintarChat();
     try {
       const { data, error } = await sb.functions.invoke('hc-ia', { body: { modo: 'chat', pregunta: q, historial: A.msgs.slice(0, -1).map(m => ({ rol: m.rol, texto: m.texto })), actual: C.h.contenido, especialidad: (C.h && C.h.especialidad) || C.esp, paciente: { edad: C.edad, sexo: (C.pac || {}).sexo || '' } } });
       if (error || !data || !data.ok) throw new Error((data && data.error) || (error && error.message) || 'sin respuesta');
-      A.msgs.push({ rol: 'ia', texto: data.respuesta || '—', items: data.items || [] });
+      A.msgs.push({ rol: 'ia', texto: data.respuesta || '—', items: data.items || [], esc: nombradas(data.respuesta || '').slice(0, 6) });
     } catch (x) { A.msgs.push({ rol: 'ia', texto: '⚠ No pude responder: ' + x.message }); }
     A.ocupado = false; pintarChat();
   }
@@ -53,6 +57,42 @@
       r.onend = () => { A.rec = null; b.textContent = '🎙️'; if (ta.value.trim()) env.click(); };
       try { r.start(); } catch (x) {}
     };
+  };
+  /* ═════════ v164 · Escalas desde el asistente ═════════ */
+  const sinT = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const ALIAS = [['phq9', /\bphq\b|\bphq ?-? ?9\b/], ['gad7', /\bgad\b|\bgad ?-? ?7\b/], ['cssrs', /columbia|c-?ssrs/], ['hamd', /hamilton[^.,;\n]{0,25}depres|depres[^.,;\n]{0,15}hamilton|ham-?d\b|hdrs/], ['hama', /hamilton[^.,;\n]{0,25}ansied|ansied[^.,;\n]{0,15}hamilton|ham-?a\b|hars\b/], ['madrs', /madrs|montgomery/], ['ymrs', /ymrs|\byoung\b/], ['mdq', /\bmdq\b/], ['bprs', /\bbprs\b/], ['cgi', /\bcgi\b|impresion clinica global/], ['pcl5', /\bpcl\b|pcl ?-? ?5/], ['asrs', /\basrs\b/], ['audit', /\baudit\b/], ['fager', /fagerstr/], ['gds15', /yesavage|\bgds\b|gds ?-? ?15/], ['pfeif', /pfeif|spmsq/], ['lawton', /lawton/], ['aims', /\baims\b/], ['qtc', /\bqtc\b|qt corregido/], ['glasgow', /glasgow/], ['barthel', /barthel/], ['ipss', /\bipss\b/], ['iief', /\biief|\bshim\b/], ['iciq', /\biciq/], ['findrisc', /findrisc/], ['framing', /framingham/], ['chads', /cha2?₂?ds/], ['hasbled', /has-?bled/], ['news2', /\bnews ?-?2?\b/], ['curb65', /curb/], ['stopbang', /stop-?bang/], ['tfg', /filtracion (renal|glomerular)|ckd-?epi/], ['cockcroft', /cockcroft|depuracion de creatinina/], ['alvarado', /alvarado/], ['mcisaac', /mcisaac|centor/], ['mmrc', /mmrc/]];
+  const TEMA = [[/suicid/, 'cssrs'], [/depres/, 'phq9 hamd madrs gds15'], [/ansied/, 'gad7 hama'], [/hamilton/, 'hamd hama'], [/mania|maniac/, 'ymrs mdq'], [/bipolar/, 'mdq ymrs'], [/psicos|psicot|esquizo/, 'bprs cgi'], [/trauma|estres post/, 'pcl5'], [/tdah|atencion/, 'asrs'], [/alcohol/, 'audit'], [/cigarr|nicotin|tabaq|fuma/, 'fager'], [/memoria|cognit|demencia/, 'pfeif lawton'], [/movimientos|discinesia/, 'aims'], [/actividades (basicas|diarias|instrument)|independencia/, 'lawton barthel'], [/dolor/, 'eva'], [/prostat/, 'ipss']];
+  const LICENCIA = /\bmmse\b|minimental|mini ?-? ?mental|\bmoca\b|\bbeck\b|\bbdi\b|y-?bocs|yale|\bpanss\b/, hay = k => !!window.hcCalcNombre(k);
+  const nombradas = t => { const u = sinT(t), L = ALIAS.filter(a => hay(a[0]) && a[1].test(u)).map(a => a[0]); if (/hamilton/.test(u) && !L.includes('hamd') && !L.includes('hama')) L.push('hamd', 'hama'); return [...new Set(L)]; };
+  function pideEscala(q) {
+    const u = sinT(q), corta = u.length <= 40; if (/que (significa|quiere decir|es )|interpret|cuando (se|debo)|por que|para que sirve|cual(es)? |que escalas|sugier|recomiend/.test(u)) return null;
+    const verbo = /\b(escalas?|test|cuestionario|tamiza\w*|abr\w+|llen\w+|aplic\w+|calcul\w+|hace\w*|haz\w*|pas\w+|pon\w*|quiero|necesito|dame|muestr\w+)\b/.test(u); if (!verbo && !corta) return null;
+    const lic = u.match(LICENCIA); if (lic) return { k: ['manual'], nom: /mmse|mental/.test(lic[0]) ? 'Mini-Mental (MMSE)' : /moca/.test(lic[0]) ? 'MoCA' : /beck|bdi/.test(lic[0]) ? 'Inventario de Beck' : /panss/.test(lic[0]) ? 'PANSS' : 'Y-BOCS', txt: 'Esa escala tiene licencia y sus preguntas no se pueden copiar aquí. Aplíquela con su formato y le abro la casilla para anotar el puntaje.' };
+    let L = nombradas(q); if (!L.length && /\b(escalas?|test|cuestionario|tamiza\w*)\b/.test(u)) { const t = TEMA.filter(x => x[0].test(u)); L = [...new Set(t.flatMap(x => x[1].split(' ')))].filter(hay); if (!L.length && /\bescalas?\b/.test(u) && corta) L = window.hcEscalasDe().slice(0, 12); }
+    if (!L.length) return null; return { k: L, txt: L.length === 1 ? 'Le abro la escala **' + window.hcCalcNombre(L[0]) + '**. Cuando termine, toque «Pasar a la historia».' : 'Escoja cuál quiere llenar:' };
+  }
+  /* Ventana para llenar la escala: cada respuesta es un botón, suma sola y exige todas las respuestas */
+  window.hcEscala = function (k, nom) {
+    const R = window.hcCalcReceta(k); if (!R) return; const ctx = window.hcCtx(), firm = ctx.h && ctx.h.estado === 'FIRMADA'; document.getElementById('hcEsD') && document.getElementById('hcEsD').remove();
+    const d = document.createElement('div'); d.id = 'hcEsD'; d.style.cssText = 'position:fixed;inset:0;background:#05221ccc;z-index:9000;display:grid;place-items:center;padding:12px';
+    d.innerHTML = '<style>#hcEsD .hcEs label{display:block;font-weight:700;font-size:15.5px;margin:0 0 6px;text-transform:none;color:#14322b;letter-spacing:0}#hcEsD .hcP{padding:11px 0;border-top:1px solid #e6efec}#hcEsD .hcP.falta{background:#fff6ea;border-radius:10px;padding:11px 10px}#hcEsD .hcO{display:flex;flex-wrap:wrap;gap:6px}#hcEsD .hcO button{border:1.5px solid #bcd6ce;background:#fff;border-radius:10px;padding:9px 13px;font:inherit;font-size:14.5px;cursor:pointer;color:#14322b;min-width:44px}#hcEsD .hcO button[aria-pressed=true]{background:#0f6f5c;border-color:#0f6f5c;color:#fff;font-weight:700}#hcEsD .hcO button:focus-visible{outline:3px solid #f0a030}</style>' +
+      '<div class="card hcEs" role="dialog" aria-modal="true" aria-label="Escala" style="max-width:820px;width:100%;margin:0;max-height:94vh;display:flex;flex-direction:column;padding:0;overflow:hidden"><div style="padding:14px 18px;background:#0f6f5c;color:#fff;display:flex;justify-content:space-between;gap:10px;align-items:center"><div><b style="font-size:19px">' + e(R[0]) + '</b><br><span style="font-size:13px;opacity:.9">' + e((ctx.pac || {}).nombre || '') + '</span></div><button class="btn sec peq" data-x>Cerrar</button></div>' +
+      '<div data-cuerpo style="overflow:auto;padding:6px 18px 12px;flex:1">' + R[1]() + '</div><div style="padding:12px 18px;border-top:2px solid #d8e8e3;background:#f6fbf9"><div data-res aria-live="polite" style="font-weight:700;font-size:16.5px;color:#0f6f5c;margin-bottom:8px"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-ok>＋ Pasar a la historia</button><button class="btn sec" data-lim>Borrar respuestas</button></div></div></div>';
+    document.body.appendChild(d); const q = s => d.querySelector(s), C = q('[data-cuerpo]'), campos = [...C.querySelectorAll('[data-c]')], sv = ((ctx.h || {}).contenido || {}).signos_vitales || {};
+    const pre = { ed: parseInt(ctx.edad) || '', sx: /^f/i.test((ctx.pac || {}).sexo || '') ? 'F' : 'M', p: sv.peso || '', t: k === 'imc' ? sv.talla || '' : undefined, fc: sv.fc || '' };
+    campos.forEach(i => { const l = i.previousElementSibling, w = document.createElement('div'); w.className = 'hcP'; i.before(w); if (l && l.tagName === 'LABEL') w.appendChild(l); w.appendChild(i);
+      if (i.tagName !== 'SELECT') { i.style.maxWidth = '240px'; if (pre[i.dataset.c]) i.value = pre[i.dataset.c]; if (k === 'manual' && i.dataset.c === 'n' && nom) i.value = nom; i.oninput = ver; return; }
+      const fijo = i.dataset.c === 'sx' ? pre.sx : null, o = document.createElement('div'); o.className = 'hcO'; o.setAttribute('role', 'group'); if (l) o.setAttribute('aria-label', l.textContent); i.style.display = 'none'; i.dataset.r = '';
+      [...i.options].filter(x => !x.disabled).forEach(x => { const b = document.createElement('button'); b.type = 'button'; b.textContent = x.textContent; b.setAttribute('aria-pressed', 'false'); b.onclick = () => { i.value = x.value; i.dataset.r = '1'; [...o.children].forEach(y => y.setAttribute('aria-pressed', String(y === b))); w.classList.remove('falta'); ver(); }; o.appendChild(b); if (fijo !== null && x.value === fijo) setTimeout(() => b.click()); }); w.appendChild(o); });
+    const faltan = () => { const sel = campos.filter(i => i.tagName === 'SELECT'), v = x => (campos.find(i => i.dataset.c === x) || {}); /* Columbia: si la 2 es «No», la 3, 4 y 5 no se preguntan */
+      const salta = k === 'cssrs' && v('b').dataset && v('b').dataset.r && v('b').value === '0'; if (k === 'cssrs') ['c', 'd', 'e'].forEach(x => { v(x).closest('.hcP').style.display = salta ? 'none' : ''; if (salta) v(x).value = '0'; }); return sel.filter(i => !i.dataset.r && !(salta && 'cde'.includes(i.dataset.c))); };
+    function calc() { const v = {}; campos.forEach(i => v[i.dataset.c] = i.value); return R[2](v); }
+    function ver() { const f = faltan(), r = f.length ? null : calc(), n = campos.filter(i => i.tagName === 'SELECT').length; q('[data-res]').textContent = r || (f.length ? 'Respondidas ' + (n - f.length) + ' de ' + n : 'Llene los datos…'); q('[data-res]').style.color = r && /⚠/.test(r) ? '#c0392b' : '#0f6f5c'; return r; }
+    const cerrar = () => d.remove(); q('[data-x]').onclick = () => { if (!campos.some(i => i.dataset.r && i.dataset.c !== 'sx') || confirm('¿Cerrar sin guardar las respuestas?')) cerrar(); };
+    q('[data-lim]').onclick = () => { cerrar(); window.hcEscala(k, nom); };
+    q('[data-ok]').onclick = () => { const f = faltan(); if (f.length) { f.forEach(i => i.closest('.hcP').classList.add('falta')); f[0].closest('.hcP').scrollIntoView({ behavior: 'smooth', block: 'center' }); return toast('Faltan ' + f.length + (f.length === 1 ? ' respuesta' : ' respuestas')); }
+      const r = calc(); if (!r) return toast('Complete los datos'); if (firm) return toast('La historia ya está firmada: agréguelo como nota aclaratoria.'); cerrar(); A.msgs.push({ rol: 'ia', texto: '✅ ' + r + '\nQuedó en la historia, en «Escalas».' }); window.hcAgregar('escalas', r + ' (' + new Date().toLocaleDateString('es-CO') + ')'); pintarChat(); };
+    ver(); const p1 = C.querySelector('.hcO button,input'); p1 && p1.focus();
   };
   window.hcChatEstado = () => A.msgs.length;
   window.hcChatRestaurar = () => pintarChat();
@@ -154,12 +194,15 @@
   /* v151 · otras especialidades pueden agregar sus calculadoras */
   window.hcCalcMas = (o, re, lista) => { Object.assign(CALCS, o); PARA.unshift([re, lista]); };
   (window.hcCalcCola || []).forEach(x => window.hcCalcMas(...x));
+  CALCS.manual = ['✍️ Otra escala (anotar el puntaje)', () => '<label>Nombre de la escala</label><input data-c="n"><label>Puntaje</label><input data-c="p1" inputmode="decimal"><label>Puntaje máximo (opcional)</label><input data-c="m" inputmode="decimal"><label>Interpretación (opcional)</label><input data-c="i">', v => v.n && n(v.p1) !== null ? v.n.trim() + ': ' + v.p1.trim() + (v.m ? '/' + v.m.trim() : '') + (v.i ? ' (' + v.i.trim() + ')' : '') : null];
+  window.hcCalcReceta = k => CALCS[k];
+  window.hcEscalasDe = () => { const C = window.hcCtx ? window.hcCtx() : {}, es = (C.h && C.h.especialidad) || C.esp || ''; return (PARA.find(x => x[0].test(es)) || [0, 'phq9 gad7 cssrs eva'])[1].split(' ').filter(k => CALCS[k]); };
   window.hcCalcNombre = k => CALCS[k] ? CALCS[k][0] : '';
   window.hcCalcAbrir = k => { const t = document.querySelector('[data-tab="calc"]'), s = document.getElementById('hcCSel'); if (!t || !s) return; t.click(); s.value = k; s.onchange(); s.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
   window.hcCalcHTML = () => '<div class="hcCalc"><div style="font-size:12.5px;color:#56736b;margin-bottom:4px">Escoja la escala o calculadora. El resultado se puede pasar a la historia con un toque.</div><select id="hcCSel"><option value="">— Escoja —</option>' + grupos() + '</select><div id="hcCBox"></div></div>';
   window.hcCalcEnlazar = function () {
     const sel = document.getElementById('hcCSel'); if (!sel) return;
-    sel.onchange = () => { const k = sel.value, box = document.getElementById('hcCBox'); if (!k) { box.innerHTML = ''; return; } const C = CALCS[k], ctx = window.hcCtx();
+    sel.onchange = () => { const k = sel.value, box = document.getElementById('hcCBox'); if (!k) { box.innerHTML = ''; return; } const C = CALCS[k], ctx = window.hcCtx(); if (sel.dataset.v !== k && C[1]().split('data-c=').length > 4) { window.hcEscala(k); box.innerHTML = '<button class="btn peq" style="margin-top:6px" id="hcCAb">📝 Abrir para llenar</button>'; document.getElementById('hcCAb').onclick = () => window.hcEscala(k); return; }
       box.innerHTML = '<div style="margin-top:6px">' + C[1]() + '</div><div class="hcRes" id="hcCRes">Llene los datos…</div><button class="btn peq" id="hcCPasar" style="margin-top:6px" disabled>＋ Pasar a la historia</button>';
       const sv = (ctx.h && ctx.h.contenido && ctx.h.contenido.signos_vitales) || {}, pre = { ed: parseInt(ctx.edad) || '', sx: /^f/i.test((ctx.pac || {}).sexo || '') ? 'F' : 'M', p: sv.peso || '', t: k === 'imc' ? (sv.talla || '') : undefined };
       box.querySelectorAll('[data-c]').forEach(i => { if (pre[i.dataset.c] !== undefined && pre[i.dataset.c] !== '') i.value = pre[i.dataset.c]; });
