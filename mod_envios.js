@@ -18,7 +18,7 @@
   window.envEnlazar = (caja, listo) => caja.querySelectorAll('[data-envp]').forEach(b => b.onclick = async () => { b.disabled = true; const ok = await window.hcImprimirEnvio(+b.dataset.envp, b.dataset.t); b.disabled = false; if (ok) { await window.envContar(); listo && listo(); } });
   /* Ventana del profesional */
   window.envMandar = function (h, recien) {
-    const c = h.contenido || {}, T = Object.keys(N), hay = Object.fromEntries(T.map(t => [t, !!(window.hcHayDoc && window.hcHayDoc[t](c))])), ya = {}, D = document.createElement('div');
+    const c = h.contenido || {}, T = Object.keys(N).filter(t => t !== 'aptitud' || /laboral/i.test(h.especialidad || '')), hay = Object.fromEntries(T.map(t => [t, !!(window.hcHayDoc && window.hcHayDoc[t](c))])), ya = {}, D = document.createElement('div');
     D.style.cssText = 'position:fixed;inset:0;background:#05221ccc;z-index:95;display:grid;place-items:center;padding:14px';
     return new Promise(fin => {
       const cerrar = () => { D.remove(); fin(Object.keys(ya).length > 0); };
