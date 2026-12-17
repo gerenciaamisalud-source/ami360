@@ -1150,8 +1150,10 @@
 
   /* ===== Gerencia: «Ver como…» (solo para mirar; lo que se guarde queda a nombre de gerencia) ===== */
   async function elegirVista() {
-    const { data } = await sb.from('personal').select('id,nombre,rol,activo').order('nombre');
+    const { data } = await sb.from('personal').select('id,nombre,rol,activo,especialidad').order('nombre');
     const L = (data || []).filter(p => p.activo !== false && p.rol && p.rol !== 'GERENCIA');
+    /* v155: especialidades con historia habilitada que todavía no tienen médico registrado */
+    const AC = window.HCF ? await window.HCF.activas().catch(() => []) : []; (AC || []).filter(x => !L.some(p => p.especialidad === x)).forEach(x => L.unshift({ id: 0, nombre: x.toUpperCase() + ' (muestra)', rol: 'ESPECIALISTA', especialidad: x }));
     if (!L.length) return toast('No hay personal para mostrar.');
     let d = $('czDlg'); if (d) d.remove();
     d = document.createElement('div'); d.id = 'czDlg';
@@ -1165,7 +1167,7 @@
   }
   function verComo(p) {
     window.CZ_VISTA = true; window.CZ_VISTA_NOMBRE = p.nombre;
-    C.vista = { id: p.id, nombre: p.nombre, rol: p.rol };
+    C.vista = { id: p.id, nombre: p.nombre, rol: p.rol, especialidad: p.especialidad || undefined };
     YO.rol = p.rol; /* solo en esta pantalla: la base sigue reconociendo a gerencia */
     document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('oculto', !puedeVer(b.dataset.t)));
     document.body.classList.add('modo-cuadros');
@@ -1178,4 +1180,5 @@
     irA('cuadros');
   }
   window.czVista = () => C.vista || null;
+  window.czVerEsp = x => verComo({ id: 0, nombre: x.toUpperCase() + ' (muestra)', rol: 'ESPECIALISTA', especialidad: x });
 })();
