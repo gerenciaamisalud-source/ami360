@@ -28,7 +28,7 @@
   /* ───── Lista de pacientes del día ───── */
   async function lista() {
     const E = await misEsps(), esp = E[0]; H.fecha = H.fecha || hoyISO();
-    if (H.fecha === hoyISO() && esp) { const { data } = await sb.from('citas').select('fecha,estado').in('especialidad', E).gte('fecha', hoyISO()).order('fecha').limit(100); const fs = (data || []).filter(c => !/CANCEL|REASIGN/i.test(c.estado)).map(c => c.fecha); if (fs.length && !fs.includes(hoyISO())) H.fecha = fs[0]; }
+    if (H.fecha === hoyISO() && esp) { const { data } = await sb.from('citas').select('fecha,estado').in('especialidad', E).gte('fecha', hoyISO()).order('fecha').limit(100); const fs = (data || []).filter(c => !/CANCEL|REASIGN|PENDIENTE/i.test(c.estado)).map(c => c.fecha); if (fs.length && !fs.includes(hoyISO())) H.fecha = fs[0]; }
     const f = H.fecha, mover = n => { const d = new Date(f + 'T12:00:00'); d.setDate(d.getDate() + n); H.fecha = d.toISOString().slice(0, 10); lista(); };
     pantalla('<div class="cz-hero"><div style="font-size:40px">🩺</div><div><h2>Mis pacientes · ' + esc(E.join(' y ') || 'Consulta') + '</h2><p>Toque «Historia» y dicte: la IA escribe por usted. Usted revisa y firma.</p></div><button class="cz-salir" id="czVolver">⬅ Mis cuadros</button></div>' +
       '<div class="card" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn sec peq" id="hcAnt">◀</button><input type="date" id="hcF" value="' + f + '" style="max-width:170px"><button class="btn sec peq" id="hcSig">▶</button><button class="btn sec peq" id="hcHoy">Hoy</button><b style="text-transform:capitalize;color:var(--v)">' + esc(fTxt(f)) + '</b>' +
@@ -36,7 +36,7 @@
     if ($('hcPrac')) $('hcPrac').onclick = async () => { const x = await escogeEsp(E, '🎓 ¿Cuál historia quiere practicar?'); if (x) window.hcDemo(x); }; $('czVolver').onclick = () => irA('cuadros'); $('hcAnt').onclick = () => mover(-1); $('hcSig').onclick = () => mover(1); $('hcHoy').onclick = () => { H.fecha = hoyISO(); lista(); }; $('hcF').onchange = e => { if (e.target.value) { H.fecha = e.target.value; lista(); } };
     $('hcBus').onclick = async () => { const d = $('hcDoc').value.replace(/\D/g, ''); if (d.length < 5) return toast('Escriba la cédula'); const x = await escogeEsp(E, '¿Cuál historia va a abrir?'); if (E.length > 1 && !x) return; H.aCuadros = false; abrir({ documento: d, especialidad: x }); };
     let q = sb.from('citas').select('*').eq('fecha', f).order('hora'); if (esp) q = q.in('especialidad', E);
-    const { data } = await q; const L = (data || []).filter(c => !/CANCEL|REASIGN/i.test(c.estado)).sort((a, b) => minDe(a.hora) - minDe(b.hora));
+    const { data } = await q; const L = (data || []).filter(c => !/CANCEL|REASIGN|PENDIENTE/i.test(c.estado)).sort((a, b) => minDe(a.hora) - minDe(b.hora));
     const cods = L.map(c => c.codigo), { data: hs } = cods.length ? await sb.from('historias').select('id,cita_codigo,estado').in('cita_codigo', cods) : { data: [] };
     const est = c => { const h = (hs || []).find(x => x.cita_codigo === c.codigo); return h ? (h.estado === 'FIRMADA' ? '<span class="chip on" style="background:#0f6f5c;color:#fff">✍️ Firmada</span>' : '<span class="chip" style="background:#fff4e0;color:#c46200">📝 En borrador</span>') : ''; };
     $('hcBox').innerHTML = '<div class="card"><h3 style="margin:0 0 6px;color:var(--v)">' + L.length + ' paciente' + (L.length === 1 ? '' : 's') + '</h3>' + (L.length ? L.map(c =>
@@ -257,10 +257,10 @@
   /* Resumen para «Mi día» del médico/especialista */
   window.hcResumen = async function () {
     const esp = await miEspecialidad(), hoy = hoyISO(); let f = hoy;
-    if (esp) { const { data } = await sb.from('citas').select('fecha,estado').eq('especialidad', esp).gte('fecha', hoy).order('fecha').limit(100); const fs = (data || []).filter(c => !/CANCEL|REASIGN/i.test(c.estado)).map(c => c.fecha); if (fs.length && !fs.includes(hoy)) f = fs[0]; }
+    if (esp) { const { data } = await sb.from('citas').select('fecha,estado').eq('especialidad', esp).gte('fecha', hoy).order('fecha').limit(100); const fs = (data || []).filter(c => !/CANCEL|REASIGN|PENDIENTE/i.test(c.estado)).map(c => c.fecha); if (fs.length && !fs.includes(hoy)) f = fs[0]; }
     let q = sb.from('citas').select('estado,asistencia,fecha').eq('fecha', f); if (esp) q = q.eq('especialidad', esp);
     const [c, h] = await Promise.all([q, sb.from('historias').select('estado,firmada_en,creado').eq('profesional_id', quien().id)]);
-    const C2 = (c.data || []).filter(x => !/CANCEL|REASIGN/i.test(x.estado)), Hs = h.data || [];
+    const C2 = (c.data || []).filter(x => !/CANCEL|REASIGN|PENDIENTE/i.test(x.estado)), Hs = h.data || [];
     return { esp, esHoy: f === hoy, fechaTxt: fTxt(f), citas: C2.length, sala: f === hoy ? C2.filter(x => x.asistencia === 'LLEGÓ' && x.estado !== 'ATENDIDA').length : 0,
       firmadas: Hs.filter(x => x.estado === 'FIRMADA' && String(x.firmada_en || '').slice(0, 10) === hoy).length, borradores: Hs.filter(x => x.estado === 'BORRADOR').length };
   };
@@ -273,10 +273,10 @@
   window.hcMiDia = async function () {
     const E = await misEsps(), esp = E[0], EQ = E.length ? E : ['-'], hoy = hoyISO(), secs = typeof ACI_MAPA !== 'undefined' ? E.map(x => ACI_MAPA[x]).filter(Boolean) : [], sec = secs[0] || '';
     const [cf, jf] = await Promise.all([sb.from('citas').select('fecha,estado').in('especialidad', EQ).gte('fecha', hoy).order('fecha').limit(200), sb.from('esp_jornadas').select('*').in('especialidad', EQ).gte('fecha', hoy).order('fecha')]);
-    const fechas = [...new Set((cf.data || []).filter(c => !/CANCEL|REASIGN/i.test(c.estado)).map(c => c.fecha).concat((jf.data || []).map(j => j.fecha)))].sort();
+    const fechas = [...new Set((cf.data || []).filter(c => !/CANCEL|REASIGN|PENDIENTE/i.test(c.estado)).map(c => c.fecha).concat((jf.data || []).map(j => j.fecha)))].sort();
     const f = fechas.includes(hoy) || (window.hgEs && window.hgEs(esp)) ? hoy : (fechas[0] || hoy), esHoy = f === hoy, J = (jf.data || []).find(j => j.fecha === f);
     const { data } = await sb.from('citas').select('*').eq('fecha', f).in('especialidad', EQ);
-    const L = (data || []).filter(c => !/CANCEL|REASIGN/i.test(c.estado)).sort((a, b) => minDe(a.hora) - minDe(b.hora));
+    const L = (data || []).filter(c => !/CANCEL|REASIGN|PENDIENTE/i.test(c.estado)).sort((a, b) => minDe(a.hora) - minDe(b.hora));
     const MG = !!(window.hgEs && window.hgEs(esp));
     /* v151 · medicina general: también los que llegaron sin cita y ya pasaron por atención al usuario */
     if (MG && esHoy) { const [{ data: sc }, { data: hh }] = await Promise.all([sb.from('atenciones').select('id,documento,paciente,tipo_usuario,servicios,creado,estado,cita_codigo').eq('fecha', hoy).eq('seccion', 'CONSULTA').is('cita_codigo', null), sb.from('historias').select('id,documento,estado,creado,cita_codigo').eq('profesional_id', quien().id).gte('creado', hoy + 'T00:00:00-05:00')]);
