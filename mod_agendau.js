@@ -67,7 +67,7 @@
     const tok = ++A.tok;
     const { data } = await sb.from('citas').select('*').eq('fecha', f).order('hora');
     if (tok !== A.tok || !$('agBox')) return;
-    const L = (data || []).filter(c => !/REASIGN|PENDIENTE/i.test(c.estado)), cuenta = n => L.filter(c => c.especialidad === n && !/CANCEL/i.test(c.estado)).length;
+    const L = (data || []).filter(c => !/REASIGN|PENDIENTE/i.test(c.estado)).sort(porHora), cuenta = n => L.filter(c => c.especialidad === n && !/CANCEL/i.test(c.estado)).length;
     const res = X => { const at = X.filter(c => c.estado === 'ATENDIDA').length, no = X.filter(c => /NO ASIST/.test(c.estado)).length, ca = X.filter(c => /CANCEL/.test(c.estado)).length, pe = X.filter(c => !/ATENDIDA|NO ASIST|CANCEL/.test(c.estado)).length;
       return '✅ ' + at + ' atendida' + (at === 1 ? '' : 's') + ' · ⏳ ' + pe + ' por atender' + (no ? ' · ✖ ' + no + ' no vino' : '') + (ca ? ' · 🗑 ' + ca + ' cancelada' + (ca === 1 ? '' : 's') : ''); };
     const ns = [...new Set(nombres().concat(L.map(c => c.especialidad)))].filter(Boolean);
@@ -193,7 +193,8 @@
   async function pendientes() {
     const box = $('agBox'); if (!box) return; $('agChips').innerHTML = '';
     const { data } = await sb.from('citas').select('*').in('estado', ['PENDIENTE', 'FECHA PENDIENTE']).order('registrada', { ascending: true }).limit(200);
-    const L = data || [];
+    /* v169 · primero los que se van a reubicar, en el orden de la hora que tenían */
+    const L = (data || []).map((c, i) => [c, antes(c) ? minHora(antes(c)) : 99999, i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(x => x[0]);
     box.innerHTML = '<div class="card" style="border-left:6px solid #e0620c"><h3 style="margin:0 0 4px;color:#c46200">📞 Por gestionar (' + L.length + ')</h3><p class="muted" style="margin:0 0 8px">Llame al paciente, acuerde el día y toque «📅 Agendar». Las más antiguas van primero.</p>' +
       '<div class="aviso nar" style="margin:0 0 10px"><b>📌 Norma al confirmar citas de la página y de la asistente:</b><br>1️⃣ Pregunte: <b>«¿La cita es para Anserma, Caldas?»</b> Esta agenda es solo para Anserma. Si es de otra ciudad, toque <b>«🚫 No es de Anserma»</b> (se cancela con ese motivo).<br>2️⃣ Pregunte: <b>«¿En qué horario prefiere la cita: mañana o tarde, y a qué hora?»</b> y agéndela en esa hora libre.</div>' +
       (L.length ? L.map(c => { const cel = String(c.celular || '').replace(/\D/g, '').slice(-10);

@@ -946,7 +946,7 @@ async function cargarAgenda(){
     sb.from('citas').select('*').eq('fecha', f).order('hora'),
     sb.from('citas').select('*').or('fecha.is.null,estado.eq.PENDIENTE,estado.eq."FECHA PENDIENTE"').not('estado', 'in', '("CANCELADA","ATENDIDA","REASIGNADA")').order('registrada', { ascending: false }).limit(150)
   ]);
-  CITAS = a.data || []; ESPERA = (b.data || []).filter(c => !c.fecha || c.fecha >= hoyISO() || /PENDIENTE/i.test(c.estado));
+  CITAS = (a.data || []).sort(porHora); ESPERA = (b.data || []).filter(c => !c.fecha || c.fecha >= hoyISO() || /PENDIENTE/i.test(c.estado));
   pintarAgenda();
   calcRiesgo(CITAS).then(pintarAgenda);
 }
@@ -971,6 +971,9 @@ async function calcRiesgo(lista){
     p = Math.max(.02, Math.min(.95, p)); R[c.codigo] = { p, nivel: p >= .4 ? 'ALTO' : p >= .25 ? 'MEDIO' : 'BAJO', por: por.join(', ') }; });
   RIESGO = R;
 }
+/* v169 · orden real por hora: "7:00 a. m." va antes de "10:00 a. m."; sin hora, al final */
+function minHora(t){ const x = String(t || '').toLowerCase(), m = x.match(/(\d{1,2}):(\d{2})/); if (!m) return 9999; let h = +m[1]; if (/p\.?\s*m/.test(x) && h < 12) h += 12; if (/a\.?\s*m/.test(x) && h === 12) h = 0; return h * 60 + (+m[2]); }
+function porHora(a, b){ return String(a.fecha || '').localeCompare(String(b.fecha || '')) || minHora(a.hora) - minHora(b.hora); }
 function chipRiesgo(c){ const r = RIESGO[c.codigo]; if (/LLEG/i.test(c.asistencia || '')) return ' <span class="est COPIADA" title="El paciente avisó su llegada con el código QR">🟢 Llegó (QR)</span>'; if (!r || r.nivel === 'BAJO') return '';
   return ' <span class="est ' + (r.nivel === 'ALTO' ? 'ERROR' : 'PENDIENTE') + '" title="' + esc('Probabilidad de no asistir: ' + Math.round(r.p * 100) + '% · ' + r.por) + '">' + (r.nivel === 'ALTO' ? '⚠️ Riesgo alto de no venir' : 'Riesgo medio') + '</span>'; }
 function filaCita(c, conFecha){
@@ -1621,7 +1624,7 @@ async function cargarInicio(){
     sb.from('ttp').select('documento', { count: 'exact', head: true }).eq('beneficiario', false).gt('meses_mora', 0),
     sb.from('atenciones').select('id', { count: 'exact', head: true }).eq('fecha', hoy).neq('estado', 'ANULADA')
   ]);
-  const d = hist.find(x => x.fecha === hoy), L = d && d.liquidacion && d.liquidacion.existe ? d.liquidacion : null;
+  (citas.data || []).sort(porHora); const d = hist.find(x => x.fecha === hoy), L = d && d.liquidacion && d.liquidacion.existe ? d.liquidacion : null;
   const k = (ico, t, v, c, ir) => '<div class="kpi2 ' + (c || '') + '"' + (ir ? ' style="cursor:pointer" onclick="irA(\'' + ir + '\')"' : '') + '><i>' + ico + '</i><span>' + t + '</span><b>' + v + '</b></div>';
   $('iKpis').innerHTML =
     k('💵', 'Efectivo hoy (hoja)', L ? pesos(L.efectivo) : '—', 'verde', 'cierre') +
@@ -2579,7 +2582,7 @@ async function cargarSemana(){
   const lunes = new Date(base.getTime() - dow * 864e5), dias = [];
   for (let i = 0; i < 6; i++) dias.push(new Date(lunes.getTime() + i * 864e5).toISOString().slice(0, 10));
   const { data } = await sb.from('citas').select('codigo,fecha,hora,paciente,especialidad,estado,documento').gte('fecha', dias[0]).lte('fecha', dias[5]).order('hora');
-  const fe = $('aFiltro').value, l = (data || []).filter(c => !fe || c.especialidad === fe);
+  const fe = $('aFiltro').value, l = (data || []).filter(c => !fe || c.especialidad === fe).sort(porHora);
   const NOM = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
   $('aSemana').innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><button class="btn sec peq" id="sAnt">◀ Semana anterior</button><b style="color:var(--v)">Semana del ' + dias[0].split('-').reverse().join('/') + ' al ' + dias[5].split('-').reverse().join('/') + '</b><button class="btn sec peq" id="sSig">Semana siguiente ▶</button></div><div class="semana">' +
     dias.map((d, i) => { const cs = l.filter(c => c.fecha === d && !/CANCEL|REASIGN/i.test(c.estado)); return '<div class="col' + (d === hoyISO() ? ' hoy' : '') + '"><h4><span>' + NOM[i] + ' ' + d.slice(8, 10) + '</span><span class="muted">' + cs.length + '</span></h4>' + (cs.map(c => '<div class="cita ' + esc(String(c.estado).replace(/\s/g, '')) + '" data-ir="' + d + '"><b>' + esc(c.hora || '') + '</b> ' + esc(c.paciente) + '<br><span class="muted">' + esc(c.especialidad) + '</span></div>').join('') || '<span class="muted">Sin citas</span>') + '</div>'; }).join('') + '</div>';
@@ -2595,7 +2598,7 @@ $('bRecord').onclick = async () => {
   const box = $('aRecord'); if (!box.classList.contains('oculto')) { box.classList.add('oculto'); return; }
   const f = siguienteHabil(hoyISO());
   const { data } = await sb.from('citas').select('codigo,hora,paciente,especialidad,profesional,celular,estado,fecha').eq('fecha', f).not('estado', 'in', '("CANCELADA","REASIGNADA","ATENDIDA")').order('hora');
-  const l = data || [], fechaTxt = new Date(f + 'T12:00:00').toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' });
+  const l = (data || []).sort(porHora), fechaTxt = new Date(f + 'T12:00:00').toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' });
   let hechos = {}; try { hechos = JSON.parse(localStorage.getItem('ami360_record_' + f) || '{}'); } catch (e) {}
   box.classList.remove('oculto');
   box.innerHTML = '<h3 style="margin:0 0 6px;color:var(--v)">Recordatorios para el ' + esc(fechaTxt) + ' (' + l.length + ' citas)</h3><p class="muted" style="margin:0 0 8px">Toque «Enviar» y se abre WhatsApp con el mensaje listo. Quedan marcados los que ya envió en este equipo.</p>' +
@@ -2620,6 +2623,7 @@ async function cargarEspecialistas(){
     sb.from('citas').select('estado,asistencia').eq('especialidad', e.nombre).gte('fecha', $('esDesde').value).lte('fecha', $('esHasta').value),
     historia($('esDesde').value, $('esHasta').value)
   ]);
+  (cit.data || []).sort(porHora);
   const titulo = ESP_SECCION[e.nombre] || e.nombre;
   const filas = []; hist.forEach(x => { const L = x.liquidacion; if (!L || !L.existe) return; (L.especialistas || []).filter(z => String(z.servicio).toUpperCase().indexOf(String(titulo).toUpperCase().slice(0, 6)) === 0).forEach(z => filas.push(Object.assign({ fecha: x.fecha }, z))); });
   const rec = filas.reduce((a, z) => a + (z.recaudo || 0), 0), pag = filas.reduce((a, z) => a + (z.totalPagar || 0), 0);
@@ -2962,7 +2966,7 @@ async function miManual(){
 }
 </script>
 <script src="mod_logo.js?v=125"></script>
-<script src="mod_agenda.js?v=43c"></script>
+<script src="mod_agenda.js?v=169c"></script>
 <script src="mod_calidad.js?v=41"></script>
 <script src="mod_nomina.js?v=43"></script>
 <script src="mod_farmacia.js?v=42"></script>
@@ -2989,7 +2993,7 @@ async function miManual(){
 <script src="mod_cuadros.js?v=165"></script>
 <script src="mod_templab.js?v=89"></script>
 <script src="mod_paciente.js?v=130"></script>
-<script src="mod_agendau.js?v=168"></script>
+<script src="mod_agendau.js?v=169"></script>
 <script src="mod_hc_general.js?v=151"></script>
 <script src="mod_fechas.js?v=157"></script><script src="mod_dsm.js?v=155"></script><script src="mod_hc_mas.js?v=156"></script>
 <script src="mod_rescons.js?v=152"></script>

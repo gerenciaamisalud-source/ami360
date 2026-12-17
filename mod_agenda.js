@@ -163,7 +163,7 @@
       '<p class="muted" style="margin:8px 0 0;font-size:13px">' + ayuda(AG.filtro) + '</p></div>';
     const q = AG.q.trim().toUpperCase();
     const L = AG.L.filter(vis).filter(c => grupo(c) === AG.filtro && (!AG.fuente || fuente(c)[1] === AG.fuente) && (!AG.esp || c.especialidad === AG.esp) && (!q || (c.paciente + ' ' + c.documento + ' ' + c.celular).toUpperCase().includes(q)))
-      .sort((a, b) => AG.filtro === 'LLAMAR' ? String(a.registrada).localeCompare(String(b.registrada)) : (String(a.fecha) + String(a.hora)).localeCompare(String(b.fecha) + String(b.hora)));
+      .sort((a, b) => AG.filtro === 'LLAMAR' ? String(a.registrada).localeCompare(String(b.registrada)) : porHora(a, b));
     h += L.length ? '<div class="ag-lista">' + L.map(tarjeta).join('') + '</div>' : '<div class="card"><p class="muted" style="margin:0">Nada en «' + GR[AG.filtro][1] + '». ¡Bien!</p></div>';
     $('agCuerpo').innerHTML = h;
     document.querySelectorAll('[data-agf]').forEach(b => b.onclick = () => { AG.filtro = b.dataset.agf; pBandeja(); });
@@ -333,7 +333,7 @@
     const C = (data || []).filter(c => !/CANCEL|REASIGN/i.test(c.estado || '') && (!soloVer() || esLab(c.especialidad)));
     const col = c => GR[grupo(c)][2];
     $('cwSem').innerHTML = dias.map(f => {
-      const delDia = C.filter(c => c.fecha === f).sort((a, b) => String(a.hora).localeCompare(String(b.hora)));
+      const delDia = C.filter(c => c.fecha === f).sort((a, b) => porHora(a, b));
       let cuerpo = '';
       if (AG.esp) {
         const t = turnos(AG.esp, f);
@@ -364,7 +364,7 @@
   /* ---------- Recordar mañana ---------- */
   function pRecordar() {
     let f = sumaDias(hoyISO(), 1); while (dow(f) === 0 || FEST.indexOf(f) >= 0) f = sumaDias(f, 1);
-    const L = AG.L.filter(c => c.fecha === f && ['CONFIRMAR', 'CONFIRMADA'].indexOf(grupo(c)) >= 0).sort((a, b) => String(a.hora).localeCompare(String(b.hora)));
+    const L = AG.L.filter(c => c.fecha === f && ['CONFIRMAR', 'CONFIRMADA'].indexOf(grupo(c)) >= 0).sort((a, b) => porHora(a, b));
     const con = L.filter(c => cel10(c.celular)), faltan = con.filter(c => !c.recordada_en);
     $('agCuerpo').innerHTML = '<div class="card"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><div><h3 style="margin:0;color:var(--v)">🔔 Recordatorio de las citas del ' + fechaLarga(f) + '</h3><p class="muted" style="margin:4px 0 0">' + L.length + ' cita(s) · ' + (con.length - faltan.length) + ' recordada(s) · ' + faltan.length + ' por recordar' + (L.length - con.length ? ' · ' + (L.length - con.length) + ' sin celular (llamar)' : '') + '</p></div>' +
       (faltan.length ? '<button class="btn" id="rcSig">📲 Abrir el siguiente WhatsApp (' + faltan.length + ')</button>' : '<span class="ag-pill">✔ Todas recordadas</span>') + '</div>' +
