@@ -12,7 +12,7 @@
   const X = window.farmExtra = window.farmExtra || {};
 
   /* ═════════ Cuadros de arriba ═════════ */
-  const T = () => [['fact', '🧾', 'Facturar', 'Venta, crédito y Mercado Libre'], ['form', '📥', 'Fórmulas del médico', 'Por facturar'], ['inv', '📦', 'Inventario', 'Bodegas, lotes y precios'], ['al', '🚨', 'Alertas', 'Vencidos, por vencer y agotados'], ['falt', '🛒', 'Faltantes', 'Lo que hay que pedir'], ['invima', '🛡️', 'INVIMA', 'Alertas sanitarias'], ['fv', '🔬', 'Farmacovigilancia', 'Reacciones y problemas'], ['oc', '📄', 'Órdenes de compra', 'Lo agotado y lo pedido'], ['inc', '📋', 'Incidentes', 'Abastecimiento · SISCAATS'], ['amb', '🌡️', 'Temperatura', 'Mañana y tarde']].concat(window.credPuede() ? [['cred', '💳', 'Créditos', 'Solo usted y gerencia'], ['fiado', '👥', 'Fiado al personal', 'Lo que se llevan fiado']] : []);
+  const T = () => [['fact', '🧾', 'Facturar', 'Venta, crédito y Mercado Libre'], ['pagina', '🌐', 'Pedidos de la página', 'Facturar, guía y seguimiento'], ['form', '📥', 'Fórmulas del médico', 'Por facturar'], ['inv', '📦', 'Inventario', 'Bodegas, lotes y precios'], ['al', '🚨', 'Alertas', 'Vencidos, por vencer y agotados'], ['falt', '🛒', 'Faltantes', 'Lo que hay que pedir'], ['invima', '🛡️', 'INVIMA', 'Alertas sanitarias'], ['fv', '🔬', 'Farmacovigilancia', 'Reacciones y problemas'], ['oc', '📄', 'Órdenes de compra', 'Lo agotado y lo pedido'], ['inc', '📋', 'Incidentes', 'Abastecimiento · SISCAATS'], ['amb', '🌡️', 'Temperatura', 'Mañana y tarde']].concat(window.credPuede() ? [['cred', '💳', 'Créditos', 'Solo usted y gerencia'], ['fiado', '👥', 'Fiado al personal', 'Lo que se llevan fiado']] : []);
   window.farmTop = async function (z) {
     if (!z || !window.farmPersona()) return;
     z.innerHTML = '<h3 class="cz-tit">💊 Farmacia</h3><div class="cz-kpis">' + T().map((t, i) => '<div class="cz-k p' + (i % 6 + 1) + '" data-ico="' + t[1] + '" data-fp="' + t[0] + '" tabindex="0"><i>' + t[1] + '</i><span>' + t[2] + '</span><b id="fp_' + t[0] + '" style="font-size:22px">Entrar</b><small>' + t[3] + '</small></div>').join('') + '</div>';
@@ -20,6 +20,7 @@
     ok(rpc('farm_alertas')).then(a => { const k = a && a.kpis; if (!k) return; pon('al', k.vencidos ? k.vencidos + ' vencidos' : (k.v30 || 0) + ' en 30 días', k.vencidos); pon('falt', (k.agotados || 0) + (k.bajos || 0) + ' productos'); pon('inv', (k.productos || 0) + ' productos'); });
     ok(rpc('oc_datos')).then(r => { if (!r) return; const e = r.ordenes.filter(o => o.estado === 'PEDIDA').length; pon('oc', r.lista.length + ' por pedir' + (e ? ' · ' + e + ' en camino' : ''), false); });
     ok(rpc('invima_lista', { p_dias: 60 })).then(r => { if (!r) return; const s = r.lista.filter(a => a.afecta === 'POR REVISAR'), t = s.filter(a => a.tenemos).length; pon('invima', t ? t + ' para mirar ya' : s.length ? s.length + ' por revisar' : 'Al día ✅', t); });
+    if (window.paginaContar) ok(window.paginaContar()).then(n => n != null && pon('pagina', n ? n + ' por despachar' : 'Al día ✅', n));
     ok(porFacturar()).then(L => L && pon('form', L.length ? L.length + ' por facturar' : 'Al día ✅', L.length));
     sb.from('vigilancia_eventos').select('serio,reportado').eq('empresa', 'AMI').eq('reportado', false).then(r => { const L = r.data || [], s = L.filter(x => x.serio).length; pon('fv', s ? s + ' serios sin reportar' : L.length ? L.length + ' abiertos' : 'Sin casos', s); }, () => {});
     sb.from('amb_registros').select('turno').eq('sede', 'FARMACIA_IPS').eq('fecha', hoyISO()).then(r => { const q = t => (r.data || []).some(x => x.turno === t); pon('amb', 'AM ' + (q('AM') ? '✓' : '✗') + ' · PM ' + (q('PM') ? '✓' : '✗'), !q('AM')); }, () => {});
@@ -32,9 +33,9 @@
   let modo = 'FEV';
   X.fact = async function (c) {
     if (modo === 'CREDITO' && !window.credPuede()) modo = 'FEV';
-    const O = [['FEV', '🧾', 'Factura de venta', 'Electrónica · en prueba']].concat(window.credPuede() ? [['CREDITO', '💳', 'A crédito', 'Cliente que paga después'], ['FIADO', '👥', 'Crédito al personal', 'Queda en la nómina']] : []).concat([['ML', '🛍️', 'Mercado Libre', 'Ventas enviadas'], ['ORDEN', '📑', 'Por orden o contrato', 'Cuando haya contratos']]);
+    const O = [['FEV', '🧾', 'Factura de venta', 'Electrónica · en prueba']].concat(window.credPuede() ? [['CREDITO', '💳', 'A crédito', 'Cliente que paga después'], ['FIADO', '👥', 'Crédito al personal', 'Queda en la nómina']] : []).concat([['PAG', '🌐', 'Pedidos de la página', 'Se facturan por ING'], ['ML', '🛍️', 'Mercado Libre', 'Ventas enviadas'], ['ORDEN', '📑', 'Por orden o contrato', 'Cuando haya contratos']]);
     c.innerHTML = '<div id="ffForm"></div><div class="cz-mods" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:12px">' + O.map(o => '<button class="gt-op' + (o[0] === modo ? ' on' : '') + '" data-ffm="' + o[0] + '"' + (o[0] === 'ORDEN' ? ' disabled style="opacity:.55"' : '') + '><i>' + o[1] + '</i><span><b>' + o[2] + '</b><small>' + o[3] + '</small></span></button>').join('') + '</div><div id="ffC"></div>';
-    c.querySelectorAll('[data-ffm]').forEach(b => b.onclick = () => { if (b.dataset.ffm === 'FIADO') return window.farmAbrir('fiado'); modo = b.dataset.ffm; X.fact(c); });
+    c.querySelectorAll('[data-ffm]').forEach(b => b.onclick = () => { if (b.dataset.ffm === 'FIADO') return window.farmAbrir('fiado'); if (b.dataset.ffm === 'PAG') return window.farmAbrir('pagina'); modo = b.dataset.ffm; X.fact(c); });
     modo === 'ML' ? ml() : venta(modo); formulas();
   };
   async function formulas() {

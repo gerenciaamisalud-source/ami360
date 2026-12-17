@@ -23,7 +23,7 @@
   function marco() {
     const sec = $('t-farmacia'); if (!sec) return;
     const cr = !!(window.credPuede && window.credPuede()), clave = YO.rol + '|' + cr + '|' + (window.farmPersona && window.farmPersona()); if (sec.dataset.fm === clave) return; sec.dataset.fm = clave;
-    const vistas = [['fact', '🧾 Facturar'], ['inv', '📦 Inventario'], ['al', '🚨 Alertas'], ['falt', '🛒 Faltantes'], ['oc', '📄 Órdenes de compra'], ['invima', '🛡️ INVIMA'], ['fv', '🔬 Farmacovigilancia'], ['inc', '📋 Incidentes'], ['amb', '🌡 Temperatura']].concat(cr ? [['cred', '💳 Créditos'], ['fiado', '👥 Fiado al personal']] : [], [['ven', '💰 Ventas del día']]);
+    const vistas = [['fact', '🧾 Facturar'], ['pagina', '🌐 Pedidos de la página'], ['inv', '📦 Inventario'], ['al', '🚨 Alertas'], ['falt', '🛒 Faltantes'], ['oc', '📄 Órdenes de compra'], ['invima', '🛡️ INVIMA'], ['fv', '🔬 Farmacovigilancia'], ['inc', '📋 Incidentes'], ['amb', '🌡 Temperatura']].concat(cr ? [['cred', '💳 Créditos'], ['fiado', '👥 Fiado al personal']] : [], [['ven', '💰 Ventas del día']]);
     sec.innerHTML = '<div class="card" style="background:linear-gradient(135deg,#0f6f5c,#13a37f);color:#fff;border:0"><h2 style="margin:0">💊 Farmacia</h2><p style="margin:4px 0 0;opacity:.9" id="fmCarga">Inventario por bodegas 009, 010, 011 y 013 tomado de Manager.</p></div>' +
       '<div class="fm-tabs" id="fmTabs">' + vistas.filter(v => v[0] !== 'ven' || ger()).map(v => '<button data-v="' + v[0] + '">' + v[1] + '</button>').join('') + '</div><div id="fmCuerpo"></div>';
     sec.querySelectorAll('#fmTabs button').forEach(b => b.onclick = () => { F.vista = b.dataset.v; pintar(); });
