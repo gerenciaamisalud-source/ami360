@@ -12,6 +12,8 @@
     const hoy = hoyISO(), [a, j, c] = await Promise.all([sb.from('especialidades').select('*').eq('activa', true).order('nombre'), sb.from('esp_jornadas').select('especialidad,fecha,desde,hasta').gte('fecha', hoy), sb.from('citas').select('especialidad,fecha,estado').gte('fecha', hoy).limit(3000)]); if (a.error) throw a.error;
     F.J = j.data || []; F.N = {}; (c.data || []).filter(x => !/CANCEL|REASIGN/i.test(x.estado || '')).forEach(x => { const k = x.especialidad + '|' + x.fecha; F.N[k] = (F.N[k] || 0) + 1; });
     F.L = (a.data || []).map(x => ({ id: x.id, n: x.nombre, p: x.profesional || '', fijo: (x.dias || []).length > 0, f: (x.fechas || []).map(String).filter(f => f >= hoy).sort() }));
+    /* una sola tarjeta por especialidad, aunque tenga varios profesionales */
+    const U = {}; F.L.forEach(x => { const y = U[x.n]; if (!y) return U[x.n] = x; y.p = [...new Set([y.p, x.p].filter(Boolean))].join(' · '); y.f = [...new Set(y.f.concat(x.f))].sort(); y.fijo = y.fijo || x.fijo; }); F.L = Object.values(U);
     const g = x => x.f.length ? 0 : x.fijo ? 1 : 2; F.L.sort((x, y) => g(x) - g(y) || (x.f[0] || '').localeCompare(y.f[0] || '') || x.n.localeCompare(y.n));
   }
   const texto = () => 'AMI SALUD de Anserma, Caldas\nFechas de especialistas:\n\n' + F.L.filter(x => x.f.length).map(x => ICO(x.n) + ' ' + x.n + ': ' + x.f.map(f => largo(f) + anio(f)).join(' y ')).join('\n') + '\n\nMedicina general, psicología y laboratorio: de lunes a sábado.\n\nSepare su cita por WhatsApp con nuestra asistente: 311 362 0668\nTambién: 350 344 2907 y 322 906 5743\nCarrera 4 # 6-23, Anserma';
