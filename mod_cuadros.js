@@ -110,6 +110,7 @@
   const LQD = {};
   const liqDia = f => { const c = LQD[f]; if (c && Date.now() - c.t < 10000) return c.p; const p = sb.rpc('liq_dia', { p_fecha: f, p_recalcular: false }).then(r => r, () => ({})); LQD[f] = { t: Date.now(), p }; return p; };
   async function kpis() {
+    if (String((C.vista ? C.vista.rol : YO && YO.rol) || '') === 'SERVICIOS GENERALES' && window.aseoKpis) return window.aseoKpis();
     const hoy = hoyISO(), ini = hoy + 'T05:00:00Z', out = [];
     if (/^(MEDICO|ESPECIALISTA)$/.test(String((C.vista ? C.vista.rol : YO && YO.rol) || '')) && window.hcMiDia) {
       const html = await window.hcMiDia().catch(e => '<div class="aviso">No se pudo cargar: ' + esc(e.message) + '</div>'); return html;
@@ -213,7 +214,7 @@
       (window.espFechas && !doc && (puedeVer('citas') || puedeVer('agenda')) ? '<button class="cz-m a" data-ico="📅" data-czfes="1"><span class="ic">📅</span><b>Fechas especialistas</b><small>Qué día viene cada uno y quién está sin fecha</small></button>' : '') +
       (window.sumPuede && window.sumPuede() ? window.sumBoton() : '') + (window.gtBoton && rolHC === 'GERENCIA' ? window.gtBoton() : '') +
       (window.envVista && /^(GERENCIA|ATENCION|RECEPCION|ADMINISTRATIVO|ADMINISTRATIVO_TTP)$/.test(rolHC) ? '<button class="cz-m a" data-ico="🖨️" data-czenv="1"><span class="bd" id="czEnvN"' + (window.envFalta ? '' : ' style="display:none"') + '>' + (window.envFalta || '') + '</span><span class="ic">🖨️</span><b>Papeles para imprimir y facturar</b><small>Fórmulas y órdenes que mandan los médicos, con la factura lista</small></button>' : '') +
-      (window.protBoton ? window.protBoton() : '') + (window.sstBoton ? window.sstBoton() : '') +
+      (window.protBoton ? window.protBoton() : '') + (window.sstBoton ? window.sstBoton() : '') + (window.aseoBoton ? window.aseoBoton() : '') +
       (window.prepVista && !doc ? '<button class="cz-m v" data-ico="🧪" data-czprep="1"><span class="ic">🧪</span><b>Preparaciones de laboratorio</b><small>Cómo debe venir el paciente para cada examen</small></button>' : '') +
       (window.facVista && /^(GERENCIA|ATENCION|RECEPCION|ADMINISTRATIVO|ADMINISTRATIVO_TTP)$/.test(rolHC) ? '<button class="cz-m v" data-ico="🧾" data-czfac="1"><span class="ic">🧾</span><b>Facturas</b><small>Las de hoy, reimprimir y número de Manager</small></button>' : '') + MODS.filter(m => !(rolHC === 'ADMINISTRATIVO_TTP' && /^(ttp|afiliaciones|procs|farmacia|ambiente|liquida|caja)$/.test(m[0]))).filter(m => !(window.farmPersona && window.farmPersona() && /^(farmacia|ambiente)$/.test(m[0])) && !(window.farmSinTtp && window.farmSinTtp() && /^(ttp|pagosl|afiliaciones)$/.test(m[0]))).filter(m => m[0] !== 'registrar' && !(['citas', 'agenda', 'especialistas'].includes(m[0]) && (puedeVer('citas') || puedeVer('agenda')))).filter(m => !doc || DOC_MODS.includes(m[0])).filter(m => !(m[0] === 'afiliaciones' && !/GERENCIA|TTP/i.test(String((C.vista ? C.vista.rol : YO.rol) || '')))).filter(m => !(YO.rol === 'LABORATORIO' && m[0] === 'procs') && !(esBact() && (m[0] === 'tubos' || m[0] === 'ambiente'))).filter(m => (m[0] === 'labdia' || m[0] === 'tubos') ? puedeVer('lab') : puedeVer(m[0])).map(m => {
       const be = BADGES[m[0]] && $(BADGES[m[0]]), n = be && !be.classList.contains('oculto') ? be.textContent.trim() : '';
@@ -252,7 +253,7 @@
     el.querySelectorAll('[data-czfes]').forEach(b => b.onclick = () => window.espFechas());
     el.querySelectorAll('[data-czhm]').forEach(b => b.onclick = () => window.hcModulo());
     el.querySelectorAll('[data-czfirma]').forEach(b => b.onclick = () => window.firmaVentana(C.vista ? C.vista.id : YO.id, nombreVista()));
-    el.querySelectorAll('[data-czprot]').forEach(b => b.onclick = () => window.protVista()); el.querySelectorAll('[data-czsst]').forEach(b => b.onclick = () => window.sstVista());
+    el.querySelectorAll('[data-czprot]').forEach(b => b.onclick = () => window.protVista()); el.querySelectorAll('[data-czsst]').forEach(b => b.onclick = () => window.sstVista()); el.querySelectorAll('[data-czase]').forEach(b => b.onclick = () => window.aseoVista());
     el.querySelectorAll('[data-czprep]').forEach(b => b.onclick = () => window.prepVista());
     el.querySelectorAll('[data-czfac]').forEach(b => b.onclick = () => window.facVista());
     el.querySelectorAll('[data-czsum]').forEach(b => { b.onclick = () => window.sumVista(); window.sumContar().then(n => { const x = b.querySelector('.bd'); if (x) { x.textContent = n || ''; x.style.display = n ? '' : 'none'; } }); });
