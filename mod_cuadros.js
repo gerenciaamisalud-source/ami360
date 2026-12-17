@@ -949,7 +949,9 @@
     const ultimo = pre => { const ns = [...pre.matchAll(/(?:^|[\s:(])(-?\d+(?:[.,]\d+)?)(?=[\s%A-Z/µ]|$)/g)].map(m => m[1]); return ns.length ? num2(ns[ns.length - 1]) : NaN; };
     /* v99: las filas de la tabla de referencia (por edad, embarazo, sexo…) no son resultados del paciente */
     const esRef = u => /\b\d+\s*(?:A|-)\s*\d+\s*(?:ANOS|MESES|DIAS|SEMANAS)\b|\bADULTOS?\b|\bEMBARAZO\b|\bTRIMESTRE\b|\bNINOS?\b|\bRECIEN NACID|\bHOMBRES?\b|\bMUJERES?\b|\bFASE\b|MENOPAUS|\bNEONATOS?\b|\bLACTANTES?\b|\bVALORES? DE REFERENCIA\b|^MIN\b|\bDESEABLE\b|\bLIMITROFE\b|\bRIESGO\b|\bOPTIMO\b/.test(u);
-    lineas.forEach(l => { const u = sinTilde(l); let m, v; if (esRef(u) || /(?:^|\s)\.\s+\d+(?:[.,]\d+)?\s*(?:-|–)\s*\d/.test(u)) return;
+    /* v159: direcciones, teléfonos, fechas de impresión y número de orden no son resultados */
+    const esMembrete = u => /\b(CRA|CRR?|CARRERA|CALLE|CLL|AVENIDA|TELS?|TELEFONOS?|CEL|CELULAR|WHATSAPP|NIT|DIRECCION|SEDE|ORDEN|HISTORIA)\b\.?\s*[:#]?\s*(?:N[O°º]?\.?\s*)?\(?\d/.test(u) || /@|WWW\.|\bNO\.\s*\d+\s*-\s*\d+/.test(u);
+    lineas.forEach(l => { const u = sinTilde(l); let m, v; if (esRef(u) || esMembrete(u) || /(?:^|\s)\.\s+\d+(?:[.,]\d+)?\s*(?:-|–)\s*\d/.test(u)) return;
       if ((m = u.match(/(?:^|\s)(\d+(?:[.,]\d+)?)\s*(?:-|–|\bA\b)\s*(\d+(?:[.,]\d+)?)\b(?!.*\d+(?:[.,]\d+)?\s*(?:-|–)\s*\d)/))) { const lo = num2(m[1]), hi = num2(m[2]); v = ultimo(u.slice(0, m.index));
         if (isFinite(v) && isFinite(lo) && isFinite(hi) && hi > lo) { const fu = v < lo || v > hi; valores.push({ linea: l.slice(0, 120), valor: v, rango: lo + ' - ' + hi, fuera: fu }); if (fu) fuera.push(l.slice(0, 120)); } }
       else if ((m = u.match(/(?:<|MENOR DE|HASTA)\s*(\d+(?:[.,]\d+)?)/))) { const hi = num2(m[1]); v = ultimo(u.slice(0, m.index)); if (isFinite(v) && isFinite(hi)) { const fu = v >= hi; valores.push({ linea: l.slice(0, 120), valor: v, rango: '< ' + hi, fuera: fu }); if (fu) fuera.push(l.slice(0, 120)); } }
@@ -958,7 +960,14 @@
     void num;
     const todosEx = examenes.every(x => x.ok);
     const estado = fuera.length ? 'REVISION' : (paciente && todosEx && valores.length ? 'NORMAL' : 'DUDA');
-    return { paciente, porDoc, porNom, hayTexto, dice, vista, examenes, valores, fuera, estado, lineas: lineas.length };
+    return { paciente, texto: T, porDoc, porNom, hayTexto, dice, vista, examenes, valores, fuera, estado, lineas: lineas.length };
+  }
+  /* v159: busca entre los pacientes de laboratorio de los últimos 45 días de quién es el PDF (por la cédula completa) */
+  async function duenoPdf(T, f) {
+    try { const d = new Date(Date.now() - 45 * 864e5).toISOString().slice(0, 10), q = await sb.from('lab_flujo').select('fecha,documento,paciente,procesado_en').gte('fecha', d).order('fecha', { ascending: false }).limit(1000);
+      const X = (q.data || []).filter(x => { const n = String(x.documento || '').replace(/\D/g, ''); return n.length >= 6 && n !== String(f.documento).replace(/\D/g, '') && new RegExp('(^|\\D)' + n.split('').join('[.\\s]?') + '(?!\\d)').test(T); });
+      if (!X.length || new Set(X.map(x => x.documento)).size > 1) return null;
+      return Object.assign({ ya: !!X[0].procesado_en }, X[0]); } catch (e) { return null; }
   }
   /* Muestra a la bacterióloga lo que leyó el sistema antes de publicar */
   function revisarLectura(f, A, alertas, pen) {
@@ -969,7 +978,7 @@
       const est = { NORMAL: ['#0f6f5c', '✅ Todo dentro de lo normal', 'Al paciente le llega: «tus exámenes están dentro de los límites normales… ¿Deseas agendar tu cita médica?»'], REVISION: ['#c46200', '🩺 Requiere revisión médica', 'Al paciente le llega: «algunos resultados necesitan revisión médica… ¿Deseas agendar tu cita médica?» (sin decirle el resultado).'], DUDA: ['#5b6b67', '❔ El sistema no está seguro', 'Se trata como revisión médica: no se le dice al paciente que todo está normal.'] }[A.estado];
       d.innerHTML = '<div class="card" style="max-width:680px;width:100%;margin:0;max-height:92vh;overflow:auto"><h3 style="margin:0 0 6px;color:var(--v)">🔎 Revisión del PDF · ' + esc(f.paciente) + '</h3>' + (A.error ? '<div class="aviso mal">' + esc(A.error) + '</div>' : '') +
         '<p style="margin:6px 0"><b>Paciente:</b> ' + chip(A.paciente, A.paciente ? 'El PDF es de ' + f.paciente + (A.porDoc ? ' (coincide la cédula)' : ' (coincide el nombre)') : 'No encontré el nombre ni la cédula del paciente en el PDF') + '</p>' +
-        (bloq ? '<div class="aviso mal" role="alert" style="font-size:15px"><b>⛔ Este PDF no se puede publicar.</b><br>' + (A.hayTexto ? 'No es de <b>' + esc(f.paciente) + '</b>, cédula <b>' + esc(f.documento) + '</b>.' + (A.dice ? '<br>El PDF dice: <b>' + esc(A.dice) + '</b>' : '') + '<br>Cancele y escoja el archivo correcto.' : 'No se pudo leer el archivo para comprobar de quién es. Cancele y vuelva a cargarlo.') + '</div>' : '') +
+        (bloq ? '<div class="aviso mal" role="alert" style="font-size:15px"><b>⛔ Este PDF no se puede publicar.</b><br>' + (A.hayTexto ? 'No es de <b>' + esc(f.paciente) + '</b>, cédula <b>' + esc(f.documento) + '</b>.' + (A.dice ? '<br>El PDF dice: <b>' + esc(A.dice) + '</b>' : '') + '<div id="rvDue" style="margin-top:8px">Buscando de quién es…</div>' : 'No se pudo leer el archivo para comprobar de quién es. Cancele y vuelva a cargarlo.') + '</div>' : '') +
         (A.vista ? '<img src="' + A.vista + '" alt="Encabezado del PDF que se va a publicar" style="width:100%;border:2px solid #cfe0da;border-radius:10px;margin:4px 0">' : '') +
         '<p style="margin:6px 0"><b>Exámenes de la comanda:</b><br>' + A.examenes.map(x => chip(x.ok, x.examen)).join('') + (pen.length ? '<br><span class="muted">Pendientes (no se buscan): ' + esc(pen.join(', ')) + '</span>' : '') + '</p>' +
         '<p style="margin:6px 0"><b>Valores leídos:</b> ' + A.valores.length + (A.fuera.length ? ' · <b style="color:#c0392b">' + A.fuera.length + ' fuera de rango o positivos</b>' : '') + (alertas.length ? ' · <b style="color:#c0392b">' + alertas.length + ' alerta(s) desde Manager</b>' : '') + '</p>' +
@@ -981,6 +990,8 @@
         (!bloq && A.estado === 'REVISION' ? '<label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" id="rvR"> Confirmo los valores alterados (verificados por la bacterióloga)</label>' : '') +
         '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">' + (bloq ? '' : '<button class="btn" id="rvOk">Publicar y avisar al paciente</button>') + '<button class="btn sec" id="rvX">Cancelar</button></div><div id="rvMsg"></div></div>';
       document.body.appendChild(d);
+      if (bloq && A.hayTexto) duenoPdf(A.texto, f).then(D => { const q = d.querySelector('#rvDue'); if (!q) return;
+        q.innerHTML = D ? '<div style="background:#fff;color:#14322b;border-radius:10px;padding:10px 12px;border:2px solid #0f6f5c"><b style="font-size:17px">👉 Este PDF es de ' + esc(D.paciente) + '</b><br>Cédula <b>' + esc(D.documento) + '</b> · exámenes del ' + esc(String(D.fecha).split('-').reverse().join('/')) + (D.ya ? '<br>Ojo: a ese paciente ya se le subió un resultado.' : '') + '<br><br><b>Qué hacer:</b><br>1. Toque <b>Cancelar</b>.<br>2. Busque a <b>' + esc(D.paciente) + '</b> y suba allá este PDF.<br>3. Vuelva a <b>' + esc(f.paciente) + '</b> y escoja el PDF que diga su nombre.</div>' : 'Cancele y escoja el archivo correcto: el que diga <b>' + esc(f.paciente) + '</b>.'; });
       d.querySelector('#rvX').onclick = () => { d.remove(); res(false); };
       if (!bloq) d.querySelector('#rvOk').onclick = () => { const q = id => d.querySelector(id);
         if (q('#rvDoc') && q('#rvDoc').value.replace(/\D/g, '') !== String(f.documento).replace(/\D/g, '')) return q('#rvMsg').innerHTML = '<div class="aviso mal">La cédula que escribió no es la de ' + esc(f.paciente) + '. Revise que sea el PDF correcto.</div>';
