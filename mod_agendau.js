@@ -16,6 +16,9 @@
   const estado = c => c.estado === 'AGENDADA' ? (c.asistencia === 'LLEGÓ' ? 'LLEGO' : (c.confirmada_en ? 'CONFIRMADA' : 'AGENDADA')) : c.estado;
   const chip = e => { const x = EST[e] || [e, '#555']; return '<span style="background:' + x[1] + ';color:#fff;border-radius:20px;padding:2px 10px;font-size:12px;font-weight:800;white-space:nowrap">' + x[0] + '</span>'; };
   const fTxt = f => new Date(f + 'T12:00:00').toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' });
+  /* v166 · el mismo médico atiende dos servicios: comparten las horas para que no se crucen */
+  const MISMO = [['Otorrinolaringología', 'Medicina laboral']], juntos = n => MISMO.find(g => g.includes(n)) || [n];
+  const libreSab = J => !J; /* el sábado se corta a las 12 solo si ese día no tiene jornada registrada */
   async function esps() { if (A.esp.length) return A.esp; const { data } = await sb.from('especialidades').select('*').eq('activa', true).order('nombre'); A.esp = data || []; return A.esp; }
   const nombres = () => [...new Set(A.esp.map(e => e.nombre))];
   async function cambiar(c, campos, cambio) {
@@ -24,6 +27,26 @@
     if (error) { toast('No se pudo: ' + error.message); return false; } return true;
   }
 
+  /* v166 · cada cambio de la cita queda con quién, cuándo, qué y por qué */
+  const anota = (c, que, motivo) => ({ cambios: (Array.isArray(c.cambios) ? c.cambios : []).concat([{ en: new Date().toISOString(), por: YO.nombre, que, motivo }]).slice(-30) });
+  const ultimo = c => { const x = (Array.isArray(c.cambios) ? c.cambios : []).slice(-1)[0]; return x ? '<br><span style="font-size:12.5px;color:#1c5d93">✏️ ' + esc(x.que) + ' · <b>Motivo:</b> ' + esc(x.motivo) + ' · ' + esc(String(x.por || '').split(' ')[0]) + ' ' + new Date(x.en).toLocaleString('es-CO', { day: '2-digit', month: '2-digit', hour: 'numeric', minute: '2-digit' }) + '</span>' : ''; };
+  async function editar(c) {
+    await esps(); const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;background:#05221ccc;z-index:9000;display:grid;place-items:center;padding:14px;overflow:auto';
+    const tip = String(c.tipo_usuario || '').toUpperCase().replace(' 10%', '_10').replace(' ', '_'), ns = nombres(), cs = Array.isArray(c.cambios) ? c.cambios : [];
+    d.innerHTML = '<div class="card" role="dialog" aria-modal="true" aria-label="Editar la cita" style="max-width:620px;width:100%;margin:0;max-height:94vh;overflow:auto"><h3 style="margin:0 0 4px;color:var(--v)">✏️ Editar la cita</h3><p class="muted" style="margin:0 0 10px">' + esc((c.fecha || '').split('-').reverse().join('/')) + ' · ' + esc(c.hora || '') + '. Corrija los datos o póngale esta hora a otro paciente. Para cambiar el día o la hora use «↪ Mover».</p>' +
+      '<div class="grid g2"><div><label>Cédula</label><input data-e="documento" inputmode="numeric" value="' + esc(c.documento || '') + '"></div><div><label>Nombre completo</label><input data-e="paciente" value="' + esc(c.paciente || '') + '"></div><div><label>Celular (WhatsApp)</label><input data-e="celular" inputmode="numeric" value="' + esc(String(c.celular || '').replace(/\D/g, '').slice(-10)) + '"></div><div><label>Tipo de usuario</label><select data-e="tipo_usuario">' + TIPOS.map(t => '<option value="' + t[0] + '"' + (t[0] === tip ? ' selected' : '') + '>' + t[1] + '</option>').join('') + '</select></div><div><label>Servicio</label><select data-e="especialidad">' + (ns.includes(c.especialidad) ? ns : [c.especialidad].concat(ns)).map(n => '<option' + (n === c.especialidad ? ' selected' : '') + '>' + esc(n) + '</option>').join('') + '</select></div><div><label>Motivo de la consulta</label><input data-e="motivo" value="' + esc(c.motivo || '') + '"></div></div>' +
+      '<label style="margin-top:10px;display:block">¿Por qué se hace el cambio? (obligatorio)</label><input data-pq maxlength="200" placeholder="Ej.: estaba mal la cédula / el paciente cedió la cita a la esposa"><div data-m></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn" data-g>Guardar el cambio</button><button class="btn sec" data-x>Cancelar</button></div>' +
+      (cs.length ? '<h4 style="margin:14px 0 4px">Cambios anteriores</h4>' + cs.slice().reverse().map(x => '<div style="font-size:13px;border-top:1px solid #eef3f1;padding:5px 0">' + new Date(x.en).toLocaleString('es-CO') + ' · <b>' + esc(x.por) + '</b><br>' + esc(x.que) + '<br>Motivo: ' + esc(x.motivo) + '</div>').join('') : '') + '</div>';
+    document.body.appendChild(d); const q = s => d.querySelector(s), mal = t => { q('[data-m]').innerHTML = '<div class="aviso mal">' + t + '</div>'; }; q('[data-x]').onclick = () => d.remove();
+    q('[data-e=documento]').onchange = async ev => { const v = ev.target.value.replace(/\D/g, ''); if (v.length < 5 || v === String(c.documento || '')) return; const { data: p } = await sb.from('pacientes').select('nombre,celular').eq('documento', v).maybeSingle(); if (p) { q('[data-e=paciente]').value = p.nombre || ''; if (p.celular) q('[data-e=celular]').value = String(p.celular).replace(/\D/g, '').slice(-10); } };
+    q('[data-g]').onclick = async () => { const v = k => q('[data-e=' + k + ']').value.trim(), N = { documento: v('documento').replace(/\D/g, ''), paciente: v('paciente').toUpperCase().replace(/\s+/g, ' '), celular: v('celular').replace(/\D/g, '').slice(-10), tipo_usuario: ETQ2[v('tipo_usuario')], especialidad: v('especialidad'), motivo: v('motivo') || null }, pq = q('[data-pq]').value.trim();
+      if (N.documento.length < 4) return mal('Escriba la cédula.'); if (N.paciente.length < 5) return mal('Escriba nombre y apellido.'); if (!/^3\d{9}$/.test(N.celular)) return mal('El celular debe tener 10 números y empezar por 3.'); if (pq.length < 4) return mal('Escriba por qué se hace el cambio.');
+      const T = { documento: 'Cédula', paciente: 'Paciente', celular: 'Celular', tipo_usuario: 'Usuario', especialidad: 'Servicio', motivo: 'Consulta' }, dif = Object.keys(N).filter(k => String(N[k] || '') !== String((k === 'celular' ? String(c.celular || '').replace(/\D/g, '').slice(-10) : c[k]) || '')); if (!dif.length) return mal('No ha cambiado ningún dato.');
+      if (dif.includes('especialidad')) { N.seccion = (typeof ACI_MAPA !== 'undefined' && ACI_MAPA[N.especialidad]) || c.seccion; if (!juntos(c.especialidad).includes(N.especialidad)) { const { data } = await sb.from('citas').select('codigo,hora,estado').eq('fecha', c.fecha).in('especialidad', juntos(N.especialidad)); if ((data || []).some(x => x.codigo !== c.codigo && !/CANCEL|REASIGN|NO ASIST/i.test(x.estado) && mn(x.hora) === mn(c.hora))) return mal('Esa hora ya está ocupada en ' + esc(N.especialidad) + '. Use «↪ Mover».'); } }
+      const que = dif.map(k => T[k] + ': ' + (c[k] || '—') + ' → ' + (N[k] || '—')).join(' · '); q('[data-g]').disabled = true;
+      if (dif.includes('documento')) Object.assign(N, { confirmada_en: null, confirmada_por: null, asistencia: null });
+      if (await cambiar(c, Object.assign(N, anota(c, que, pq)), { estado: 'EDITADA', motivo: pq })) { d.remove(); toast('✔ Cita actualizada'); refrescar(); } else q('[data-g]').disabled = false; };
+  }
   const refrescar = () => (A.embed ? A.embed() : vista());
   async function vista(modo) {
     A.embed = null;
@@ -70,11 +93,12 @@
   function fila(c) {
     const e = estado(c), fin = /ATENDIDA|CANCEL|NO ASIST/.test(e), cel = String(c.celular || '').replace(/\D/g, '').slice(-10);
     return '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid #eef3f1"><b style="min-width:58px;font-size:16px;color:#1d3a33">' + esc(c.hora || '') + '</b>' +
-      '<div style="flex:1;min-width:200px"><b>' + esc(c.paciente || '') + '</b> ' + chip(e) + '<br><span class="muted" style="font-size:12.5px">C.C. ' + esc(c.documento || '') + ' · ' + esc(c.tipo_usuario || '') + (cel ? ' · ' + cel : '') + (c.motivo ? ' · ' + esc(c.motivo) : '') + (c.origen ? ' · ' + esc(c.origen) : '') + '</span>' + (/NO ASIST|CANCEL/.test(e) ? '<br><span style="font-size:12.5px;color:#c0392b"><b>¿Por qué no se atendió?</b> ' + esc(c.gestion_nota || 'sin motivo anotado') + '</span>' : '') + '</div>' +
+      '<div style="flex:1;min-width:200px"><b>' + esc(c.paciente || '') + '</b> ' + chip(e) + '<br><span class="muted" style="font-size:12.5px">C.C. ' + esc(c.documento || '') + ' · ' + esc(c.tipo_usuario || '') + (cel ? ' · ' + cel : '') + (c.motivo ? ' · ' + esc(c.motivo) : '') + (c.origen ? ' · ' + esc(c.origen) : '') + '</span>' + (/NO ASIST|CANCEL/.test(e) ? '<br><span style="font-size:12.5px;color:#c0392b"><b>¿Por qué no se atendió?</b> ' + esc(c.gestion_nota || 'sin motivo anotado') + '</span>' : '') + ultimo(c) + '</div>' +
       '<div style="display:flex;gap:6px;flex-wrap:wrap">' + (fin ? '' :
         (e === 'AGENDADA' ? '<button class="btn sec peq" data-agc="conf" data-cod="' + c.codigo + '">✅ Confirmó</button>' : '') +
         (e !== 'LLEGO' ? '<button class="btn sec peq" data-agc="llego" data-cod="' + c.codigo + '">🚪 Llegó</button>' : '') +
         '<button class="btn peq" data-agc="atender" data-cod="' + c.codigo + '">💵 Atender y cobrar</button>' +
+        '<button class="btn sec peq" data-agc="editar" data-cod="' + c.codigo + '">✏️ Editar</button>' +
         '<button class="btn sec peq" data-agc="mover" data-cod="' + c.codigo + '">↪ Mover</button>' +
         '<button class="btn sec peq" data-agc="no" data-cod="' + c.codigo + '" style="color:#c0392b">✖ No vino</button>' +
         '<button class="btn sec peq" data-agc="cancel" data-cod="' + c.codigo + '" style="color:#7a7a7a">🗑</button>') +
@@ -91,6 +115,7 @@
         if (!m) { toast('Escriba por qué no se atendió para poder guardarlo.'); return; }
         const est = a === 'no' ? 'NO ASISTIÓ' : 'CANCELADA', campos = { estado: est, gestion_nota: m, gestion_por: YO.nombre }; if (a === 'no') campos.asistencia = 'NO ASISTIÓ';
         if (await cambiar(c, campos, { estado: est, motivo: m })) { toast(a === 'no' ? 'Marcada como no asistió' : 'Cita cancelada'); refrescar(); } }
+      else if (a === 'editar') editar(c);
       else if (a === 'mover') form(null, c);
     });
   }
@@ -103,9 +128,9 @@
       '<div id="anPac"></div><div class="grid g2"><div><label>Cédula</label><input id="anDoc" inputmode="numeric" value="' + esc(base.documento || '') + '"' + (mov ? ' disabled' : '') + '></div><div><label>Nombre completo</label><input id="anNom" value="' + esc(base.paciente || '') + '"' + (mov ? ' disabled' : '') + '></div>' +
       '<div><label>Celular (WhatsApp)</label><input id="anCel" inputmode="numeric" value="' + esc(String(base.celular || '').replace(/\D/g, '').slice(-10)) + '"></div><div><label>Tipo de usuario</label><select id="anTipo">' + TIPOS.map(t => '<option value="' + t[0] + '"' + ((base.tipo_usuario || '').toUpperCase().replace(' 10%', '_10').replace(' ', '_') === t[0] ? ' selected' : '') + '>' + t[1] + '</option>').join('') + '</select></div>' +
       '<div><label>¿Con quién? (servicio)</label><select id="anEsp">' + A.esp.map((e, i) => '<option value="' + i + '"' + (i === iE ? ' selected' : '') + '>' + ICO(e.nombre) + ' ' + esc(e.nombre) + (e.profesional ? ' · ' + esc(e.profesional) : '') + '</option>').join('') + '</select></div>' +
-      '<div><label>Fecha</label><input type="date" id="anFecha" min="' + hoyISO() + '" value="' + (base.fecha && base.fecha >= hoyISO() ? base.fecha : (A.fecha >= hoyISO() ? A.fecha : hoyISO())) + '"><label style="display:flex;gap:6px;align-items:center;text-transform:none;font-weight:400;margin-top:4px"><input type="checkbox" id="anSin" style="width:16px;height:16px"> Todavía sin fecha (el especialista no ha dado fecha)</label></div></div>' +
+      '<div><label>Fecha</label><input type="date" id="anFecha" min="' + hoyISO() + '" value="' + (base.fecha && base.fecha >= hoyISO() ? base.fecha : base.fecha_deseada && base.fecha_deseada >= hoyISO() ? base.fecha_deseada : (A.fecha >= hoyISO() ? A.fecha : hoyISO())) + '"><label style="display:flex;gap:6px;align-items:center;text-transform:none;font-weight:400;margin-top:4px"><input type="checkbox" id="anSin" style="width:16px;height:16px"> Todavía sin fecha (el especialista no ha dado fecha)</label></div></div>' +
       '<label style="margin-top:8px;display:block">Hora</label><div id="anHoras" class="chips"></div><div class="muted" id="anInfo" style="font-size:12.5px;margin-top:4px"></div>' +
-      '<label style="margin-top:8px;display:block">Motivo / nota</label><input id="anMot" value="' + esc(base.motivo || '') + '" placeholder="Ej.: control, primera vez, lectura de exámenes">' +
+      '<label style="margin-top:8px;display:block">Motivo / nota</label><input id="anMot" value="' + esc(base.motivo || '') + '" placeholder="Ej.: control, primera vez, lectura de exámenes">' + (mov ? '<label style="margin-top:8px;display:block">¿Por qué se cambia la cita? (obligatorio)</label><input id="anPq" maxlength="200" placeholder="Ej.: el paciente pidió otra hora">' : sol && /^Antes:/.test(sol.gestion_nota || '') ? '<div class="aviso" style="margin-top:8px">🕘 ' + esc(sol.gestion_nota) + '</div>' : '') +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn" id="anGuardar">' + (mov ? 'Mover cita' : 'Agendar') + '</button><button class="btn sec" id="anCancelar">Cancelar</button></div><div id="anMsg"></div></div>';
     let H = null;
     const horas = async () => { H = null; const e = A.esp[+$('anEsp').value], sin = $('anSin').checked, f = $('anFecha').value, hb = $('anHoras'); $('anFecha').disabled = sin; hb.innerHTML = '';
@@ -117,10 +142,10 @@
       /* v115: si el especialista registró jornada ese día, se usa su hora de inicio y fin; los sábados hasta las 12:00 */
       const { data: J } = await sb.from('esp_jornadas').select('desde,hasta').eq('especialidad', e.nombre).eq('fecha', f).maybeSingle();
       let tramos = J ? [[String(J.desde).slice(0, 5), String(J.hasta).slice(0, 5)]] : e.manana_desde || e.tarde_desde ? [[e.manana_desde, e.manana_hasta], [e.tarde_desde, e.tarde_hasta]] : [['07:00', '17:00']];
-      if (d.getDay() === 6) tramos = tramos.map(([a, b]) => [a, b && mn(b) > mn('12:00') ? '12:00' : b]);
+      if (d.getDay() === 6 && libreSab(J)) tramos = tramos.map(([a, b]) => [a, b && mn(b) > mn('12:00') ? '12:00' : b]);
       const jor = J ? ' Jornada de ese día: ' + String(J.desde).slice(0, 5) + ' a ' + String(J.hasta).slice(0, 5) + '.' : '';
       const libres = []; tramos.forEach(([a, b]) => { if (a && b) for (let m = mn(a); m + (e.minutos_cita || 20) <= mn(b); m += (e.minutos_cita || 20)) libres.push(hm(m)); });
-      const { data } = await sb.from('citas').select('hora,estado,codigo').eq('fecha', f).eq('especialidad', e.nombre); const oc = {}; (data || []).forEach(c => { if (!/CANCEL|REASIGN|NO ASIST/i.test(c.estado) && (!mov || c.codigo !== mov.codigo)) oc[hm(mn(c.hora))] = 1; });
+      const { data } = await sb.from('citas').select('hora,estado,codigo').eq('fecha', f).in('especialidad', juntos(e.nombre)); const oc = {}; (data || []).forEach(c => { if (!/CANCEL|REASIGN|NO ASIST/i.test(c.estado) && (!mov || c.codigo !== mov.codigo)) oc[hm(mn(c.hora))] = 1; });
       let L = libres; if (f === hoyISO()) { const n = new Date(Date.now() - 5 * 3600e3), lim = n.getUTCHours() * 60 + n.getUTCMinutes(); L = L.filter(h => mn(h) >= lim); }
       hb.innerHTML = L.map(h => '<button type="button" class="chip" data-anh="' + h + '"' + (oc[h] ? ' disabled style="opacity:.35;text-decoration:line-through"' : '') + '>' + h + '</button>').join('') || '<span class="muted">Sin horas ese día.</span>';
       hb.querySelectorAll('[data-anh]:not([disabled])').forEach(b => b.onclick = () => { window._agYa = false; H = b.dataset.anh; hb.querySelectorAll('[data-anh]').forEach(x => x.classList.toggle('on', x === b)); });
@@ -147,7 +172,9 @@
       const hora = sin ? 'Por confirmar' : H;
       if (!e) return msg('anMsg', 'Elija el servicio.', 'mal'); if (nom.length < 5) return msg('anMsg', 'Escriba nombre y apellido.', 'mal'); if (doc.length < 4) return msg('anMsg', 'Escriba la cédula.', 'mal'); if (!/^3\d{9}$/.test(cel)) return msg('anMsg', 'El celular es obligatorio: 10 números y empieza por 3.', 'mal');
       if (!sin && !$('anFecha').value) return msg('anMsg', 'Elija la fecha.', 'mal'); if (!sin && !hora) return msg('anMsg', 'Toque una hora libre.', 'mal');
+      const pq = mov && $('anPq') ? $('anPq').value.trim() : ''; if (mov && pq.length < 4) return msg('anMsg', 'Escriba por qué se cambia la cita.', 'mal');
       const campos = { especialidad: e.nombre, profesional: e.profesional || null, fecha: sin ? null : $('anFecha').value, hora, celular: cel || null, tipo_usuario: ETQ2[$('anTipo').value], motivo: $('anMot').value.trim() || null, estado: sin ? 'FECHA PENDIENTE' : 'AGENDADA', seccion: (typeof ACI_MAPA !== 'undefined' && ACI_MAPA[e.nombre]) || (/PSICOL/i.test(e.nombre) ? 'CONSULTA' : 'PROCEDIMIENTOS'), asignada_por: YO.nombre };
+      if (mov) Object.assign(campos, anota(mov, 'Movida: ' + [mov.especialidad, mov.fecha, mov.hora].filter(Boolean).join(' ') + ' → ' + [e.nombre, campos.fecha || 'sin fecha', hora].join(' '), pq));
       if (window._agYa) { campos.asistencia = 'LLEGÓ'; window._agYa = false; }
       $('anGuardar').disabled = true; let error, codigo;
       if (mov || sol) { codigo = (mov || sol).codigo; const ok = await cambiar(mov || sol, Object.assign(campos, mov ? {} : { paciente: nom, documento: doc }), { estado: campos.estado, fecha: campos.fecha, hora, por: YO.nombre }); error = ok ? null : { message: 'no se guardó' }; }
@@ -169,7 +196,7 @@
     box.innerHTML = '<div class="card" style="border-left:6px solid #e0620c"><h3 style="margin:0 0 4px;color:#c46200">📞 Por gestionar (' + L.length + ')</h3><p class="muted" style="margin:0 0 8px">Llame al paciente, acuerde el día y toque «📅 Agendar». Las más antiguas van primero.</p>' +
       '<div class="aviso nar" style="margin:0 0 10px"><b>📌 Norma al confirmar citas de la página y de la asistente:</b><br>1️⃣ Pregunte: <b>«¿La cita es para Anserma, Caldas?»</b> Esta agenda es solo para Anserma. Si es de otra ciudad, toque <b>«🚫 No es de Anserma»</b> (se cancela con ese motivo).<br>2️⃣ Pregunte: <b>«¿En qué horario prefiere la cita: mañana o tarde, y a qué hora?»</b> y agéndela en esa hora libre.</div>' +
       (L.length ? L.map(c => { const cel = String(c.celular || '').replace(/\D/g, '').slice(-10);
-        return '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid #f3e6d6"><div style="flex:1;min-width:220px"><b>' + esc(c.paciente || '') + '</b> ' + chip(c.estado) + '<br><span class="muted" style="font-size:12.5px">' + ICO(c.especialidad || '') + ' ' + esc(c.especialidad || '') + ' · C.C. ' + esc(c.documento || '') + (cel ? ' · ' + cel : '') + (c.motivo ? ' · ' + esc(c.motivo) : '') + ' · ' + esc(c.origen || '') + (c.registrada ? ' · pidió el ' + new Date(c.registrada).toLocaleDateString('es-CO') : '') + (c.gestion ? ' · ' + esc(c.gestion) : '') + '</span></div>' +
+        return '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid #f3e6d6"><div style="flex:1;min-width:220px"><b>' + esc(c.paciente || '') + '</b> ' + chip(c.estado) + '<br><span class="muted" style="font-size:12.5px">' + ICO(c.especialidad || '') + ' ' + esc(c.especialidad || '') + ' · C.C. ' + esc(c.documento || '') + (cel ? ' · ' + cel : '') + (c.motivo ? ' · ' + esc(c.motivo) : '') + ' · ' + esc(c.origen || '') + (c.registrada ? ' · pidió el ' + new Date(c.registrada).toLocaleDateString('es-CO') : '') + (c.gestion ? ' · ' + esc(c.gestion) : '') + (/^Antes:/.test(c.gestion_nota || '') ? '<br><b style="color:#1c5d93">🕘 ' + esc(c.gestion_nota) + '</b>' : '') + '</span></div>' +
           '<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn peq" data-agp="' + c.codigo + '">📅 Agendar</button>' + (cel ? '<a class="btn sec peq" href="tel:' + cel + '">📞 Llamar</a><a class="btn sec peq" target="_blank" rel="noopener" href="https://wa.me/57' + cel + '">WhatsApp</a>' : '') + '<button class="btn sec peq" data-agn="' + c.codigo + '">📝 Nota</button><button class="btn sec peq" data-agx="' + c.codigo + '" style="color:#c0392b">🚫 No es de Anserma</button></div></div>'; }).join('') : '<p class="muted" style="margin:0">No hay solicitudes pendientes. 🎉</p>') + '</div>';
     box.querySelectorAll('[data-agp]').forEach(b => b.onclick = () => form(L.find(x => x.codigo === b.dataset.agp)));
     box.querySelectorAll('[data-agx]').forEach(b => b.onclick = async () => { const c = L.find(x => x.codigo === b.dataset.agx); if (!confirm('¿Cancelar la solicitud de ' + c.paciente + ' porque la cita no es para Anserma, Caldas?')) return;
@@ -188,13 +215,13 @@
     A.fecha = fecha; A.filtro = ES[0].nombre;
     const pintar = async () => {
       if (!document.body.contains(box)) { A.embed = null; return; }
-      const { data } = await sb.from('citas').select('*').eq('fecha', fecha).in('especialidad', ES.map(e => e.nombre));
+      const PAR = [...new Set(ES.flatMap(e => juntos(e.nombre)))], [{ data: todas }, { data: JJ }] = await Promise.all([sb.from('citas').select('*').eq('fecha', fecha).in('especialidad', PAR), sb.from('esp_jornadas').select('especialidad,desde,hasta').eq('fecha', fecha)]), data = (todas || []).filter(c => ES.some(e => e.nombre === c.especialidad));
       const L = (data || []).filter(c => !/REASIGN/i.test(c.estado)).sort((a, b) => mn(a.hora) - mn(b.hora));
       const hoy = fecha === hoyISO(), d = new Date(fecha + 'T12:00:00');
-      const libres = e => { const tr = e.manana_desde || e.tarde_desde ? [[e.manana_desde, e.manana_hasta], [e.tarde_desde, e.tarde_hasta]] : [['07:00', '17:00']], paso = e.minutos_cita || 20, oc = {}, out = [];
-        L.filter(c => c.especialidad === e.nombre && !/CANCEL|NO ASIST/.test(c.estado)).forEach(c => { oc[hm(mn(c.hora))] = 1; });
+      const libres = e => { const J = (JJ || []).find(j => j.especialidad === e.nombre), tr = J ? [[J.desde, J.hasta]] : e.manana_desde || e.tarde_desde ? [[e.manana_desde, e.manana_hasta], [e.tarde_desde, e.tarde_hasta]] : [['07:00', '17:00']], paso = e.minutos_cita || 20, oc = {}, out = [];
+        (todas || []).filter(c => juntos(e.nombre).includes(c.especialidad) && !/CANCEL|NO ASIST|REASIGN/.test(c.estado)).forEach(c => { oc[hm(mn(c.hora))] = 1; });
         const ya = new Date(Date.now() - 5 * 3600e3), ahora = ya.getUTCHours() * 60 + ya.getUTCMinutes();
-        tr.forEach(([a, b]) => { if (!a || !b) return; let fin = mn(b); if (d.getDay() === 6) fin = Math.min(fin, mn('12:00')); if (d.getDay() === 0) return;
+        tr.forEach(([a, b]) => { if (!a || !b) return; let fin = mn(b); if (d.getDay() === 6 && !J) fin = Math.min(fin, mn('12:00')); if (d.getDay() === 0) return;
           for (let t = mn(a); t + paso <= fin; t += paso) { const h = hm(t); if (!oc[h] && !(hoy && t < ahora - 10) && !out.includes(h)) out.push(h); } });
         return out; };
       box.innerHTML = '<div class="card" style="border-left:6px solid #1c5d93;padding:12px 14px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><h3 style="margin:0;color:#1c5d93">🗓️ Agenda ' + (hoy ? 'de hoy' : 'del día') + '</h3>' +

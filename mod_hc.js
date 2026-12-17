@@ -19,24 +19,28 @@
     const { data } = await sb.from('personal').select('especialidad,rol').eq('id', p.id).maybeSingle();
     H.esp = (data && data.especialidad) || (data && data.rol === 'MEDICO' ? 'Medicina general' : null); return H.esp;
   }
+  /* v166 · un médico puede tener varias especialidades (p. ej. otorrino y medicina laboral): la historia sale de la cita */
+  async function misEsps() { const p = quien(), una = await miEspecialidad(); if (!p.id) return una ? [una] : []; if (H.espsId === p.id && H.esps) return H.esps; const { data } = await sb.from('personal').select('especialidades').eq('id', p.id).maybeSingle().then(x => x, () => ({})); H.espsId = p.id; return H.esps = [...new Set([una].concat((data && data.especialidades) || []).filter(Boolean))]; }
+  window.hcMisEsps = misEsps;
+  const escogeEsp = (E, t) => E.length < 2 ? Promise.resolve(E[0]) : new Promise(ok => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;background:#05221ccc;z-index:9000;display:grid;place-items:center;padding:14px'; d.innerHTML = '<div class="card" role="dialog" aria-modal="true" aria-label="Escoger la historia" style="max-width:430px;width:100%;margin:0"><h3 style="margin:0 0 10px;color:var(--v)">' + t + '</h3>' + E.map((x, i) => '<button class="btn" data-i="' + i + '" style="display:block;width:100%;margin:6px 0;font-size:17px;padding:13px">' + window.HCF.de(x).i + ' ' + esc(x) + '</button>').join('') + '<button class="btn sec" data-x style="margin-top:6px">Cancelar</button></div>'; document.body.appendChild(d); d.querySelector('[data-x]').onclick = () => { d.remove(); ok(null); }; d.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { d.remove(); ok(E[+b.dataset.i]); }); });
   function pantalla(html) { const sec = $('t-cuadros'); if (sec.classList.contains('oculto')) irA('cuadros'); window.scrollTo(0, 0); document.body.classList.add('fuera-cuadros'); sec.innerHTML = html; return sec; }
 
   /* ───── Lista de pacientes del día ───── */
   async function lista() {
-    const esp = await miEspecialidad(); H.fecha = H.fecha || hoyISO();
-    if (H.fecha === hoyISO() && esp) { const { data } = await sb.from('citas').select('fecha,estado').eq('especialidad', esp).gte('fecha', hoyISO()).order('fecha').limit(100); const fs = (data || []).filter(c => !/CANCEL|REASIGN/i.test(c.estado)).map(c => c.fecha); if (fs.length && !fs.includes(hoyISO())) H.fecha = fs[0]; }
+    const E = await misEsps(), esp = E[0]; H.fecha = H.fecha || hoyISO();
+    if (H.fecha === hoyISO() && esp) { const { data } = await sb.from('citas').select('fecha,estado').in('especialidad', E).gte('fecha', hoyISO()).order('fecha').limit(100); const fs = (data || []).filter(c => !/CANCEL|REASIGN/i.test(c.estado)).map(c => c.fecha); if (fs.length && !fs.includes(hoyISO())) H.fecha = fs[0]; }
     const f = H.fecha, mover = n => { const d = new Date(f + 'T12:00:00'); d.setDate(d.getDate() + n); H.fecha = d.toISOString().slice(0, 10); lista(); };
-    pantalla('<div class="cz-hero"><div style="font-size:40px">🩺</div><div><h2>Mis pacientes · ' + esc(esp || 'Consulta') + '</h2><p>Toque «Historia» y dicte: la IA escribe por usted. Usted revisa y firma.</p></div><button class="cz-salir" id="czVolver">⬅ Mis cuadros</button></div>' +
+    pantalla('<div class="cz-hero"><div style="font-size:40px">🩺</div><div><h2>Mis pacientes · ' + esc(E.join(' y ') || 'Consulta') + '</h2><p>Toque «Historia» y dicte: la IA escribe por usted. Usted revisa y firma.</p></div><button class="cz-salir" id="czVolver">⬅ Mis cuadros</button></div>' +
       '<div class="card" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn sec peq" id="hcAnt">◀</button><input type="date" id="hcF" value="' + f + '" style="max-width:170px"><button class="btn sec peq" id="hcSig">▶</button><button class="btn sec peq" id="hcHoy">Hoy</button><b style="text-transform:capitalize;color:var(--v)">' + esc(fTxt(f)) + '</b>' +
       '<span style="margin-left:auto;display:flex;gap:6px"><input id="hcDoc" placeholder="Cédula (paciente sin cita)" style="max-width:210px"><button class="btn sec" id="hcBus">Abrir historia</button></span>' + (esp ? '<button class="btn sec" id="hcPrac">🎓 Practicar con un ejemplo</button>' : '') + '</div><div id="hcBox"><div class="card"><p class="muted">Cargando…</p></div></div>');
-    if ($('hcPrac')) $('hcPrac').onclick = () => window.hcDemo(esp); $('czVolver').onclick = () => irA('cuadros'); $('hcAnt').onclick = () => mover(-1); $('hcSig').onclick = () => mover(1); $('hcHoy').onclick = () => { H.fecha = hoyISO(); lista(); }; $('hcF').onchange = e => { if (e.target.value) { H.fecha = e.target.value; lista(); } };
-    $('hcBus').onclick = () => { const d = $('hcDoc').value.replace(/\D/g, ''); if (d.length < 5) return toast('Escriba la cédula'); H.aCuadros = false; abrir({ documento: d }); };
-    let q = sb.from('citas').select('*').eq('fecha', f).order('hora'); if (esp) q = q.eq('especialidad', esp);
-    const { data } = await q; const L = (data || []).filter(c => !/CANCEL|REASIGN/i.test(c.estado));
+    if ($('hcPrac')) $('hcPrac').onclick = async () => { const x = await escogeEsp(E, '🎓 ¿Cuál historia quiere practicar?'); if (x) window.hcDemo(x); }; $('czVolver').onclick = () => irA('cuadros'); $('hcAnt').onclick = () => mover(-1); $('hcSig').onclick = () => mover(1); $('hcHoy').onclick = () => { H.fecha = hoyISO(); lista(); }; $('hcF').onchange = e => { if (e.target.value) { H.fecha = e.target.value; lista(); } };
+    $('hcBus').onclick = async () => { const d = $('hcDoc').value.replace(/\D/g, ''); if (d.length < 5) return toast('Escriba la cédula'); const x = await escogeEsp(E, '¿Cuál historia va a abrir?'); if (E.length > 1 && !x) return; H.aCuadros = false; abrir({ documento: d, especialidad: x }); };
+    let q = sb.from('citas').select('*').eq('fecha', f).order('hora'); if (esp) q = q.in('especialidad', E);
+    const { data } = await q; const L = (data || []).filter(c => !/CANCEL|REASIGN/i.test(c.estado)).sort((a, b) => minDe(a.hora) - minDe(b.hora));
     const cods = L.map(c => c.codigo), { data: hs } = cods.length ? await sb.from('historias').select('id,cita_codigo,estado').in('cita_codigo', cods) : { data: [] };
     const est = c => { const h = (hs || []).find(x => x.cita_codigo === c.codigo); return h ? (h.estado === 'FIRMADA' ? '<span class="chip on" style="background:#0f6f5c;color:#fff">✍️ Firmada</span>' : '<span class="chip" style="background:#fff4e0;color:#c46200">📝 En borrador</span>') : ''; };
     $('hcBox').innerHTML = '<div class="card"><h3 style="margin:0 0 6px;color:var(--v)">' + L.length + ' paciente' + (L.length === 1 ? '' : 's') + '</h3>' + (L.length ? L.map(c =>
-      '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:9px 0;border-top:1px solid #eef3f1"><b style="min-width:84px;color:#1d3a33">' + esc(c.hora || '') + '</b><div style="flex:1;min-width:200px"><b>' + esc(c.paciente || '') + '</b> ' + est(c) + (c.asistencia === 'LLEGÓ' ? ' <span class="chip" style="background:#efe6fb;color:#6a3fb0">🚪 En sala</span>' : '') + (c.estado === 'ATENDIDA' ? ' <span class="chip" style="background:#e2f5ee;color:#0f6f5c">💵 Cobrada</span>' : '') +
+      '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:9px 0;border-top:1px solid #eef3f1"><b style="min-width:84px;color:#1d3a33">' + esc(c.hora || '') + '</b><div style="flex:1;min-width:200px"><b>' + esc(c.paciente || '') + '</b> ' + (E.length > 1 ? chEsp(c.especialidad) + ' ' : '') + est(c) + (c.asistencia === 'LLEGÓ' ? ' <span class="chip" style="background:#efe6fb;color:#6a3fb0">🚪 En sala</span>' : '') + (c.estado === 'ATENDIDA' ? ' <span class="chip" style="background:#e2f5ee;color:#0f6f5c">💵 Cobrada</span>' : '') +
       '<br><span class="muted" style="font-size:12.5px">C.C. ' + esc(c.documento || '') + ' · ' + esc(c.tipo_usuario || '') + (c.motivo ? ' · ' + esc(c.motivo) : '') + '</span></div><button class="btn" data-hc="' + esc(c.codigo) + '">📝 Historia</button></div>').join('') : '<p class="muted" style="margin:0">No hay pacientes agendados este día.</p>') + '</div>';
     $('hcBox').querySelectorAll('[data-hc]').forEach(b => b.onclick = () => { H.aCuadros = false; abrir(L.find(c => c.codigo === b.dataset.hc)); });
   }
@@ -50,12 +54,12 @@
     /* En la ficha el sexo va con código RIPS (M = Mujer, H = Hombre): aquí se escribe completo para que nadie lea «M» como masculino */
     H.pac.sexo = { M: 'Femenino', H: 'Masculino', I: 'Indeterminado' }[H.pac.sexo] || H.pac.sexo || ''; H.pac.eapb = H.pac.eps || H.pac.eapb || '';
     const todas = prev.data || [];
-    H.h = (H.cita && todas.find(h => h.cita_codigo === H.cita.codigo)) || todas.find(h => h.estado === 'BORRADOR' && h.profesional_id === YO.id && new Date(h.creado).toLocaleDateString('en-CA') === hoyISO() && (!H.cita || !h.cita_codigo)) || null;
+    H.h = (H.cita && todas.find(h => h.cita_codigo === H.cita.codigo)) || todas.find(h => h.estado === 'BORRADOR' && h.profesional_id === YO.id && new Date(h.creado).toLocaleDateString('en-CA') === hoyISO() && (!H.cita || !h.cita_codigo) && (!cita.especialidad || !h.especialidad || h.especialidad === cita.especialidad)) || null;
     H.previas = todas.filter(h => h.estado === 'FIRMADA' && (!H.h || h.id !== H.h.id));
     if (cita.hid) H.h = todas.find(h => h.id === cita.hid) || H.h;
-    if (!H.h) { const es = (H.cita && H.cita.especialidad) || H.esp || ''; if (window.HCF && !(await window.HCF.activas()).includes(es)) return toast('🔒 La historia clínica de ' + (es || 'esta especialidad') + ' todavía no está habilitada.', 6000); H.h = { contenido: vacio(), transcripcion: '', estado: 'BORRADOR' }; }
+    if (!H.h) { const es = (H.cita && H.cita.especialidad) || cita.especialidad || H.esp || ''; if (window.HCF && !(await window.HCF.activas()).includes(es)) return toast('🔒 La historia clínica de ' + (es || 'esta especialidad') + ' todavía no está habilitada.', 6000); H.h = { contenido: vacio(), transcripcion: '', estado: 'BORRADOR' }; }
     H.h.contenido = Object.assign(vacio(), H.h.contenido || {});
-    H.h.especialidad = H.h.especialidad || (H.cita && H.cita.especialidad) || H.esp || ''; /* el formato sale de la especialidad de la cita */
+    H.h.especialidad = H.h.especialidad || (H.cita && H.cita.especialidad) || cita.especialidad || H.esp || ''; /* el formato sale de la especialidad de la cita */
     if (window.HCF && H.h.estado !== 'FIRMADA') window.HCF.iniciar(H.h.contenido, H.h.especialidad, /control|seguimiento/i.test((H.cita && (H.cita.motivo + ' ' + (H.cita.servicio || ''))) || '') || H.previas.some(x => x.especialidad === H.h.especialidad));
     H.enviado = (H.h.transcripcion || '').length;
     pintar();
@@ -265,12 +269,13 @@
   const pes = v => '$' + Math.round(Number(v) || 0).toLocaleString('es-CO');
   const h12 = t => { const x = String(t || ''); if (/m\.?$/i.test(x.trim())) return x; const m = x.match(/(\d{1,2}):(\d{2})/); if (!m) return x; let h = +m[1]; const ap = h >= 12 ? 'p. m.' : 'a. m.'; if (h > 12) h -= 12; if (h === 0) h = 12; return h + ':' + m[2] + ' ' + ap; };
   const minDe = t => { const x = String(t || '').toLowerCase(), m = x.match(/(\d{1,2}):(\d{2})/); if (!m) return 9999; let h = +m[1]; if (/p\.?\s*m/.test(x) && h < 12) h += 12; return h * 60 + (+m[2]); };
+  const chEsp = x => { const f = window.HCF.de(x); return '<span class="chip" style="background:' + f.col + '1c;color:' + f.col + ';font-weight:700">' + f.i + ' ' + esc(x) + '</span>'; };
   window.hcMiDia = async function () {
-    const esp = await miEspecialidad(), hoy = hoyISO(), sec = (typeof ACI_MAPA !== 'undefined' && ACI_MAPA[esp]) || '';
-    const [cf, jf] = await Promise.all([sb.from('citas').select('fecha,estado').eq('especialidad', esp || '-').gte('fecha', hoy).order('fecha').limit(200), sb.from('esp_jornadas').select('*').eq('especialidad', esp || '-').gte('fecha', hoy).order('fecha')]);
+    const E = await misEsps(), esp = E[0], EQ = E.length ? E : ['-'], hoy = hoyISO(), secs = typeof ACI_MAPA !== 'undefined' ? E.map(x => ACI_MAPA[x]).filter(Boolean) : [], sec = secs[0] || '';
+    const [cf, jf] = await Promise.all([sb.from('citas').select('fecha,estado').in('especialidad', EQ).gte('fecha', hoy).order('fecha').limit(200), sb.from('esp_jornadas').select('*').in('especialidad', EQ).gte('fecha', hoy).order('fecha')]);
     const fechas = [...new Set((cf.data || []).filter(c => !/CANCEL|REASIGN/i.test(c.estado)).map(c => c.fecha).concat((jf.data || []).map(j => j.fecha)))].sort();
     const f = fechas.includes(hoy) || (window.hgEs && window.hgEs(esp)) ? hoy : (fechas[0] || hoy), esHoy = f === hoy, J = (jf.data || []).find(j => j.fecha === f);
-    const { data } = await sb.from('citas').select('*').eq('fecha', f).eq('especialidad', esp || '-');
+    const { data } = await sb.from('citas').select('*').eq('fecha', f).in('especialidad', EQ);
     const L = (data || []).filter(c => !/CANCEL|REASIGN/i.test(c.estado)).sort((a, b) => minDe(a.hora) - minDe(b.hora));
     const MG = !!(window.hgEs && window.hgEs(esp));
     /* v151 · medicina general: también los que llegaron sin cita y ya pasaron por atención al usuario */
@@ -291,7 +296,7 @@
       const pago = c.estado === 'ATENDIDA' || !!a; H.pagado = H.pagado || {}; H.pagado[c.codigo] = pago;
       const btn = h && h.estado === 'FIRMADA' ? ['✍️ Firmada · ver', 'btn sec'] : h ? ['📝 Continuar historia', 'btn'] : pago ? ['📝 Iniciar historia clínica', 'btn'] : ['🔒 Falta pasar por atención al usuario', 'btn sec'];
       return '<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:10px 4px;border-top:1px solid #eef3f1;' + (llego || !esHoy ? '' : 'opacity:.75') + '"><b style="min-width:86px;color:#1d3a33">' + esc(h12(c.hora)) + '</b>' +
-        '<div style="flex:1;min-width:210px"><b style="font-size:16px">' + esc(c.paciente || '') + '</b><br><span class="muted" style="font-size:12.5px">C.C. ' + esc(c.documento || '') + ' · ' + est + (c.motivo ? ' · ' + esc(String(c.motivo).replace(/^WhatsApp IA · /, '').slice(0, 60)) : '') + '</span></div>' +
+        '<div style="flex:1;min-width:210px"><b style="font-size:16px">' + esc(c.paciente || '') + '</b>' + (E.length > 1 ? ' ' + chEsp(c.especialidad) : '') + '<br><span class="muted" style="font-size:12.5px">C.C. ' + esc(c.documento || '') + ' · ' + est + (c.motivo ? ' · ' + esc(String(c.motivo).replace(/^WhatsApp IA · /, '').slice(0, 60)) : '') + '</span></div>' +
         '<span class="chip" style="background:' + tc[0] + ';color:' + tc[1] + ';font-weight:700">' + esc(/TTP/i.test(tipo) ? 'TTP' : /CONVEN/i.test(tipo) ? 'Convenio' : 'Particular') + '</span>' +
         (MG ? '' : '<div style="min-width:150px;text-align:right"><span class="muted" style="font-size:12px">Tu liquidación</span><br>' + liq + '</div>') +
         (pago && !c.sinCita && !(h && h.estado === 'FIRMADA') && c.estado !== 'NO ASISTIÓ' ? '<button class="btn sec" style="border-color:#e0620c;color:#c46200" onclick="window.hcLlamar(\'' + esc(c.codigo) + '\')">📢 Llamar</button>' : '') +
@@ -303,15 +308,15 @@
     if (MG && window.hgDia) return lista + await window.hgDia(quien()).catch(x => '<div class="aviso nar">' + esc(x.message) + '</div>');
     /* Mi liquidación del mes */
     const ini = hoy.slice(0, 8) + '01';
-    const { data: AT } = sec ? await sb.from('atenciones').select('fecha,paciente,tipo_usuario,liq_esp,liq_esp_pendiente,estado').eq('seccion', sec).gte('fecha', ini).neq('estado', 'ANULADA').order('fecha') : { data: [] };
+    const { data: AT } = sec ? await sb.from('atenciones').select('fecha,paciente,tipo_usuario,liq_esp,liq_esp_pendiente,estado').in('seccion', secs).gte('fecha', ini).neq('estado', 'ANULADA').order('fecha') : { data: [] };
     let mes = 0, pend = 0; const porDia = {};
     (AT || []).forEach(a => { const v = (Array.isArray(a.liq_esp) ? a.liq_esp : []).reduce((x, y) => x + (Number(y.liquida) || 0), 0); if (a.liq_esp_pendiente) pend++; mes += v; (porDia[a.fecha] = porDia[a.fecha] || { n: 0, v: 0 }); porDia[a.fecha].n++; porDia[a.fecha].v += v; });
     const mesTxt = new Date(hoy + 'T12:00:00').toLocaleDateString('es-CO', { month: 'long', year: 'numeric' });
     const liqCard = '<div class="card" style="margin:0"><h3 style="margin:0 0 6px;color:var(--v);text-transform:none">💵 Mi liquidación · ' + esc(mesTxt) + '</h3><div style="font-size:30px;font-weight:800;color:#0f6f5c">' + pes(mes) + '</div><div class="muted">' + (AT || []).length + ' paciente' + ((AT || []).length === 1 ? '' : 's') + ' atendido' + ((AT || []).length === 1 ? '' : 's') + (pend ? ' · <span style="color:#c46200">' + pend + ' por definir</span>' : '') + '</div>' +
       (Object.keys(porDia).length ? '<table style="width:100%;margin-top:8px;font-size:13px"><tr><th style="text-align:left">Día</th><th>Pacientes</th><th style="text-align:right">Valor</th></tr>' + Object.keys(porDia).map(d => '<tr><td>' + esc(fTxt(d)) + '</td><td style="text-align:center">' + porDia[d].n + '</td><td style="text-align:right">' + pes(porDia[d].v) + '</td></tr>').join('') + '</table>' : '<p class="muted" style="margin:6px 0 0">Aquí verás lo que se te liquida por cada jornada.</p>') +
-      '<p class="muted" style="font-size:11.5px;margin:6px 0 0">Consulta particular o convenio $120.000 · TTP $75.000 · control particular o convenio $99.200 · TTP $49.600.</p></div>';
+      '<p class="muted" style="font-size:11.5px;margin:6px 0 0">Consulta particular o convenio $120.000 · TTP $75.000 · control particular o convenio $99.200 · TTP $49.600.' + (E.includes('Otorrinolaringología') ? ' Nasolaringoscopia $250.000.' : '') + (E.includes('Medicina laboral') ? ' Examen laboral $30.000.' : '') + '</p></div>';
     /* Mi próxima agenda */
-    const prox = (jf.data || []).filter(j => j.fecha > hoy || (j.fecha === hoy));
+    const prox = (jf.data || []).filter((j, i, X) => X.findIndex(x => x.fecha === j.fecha) === i);
     const agCard = '<div class="card" style="margin:0"><h3 style="margin:0 0 6px;color:var(--v);text-transform:none">📅 Mi próxima agenda</h3>' +
       (prox.length ? prox.map(j => '<div style="padding:4px 0;border-bottom:1px dashed #cfe7e2"><b style="text-transform:capitalize">' + esc(fTxt(j.fecha)) + '</b> · ' + esc(h12(String(j.desde).slice(0, 5))) + ' a ' + esc(h12(String(j.hasta).slice(0, 5))) + '</div>').join('') : '<p class="muted" style="margin:0">Sin fechas registradas.</p>') +
       '<p style="margin:10px 0 4px;font-weight:700">¿Cuándo vuelves?</p><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px"><div><label style="font-size:12px">Fecha</label><input type="date" id="hcJF" min="' + hoy + '"></div><div><label style="font-size:12px">Desde</label><input type="time" id="hcJD" value="08:00" step="1200"></div><div><label style="font-size:12px">Hasta</label><input type="time" id="hcJH" value="17:00" step="1200"></div></div>' +
@@ -319,14 +324,14 @@
     return lista + '<div style="grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px">' + liqCard + agCard + '</div>';
   };
   window.hcLlamar = async function (cod) {
-    const c = H.miDia && H.miDia[cod]; if (!c) return; const esp = await miEspecialidad(), sec = (typeof ACI_MAPA !== 'undefined' && ACI_MAPA[esp]) || c.seccion || '';
+    const c = H.miDia && H.miDia[cod]; if (!c) return; const esp = await miEspecialidad(), sec = (typeof ACI_MAPA !== 'undefined' && ACI_MAPA[c.especialidad || esp]) || c.seccion || '';
     const { error } = await sb.rpc('llamar_paciente', { p_cita: cod, p_documento: c.documento || '', p_seccion: sec, p_consultorio: 'Consultorio de ' + (esp || 'especialista') });
     if (error) return toast('No se pudo llamar: ' + error.message, 6000);
     toast('📢 Se avisó en recepción: ' + (c.paciente || '') + ' pase al consultorio.', 5000);
   };
   window.hcJornada = async function () {
     const f = $('hcJF').value, d = $('hcJD').value, h = $('hcJH').value; if (!f) return toast('Escoja la fecha en que vuelve.');
-    const { error } = await sb.rpc('esp_jornada_guardar', { p_fecha: f, p_desde: d, p_hasta: h, p_especialidad: await miEspecialidad() });
+    let error = null; for (const x of await misEsps()) { const r = await sb.rpc('esp_jornada_guardar', { p_fecha: f, p_desde: d, p_hasta: h, p_especialidad: x }); if (r.error) { error = r.error; break; } }
     if (error) return toast('No se pudo registrar: ' + error.message);
     toast('✅ Jornada registrada: ' + fTxt(f) + '. Ya se puede agendar.'); irA('cuadros');
   };
