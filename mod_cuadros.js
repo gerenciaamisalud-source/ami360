@@ -951,7 +951,12 @@
     const esRef = u => /\b\d+\s*(?:A|-)\s*\d+\s*(?:ANOS|MESES|DIAS|SEMANAS)\b|\bADULTOS?\b|\bEMBARAZO\b|\bTRIMESTRE\b|\bNINOS?\b|\bRECIEN NACID|\bHOMBRES?\b|\bMUJERES?\b|\bFASE\b|MENOPAUS|\bNEONATOS?\b|\bLACTANTES?\b|\bVALORES? DE REFERENCIA\b|^MIN\b|\bDESEABLE\b|\bLIMITROFE\b|\bRIESGO\b|\bOPTIMO\b/.test(u);
     /* v159: direcciones, teléfonos, fechas de impresión y número de orden no son resultados */
     const esMembrete = u => /\b(CRA|CRR?|CARRERA|CALLE|CLL|AVENIDA|TELS?|TELEFONOS?|CEL|CELULAR|WHATSAPP|NIT|DIRECCION|SEDE|ORDEN|HISTORIA)\b\.?\s*[:#]?\s*(?:N[O°º]?\.?\s*)?\(?\d/.test(u) || /@|WWW\.|\bNO\.\s*\d+\s*-\s*\d+/.test(u);
-    lineas.forEach(l => { const u = sinTilde(l); let m, v; if (esRef(u) || esMembrete(u) || /(?:^|\s)\.\s+\d+(?:[.,]\d+)?\s*(?:-|–)\s*\d/.test(u)) return;
+    /* v165: rangos según la hora de la toma («8:00 AM - 10:00 AM: 6 - 48»): se comparan con el resultado que está unos renglones arriba */
+    const esHora = u => /\b\d{1,2}(?::\d{2})?\s*[AP]\.?\s?M\b/.test(u); let sueltoV = null;
+    lineas.forEach((l, i) => { const u = sinTilde(l).replace(/\b\d{1,2}\/\d{1,2}\/\d{2,4}(?:\s+\d{1,2}:\d{2}(?::\d{2})?)?|\b\d{4}-\d{2}-\d{2}(?:\s+\d{1,2}:\d{2})?/g, ' '); if (esMembrete(u)) return;
+      if (esHora(u)) { const r = u.match(/(\d+(?:[.,]\d+)?)\s*(?:-|–)\s*(\d+(?:[.,]\d+)?)\s*$/); if (r && sueltoV && i - sueltoV.i <= 7) { const lo = num2(r[1]), hi = num2(r[2]), fu = hi > lo && (sueltoV.v < lo || sueltoV.v > hi), t = (sueltoV.l + ' · referencia ' + l).slice(0, 160); valores.push({ linea: t, valor: sueltoV.v, rango: lo + ' - ' + hi, fuera: fu }); if (fu) fuera.push(t); } return; }
+      const q = u.match(/[A-Z]{3,}.*?\s(\d+(?:[.,]\d+)?)\s*(?:[PNMU]?G\/[MD]?L|[UM]*UI\/M?L|MG\/DL|NMOL\/L|PMOL\/L|U\/L)\b/); if (q && !/\d\s*(?:-|–)\s*\d/.test(u)) sueltoV = { v: num2(q[1]), i, l }; });
+    lineas.forEach(l => { const u = sinTilde(l); let m, v; if (esHora(u) || esRef(u) || esMembrete(u) || /(?:^|\s)\.\s+\d+(?:[.,]\d+)?\s*(?:-|–)\s*\d/.test(u)) return;
       if ((m = u.match(/(?:^|\s)(\d+(?:[.,]\d+)?)\s*(?:-|–|\bA\b)\s*(\d+(?:[.,]\d+)?)\b(?!.*\d+(?:[.,]\d+)?\s*(?:-|–)\s*\d)/))) { const lo = num2(m[1]), hi = num2(m[2]); v = ultimo(u.slice(0, m.index));
         if (isFinite(v) && isFinite(lo) && isFinite(hi) && hi > lo) { const fu = v < lo || v > hi; valores.push({ linea: l.slice(0, 120), valor: v, rango: lo + ' - ' + hi, fuera: fu }); if (fu) fuera.push(l.slice(0, 120)); } }
       else if ((m = u.match(/(?:<|MENOR DE|HASTA)\s*(\d+(?:[.,]\d+)?)/))) { const hi = num2(m[1]); v = ultimo(u.slice(0, m.index)); if (isFinite(v) && isFinite(hi)) { const fu = v >= hi; valores.push({ linea: l.slice(0, 120), valor: v, rango: '< ' + hi, fuera: fu }); if (fu) fuera.push(l.slice(0, 120)); } }
