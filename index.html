@@ -264,7 +264,7 @@ body:has(#login:not(.oculto)) #login.lg2{position:relative;z-index:2}
   <button class="btn" id="bEntrar">Entrar</button>
   <button class="btn oculto" id="bCrear">Activar mi clave y entrar</button>
   <button type="button" class="lg-primera" id="bPrimera">🔑 Primera vez: activar mi clave</button>
-  <button type="button" class="lg-primera" id="bEnlace" style="margin-top:8px">✉️ No recuerdo mi clave: entrar solo con mi correo</button>
+  <button type="button" class="lg-primera oculto" id="bEnlace" style="margin-top:8px">✉️ No recuerdo mi clave: entrar solo con mi correo</button>
   <div id="lMsg"></div></div>
   <div class="lg-pie">Su clave es personal. AMI SALUD nunca se la pedirá por WhatsApp.<br><a href="https://amisaludips.com/acceso/">← Volver a amisaludips.com</a></div>
 </section>
@@ -764,7 +764,7 @@ $('bCrear').onclick = async () => {
   if ($('lClave2') && $('lClave2').value !== password) return msg('lMsg', 'Las dos claves no coinciden. Escríbalas otra vez.', 'mal');
   if (!email || password.length < 8) return msg('lMsg', 'Escriba su correo y una clave de mínimo 8 caracteres.', 'mal');
   const { error } = await sb.auth.signUp({ email, password });
-  if (error) return msg('lMsg', /already registered/i.test(error.message) ? 'Ese correo ya tiene clave. Toque «← Ya tengo clave: entrar». Si no la recuerda, use «Entrar solo con mi correo».' : 'No se pudo crear: ' + error.message, 'mal');
+  if (error) return msg('lMsg', /already registered/i.test(error.message) ? 'Ese correo ya tiene clave. Toque «← Ya tengo clave: entrar». Si no la recuerda, pídale a gerencia que se la reinicie.' : 'No se pudo crear: ' + error.message, 'mal');
   const r = await sb.auth.signInWithPassword({ email, password });
   if (r.error) return msg('lMsg', 'Cuenta creada. Si le llegó un correo de confirmación, ábralo y luego entre.', 'ok');
   iniciar();
