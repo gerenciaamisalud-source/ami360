@@ -103,7 +103,7 @@
     const v = $('taDlg'); if (v) v.remove(); t = t || {};
     document.body.insertAdjacentHTML('beforeend', '<div id="taDlg" class="tam"><div class="card"><h3 style="margin:0 0 8px;color:var(--v)">' + (t.id ? 'Editar tarea' : '+ Nueva tarea') + '</h3>' +
       '<label>Título</label><input id="tfT" maxlength="160" value="' + esc(t.titulo || '') + '"><label>Descripción</label><textarea id="tfD" rows="3" maxlength="3000" style="width:100%">' + esc(t.descripcion || '') + '</textarea>' +
-      '<div class="grid g3"><div><label>Responsable</label><select id="tfR">' + T.P.map(p => '<option value="' + p.id + '"' + (t.responsable_id === p.id ? ' selected' : '') + '>' + esc(p.nombre) + '</option>').join('') + '</select></div>' +
+      '<div class="grid g3"><div><label>Responsable</label><select id="tfR">' + (t.id ? '' : '<option value="">— Escoja a quién —</option>') + T.P.map(p => '<option value="' + p.id + '"' + (t.responsable_id === p.id ? ' selected' : '') + '>' + esc(p.nombre) + '</option>').join('') + '</select></div>' +
       '<div><label>Prioridad</label><select id="tfP">' + ['BAJA', 'MEDIA', 'ALTA', 'URGENTE'].map(x => '<option' + ((t.prioridad || 'MEDIA') === x ? ' selected' : '') + '>' + x + '</option>').join('') + '</select></div>' +
       '<div><label>Fecha límite</label><input type="date" id="tfF" value="' + (t.fecha_limite || '') + '"></div></div><div id="tfMsg"></div>' +
       '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">' + (t.id ? '<button class="btn sec" id="tfDel" style="margin-right:auto">Cancelar tarea</button>' : '') + '<button class="btn sec" id="tfNo">Cerrar</button><button class="btn" id="tfOk">Guardar</button></div></div></div>');
@@ -111,7 +111,7 @@
     if ($('tfDel')) $('tfDel').onclick = async () => { if (!confirm('¿Cancelar esta tarea? Queda en el historial como cancelada.')) return; const { error } = await sb.rpc('tarea_actualizar', { p_id: t.id, p_estado: 'CANCELADA', p_evidencia: null }); if (error) return toast(error.message); $('taDlg').remove(); await cargar(); pintar(); };
     $('tfOk').onclick = async () => {
       const ti = $('tfT').value.trim(); if (ti.length < 3) return toast('Escriba el título.');
-      const rid = +$('tfR').value, rp = T.P.find(p => p.id === rid);
+      const rid = +$('tfR').value, rp = T.P.find(p => p.id === rid); if (!rp) return toast('Escoja a quién le asigna la tarea.');
       const fila = { titulo: ti, descripcion: $('tfD').value.trim() || null, responsable_id: rid, responsable: rp ? rp.nombre : '', prioridad: $('tfP').value, fecha_limite: $('tfF').value || null, actualizado: new Date().toISOString() };
       $('tfOk').disabled = true;
       const r = t.id ? await sb.from('tareas').update(fila).eq('id', t.id) : await sb.from('tareas').insert(Object.assign({ creada_por: YO.nombre }, fila));

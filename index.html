@@ -812,7 +812,7 @@ function ajustarMenu(){
   const nav = $('tabs'); let g = null, vis = false;
   [...nav.children].forEach(el => { if (el.classList.contains('grupo')) { if (g) g.classList.toggle('oculto', !vis); g = el; vis = false; } else if (!el.classList.contains('oculto')) vis = true; });
   if (g) g.classList.toggle('oculto', !vis);
-  const ext = document.querySelector('.side .ext'), ver = YO && ['GERENCIA','ADMINISTRATIVO','CALIDAD','RECEPCION'].indexOf(YO.rol) >= 0;
+  const ext = document.querySelector('.side .ext'), ver = YO && ['GERENCIA','CALIDAD'].indexOf(YO.rol) >= 0;
   if (ext) { ext.classList.toggle('oculto', !ver); if (ext.previousElementSibling && ext.previousElementSibling.classList.contains('grupo')) ext.previousElementSibling.classList.toggle('oculto', !ver);
     if (YO && YO.rol === 'CALIDAD') ext.querySelectorAll('a').forEach(a => a.classList.toggle('oculto', !/m=(calidad|cursos)/.test(a.href))); }
 }
@@ -1199,9 +1199,9 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('tpModa
 
 /* --- Barra superior y vistas --- */
 function tpEntrar(){
-  chips('tpFiltros', TP_FILTROS, TP.filtro, k => { TP.filtro = k; tpBuscar(); });
+  chips('tpFiltros', TP_FILTROS.filter(f => f[0] !== 'MORA' || tpEditor()), TP.filtro, k => { TP.filtro = k; tpBuscar(); });
   const acc = [];
-  if (tpEditor()) acc.push('<button class="btn peq" data-tpacc="nuevo">＋ Nuevo cotizante</button>', '<button class="btn sec peq" data-tpacc="ind">📊 Indicadores</button>', '<button class="btn sec peq" data-tpacc="sol">📨 Solicitudes del portal <span class="badge oculto" id="tpSolN">0</span></button>', '<button class="btn sec peq" data-tpacc="p360">🔁 Por pasar al 360 <span class="badge oculto" id="tpP360N">0</span></button>', '<button class="btn sec peq" data-tpacc="fact">🧾 Facturación del mes</button>', '<button class="btn sec peq" data-tpacc="cart">📒 Cartera por edades</button>', '<button class="btn sec peq" data-tpacc="ref">🎁 Referidos</button>', '<button class="btn sec peq" data-tpacc="rep">📤 Reportes</button>');
+  if (tpEditor()) acc.push('<button class="btn peq" data-tpacc="nuevo">＋ Nuevo cotizante</button>', '<button class="btn sec peq" data-tpacc="ind">📊 Indicadores</button>', '<button class="btn sec peq" data-tpacc="sol">📨 Solicitudes del portal <span class="badge oculto" id="tpSolN">0</span></button>', '<button class="btn sec peq" data-tpacc="fact">🧾 Facturación del mes</button>', '<button class="btn sec peq" data-tpacc="cart">📒 Cartera por edades</button>', '<button class="btn sec peq" data-tpacc="ref">🎁 Referidos</button>', '<button class="btn sec peq" data-tpacc="rep">📤 Reportes</button>');
   acc.push('<button class="btn sec peq" data-tpacc="hoy">🧾 Pagos de hoy</button>');
   $('tpAcc').innerHTML = acc.join('');
   $('tpAcc').querySelectorAll('[data-tpacc]').forEach(b => b.onclick = () => { const a = b.dataset.tpacc; if (a === 'nuevo') tpEditar(null); if (a === 'ind') tpIndicadores(); if (a === 'sol') tpSolicitudes(); if (a === 'p360') tpPendientes360(); if (a === 'hoy') tpPagosHoy(); if (a === 'fact') tpFacturacion(); if (a === 'cart') tpCartera(); if (a === 'ref') tpReferidos(); if (a === 'rep') tpReportes(); });
@@ -1248,11 +1248,11 @@ function tpPintarFicha(){
   const meses = F.meses, mesAct = r.mes_actual;
   const ahorro = F.ahorro || {};
   const linea = meses.length ? meses.map(m => '<div class="tp-mes ' + m.estado + (m.mes === mesAct ? ' hoy' : '') + '" title="' + esc(m.txt + ' · tarifa ' + pesos(m.tarifa) + ' · pagado ' + pesos(m.pagado)) + '"><i>' + (m.estado === 'PAGADO' ? '✓' : m.estado === 'MORA' ? '!' : m.pagado > 0 ? '½' : m.estado === 'DEL_MES' ? '•' : '') + '</i><b>' + tpMesCorto(m.mes) + '</b><small>' + (m.estado === 'PAGADO' ? 'Pagado' : m.pagado > 0 ? 'Abonó ' + pesos(m.pagado) : m.estado === 'MORA' ? 'En mora' : m.estado === 'DEL_MES' ? 'Este mes' : 'Programado') + '</small></div>').join('') : '<p class="muted">Sin meses programados.</p>';
-  const pagos = F.pagos.map(p => '<tr class="' + (p.anulado ? 'tp-anul' : '') + '"><td style="white-space:nowrap">' + tpFecha(p.fecha) + '</td><td><b>' + esc(p.origen === 'HOJA' ? (p.factura || 'Pago 360') : (p.recibo || '')) + '</b>' + (p.origen === 'HOJA' ? '<br><small class="muted">360 de siempre</small>' : '') + '</td><td>' + esc(TP_MEDIO_TXT[p.medio] || p.medio) + '</td><td>' + (p.aplicacion || []).map(a => tpMesCorto(a.mes) + (a.valor ? ' ' + pesos(a.valor) : '')).join(', ') + '</td><td class="der"><b>' + pesos(p.valor) + '</b></td><td style="white-space:nowrap">' + esc(p.registrado_por || '') + (p.anulado ? '<br><span class="est ANULADA" title="' + esc(p.anulado_motivo || '') + '">Anulado</span>' : p.origen !== 'HOJA' && p.hoja_estado === 'PENDIENTE' ? '<br><span class="est PENDIENTE" title="Falta registrarlo también en el 360 de siempre">Falta en el 360</span>' : '') + '</td><td style="white-space:nowrap">' + (p.anulado ? '' : '<button class="btn sec peq" data-tprec="' + p.id + '">🧾</button>' + (ed ? ' <button class="btn sec peq" data-tpanul="' + p.id + '" title="Anular">✕</button>' : '')) + '</td></tr>').join('');
+  const pagos = F.pagos.map(p => '<tr class="' + (p.anulado ? 'tp-anul' : '') + '"><td style="white-space:nowrap">' + tpFecha(p.fecha) + '</td><td><b>' + esc(p.origen === 'HOJA' ? (p.factura || 'Pago 360') : (p.recibo || '')) + '</b>' + (p.origen === 'HOJA' ? '' : '') + '</td><td>' + esc(TP_MEDIO_TXT[p.medio] || p.medio) + '</td><td>' + (p.aplicacion || []).map(a => tpMesCorto(a.mes) + (a.valor ? ' ' + pesos(a.valor) : '')).join(', ') + '</td><td class="der"><b>' + pesos(p.valor) + '</b></td><td style="white-space:nowrap">' + esc(p.registrado_por || '') + (p.anulado ? '<br><span class="est ANULADA" title="' + esc(p.anulado_motivo || '') + '">Anulado</span>' : p.origen !== 'HOJA' && p.hoja_estado === 'PENDIENTE' ? '<br><span class="est PENDIENTE" title="Falta registrarlo también en el 360 de siempre">Falta en el 360</span>' : '') + '</td><td style="white-space:nowrap">' + (p.anulado ? '' : '<button class="btn sec peq" data-tprec="' + p.id + '">🧾</button>' + (ed ? ' <button class="btn sec peq" data-tpanul="' + p.id + '" title="Anular">✕</button>' : '')) + '</td></tr>').join('');
   const solP = (F.cambios || []).filter(x => x.estado === 'PENDIENTE');
   const linP = (F.pagos_linea || []).filter(x => !x.aplicado);
   $('tpVista').innerHTML =
-    '<div class="tp-volver"><button class="btn sec peq" id="tpVolver">← Volver</button>' + (c.gestion_nube ? '<span class="tp-nube" title="Esta tarjeta ya se maneja en la nube: lo que cambie aquí manda sobre la hoja.">☁️ Gestionada en la nube</span>' : '<span class="tp-nube hoja" title="Los datos llegan de la hoja del 360 cada hora. Al cobrar o editar aquí pasa a manejarse en la nube.">📄 Sincronizada con la hoja</span>') + '</div>' +
+    '<div class="tp-volver"><button class="btn sec peq" id="tpVolver">← Volver</button>' + '' + '</div>' +
     '<div class="tp-ficha">' +
       '<div class="tp-tarjeta ' + s[0] + '"><div class="tp-tt"><div><small>AMI SALUD IPS</small><b>Tarjeta de Salud TTP</b></div><div class="tp-chip"></div></div>' +
         '<div class="tp-num">N.º ' + esc(c.entidad || '—') + '</div><div class="tp-tit">' + esc(c.nombre) + '</div><div class="tp-doc">CC ' + esc(c.documento) + (c.fecha_ingreso ? ' · desde ' + tpMesLargo(c.fecha_ingreso) : '') + '</div>' +
@@ -1287,7 +1287,7 @@ function tpPintarFicha(){
     (TP.qrDoc ? '<div class="aviso ok">🪪 Carné escaneado: ' + esc((TP.qrDoc === c.documento ? c.nombre + ' (titular)' : ((F.beneficiarios.find(b => b.documento === TP.qrDoc) || {}).nombre || TP.qrDoc) + ' (beneficiario' + ((F.beneficiarios.find(b => b.documento === TP.qrDoc) || {}).activo === false ? ', RETIRADO del núcleo' : '') + ')')) + ' · ' + s[1] + '</div>' : '') +
     '<div class="card"><div class="tp-h"><h3>🩺 Consumo del núcleo (como en Manager)</h3><span class="muted">Cada factura con la persona que la usó</span></div><div id="tpConsumo"><p class="muted">Cargando consumo…</p></div></div>' +
     (((F.referidos || []).length || (F.facturas || []).length) ? '<div class="grid g2"><div class="card"><div class="tp-h"><h3>🎁 Referidos</h3></div>' + ((F.referidos || []).length ? F.referidos.map(x => '<div class="tp-sol"><b>' + esc(x.referido_nombre) + '</b> · <span class="muted">' + tpFecha(x.creado) + '</span> <span class="est ' + (x.estado === 'APROBADO' ? 'COPIADA' : x.estado === 'RECHAZADO' ? 'ANULADA' : 'PENDIENTE') + '">' + x.estado + '</span></div>').join('') : '<p class="muted">Sin referidos.</p>') + '</div><div class="card"><div class="tp-h"><h3>🧾 Cobros mensuales</h3></div>' + ((F.facturas || []).length ? F.facturas.map(x => '<div class="tp-sol"><b>' + esc(x.numero || '') + '</b> · ' + tpMesLargo(x.mes) + ' · <b>' + pesos(x.total) + '</b> <span class="est ' + (x.estado === 'GENERADA' ? 'PENDIENTE' : 'COPIADA') + '">' + x.estado + '</span></div>').join('') : '<p class="muted">Sin cobros generados.</p>') + '</div></div>' : '') +
-    '<div class="card"><div class="tp-h"><h3>🧾 Pagos</h3><span class="muted">Incluye los del 360 de siempre (desde sept. 2026)</span></div>' + (pagos ? '<div style="overflow:auto"><table><tr><th>Fecha</th><th>Recibo</th><th>Medio</th><th>Meses</th><th class="der">Valor</th><th>Registró</th><th></th></tr>' + pagos + '</table></div>' : '<p class="muted">Aún no hay pagos registrados.</p>') + '</div>';
+    '<div class="card"><div class="tp-h"><h3>🧾 Pagos</h3><span class="muted">Desde septiembre de 2026</span></div>' + (pagos ? '<div style="overflow:auto"><table><tr><th>Fecha</th><th>Recibo</th><th>Medio</th><th>Meses</th><th class="der">Valor</th><th>Registró</th><th></th></tr>' + pagos + '</table></div>' : '<p class="muted">Aún no hay pagos registrados.</p>') + '</div>';
   $('tpVolver').onclick = () => { TP.vista = 'lista'; $('tBuscar').value.trim().length >= 3 || TP.filtro !== 'TODOS' ? tpBuscar() : (tpEditor() ? tpIndicadores() : tpPagosHoy()); };
   if ($('tpBPagar')) $('tpBPagar').onclick = tpPagar;
   if ($('tpBPortal')) $('tpBPortal').onclick = () => tpPortal(c.documento);
@@ -1493,7 +1493,7 @@ async function tpIndicadores(){
     '<div class="tp-h"><h3>📈 Recaudo de los últimos 6 meses</h3></div><div class="tp-barras">' + I.serie.map(s => '<div><span>' + (s.valor ? pesos(s.valor).replace('$', '$ ') : '') + '</span><i style="height:' + Math.max(3, Math.round(s.valor * 100 / max)) + '%"></i><b>' + tpMesCorto(s.mes) + '</b></div>').join('') + '</div>' +
     '<p class="muted" style="margin-top:10px">Este mes por medio: ' + (Object.entries(I.por_medio || {}).map(([k, v]) => (TP_MEDIO_TXT[k] || k) + ' ' + pesos(v)).join(' · ') || '—') + '</p></div>' +
     '<div class="card"><div class="tp-h"><h3>🚨 Mayores morosos</h3><button class="btn sec peq" onclick="TP.filtro=\'MORA\';tpEntrar();tpBuscar()">Ver todos</button></div>' + (I.top_morosos.length ? I.top_morosos.map(m => { const cel = tpCel(m.celular); return '<div class="tp-per"><span class="tp-av">' + esc(tpIni(m.nombre)) + '</span><div><b>' + esc(m.nombre) + '</b><small>' + m.meses + ' mes(es) · ' + pesos(m.deuda) + (m.estado === 'BLOQUEADO' ? ' · bloqueado' : '') + '</small></div><span style="margin-left:auto;display:flex;gap:6px">' + (cel ? '<a class="btn sec peq" target="_blank" rel="noopener" title="Recordatorio amable por WhatsApp" href="https://wa.me/57' + cel + '?text=' + encodeURIComponent('Hola ' + tpNombre1(m.nombre) + ', le saludamos de AMI SALUD IPS. Le recordamos que su Tarjeta de Salud TTP tiene ' + m.meses + ' mes(es) pendiente(s) por ' + pesos(m.deuda) + '. Puede pagar en la clínica o en línea. Cualquier inquietud, escríbale a nuestra asistente al 311 362 0668. ¡Gracias!') + '">💬</a>' : '') + '<button class="btn peq" data-tpabrir="' + esc(m.documento) + '">Abrir</button></span></div>'; }).join('') : '<p class="muted">🎉 Nadie está en mora.</p>') + '</div></div>' +
-  '<div class="grid g3">' + [['📨', 'Solicitudes del portal por aprobar', I.cambios_pendientes, 'tpSolicitudes()'], ['🔁', 'Pagos de la nube por pasar al 360 viejo', I.por_pasar_360, 'tpPendientes360()'], ['💳', 'Pagos en línea sin aplicar', I.linea_por_aplicar, "irA('pagosl')"]].map(k => '<button class="tp-ir" onclick="' + k[3] + '"><i>' + k[0] + '</i><span>' + k[1] + '</span><b>' + k[2] + '</b></button>').join('') + '</div>';
+  '<div class="grid g3">' + [['📨', 'Solicitudes del portal por aprobar', I.cambios_pendientes, 'tpSolicitudes()'], ['💳', 'Pagos en línea sin aplicar', I.linea_por_aplicar, "irA('pagosl')"]].map(k => '<button class="tp-ir" onclick="' + k[3] + '"><i>' + k[0] + '</i><span>' + k[1] + '</span><b>' + k[2] + '</b></button>').join('') + '</div>';
   $('tpVista').querySelectorAll('[data-tpabrir]').forEach(b => b.onclick = () => tpAbrir(b.dataset.tpabrir));
 }
 
@@ -1621,7 +1621,7 @@ async function cargarInicio(){
     sb.from('citas').select('codigo,hora,paciente,especialidad,estado,celular').eq('fecha', hoy).not('estado', 'in', '("CANCELADA","REASIGNADA")').order('hora'),
     sb.from('citas').select('codigo', { count: 'exact', head: true }).eq('estado', 'PENDIENTE'),
     sb.from('lab_examenes').select('id', { count: 'exact', head: true }).eq('resultado', 'EN PROCESO'),
-    sb.from('ttp').select('documento', { count: 'exact', head: true }).eq('beneficiario', false).gt('meses_mora', 0),
+    sb.from('ttp').select('documento', { count: 'exact', head: true }).eq('beneficiario', false).ilike('estado', 'activos').gt('meses_mora', 0),
     sb.from('atenciones').select('id', { count: 'exact', head: true }).eq('fecha', hoy).neq('estado', 'ANULADA')
   ]);
   (citas.data || []).sort(porHora); const d = hist.find(x => x.fecha === hoy), L = d && d.liquidacion && d.liquidacion.existe ? d.liquidacion : null;
@@ -2973,7 +2973,7 @@ async function miManual(){
 <script src="mod_liquidacion.js?v=74"></script>
 <script src="mod_tablero.js?v=43"></script>
 <script src="mod_mensajes.js?v=156"></script>
-<script src="mod_tareas.js?v=158"></script>
+<script src="mod_tareas.js?v=174"></script>
 <script src="mod_procedimientos.js?v=143"></script>
 <script src="mod_fiados.js?v=58"></script>
 <script src="mod_esp_liq.js?v=62"></script>
@@ -2990,10 +2990,11 @@ async function miManual(){
 <script src="mod_acceso.js?v=51"></script>
 <script src="mod_capacitacion.js?v=81"></script>
 <script src="mod_res256.js?v=45"></script>
-<script src="mod_cuadros.js?v=165"></script>
+<script src="mod_ttp_gestion.js?v=174"></script>
+<script src="mod_cuadros.js?v=174"></script>
 <script src="mod_templab.js?v=89"></script>
 <script src="mod_paciente.js?v=130"></script>
-<script src="mod_agendau.js?v=173"></script>
+<script src="mod_agendau.js?v=174"></script>
 <script src="mod_hc_general.js?v=170"></script>
 <script src="mod_fechas.js?v=157"></script><script src="mod_dsm.js?v=155"></script><script src="mod_hc_mas.js?v=156"></script>
 <script src="mod_rescons.js?v=152"></script>
