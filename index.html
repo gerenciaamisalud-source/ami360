@@ -264,6 +264,7 @@ body:has(#login:not(.oculto)) #login.lg2{position:relative;z-index:2}
   <button class="btn" id="bEntrar">Entrar</button>
   <button class="btn oculto" id="bCrear">Activar mi clave y entrar</button>
   <button type="button" class="lg-primera" id="bPrimera">🔑 Primera vez: activar mi clave</button>
+  <button type="button" class="lg-primera" id="bEnlace" style="margin-top:8px">✉️ No recuerdo mi clave: entrar solo con mi correo</button>
   <div id="lMsg"></div></div>
   <div class="lg-pie">Su clave es personal. AMI SALUD nunca se la pedirá por WhatsApp.<br><a href="https://amisaludips.com/acceso/">← Volver a amisaludips.com</a></div>
 </section>
@@ -709,6 +710,8 @@ const SB_KEY = 'sb_publishable_g7SF6xNUpJfZgw70BcJ77A_WjcOnylc'; // clave públi
 /* Seguridad: la sesión vive solo en esta pestaña (al cerrarla pide clave otra vez) y se cierra sola tras 20 min sin uso. La pantalla de la sala (?pantalla) sí queda recordada. */
 const MODO_PANTALLA = !!new URLSearchParams(location.search).get('pantalla');
 try { if (!MODO_PANTALLA) Object.keys(localStorage).filter(k => /^sb-.*-auth-token/.test(k)).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+/* v161 · entrar con un enlace al correo (sin clave) y poner la clave después */
+const POR_ENLACE = /type=(magiclink|recovery)/.test(location.hash), ENLACE_MAL = /error_code=/.test(location.hash);
 const sb = supabase.createClient(SB_URL, SB_KEY, { db: { schema: 'ami360' }, auth: { persistSession: true, autoRefreshToken: true, storage: MODO_PANTALLA ? window.localStorage : window.sessionStorage, storageKey: MODO_PANTALLA ? 'ami360-pantalla' : 'ami360-sesion' } });
 (function inactividad(){ if (MODO_PANTALLA) return; const MAX = 20 * 60 * 1000; let ult = Date.now();
   ['click','keydown','touchstart','scroll','mousemove'].forEach(ev => addEventListener(ev, () => { ult = Date.now(); }, { passive: true }));
@@ -761,7 +764,7 @@ $('bCrear').onclick = async () => {
   if ($('lClave2') && $('lClave2').value !== password) return msg('lMsg', 'Las dos claves no coinciden. Escríbalas otra vez.', 'mal');
   if (!email || password.length < 8) return msg('lMsg', 'Escriba su correo y una clave de mínimo 8 caracteres.', 'mal');
   const { error } = await sb.auth.signUp({ email, password });
-  if (error) return msg('lMsg', 'No se pudo crear: ' + error.message, 'mal');
+  if (error) return msg('lMsg', /already registered/i.test(error.message) ? 'Ese correo ya tiene clave. Toque «← Ya tengo clave: entrar». Si no la recuerda, use «Entrar solo con mi correo».' : 'No se pudo crear: ' + error.message, 'mal');
   const r = await sb.auth.signInWithPassword({ email, password });
   if (r.error) return msg('lMsg', 'Cuenta creada. Si le llegó un correo de confirmación, ábralo y luego entre.', 'ok');
   iniciar();
@@ -2829,7 +2832,23 @@ setInterval(() => { if (!document.hidden && YO) cargarDia(); }, 60000);
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') mostrarLogin(); });
-if (new URLSearchParams(location.search).get('pantalla')) { (async () => { const { data: { session } } = await sb.auth.getSession(); if (session) modoPantalla(); else { mostrarLogin('Entre con una cuenta del personal para abrir la pantalla de la sala.'); sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_IN') location.reload(); }); } })(); } else iniciar();
+if (new URLSearchParams(location.search).get('pantalla')) { (async () => { const { data: { session } } = await sb.auth.getSession(); if (session) modoPantalla(); else { mostrarLogin('Entre con una cuenta del personal para abrir la pantalla de la sala.'); sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_IN') location.reload(); }); } })(); } else iniciar().then(() => { if (ENLACE_MAL && !YO) { history.replaceState(null, '', location.pathname); msg('lMsg', 'Ese enlace ya se usó o se venció. Escriba su correo y pida otro.', 'mal'); } else if (POR_ENLACE && YO) ponerClave(); });
+
+/* v161 · entrar solo con el correo: llega un enlace de un solo uso */
+$('bEnlace').onclick = async () => {
+  const email = $('lCorreo').value.trim().toLowerCase(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { $('lCorreo').focus(); return msg('lMsg', 'Escriba primero su correo arriba y vuelva a tocar este botón.', 'mal'); }
+  $('bEnlace').disabled = true; msg('lMsg', 'Enviando…');
+  const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname } });
+  setTimeout(() => { $('bEnlace').disabled = false; }, 60000);
+  if (error) { $('bEnlace').disabled = false; return msg('lMsg', /rate|seconds/i.test(error.message) ? 'Ya se envió un enlace hace poco. Revise su correo (también en «No deseado») o espere unos minutos.' : /not allowed|not found/i.test(error.message) ? 'Ese correo todavía no tiene cuenta. Toque «Primera vez: activar mi clave».' : 'No se pudo enviar: ' + esc(error.message), 'mal'); }
+  msg('lMsg', '✅ Le enviamos un enlace a <b>' + esc(email) + '</b>. Abra ese correo <b>en este mismo computador</b> y toque el enlace: entra de una vez, sin clave. Si no lo ve, mire en «No deseado».', 'ok');
+};
+function ponerClave(){
+  const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;background:#05221ccc;z-index:9500;display:grid;place-items:center;padding:14px';
+  d.innerHTML = '<div class="card" role="dialog" aria-modal="true" aria-label="Poner mi clave" style="max-width:430px;width:100%;margin:0"><h3 style="margin:0 0 6px;color:var(--v)">🔑 Ponga su clave</h3><p class="muted" style="margin:0 0 8px">Para entrar la próxima vez sin pedir el enlace. Mínimo 8 caracteres.</p><label for="pcA">Clave nueva</label><input id="pcA" type="password" autocomplete="new-password"><label for="pcB">Repítala</label><input id="pcB" type="password" autocomplete="new-password"><div id="pcM"></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn" id="pcG">Guardar mi clave</button><button class="btn sec" id="pcN">Más adelante</button></div></div>';
+  document.body.appendChild(d); $('pcN').onclick = () => d.remove();
+  $('pcG').onclick = async () => { const a = $('pcA').value; if (a.length < 8) return msg('pcM', 'Mínimo 8 caracteres.', 'mal'); if (a !== $('pcB').value) return msg('pcM', 'Las dos claves no coinciden.', 'mal'); const { error } = await sb.auth.updateUser({ password: a }); if (error) return msg('pcM', 'No se guardó: ' + esc(error.message), 'mal'); d.remove(); toast('✅ Su clave quedó guardada', 5000); };
+}
 
 /* ===== v40 · Pantalla de ingreso: modo «Primera vez» ===== */
 (function(){
