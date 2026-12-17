@@ -46,7 +46,7 @@
       if (dif.includes('especialidad')) { N.seccion = (typeof ACI_MAPA !== 'undefined' && ACI_MAPA[N.especialidad]) || c.seccion; if (!juntos(c.especialidad).includes(N.especialidad)) { const { data } = await sb.from('citas').select('codigo,hora,estado').eq('fecha', c.fecha).in('especialidad', juntos(N.especialidad)); if ((data || []).some(x => x.codigo !== c.codigo && !/CANCEL|REASIGN|NO ASIST|PENDIENTE/i.test(x.estado) && mn(x.hora) === mn(c.hora))) return mal('Esa hora ya está ocupada en ' + esc(N.especialidad) + '. Use «↪ Mover».'); } }
       const que = dif.map(k => T[k] + ': ' + (c[k] || '—') + ' → ' + (N[k] || '—')).join(' · '); q('[data-g]').disabled = true;
       if (dif.includes('documento')) Object.assign(N, { confirmada_en: null, confirmada_por: null, asistencia: null });
-      if (await cambiar(c, Object.assign(N, anota(c, que, pq)), { estado: 'EDITADA', motivo: pq })) { d.remove(); toast('✔ Cita actualizada'); refrescar(); } else q('[data-g]').disabled = false; };
+      if (await cambiar(c, Object.assign(N, anota(c, que, pq)), { estado: c.estado, motivo: pq })) { d.remove(); toast('✔ Cita actualizada'); refrescar(); } else q('[data-g]').disabled = false; };
   }
   const refrescar = () => (A.embed ? A.embed() : vista());
   async function vista(modo) {
