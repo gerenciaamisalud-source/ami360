@@ -22,8 +22,8 @@
 
   function marco() {
     const sec = $('t-farmacia'); if (!sec) return;
-    if (sec.dataset.fm === '1') return; sec.dataset.fm = '1';
-    const vistas = [['inv', '📦 Inventario'], ['al', '🚨 Alertas'], ['falt', '🛒 Faltantes'], ['inc', '📋 Incidencias SISCAATS'], ['amb', '🌡 Temperatura'], ['ven', '💰 Ventas del día']];
+    const cr = !!(window.credPuede && window.credPuede()), clave = YO.rol + '|' + cr + '|' + (window.farmPersona && window.farmPersona()); if (sec.dataset.fm === clave) return; sec.dataset.fm = clave;
+    const vistas = [['fact', '🧾 Facturar'], ['inv', '📦 Inventario'], ['al', '🚨 Alertas'], ['falt', '🛒 Faltantes'], ['oc', '📄 Órdenes de compra'], ['invima', '🛡️ INVIMA'], ['fv', '🔬 Farmacovigilancia'], ['inc', '📋 Incidentes'], ['amb', '🌡 Temperatura']].concat(cr ? [['cred', '💳 Créditos'], ['fiado', '👥 Fiado al personal']] : [], [['ven', '💰 Ventas del día']]);
     sec.innerHTML = '<div class="card" style="background:linear-gradient(135deg,#0f6f5c,#13a37f);color:#fff;border:0"><h2 style="margin:0">💊 Farmacia</h2><p style="margin:4px 0 0;opacity:.9" id="fmCarga">Inventario por bodegas 009, 010, 011 y 013 tomado de Manager.</p></div>' +
       '<div class="fm-tabs" id="fmTabs">' + vistas.filter(v => v[0] !== 'ven' || ger()).map(v => '<button data-v="' + v[0] + '">' + v[1] + '</button>').join('') + '</div><div id="fmCuerpo"></div>';
     sec.querySelectorAll('#fmTabs button').forEach(b => b.onclick = () => { F.vista = b.dataset.v; pintar(); });
@@ -33,13 +33,14 @@
 
   function cargaTxt() {
     const m = F.meta || (F.al && F.al.meta);
-    $('fmCarga').textContent = 'Inventario por bodegas 009, 010, 011 y 013 tomado de Manager' + (m && m.carga ? ' · recalculado ' + m.carga : '') + '. Las existencias son las de la última copia de Manager.';
+    $('fmCarga').textContent = 'Inventario por bodegas 009, 010, 011 y 013 tomado de Manager' + (m && m.carga ? ' · recalculado ' + m.carga : '') + '. Existencias de la última copia de Manager; «vendidos» es lo facturado en el 360 desde esa copia.';
   }
 
   async function pintar() {
     document.querySelectorAll('#fmTabs button').forEach(b => b.classList.toggle('on', b.dataset.v === F.vista));
     const c = $('fmCuerpo');
     try {
+      if (window.farmExtra && window.farmExtra[F.vista]) return await window.farmExtra[F.vista](c);
       if (F.vista === 'inv') return pintarInv(c);
       if (F.vista === 'al') return await pintarAlertas(c);
       if (F.vista === 'falt') return await pintarFaltantes(c);
@@ -76,7 +77,7 @@
     if (!F.inv.length) { box.innerHTML = '<div class="card"><p class="muted">' + (q ? 'No hay resultados para «' + esc(q) + '».' : 'No hay inventario cargado todavía.') + '</p></div>'; return; }
     box.innerHTML = '<div class="card fm-t"><p class="muted" style="margin:0 0 6px">' + F.inv.length + ' lote(s)' + (q ? '' : ' · escriba para buscar en todo el inventario') + '</p><table><tr><th>Producto</th><th>Bodega</th><th>Lote</th><th>Vence</th><th class="n">Exist.</th>' + (ger() ? '<th class="n">Costo</th>' : '') + '<th class="n">L1 Part.</th><th class="n">L2 TTP</th><th class="n">L3 Conv.</th></tr>' +
       F.inv.map(x => { const d = x.dias; const cl = d == null ? '' : d < 0 ? 'fm-r' : d <= 30 ? 'fm-a' : d <= 90 ? 'fm-y' : '';
-        return '<tr class="' + cl + '"><td style="white-space:normal;min-width:220px"><b>' + esc(x.nombre) + '</b><br><span class="muted" style="font-size:12px">' + esc(x.codigo) + (x.cum ? ' · CUM ' + esc(x.cum) : '') + (x.barras ? ' · ' + esc(x.barras) : '') + (x.laboratorio ? ' · ' + esc(x.laboratorio) : '') + '</span></td><td>' + esc(BOD[x.bodega] || x.bodega) + '</td><td>' + esc(x.lote) + '</td><td>' + fec(x.fvence) + (d != null && d < 0 ? ' <span class="fm-pill r">VENCIDO</span>' : d != null && d <= 90 ? ' <span class="fm-pill a">' + d + ' d</span>' : '') + '</td><td class="n"><b>' + num(x.existen) + '</b></td>' + (ger() ? '<td class="n">' + (x.costo != null ? pesos(x.costo) : '') + '</td>' : '') + '<td class="n">' + (x.p1 != null ? pesos(x.p1) : '—') + '</td><td class="n">' + (x.p2 != null ? pesos(x.p2) : '—') + '</td><td class="n">' + (x.p3 != null ? pesos(x.p3) : '—') + '</td></tr>'; }).join('') + '</table></div>';
+        return '<tr class="' + cl + '"><td style="white-space:normal;min-width:220px"><b>' + esc(x.nombre) + '</b><br><span class="muted" style="font-size:12px">' + esc(x.codigo) + (x.cum ? ' · CUM ' + esc(x.cum) : '') + (x.barras ? ' · ' + esc(x.barras) : '') + (x.laboratorio ? ' · ' + esc(x.laboratorio) : '') + '</span></td><td>' + esc(BOD[x.bodega] || x.bodega) + '</td><td>' + esc(x.lote) + '</td><td>' + fec(x.fvence) + (d != null && d < 0 ? ' <span class="fm-pill r">VENCIDO</span>' : d != null && d <= 90 ? ' <span class="fm-pill a">' + d + ' d</span>' : '') + '</td><td class="n"><b>' + num(x.existen) + '</b>' + (x.vendido ? '<br><small style="color:#c46200">−' + num(x.vendido) + ' vendidos</small>' : '') + '</td>' + (ger() ? '<td class="n">' + (x.costo != null ? pesos(x.costo) : '') + '</td>' : '') + '<td class="n">' + (x.p1 != null ? pesos(x.p1) : '—') + '</td><td class="n">' + (x.p2 != null ? pesos(x.p2) : '—') + '</td><td class="n">' + (x.p3 != null ? pesos(x.p3) : '—') + '</td></tr>'; }).join('') + '</table></div>';
   }
 
   /* ---------- Alertas ---------- */
@@ -183,6 +184,7 @@
   }
   window.amiExcel = window.amiExcel || excel; window.amiImprimir = window.amiImprimir || imprimir;
 
+  window.farmAbrir = v => { F.vista = v; irA('farmacia'); };
   window.farmEntrar = function () { estilos(); marco(); if (!document.querySelector('#fmTabs button[data-v="' + F.vista + '"]')) F.vista = 'inv'; pintar(); };
   /* Si la pestaña ya estaba abierta antes de que cargara este archivo */
   setTimeout(() => { const el = document.getElementById('t-farmacia'); if (el && !el.classList.contains('oculto') && typeof YO !== 'undefined' && YO) window.farmEntrar(); }, 0);

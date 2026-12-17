@@ -22,7 +22,7 @@
 
   /* ---------- Pestaña dentro de Farmacia ---------- */
   function boton() {
-    const tabs = document.getElementById('fmTabs'); if (!tabs || tabs.querySelector('[data-fi]')) return;
+    return; /* v177: es una vista propia de Farmacia */ const tabs = document.getElementById('fmTabs'); if (!tabs || tabs.querySelector('[data-fi]')) return;
     const b = document.createElement('button'); b.dataset.fi = '1'; b.textContent = '🧾 Fiado al personal';
     b.onclick = () => { tabs.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); pintar(); };
     tabs.appendChild(b);
@@ -46,6 +46,7 @@
     document.getElementById('fiOk').onclick = guardar;
     mios();
   }
+  window.fiaPintar = pintar;
   async function buscar() {
     const q = document.getElementById('fiQ').value.trim(), box = document.getElementById('fiR'); if (!box) return;
     if (q.length < 3) { box.classList.add('oculto'); return; }

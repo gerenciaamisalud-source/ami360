@@ -306,7 +306,8 @@
     const lista = practica + '<div class="card" style="grid-column:1/-1;margin:0"><h3 style="margin:0 0 4px;color:var(--v);text-transform:none">' + esc(titulo) + '</h3>' + (L.length ? filas +
       '<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;border-top:2px solid #cfe7e2;padding:10px 4px 0;margin-top:4px"><span class="muted">' + (esHoy ? 'Cuando atención al usuario marque «Llegó», el paciente se resalta.' : 'Atención al usuario confirma las horas con cada paciente.') + '</span>' + (MG ? '' : '<span><b>Tu liquidación de esta jornada: ' + pes(total) + '</b>' + (porDef ? ' <span style="color:#c46200">(+ ' + porDef + ' por definir)</span>' : '') + '</span>') + '</div>'
       : '<p style="margin:4px 0">' + (MG ? 'Todavía no hay pacientes hoy. Aparecen aquí los agendados y los que atención al usuario registre sin cita.' : 'Todavía no tienes pacientes agendados. Registra abajo tu próxima jornada para que la clínica empiece a agendar.') + '</p>') + '</div>';
-    if (MG && window.hgDia) return lista + await window.hgDia(quien()).catch(x => '<div class="aviso nar">' + esc(x.message) + '</div>');
+    const VC = window.vencCuadro ? await window.vencCuadro().catch(() => '') : '';
+    if (MG && window.hgDia) return lista + VC + await window.hgDia(quien()).catch(x => '<div class="aviso nar">' + esc(x.message) + '</div>');
     /* Mi liquidación del mes */
     const ini = hoy.slice(0, 8) + '01';
     const { data: AT } = sec ? await sb.from('atenciones').select('fecha,paciente,tipo_usuario,liq_esp,liq_esp_pendiente,estado').in('seccion', secs).gte('fecha', ini).neq('estado', 'ANULADA').order('fecha') : { data: [] };
@@ -322,7 +323,7 @@
       (prox.length ? prox.map(j => '<div style="padding:4px 0;border-bottom:1px dashed #cfe7e2"><b style="text-transform:capitalize">' + esc(fTxt(j.fecha)) + '</b> · ' + esc(h12(String(j.desde).slice(0, 5))) + ' a ' + esc(h12(String(j.hasta).slice(0, 5))) + '</div>').join('') : '<p class="muted" style="margin:0">Sin fechas registradas.</p>') +
       '<p style="margin:10px 0 4px;font-weight:700">¿Cuándo vuelves?</p><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px"><div><label style="font-size:12px">Fecha</label><input type="date" id="hcJF" min="' + hoy + '"></div><div><label style="font-size:12px">Desde</label><input type="time" id="hcJD" value="08:00" step="1200"></div><div><label style="font-size:12px">Hasta</label><input type="time" id="hcJH" value="17:00" step="1200"></div></div>' +
       '<button class="btn" style="margin-top:8px;width:100%" onclick="window.hcJornada()">✅ Registrar mi próxima jornada</button><p class="muted" style="font-size:11.5px;margin:6px 0 0">Queda de una vez en la agenda de la clínica (citas cada 20 min), en la página web y le llega el aviso a gerencia para la publicidad.</p></div>';
-    return lista + '<div style="grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px">' + liqCard + agCard + '</div>';
+    return lista + VC + '<div style="grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px">' + liqCard + agCard + '</div>';
   };
   window.hcLlamar = async function (cod) {
     const c = H.miDia && H.miDia[cod]; if (!c) return; const esp = await miEspecialidad(), sec = (typeof ACI_MAPA !== 'undefined' && ACI_MAPA[c.especialidad || esp]) || c.seccion || '';

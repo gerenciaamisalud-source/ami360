@@ -49,7 +49,8 @@
   /* ── Paso 3: el pago ── */
   const MED = [['EFECTIVO', '💵 Efectivo'], ['TRANSFERENCIA', '🏦 Transferencia'], ['DATAFONO', '💳 Datáfono'], ['MIXTO', '➗ Mixto'], ['CREDITO', '📅 Crédito']];
   window.cobPagoHtml = px => '<div class="cob-pago"><div class="cob-t"><span>Total a cobrar</span><b id="' + px + 'PT">$0</b></div><label>Forma de pago</label><div class="chips" id="' + px + 'Pago"></div><div id="' + px + 'PD" style="margin-top:8px"></div><div id="' + px + 'PV"></div></div>';
-  window.cobPago = function (px, F, total) {
+  window.cobPago = function (px, F, total, cuales) {
+    const MEDS = cuales ? MED.filter(m => cuales.includes(m[0])) : MED;
     const el = s => $(px + s), val = s => el(s) ? solo(el(s).value) : 0; F.pago = 'EFECTIVO';
     const caja = (id, t) => '<div><label for="' + px + id + '">' + t + '</label><input id="' + px + id + '" data-pl inputmode="numeric" autocomplete="off" placeholder="$ 0"></div>', ref = '<div><label for="' + px + 'Re">N.º de comprobante (opcional)</label><input id="' + px + 'Re" autocomplete="off"></div>';
     const rep = () => { const T = total(), k = F.pago, ef = val('Ef'), tr = val('Tr'); return k === 'EFECTIVO' ? { ef: T, tr: 0, cr: 0 } : k === 'MIXTO' ? { ef, tr: T - ef, cr: 0 } : k === 'CREDITO' ? { ef, tr, cr: T - ef - tr } : { ef: 0, tr: T, cr: 0 }; };
@@ -57,9 +58,9 @@
       if (k === 'EFECTIVO' && val('Con')) { const d = val('Con') - T; h = d < 0 ? '<div class="aviso mal">Faltan ' + pesos(-d) + '</div>' : '<div class="aviso ok">Devuelva <b style="font-size:19px">' + pesos(d) + '</b></div>'; }
       if (k === 'MIXTO') h = '<div class="aviso ' + (r.ef > 0 && r.tr > 0 ? 'ok' : 'nar') + '">Por transferencia: <b>' + pesos(Math.max(0, r.tr)) + '</b></div>';
       if (k === 'CREDITO') h = '<div class="aviso nar">Queda debiendo <b style="font-size:19px">' + pesos(Math.max(0, r.cr)) + '</b></div>'; el('PV').innerHTML = h; };
-    const pon = k => { F.pago = k; chips(px + 'Pago', MED, k, pon);
+    const pon = k => { F.pago = k; chips(px + 'Pago', MEDS, k, pon);
       el('PD').innerHTML = k === 'EFECTIVO' ? caja('Con', '¿Con cuánto paga? (opcional)') : k === 'MIXTO' ? '<div class="grid g2">' + caja('Ef', 'En efectivo') + ref + '</div>' : k === 'CREDITO' ? '<div class="grid g3">' + caja('Ef', 'Abona en efectivo') + caja('Tr', 'Abona por transferencia') + '<div><label for="' + px + 'Ve">Se compromete a pagar el</label><input type="date" id="' + px + 'Ve" min="' + hoyISO() + '" value="' + mas(30) + '"></div></div>' : ref;
-      el('PD').querySelectorAll('[data-pl]').forEach(i => i.oninput = () => { const v = solo(i.value); i.value = v ? v.toLocaleString('es-CO') : ''; ver(); }); ver(); }; pon('EFECTIVO');
+      el('PD').querySelectorAll('[data-pl]').forEach(i => i.oninput = () => { const v = solo(i.value); i.value = v ? v.toLocaleString('es-CO') : ''; ver(); }); ver(); }; pon(MEDS[0][0]);
     /* Devuelve lo que se paga, o { mal } con lo que hay que corregir */
     F.leerPago = () => { const T = total(), k = F.pago, r = rep();
       if (k === 'EFECTIVO' && val('Con') && val('Con') < T) return { mal: 'Lo que entrega no alcanza para el total.' };
