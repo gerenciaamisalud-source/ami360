@@ -163,13 +163,13 @@
     }
     /* v121: «Tareas de hoy» de primero: citas que llegaron por la página o la asistente y hay que llamar y dirigir al servicio */
     if (puedeVer('agenda') || puedeVer('citas')) {
-      const man = new Date(Date.now() - 5 * 3600e3 + 86400e3).toISOString().slice(0, 10);
+      const man = window.PROX ? window.PROX.habil(new Date(Date.now() - 5 * 3600e3 + 86400e3).toISOString().slice(0, 10)) : new Date(Date.now() - 5 * 3600e3 + 86400e3).toISOString().slice(0, 10); /* v187: el sábado muestra las del lunes */
       const [pg, cm] = await Promise.all([sb.from('citas').select('especialidad').in('estado', ['PENDIENTE', 'FECHA PENDIENTE']).limit(500).then(r => r, () => ({})),
         sb.from('citas').select('codigo', { count: 'exact', head: true }).eq('fecha', man).eq('estado', 'AGENDADA').is('confirmada_en', null).then(r => r, () => ({}))]);
       const P = (pg && pg.data) || [], porEsp = {}; P.forEach(c => porEsp[c.especialidad || 'Sin servicio'] = (porEsp[c.especialidad || 'Sin servicio'] || 0) + 1);
       const nc = (cm && cm.count) || 0, tot = P.length + nc;
       out.push('<div class="cz-k ' + (tot ? 'p5' : 'p1') + '" data-ico="📋" data-cztareas="' + (P.length ? 'pend' : man) + '" style="' + (tot ? 'outline:3px solid #e0620c;' : '') + '"><i>📋</i><span>Citas por gestionar</span><b>' + (tot ? tot + ' por hacer' : '¡Al día! ✅') + '</b><small>' +
-        (P.length ? '📞 ' + P.length + ' cita(s) web por gestionar: ' + esc(Object.keys(porEsp).slice(0, 3).map(k => k + ' ' + porEsp[k]).join(', ')) + (Object.keys(porEsp).length > 3 ? '…' : '') : 'Sin citas web por gestionar') + (nc ? '<br>✅ ' + nc + ' cita(s) de mañana por confirmar' : '') + '</small></div>');
+        (P.length ? '📞 ' + P.length + ' cita(s) web por gestionar: ' + esc(Object.keys(porEsp).slice(0, 3).map(k => k + ' ' + porEsp[k]).join(', ')) + (Object.keys(porEsp).length > 3 ? '…' : '') : 'Sin citas web por gestionar') + (nc ? '<br>✅ ' + nc + ' cita(s) por confirmar: llamar hoy (' + man.split('-').reverse().slice(0, 2).join('/') + ')' : '') + '</small></div>');
     }
     const cj = await D.cj;
     out.push('<div class="cz-k p1 verde" data-ico="🗃️" data-czcaja="1"><i>🗃️</i><span>Caja del día</span><b>' + (cj.hoy ? pesos(cj.hoy.valor) : 'Sin registrar') + '</b><small>' + (cj.hoy ? 'Base con que inicié hoy' : 'Toque para registrar su caja de hoy') + '</small></div>');
