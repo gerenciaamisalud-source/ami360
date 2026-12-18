@@ -906,12 +906,16 @@
   window.czRemisionRecibida = async function (fecha, f, L) {
     /* v127: hay exámenes con coma en el nombre, por eso no se parte la lista · v142: se escoge cuáles trae el PDF, y sirve para quien tiene todo remitido */
     const nuevo = !f.procesado_en, P = nuevo ? L.filter(esRem) : L.filter(x => enPend(f, x.examen)); if (!P.length || (nuevo && P.length !== L.length)) return toast('No hay exámenes pendientes para este paciente.');
-    const X = P.length === 1 ? P : await new Promise(ok => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;background:#05221ccc;z-index:9000;display:grid;place-items:center;padding:14px;overflow:auto'; d.innerHTML = '<div class="card" role="dialog" aria-modal="true" aria-label="Qué trae el PDF" style="max-width:560px;width:100%;margin:0;max-height:92vh;overflow:auto"><h3 style="margin:0;color:var(--v)">📦 ¿Cuáles exámenes vienen en este PDF?</h3><p class="muted" style="margin:4px 0 8px">' + esc(f.paciente) + ' · Deje marcados solo los que llegaron. Los demás siguen pendientes.</p>' + P.map((x, i) => '<label style="display:flex;gap:10px;align-items:center;padding:8px;margin:4px 0;border-radius:10px;background:' + (esRem(x) ? '#fff6ea' : '#f4faf8') + ';text-transform:none;font-weight:400;font-size:14px;color:#1d3a33"><input type="checkbox" data-px="' + i + '"' + (esRem(x) ? ' checked' : '') + ' style="width:20px;height:20px;flex:none;margin:0"><span><b>' + esc(x.examen) + '</b><br><small>' + (esRem(x) ? '📦 Remisión' : '🔬 Se procesa aquí: use «Procesar resultados»') + '</small></span></label>').join('') + '<div style="display:flex;gap:8px;margin-top:10px"><button class="btn" data-si>Escoger el PDF</button><button class="btn sec" data-no>Cancelar</button></div></div>'; document.body.appendChild(d); d.querySelector('[data-no]').onclick = () => { d.remove(); ok([]); }; d.querySelector('[data-si]').onclick = () => { const S = P.filter((x, i) => d.querySelector('[data-px="' + i + '"]').checked); if (!S.length) return toast('Marque al menos un examen.'); d.remove(); ok(S); }; });
+    const X = P.length === 1 ? P : await new Promise(ok => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;background:#05221ccc;z-index:9000;display:grid;place-items:center;padding:14px;overflow:auto'; d.innerHTML = '<div class="card" role="dialog" aria-modal="true" aria-label="Qué trae el PDF" style="max-width:560px;width:100%;margin:0;max-height:92vh;overflow:auto"><h3 style="margin:0;color:var(--v)">📦 ¿Cuáles exámenes vienen en este PDF?</h3><p class="muted" style="margin:4px 0 8px">' + esc(f.paciente) + ' · Deje marcados solo los que llegaron. Los demás siguen pendientes.</p>' + P.map((x, i) => '<label style="display:flex;gap:10px;align-items:center;padding:8px;margin:4px 0;border-radius:10px;background:' + (esRem(x) ? '#fff6ea' : '#f4faf8') + ';text-transform:none;font-weight:400;font-size:14px;color:#1d3a33"><input type="checkbox" data-px="' + i + '"' + (esRem(x) ? ' checked' : '') + ' style="width:20px;height:20px;flex:none;margin:0"><span><b>' + esc(x.examen) + '</b><br><small>' + (esRem(x) ? '📦 Remisión' : '🔬 Se procesa aquí: use «Procesar resultados»') + '</small></span></label>').join('') + '<div style="display:flex;gap:8px;margin-top:10px"><button class="btn" data-si>Escoger el PDF</button><button class="btn sec" data-no>Cancelar</button></div><p class="muted" style="margin:8px 0 0;font-size:12.5px">Si llegaron varios PDF de este paciente, escójalos todos a la vez (tecla Ctrl): el sistema los une en uno.</p></div>'; document.body.appendChild(d); d.querySelector('[data-no]').onclick = () => { d.remove(); ok([]); }; d.querySelector('[data-si]').onclick = () => { const S = P.filter((x, i) => d.querySelector('[data-px="' + i + '"]').checked); if (!S.length) return toast('Marque al menos un examen.'); d.remove(); ok(S); }; });
     if (!X.length) return false;
-    return new Promise(res => { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'application/pdf';
-      inp.onchange = async () => { const a = inp.files[0]; if (!a) return res(false);
+    return new Promise(res => { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'application/pdf'; inp.multiple = true;
+      inp.onchange = async () => { const FS = [...inp.files]; if (!FS.length) return res(false);
+        /* v215: el laboratorio de remisión a veces manda un PDF por examen y a veces uno que ya trae lo de días anteriores: al paciente le queda uno solo */
+        let a = FS[0]; const prev = await remAnteriores(fecha, f.documento);
+        if (FS.length > 1) { try { for (const x of FS) { const y = await analizarPdf(x, f, []); if (!y.paciente) { toast('⛔ No se pudo comprobar que «' + x.name + '» sea de ' + f.paciente + '. Súbalo solo y revíselo.', 9000); return res(false); } } a = await unirPdf(FS); } catch (e) { toast('No se pudieron unir los PDF: ' + e.message, 7000); return res(false); } }
         if (a.size > 10 * 1024 * 1024) { toast('El PDF pesa más de 10 MB.'); return res(false); }
         let A; try { A = await analizarPdf(a, f, X); } catch (e) { A = { error: e.message, paciente: false, examenes: X.map(x => ({ examen: x.examen, ok: false })), valores: [], fuera: [], estado: 'DUDA' }; }
+        A.previos = A.texto ? prev.filter(p => p.ex.length && p.ex.every(n => traeExamen(A.texto, n))) : [];
         const ok = await revisarLectura(f, A, [], []); if (!ok) return res(false);
         const img = null; /* v96: sin firma de la bacterióloga */
         const pc = await sb.from('pacientes').select('celular').eq('documento', f.documento).maybeSingle().then(r => r, () => ({}));
@@ -919,14 +923,30 @@
         const ruta = f.documento + '/' + fecha + '_rem_' + Date.now() + '.pdf';
         const up = await sb.storage.from('resultados').upload(ruta, a, { contentType: 'application/pdf', upsert: false });
         if (up.error) { toast('No se pudo subir: ' + up.error.message, 6000); return res(false); }
-        const rg = await sb.rpc('lab_pdf_registrar', { p: { documento: f.documento, paciente: f.paciente, fecha, examen: X.map(x => x.examen).join(', ') + ' (resultado del laboratorio de remisión)', ruta, bytes: a.size, celular: cel, avisar: /^3\d{9}$/.test(cel) } });
+        const rg = await sb.rpc('lab_pdf_registrar', { p: { documento: f.documento, paciente: f.paciente, fecha, examen: (A.reemplaza || []).flatMap(p => p.ex).filter(n => !X.some(x => x.examen === n)).concat(X.map(x => x.examen)).join(', ') + ' (resultado del laboratorio de remisión)', ruta, bytes: a.size, celular: cel, avisar: /^3\d{9}$/.test(cel) } });
         if (rg.error) { await sb.storage.from('resultados').remove([ruta]); toast('No se registró: ' + rg.error.message, 6000); return res(false); }
+        if ((A.reemplaza || []).length) { const an = await sb.from('lab_pdf').update({ anulado: true, anulado_por: YO.nombre, anulado_motivo: 'Reemplazado: el PDF nuevo del laboratorio de remisión ya trae este resultado' }).in('id', A.reemplaza.map(p => p.id)); if (an.error) toast('Quedaron los dos PDF: ' + an.error.message, 7000); }
         if (nuevo) { const z = await sb.rpc('lab_flujo_paso', { p_fecha: fecha, p_doc: f.documento, p_paso: 'PROCESADO', p_texto: L.map(x => x.examen).join(', ') }); if (z.error) { toast('El PDF quedó publicado, pero no se cerró el pendiente: ' + z.error.message, 8000); return res(true); } }
         const { error } = await sb.rpc('lab_remision_recibida', { p_fecha: fecha, p_doc: f.documento, p_examenes: X.map(x => x.examen), p_firma: img, p_estado: A.estado });
         toast(error ? 'El PDF quedó publicado, pero no se cerró el pendiente: ' + error.message : '✅ Resultado de remisión publicado' + (rg.data && rg.data.aviso ? ' · paciente avisado por WhatsApp' : ''), 7000);
         res(true); };
       inp.oncancel = () => res(false); inp.click(); });
   };
+  /* v215 */
+  const REM_FIN = ' (resultado del laboratorio de remisión)';
+  async function remAnteriores(fecha, doc) {
+    const [q, g] = await Promise.all([sb.from('lab_pdf').select('id,examen,creado,ruta').eq('documento', doc).eq('fecha', fecha).eq('anulado', false).then(x => x, () => ({})), sb.from('lab_examenes').select('examen').eq('documento', doc).eq('fecha', fecha).then(x => x, () => ({}))]);
+    const N = [...new Set(((g && g.data) || []).map(x => x.examen))].sort((x, y) => y.length - x.length);
+    return ((q && q.data) || []).filter(p => /_rem_/.test(p.ruta || '')).map(p => { let t = String(p.examen || '').replace(REM_FIN, ''); const ex = []; N.forEach(n => { if (t.indexOf(n) >= 0) { ex.push(n); t = t.replace(n, ''); } }); return { id: p.id, creado: p.creado, ex: t.replace(/[,\s]/g, '') ? [] : ex }; });
+  }
+  /* Más estricto que la lectura normal: deben estar todas las palabras propias del examen */
+  function traeExamen(T, n) { const w = sinTilde(n).replace(/\[[^\]]*\]/g, ' ').split(/[^A-Z0-9]+/).filter(x => x.length >= 4 && !VACIAS.has(x)), W = new Set(T.split(/[^A-Z0-9]+/)); return w.length > 0 && w.every(x => W.has(x)); }
+  async function unirPdf(FS) {
+    if (!window.PDFLib) await new Promise((ok, mal) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js'; s.onload = ok; s.onerror = () => mal(new Error('no cargó el programa que los une')); document.head.appendChild(s); });
+    const R = await PDFLib.PDFDocument.create();
+    for (const x of FS) { const d = await PDFLib.PDFDocument.load(await x.arrayBuffer()); (await R.copyPages(d, d.getPageIndices())).forEach(p => R.addPage(p)); }
+    return new File([await R.save()], 'resultados.pdf', { type: 'application/pdf' });
+  }
 
   /* ===== Lectura automática del PDF (v88): verifica paciente y exámenes, y compara cada valor con su rango de referencia ===== */
   async function pdfjs() {
@@ -1006,6 +1026,7 @@
         (bloq ? '' : '<label style="display:flex;gap:8px;align-items:center;margin:6px 0;font-weight:700"><input type="checkbox" id="rvP"> Miré el PDF completo: el nombre es ' + esc(f.paciente) + ', cédula ' + esc(f.documento) + '</label>') +
         (!bloq && A.examenes.some(x => !x.ok) ? '<label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" id="rvE"> Revisé: los exámenes en rojo sí están en el PDF (o los marco como pendientes)</label>' : '') +
         (!bloq && A.estado === 'REVISION' ? '<label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" id="rvR"> Confirmo los valores alterados (verificados por la bacterióloga)</label>' : '') +
+        (!bloq ? (A.previos || []).map((p, i) => '<label style="display:flex;gap:8px;align-items:center;margin:6px 0;padding:8px 10px;border-radius:10px;background:#e8f4fb;text-transform:none"><input type="checkbox" data-rvq="' + i + '" checked style="width:20px;height:20px;flex:none"> <span>📎 Este PDF también trae <b>' + esc(p.ex.join(', ')) + '</b>, que ya se había subido el ' + new Date(p.creado).toLocaleDateString('es-CO', { day: 'numeric', month: 'long' }) + '. <b>Dejar solo este PDF completo</b> (el anterior se retira y no se imprime repetido).</span></label>').join('') : '') +
         '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">' + (bloq ? '' : '<button class="btn" id="rvOk">✅ Aprobar, publicar y avisar al paciente</button>') + '<button class="btn sec" id="rvX">Cancelar</button></div><div id="rvMsg"></div></div>';
       document.body.appendChild(d);
       if (bloq && A.hayTexto) duenoPdf(A.texto, f).then(D => { const q = d.querySelector('#rvDue'); if (!q) return;
@@ -1016,6 +1037,7 @@
         if (q('#rvP') && !q('#rvP').checked) return q('#rvMsg').innerHTML = '<div class="aviso mal">Mire el PDF y confirme el nombre y la cédula.</div>';
         if (q('#rvE') && !q('#rvE').checked) return q('#rvMsg').innerHTML = '<div class="aviso mal">Revise los exámenes en rojo o márquelos como pendientes antes de publicar.</div>';
         if (q('#rvR') && !q('#rvR').checked) return q('#rvMsg').innerHTML = '<div class="aviso mal">Confirme los valores alterados.</div>';
+        A.reemplaza = (A.previos || []).filter((p, i) => { const k = q('[data-rvq="' + i + '"]'); return k && k.checked; });
         d.remove(); res(true); };
     });
   }
