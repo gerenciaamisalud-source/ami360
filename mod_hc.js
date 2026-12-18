@@ -129,6 +129,7 @@
     if ($('hcOtro')) $('hcOtro').onchange = x => { const t = x.target.value; x.target.value = ''; if (!t) return; if (!hayDoc[t](H.h.contenido)) return toast('Todavía está sin llenar: ' + window.hgNombre[t][1].toLowerCase() + '.', 5000); clearTimeout(H.guardarT); guardar(); imprimir(t, h); };
     document.querySelectorAll('[data-bor]').forEach(b => b.onclick = () => { const t = b.dataset.bor; if (!hayDoc[t](H.h.contenido)) return toast({ formula: 'Todavía no hay medicamentos en la fórmula.', ordenes: 'Todavía no hay órdenes en esta historia.', incapacidad: 'Todavía no hay incapacidad: escriba los días en «Incapacidad médica».' }[t], 5000); clearTimeout(H.guardarT); guardar(); imprimir(t, h); });
   }
+  window.hcRevisarYa = () => revision();
   function revision() { const b = $('hcRev'); if (b && H.h) b.innerHTML = window.HCF.revisionHTML(window.HCF.revisar(H.h, H.pac || {}, H.cita)); const q = $('hcCups'); if (q) q.innerHTML = window.HCF.cupsLinea(H.h.especialidad, H.h.contenido); }
   function fijar(k, v) { const p = k.split('.'); if (p.length === 2) (H.h.contenido[p[0]] = H.h.contenido[p[0]] || {})[p[1]] = v; else H.h.contenido[k] = v; }
   function filas(id, campo, cols) {

@@ -14,6 +14,24 @@
     d.innerHTML = '<span>✨ Corregido</span><button type="button" class="btn sec peq" style="font-size:11.5px;padding:2px 8px">↩ Dejar como lo escribí</button>'; d.title = 'Usted escribió: ' + antes;
     d.querySelector('button').onclick = () => { t._ortoOk = antes; pon(t, antes); d.remove(); }; pie.insertAdjacentElement('afterend', d);
   }
+  /* v210 · lo que la IA no reconoce se le pregunta al médico; nunca lo adivina */
+  function dudas(t, D) {
+    const pie = t.closest('.omW') || t; (t._ortoD || []).forEach(x => x.remove()); t._ortoD = [];
+    (Array.isArray(D) ? D : []).slice(0, 3).forEach(x => { const q = String(x.texto || '').trim(), v = t.value; if (!q || !v.includes(q) || (t._ortoV || []).includes(q)) return;
+      const d = document.createElement('div'); d.className = 'orD'; d.dataset.q = q; d.setAttribute('role', 'alert'); d.style.cssText = 'font-size:13px;color:#7a3c00;background:#fff4e0;border-left:5px solid #e0620c;border-radius:8px;padding:6px 10px;margin:4px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap';
+      d.innerHTML = '<span>❓ <b>¿Qué quiso decir con «' + esc(q) + '»?</b> ' + esc(x.porque || '') + '</span><button type="button" class="btn sec peq" data-a="e">✏️ Corregirlo</button><button type="button" class="btn sec peq" data-a="q">Quitarlo</button><button type="button" class="btn sec peq" data-a="b">Está bien así</button>';
+      const fin = () => { d.remove(); if (window.hcRevisarYa) window.hcRevisarYa(); };
+      d.querySelector('[data-a=e]').onclick = () => { const i = t.value.indexOf(q); t.focus(); if (i >= 0) t.setSelectionRange(i, i + q.length); };
+      d.querySelector('[data-a=q]').onclick = () => { const n = t.value.replace(q, '').replace(/ +([,.;:])/g, '$1').replace(/([,;]) *(?=[,;.])/g, '').replace(/ {2,}/g, ' ').trim(); t._ortoOk = n; pon(t, n); fin(); };
+      d.querySelector('[data-a=b]').onclick = () => { (t._ortoV = t._ortoV || []).push(q); fin(); };
+      pie.insertAdjacentElement('afterend', d); t._ortoD.push(d); });
+    if (t._ortoD.length && window.hcRevisarYa) window.hcRevisarYa();
+  }
+  window.ortoDudas = () => [...document.querySelectorAll('#hcForm .orD')].map(d => d.dataset.q);
+  /* v210 · un 0 donde no puede haber 0 significa que no se tomó (el dolor sí puede ser 0) */
+  const SIN0 = /^(esp\.(ef_gluco|ef_glas|per_abd)|signos_vitales\.(ta|fc|fr|temp|sat|peso|talla))$/;
+  document.addEventListener('focusout', e => { const t = e.target; if (!t.dataset || !SIN0.test(t.dataset.k || '') || t.readOnly || t.type === 'number' || !/^\s*0+([.,/]0+)*\s*$/.test(t.value)) return; pon(t, 'No se tomó'); });
+  document.addEventListener('input', e => { const t = e.target; if (t._ortoD && t._ortoD.length) t._ortoD = t._ortoD.filter(d => t.value.includes(d.dataset.q) ? true : (d.remove(), false)); }, true);
   document.addEventListener('focusin', e => { if (sirve(e.target)) { e.target.spellcheck = true; e.target.lang = 'es'; } });
   document.addEventListener('input', e => { if (!e.isTrusted || !sirve(e.target)) return; e.target._ortoT = 1; if (e.target._ortoA) { e.target._ortoA.remove(); e.target._ortoA = null; } }, true);
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#hcFirmar,[data-env]')) turno++; }, true);
@@ -24,7 +42,7 @@
     try {
       const esp = (document.querySelector('.cz-hero p b') || {}).textContent || '', { data, error } = await sb.functions.invoke('hc-ia', { body: { modo: 'orto', campo: rotulo(t), texto: lim, especialidad: esp } });
       if (error || !data || !data.ok || mio !== turno || !t.isConnected || t.value !== antes || (!voz && document.activeElement === t)) return;
-      const b = String(data.texto || '').trim(); t._ortoOk = b; if (!b || b === lim || !window.ortoSegura(lim, b)) return; pon(t, b); aviso(t, antes, b);
+      const b = String(data.texto || '').trim(); t._ortoOk = b; if (b && b !== lim && window.ortoSegura(lim, b)) { pon(t, b); aviso(t, antes, b); } dudas(t, data.dudas);
     } catch (x) {}
   }
 
