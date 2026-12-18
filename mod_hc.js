@@ -148,7 +148,7 @@
     $('hcDictBox').style.display = '';
     const r = H.rec = new SR(); r.lang = 'es-CO'; r.continuous = true; r.interimResults = true;
     r.onresult = e => { let fin = '', inter = ''; for (let i = e.resultIndex; i < e.results.length; i++) { const t = e.results[i][0].transcript; if (e.results[i].isFinal) fin += t; else inter += t; }
-      if (fin) { const d = $('hcDict'); H.h.transcripcion = ((d.value ? d.value.replace(/\s+$/, '') + ' ' : '') + fin.trim()); d.value = H.h.transcripcion; d.scrollTop = d.scrollHeight; programarGuardar();
+      if (fin) { const d = $('hcDict'); H.h.transcripcion = ((d.value ? d.value.replace(/\s+$/, '') + ' ' : '') + (window.dicSigue ? window.dicSigue(d.value, fin) : fin.trim())); d.value = H.h.transcripcion; d.scrollTop = d.scrollHeight; programarGuardar();
         clearTimeout(H.iaT); H.iaT = setTimeout(() => organizar(false), 6000); }
       $('hcInt').textContent = inter; };
     r.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { toast('Chrome no tiene permiso para usar el micrófono. Toque el candado de la barra de direcciones y permita el micrófono.'); detener(); } };
@@ -166,7 +166,7 @@
     const r = new SR(); r.lang = 'es-CO'; r.continuous = true; r.interimResults = true; r._btn = btn; H.recF = r; let nuevo = '';
     const base = ta.value.replace(/\s+$/, ''); btn.classList.add('on'); toast('🎙️ Dictando en «' + (btn.parentNode.textContent || '').replace('🎙️', '').trim() + '». Toque otra vez para terminar.');
     r.onresult = e => { let fin = '', inter = ''; for (let i = e.resultIndex; i < e.results.length; i++) { const t = e.results[i][0].transcript; if (e.results[i].isFinal) fin += t; else inter += t; }
-      if (fin) nuevo = (nuevo + ' ' + fin.trim()).trim(); ta.value = (base ? base + ' ' : '') + nuevo + (inter ? ' ' + inter : ''); };
+      if (fin) nuevo = (nuevo + ' ' + (window.dicSigue ? window.dicSigue((base + ' ' + nuevo).trim(), fin) : fin.trim())).trim(); ta.value = (base ? base + ' ' : '') + nuevo + (inter ? ' ' + inter : ''); };
     r.onerror = e => { if (/not-allowed/.test(e.error)) { toast('Permita el micrófono en Chrome (candado de la barra de direcciones).'); H.recF = null; btn.classList.remove('on'); } };
     r.onend = async () => { if (H.recF === r) { try { r.start(); } catch (x) {} return; } btn.classList.remove('on');
       ta.value = (base ? base + ' ' : '') + nuevo; fijar(k, ta.value); programarGuardar();

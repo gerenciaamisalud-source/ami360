@@ -40,7 +40,7 @@
     if (S.rec) { const r = S.rec, mio = r._b === btn; S.rec = null; try { r.stop(); } catch (x) {} if (mio) return; }
     const R = window.SpeechRecognition || window.webkitSpeechRecognition; if (!R) return toast('Este navegador no permite dictar. Use Google Chrome.');
     const r = new R(); r.lang = 'es-CO'; r.continuous = true; r.interimResults = true; r._b = btn; S.rec = r; const base = ta.value.trim(); let nuevo = ''; btn.classList.add('smOn'); toast('🎙️ Hable con normalidad. Toque otra vez para terminar.');
-    r.onresult = v => { let i = '', f = ''; for (let k = v.resultIndex; k < v.results.length; k++) { const t = v.results[k][0].transcript; if (v.results[k].isFinal) f += t; else i += t; } if (f) nuevo = (nuevo + ' ' + f.trim()).trim(); ta.value = [base, nuevo, i].filter(Boolean).join(' '); };
+    r.onresult = v => { let i = '', f = ''; for (let k = v.resultIndex; k < v.results.length; k++) { const t = v.results[k][0].transcript; if (v.results[k].isFinal) f += t; else i += t; } if (f) nuevo = (nuevo + ' ' + (window.dicSigue ? window.dicSigue((base + ' ' + nuevo).trim(), f) : f.trim())).trim(); ta.value = [base, nuevo, i].filter(Boolean).join(' '); };
     r.onerror = v => { if (/not-allowed/.test(v.error)) { toast('Permita el micrófono en Chrome (candado de la barra de direcciones).'); S.rec = null; } };
     r.onend = () => { if (S.rec === r) { try { r.start(); } catch (x) {} return; } btn.classList.remove('smOn'); ta.value = [base, nuevo].filter(Boolean).join(' '); if (nuevo && fin) fin(); };
     try { r.start(); } catch (x) {}
