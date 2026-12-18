@@ -173,6 +173,7 @@
         (P.length ? '📞 ' + P.length + ' cita(s) web por gestionar: ' + esc(Object.keys(porEsp).slice(0, 3).map(k => k + ' ' + porEsp[k]).join(', ')) + (Object.keys(porEsp).length > 3 ? '…' : '') : 'Sin citas web por gestionar') + '</small></div>');
       if (nc) out.push('<div class="cz-k p4" data-ico="🔔" data-cztareas="' + man + '"><i>🔔</i><span>Recordarles la cita del ' + man.split('-').reverse().slice(0, 2).join('/') + '</span><b>' + nc + ' ya agendado' + (nc === 1 ? '' : 's') + '</b><small>Toque para ver la lista y llamarlos<br><button type="button" class="btn sec peq" data-czavis="' + man + '" style="margin-top:6px">✅ Ya les avisamos a todos</button></small></div>');
     }
+    if (window.encTile && puedeVer('seguimiento') && !(window.farmPersona && window.farmPersona())) out.push(await window.encTile().catch(() => ''));
     if (window.mostradorVista && window.mostradorPuede() && !(window.farmPersona && window.farmPersona())) out.push('<div class="cz-k p1" data-ico="🛒" data-czmos="1" style="cursor:pointer"><i>🛒</i><span>Venta de mostrador</span><b>Vender</b><small>Medicamentos, sin pedir datos</small></div>');
     /* v189: Julieth y Adriana también facturan las fórmulas; en farmacia ya sale arriba */
     if (window.envFormulas && window.envRecibe && window.envRecibe() && !(window.farmPersona && window.farmPersona())) { const n = await window.envFormulas().then(L => L.length, () => null); out.push('<div class="cz-k ' + (n ? 'p5' : 'p2') + '" data-ico="💊" data-czform="1" style="cursor:pointer"><i>💊</i><span>Fórmulas del médico</span><b>' + (n == null ? 'Entrar' : n ? n + ' por facturar' : 'Al día ✅') + '</b><small>Las que mandó hoy, con la factura lista</small></div>'); }
@@ -263,6 +264,7 @@
     el.querySelectorAll('[data-czfac]').forEach(b => b.onclick = () => window.facVista());
     el.querySelectorAll('[data-czsum]').forEach(b => { b.onclick = () => window.sumVista(); window.sumContar().then(n => { const x = b.querySelector('.bd'); if (x) { x.textContent = n || ''; x.style.display = n ? '' : 'none'; } }); });
     el.querySelectorAll('[data-czenv]').forEach(b => { b.onclick = () => window.envVista(); window.envContar().then(n => { const x = b.querySelector('.bd'); if (x) { x.textContent = n || ''; x.style.display = n ? '' : 'none'; } }); });
+    el.querySelectorAll('[data-czenc]').forEach(b => b.onclick = () => window.encVista());
     el.querySelectorAll('[data-czres]').forEach(b => b.onclick = () => window.resConsulta());
     el.querySelectorAll('[data-czlab]').forEach(b => b.onclick = () => labsVista(hoyISO()));
     el.querySelectorAll('[data-cztub], [data-czir="tubos"]').forEach(b => b.onclick = () => tubosVista());

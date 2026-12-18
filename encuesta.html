@@ -35,8 +35,8 @@ textarea,input{width:100%;padding:12px;border:1px solid #c9d8d4;border-radius:12
 <body>
 <div class="hero">
   <img src="logo_ami.png" alt="AMI SALUD IPS" style="width:auto;height:84px;background:#fff;border-radius:16px;padding:8px 12px">
-  <h1>¿Cómo lo atendimos?</h1>
-  <p id="saludo">Su opinión nos ayuda a mejorar. Son 6 preguntas rápidas.</p>
+  <h1>¡Gracias por su visita!</h1>
+  <p id="saludo">¿Cómo le fue con nosotros? Son 6 preguntas rápidas y su opinión nos ayuda a mejorar.</p>
 </div>
 <div class="wrap">
   <div class="card" id="form">
@@ -61,10 +61,17 @@ const P = [
 ];
 const CAR = [['😞','Muy malo'],['🙁','Malo'],['😐','Regular'],['🙂','Bueno'],['😃','Excelente']];
 const h = new URLSearchParams(location.hash.slice(1) || location.search.slice(1));
-const ref = h.get('r') || ('WEB-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7));
+const tok = (new URLSearchParams(location.search).get('e') || '').replace(/[^a-z0-9]/g, '').slice(0, 14);
+const ref = tok ? 'ENC-' + tok : h.get('r') || ('WEB-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7));
 const resp = {};
 if (h.get('n')) document.getElementById('saludo').textContent = 'Hola ' + h.get('n') + ', su opinión nos ayuda a mejorar. Son 6 preguntas rápidas.';
-else document.getElementById('nomBox').hidden = false;
+else if (!tok) document.getElementById('nomBox').hidden = false;
+if (tok) sb.rpc('encuesta_abrir', { p_t: tok }).then(({ data, error }) => {
+  if (error) return;
+  if (!data) { document.getElementById('form').innerHTML = '<p style="text-align:center">Este enlace ya no está disponible. Si quiere contarnos cómo le fue, escríbanos al WhatsApp 311 362 0668.</p>'; return; }
+  if (data.respondida) { document.getElementById('form').hidden = true; document.getElementById('gracias').hidden = false; return; }
+  if (data.nombre) document.getElementById('saludo').textContent = data.nombre + ', ¿cómo le fue con nosotros? Son 6 preguntas rápidas y su opinión nos ayuda a mejorar.';
+});
 if (h.get('p2')) resp.p2 = Number(h.get('p2'));
 document.getElementById('preguntas').innerHTML = P.map(([k, t], i) => '<div class="q"><b>' + (i + 1) + '. ' + t + '</b><small>1 = muy malo · 5 = excelente</small><div class="esc" data-k="' + k + '">' +
   CAR.map((c, j) => '<button type="button" data-v="' + (j + 1) + '"' + (resp[k] === j + 1 ? ' class="on"' : '') + '><span>' + c[0] + '</span>' + (j + 1) + '<i>' + c[1] + '</i></button>').join('') + '</div></div>').join('');
