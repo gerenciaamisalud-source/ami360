@@ -327,6 +327,8 @@
     return irOriginal.call(this, document.body.classList.contains('modo-cuadros') ? 'cuadros' : 'mi');
   };
   window.cuCursos = C;
+  /* v233 · curso de una parte de un módulo: la primera vez es obligatorio; con «otra» se repasa cuando quieran */
+  window.cuCurso = async (t, otra) => { if (!otra && (window.CZ_VISTA || (YO && YO.rol === 'GERENCIA') || (await hechos()).has(t))) return true; return curso(t); };
 
   /* Gerencia: avance de los cursos */
   async function panel(){
