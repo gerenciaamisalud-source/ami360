@@ -171,6 +171,7 @@
       out.push('<div class="cz-k ' + (tot ? 'p5' : 'p1') + '" data-ico="📋" data-cztareas="' + (P.length ? 'pend' : man) + '" style="' + (tot ? 'outline:3px solid #e0620c;' : '') + '"><i>📋</i><span>Citas por gestionar</span><b>' + (tot ? tot + ' por hacer' : '¡Al día! ✅') + '</b><small>' +
         (P.length ? '📞 ' + P.length + ' cita(s) web por gestionar: ' + esc(Object.keys(porEsp).slice(0, 3).map(k => k + ' ' + porEsp[k]).join(', ')) + (Object.keys(porEsp).length > 3 ? '…' : '') : 'Sin citas web por gestionar') + (nc ? '<br>✅ ' + nc + ' cita(s) por confirmar: llamar hoy (' + man.split('-').reverse().slice(0, 2).join('/') + ')' : '') + '</small></div>');
     }
+    if (window.mostradorVista && window.mostradorPuede() && !(window.farmPersona && window.farmPersona())) out.push('<div class="cz-k p1" data-ico="🛒" data-czmos="1" style="cursor:pointer"><i>🛒</i><span>Venta de mostrador</span><b>Vender</b><small>Medicamentos, sin pedir datos</small></div>');
     /* v189: Julieth y Adriana también facturan las fórmulas; en farmacia ya sale arriba */
     if (window.envFormulas && window.envRecibe && window.envRecibe() && !(window.farmPersona && window.farmPersona())) { const n = await window.envFormulas().then(L => L.length, () => null); out.push('<div class="cz-k ' + (n ? 'p5' : 'p2') + '" data-ico="💊" data-czform="1" style="cursor:pointer"><i>💊</i><span>Fórmulas del médico</span><b>' + (n == null ? 'Entrar' : n ? n + ' por facturar' : 'Al día ✅') + '</b><small>Las que mandó hoy, con la factura lista</small></div>'); }
     const cj = await D.cj;
