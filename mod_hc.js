@@ -328,7 +328,7 @@
       (prox.length ? prox.map(j => '<div style="padding:4px 0;border-bottom:1px dashed #cfe7e2"><b style="text-transform:capitalize">' + esc(fTxt(j.fecha)) + '</b> · ' + esc(h12(String(j.desde).slice(0, 5))) + ' a ' + esc(h12(String(j.hasta).slice(0, 5))) + '</div>').join('') : '<p class="muted" style="margin:0">Sin fechas registradas.</p>') +
       '<p style="margin:10px 0 4px;font-weight:700">¿Cuándo vuelves?</p><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px"><div><label style="font-size:12px">Fecha</label><input type="date" id="hcJF" min="' + hoy + '"></div><div><label style="font-size:12px">Desde</label><input type="time" id="hcJD" value="08:00" step="1200"></div><div><label style="font-size:12px">Hasta</label><input type="time" id="hcJH" value="17:00" step="1200"></div></div>' +
       '<button class="btn" style="margin-top:8px;width:100%" onclick="window.hcJornada()">✅ Registrar mi próxima jornada</button><p class="muted" style="font-size:11.5px;margin:6px 0 0">Queda de una vez en la agenda de la clínica (citas cada 20 min), en la página web y le llega el aviso a gerencia para la publicidad.</p></div>';
-    return lista + VC + '<div style="grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px">' + (SU ? '' : liqCard) + agCard + '</div>';
+    return (window.lboMedico ? await window.lboMedico().catch(() => '') : '') + lista + VC + '<div style="grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px">' + (SU ? '' : liqCard) + agCard + '</div>';
   };
   window.hcLlamar = async function (cod) {
     const c = H.miDia && H.miDia[cod]; if (!c) return; const esp = await miEspecialidad(), sec = (typeof ACI_MAPA !== 'undefined' && ACI_MAPA[c.especialidad || esp]) || c.seccion || '';
@@ -397,6 +397,7 @@
   /* v132 · recepción imprime solo lo que el profesional le mandó */
   window.hcImprimirEnvio = async (id, tipo) => { const w = window.open('', '_blank'); if (!w) { toast('Permita las ventanas emergentes para imprimir.'); return false; }
     const { data, error } = await sb.rpc('hc_envio_abrir', { p_id: id, p_tipo: tipo }).then(x => x, e => ({ error: e })); if (error || !data) { w.close(); toast('No se pudo abrir: ' + (error ? error.message : 'sin datos'), 7000); return false; } await imprimir(tipo, data, w); return true; };
+  window.hcImprimirEnvioH = (h, w) => imprimir('aptitud', h, w); /* v220 · certificado laboral firmado */
   window.hcImprimirDe = (h, t) => imprimir(t || 'hc', h);
   window.hcVerHistoria = async (h, deCuadros) => { H.aCuadros = !!deCuadros; H.volver = deCuadros ? null : window.hcModulo; await abrir({ documento: h.documento, paciente: h.paciente, especialidad: h.especialidad, codigo: h.cita_codigo || '', hid: h.id }); if (H.h.id !== h.id) { H.h = h; H.h.contenido = Object.assign(vacio(), h.contenido || {}); pintar(); } };
   window.hcVista = lista;
