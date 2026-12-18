@@ -197,9 +197,10 @@
     const efApp = MA.reduce((x, a) => x + (Number(a.efectivo) || 0), 0), trApp = MA.reduce((x, a) => x + (Number(a.transferencia) || 0), 0);
     const ttpEf = misPag.filter(p => !/TRANSF|NEQUI|DAVIP|BANCO|MERCADO|PSE/i.test(p.medio || '')).reduce((x, p) => x + (Number(p.valor) || 0), 0), ttpTr = misPag.reduce((x, p) => x + (Number(p.valor) || 0), 0) - ttpEf;
     const cjB = cj.hoy, base = cjB ? Number(cjB.valor) || 0 : 0;
-    const ef = efApp + ttpEf, tr = trApp + ttpTr, debe = base + ef - gVal;
-    k('💵', 'Mi efectivo de hoy', pesos(ef), 'App ' + pesos(efApp) + ' + TTP ' + pesos(ttpEf) + (r ? ' · Manager: ' + pesos(r.efectivo_entregar || 0) : ''), 'verde', 'liquida', 1);
-    k('🏦', 'Mis transferencias de hoy', pesos(tr), 'App ' + pesos(trApp) + ' + TTP ' + pesos(ttpTr) + (r ? ' · Manager: ' + pesos(r.transferencias || 0) : ''), 'verde', 'liquida', 1);
+    const AB = await sb.rpc('abonos_dia', { p_fecha: hoy, p_por: C.vista ? C.vista.nombre : null }).then(x => x.data || {}, () => ({})), abEf = Number(AB.ef) || 0, abTr = Number(AB.tr) || 0; /* v234 · pagos de créditos recibidos hoy */
+    const ef = efApp + ttpEf + abEf, tr = trApp + ttpTr + abTr, debe = base + ef - gVal;
+    k('💵', 'Mi efectivo de hoy', pesos(ef), 'App ' + pesos(efApp) + ' + TTP ' + pesos(ttpEf) + (abEf ? ' + créditos ' + pesos(abEf) : '') + (r ? ' · Manager: ' + pesos(r.efectivo_entregar || 0) : ''), 'verde', 'liquida', 1);
+    k('🏦', 'Mis transferencias de hoy', pesos(tr), 'App ' + pesos(trApp) + ' + TTP ' + pesos(ttpTr) + (abTr ? ' + créditos ' + pesos(abTr) : '') + (r ? ' · Manager: ' + pesos(r.transferencias || 0) : ''), 'verde', 'liquida', 1);
     if (puedeVer('ttp')) k('💳', window.farmSinTtp && window.farmSinTtp() ? 'Registrar pago TTP' : 'Pagos TTP que recibí hoy', misPag.length, pesos(misPag.reduce((s, p) => s + (Number(p.valor) || 0), 0)), misPag.length ? 'verde' : '', window.farmSinTtp && window.farmSinTtp() ? 'ttppago' : 'ttp');
     out.push('<div class="cz-k" data-ico="💰" data-czir="liquida" data-czhoy="1" style="background:linear-gradient(135deg,#0f6f5c,#1fbf8f);color:#fff;grid-column:span 2"><i>💰</i><span style="color:#e6fff6">Dinero que debo tener</span><b style="color:#fff;font-size:34px">' + pesos(debe) + '</b><small style="color:#e6fff6">Caja ' + pesos(base) + ' + efectivo ' + pesos(ef) + ' − gastos ' + pesos(gVal) + ' · transferencias aparte: ' + pesos(tr) + '</small></div>');
     if (r) k('🧾', 'Mis facturas en Manager', r.facturas_fve || 0, pesos(r.total_fve || 0) + ' facturado', '', 'liquida', 1);
