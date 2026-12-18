@@ -62,9 +62,10 @@
       '<p class="muted" style="margin:0">1. Descargue <b>Google Authenticator</b> (gratis):</p>' +
       '<div class="ac-tiendas"><a href="' + AND + '" target="_blank" rel="noopener">▶<span><small>Android</small>Google Play</span></a><a href="' + IOS + '" target="_blank" rel="noopener"><span style="font-size:20px"></span><span><small>iPhone</small>App Store</span></a></div>' +
       '<p class="muted" style="margin:0 0 12px">2. Toque «Activar ahora», escanee el código con la app y escriba los 6 dígitos.</p>' +
-      '<button class="btn" id="acAct" style="width:100%">Activar ahora</button></div>';
+      '<button class="btn" id="acAct" style="width:100%">Activar ahora</button><button class="btn sec" id="acPase" style="width:100%;margin-top:10px">📵 No puedo instalarla: pedir autorización a gerencia por hoy</button></div>';
     document.body.appendChild(d);
     d.querySelector('#acAct').onclick = () => { d.remove(); irOriginal('seguridad'); };
+    d.querySelector('#acPase').onclick = async () => { const ok = await pedirPase('El celular no le deja instalar el autenticador'); if (ok) { PASE_OK = true; d.remove(); location.reload(); } };
   }
   const irOriginal = window.irA;
   async function permitido(t){
