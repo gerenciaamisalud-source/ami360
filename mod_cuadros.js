@@ -166,11 +166,12 @@
     if (puedeVer('agenda') || puedeVer('citas')) {
       const man = window.PROX ? window.PROX.habil(new Date(Date.now() - 5 * 3600e3 + 86400e3).toISOString().slice(0, 10)) : new Date(Date.now() - 5 * 3600e3 + 86400e3).toISOString().slice(0, 10); /* v187: el sábado muestra las del lunes */
       const [pg, cm] = await Promise.all([sb.from('citas').select('especialidad').in('estado', ['PENDIENTE', 'FECHA PENDIENTE']).limit(500).then(r => r, () => ({})),
-        sb.from('citas').select('codigo', { count: 'exact', head: true }).eq('fecha', man).eq('estado', 'AGENDADA').is('confirmada_en', null).then(r => r, () => ({}))]);
+        sb.from('citas').select('codigo', { count: 'exact', head: true }).eq('fecha', man).eq('estado', 'AGENDADA').is('confirmada_en', null).is('recordada_en', null).then(r => r, () => ({}))]);
       const P = (pg && pg.data) || [], porEsp = {}; P.forEach(c => porEsp[c.especialidad || 'Sin servicio'] = (porEsp[c.especialidad || 'Sin servicio'] || 0) + 1);
-      const nc = (cm && cm.count) || 0, tot = P.length + nc;
-      out.push('<div class="cz-k ' + (tot ? 'p5' : 'p1') + '" data-ico="📋" data-cztareas="' + (P.length ? 'pend' : man) + '" style="' + (tot ? 'outline:3px solid #e0620c;' : '') + '"><i>📋</i><span>Citas por gestionar</span><b>' + (tot ? tot + ' por hacer' : '¡Al día! ✅') + '</b><small>' +
-        (P.length ? '📞 ' + P.length + ' cita(s) web por gestionar: ' + esc(Object.keys(porEsp).slice(0, 3).map(k => k + ' ' + porEsp[k]).join(', ')) + (Object.keys(porEsp).length > 3 ? '…' : '') : 'Sin citas web por gestionar') + (nc ? '<br>✅ ' + nc + ' cita(s) por confirmar: llamar hoy (' + man.split('-').reverse().slice(0, 2).join('/') + ')' : '') + '</small></div>');
+      const nc = (cm && cm.count) || 0, tot = P.length; /* v207: solo lo que falta gestionar; la llamada de confirmación va en su propio cuadro */
+      out.push('<div class="cz-k ' + (tot ? 'p5' : 'p1') + '" data-ico="📋" data-cztareas="pend" style="' + (tot ? 'outline:3px solid #e0620c;' : '') + '"><i>📋</i><span>Citas por gestionar</span><b>' + (tot ? tot + ' por hacer' : '¡Al día! ✅') + '</b><small>' +
+        (P.length ? '📞 ' + P.length + ' cita(s) web por gestionar: ' + esc(Object.keys(porEsp).slice(0, 3).map(k => k + ' ' + porEsp[k]).join(', ')) + (Object.keys(porEsp).length > 3 ? '…' : '') : 'Sin citas web por gestionar') + '</small></div>');
+      if (nc) out.push('<div class="cz-k p4" data-ico="🔔" data-cztareas="' + man + '"><i>🔔</i><span>Recordarles la cita del ' + man.split('-').reverse().slice(0, 2).join('/') + '</span><b>' + nc + ' ya agendado' + (nc === 1 ? '' : 's') + '</b><small>Toque para ver la lista y llamarlos<br><button type="button" class="btn sec peq" data-czavis="' + man + '" style="margin-top:6px">✅ Ya les avisamos a todos</button></small></div>');
     }
     if (window.mostradorVista && window.mostradorPuede() && !(window.farmPersona && window.farmPersona())) out.push('<div class="cz-k p1" data-ico="🛒" data-czmos="1" style="cursor:pointer"><i>🛒</i><span>Venta de mostrador</span><b>Vender</b><small>Medicamentos, sin pedir datos</small></div>');
     /* v189: Julieth y Adriana también facturan las fórmulas; en farmacia ya sale arriba */
@@ -267,6 +268,7 @@
     el.querySelectorAll('[data-cztub], [data-czir="tubos"]').forEach(b => b.onclick = () => tubosVista());
     el.querySelectorAll('[data-czlabr]').forEach(b => b.onclick = () => b.dataset.czlabr === 'rem' ? labRem() : labDia(b.dataset.f || hoyISO(), 'resultados', /^(por|ok|rem)$/.test(b.dataset.czlabr) ? b.dataset.czlabr : 'todos'));
     el.querySelectorAll('[data-czcons]').forEach(b => b.onclick = () => consVista(hoyISO(), null));
+    el.querySelectorAll('[data-czavis]').forEach(b => b.onclick = async ev => { ev.stopPropagation(); if (!confirm('¿Ya les avisaron a todos los pacientes de ese día?\n\nEl cuadro se quita y queda registrado que usted lo marcó. Las citas siguen igual en la agenda.')) return; b.disabled = true; const { data, error } = await sb.from('citas').update({ recordada_en: new Date().toISOString(), recordada_por: YO.nombre }).eq('fecha', b.dataset.czavis).eq('estado', 'AGENDADA').is('confirmada_en', null).is('recordada_en', null).select('codigo'); if (error || !(data || []).length) { b.disabled = false; return toast('No se guardó' + (error ? ': ' + error.message : '. Actualice la página.'), 6000); } toast('✅ ' + data.length + ' pacientes avisados'); b.closest('.cz-k').remove(); });
     el.querySelectorAll('[data-cztareas]').forEach(b => b.onclick = () => b.dataset.cztareas === 'pend' ? window.agUVista && window.agUVista('pend') : window.agUFecha && window.agUFecha(b.dataset.cztareas));
     el.querySelectorAll('[data-czmed]').forEach(b => b.onclick = () => medVista(hoyISO()));
     el.querySelectorAll('[data-czesp]').forEach(b => b.onclick = () => espVista());
