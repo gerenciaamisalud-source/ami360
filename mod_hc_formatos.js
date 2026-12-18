@@ -87,10 +87,12 @@
   };
   F['Ginecobstetricia'] = F['Ginecología'];
   const OTRO = { i: '📋', col: '#0f6f5c', cups: ['890202', '890302'], serv: 356, n: 'OTRAS ESPECIALIDADES MÉDICAS', dx: '', g: [HABITOS, G('Examen físico', 'ef', [sistemas(SIS)])] };
-  const de = esp => F[esp] || F[Object.keys(F).find(k => nor(k) === nor(esp))] || F[Object.keys(F).find(k => nor(esp) && (nor(k).startsWith(nor(esp).slice(0, 7))))] || OTRO;
+  const de0 = esp => F[esp] || F[Object.keys(F).find(k => nor(k) === nor(esp))] || F[Object.keys(F).find(k => nor(esp) && (nor(k).startsWith(nor(esp).slice(0, 7))))] || OTRO;
+  /* v240 · un formato puede tener variantes (p. ej. otorrino «solo procedimiento») según contenido.esp.modo */
+  const de = (esp, cc) => { const f = de0(esp), m = cc && cc.esp && cc.esp.modo; return (m && f.var && f.var[m]) || f; };
   const codPrest = f => PREST + (f.sede || '01');
   const esControl = cc => ((cc.rips || {}).tipo) === 'control';
-  const cups = (esp, cc) => { const f = de(esp); return f.cups[esControl(cc) ? 1 : 0]; };
+  const cups = (esp, cc) => { const f = de(esp, cc); return f.cups[esControl(cc) ? 1 : 0]; };
   const cupsTxt = (esp, cc) => (esControl(cc) ? 'CONSULTA DE CONTROL O DE SEGUIMIENTO POR ' : 'CONSULTA DE PRIMERA VEZ POR ') + de(esp).n;
 
   /* ═════════ En pantalla ═════════ */
@@ -98,7 +100,7 @@
   const opc = (O, v) => '<option value=""></option>' + (v && !O.includes(v) ? '<option selected>' + e(v) + '</option>' : '') + O.map(o => '<option' + (o === v ? ' selected' : '') + '>' + e(o) + '</option>').join('');
   const inp = (k, tp, o, v, ro) => tp === 's' ? '<select data-k="esp.' + e(k) + '"' + (ro ? ' disabled' : '') + '>' + opc(o, v) + '</select>' : tp === 'a' ? '<textarea rows="2" data-k="esp.' + e(k) + '"' + (ro ? ' readonly' : '') + '>' + e(v) + '</textarea>' : '<input ' + (tp === 'd' ? 'type="date" ' : '') + 'data-k="esp.' + e(k) + '" value="' + e(v) + '"' + (ro ? ' readonly' : '') + '>';
   function seccion(esp, pos, d, ro) {
-    const f = de(esp); d = d || {};
+    const f = de(esp, { esp: d }); d = d || {};
     return f.g.filter(g => g.pos === pos).map(g => '<div class="hfG' + (g.items[0].k === 'nlg' && d.nlg !== 'Sí' ? ' hfCorta' : '') + '" style="--hf:' + f.col + '"><div class="hfT">' + e(g.t) + '</div><div class="hfC">' + g.items.map(i => i.filas ?
       '<div class="hfAn"><div class="hfS">' + e(i.t) + (!ro && i.cols.some(q => (q[1] || [])[0] === 'Normal') ? ' <button type="button" class="hcChip" data-hfn title="Pone «Normal» solo en lo que está vacío. Lo que ya marcó no cambia.">✓ Lo demás está normal</button>' : '') + '</div><div class="hfR"><table class="hfTb"><tr><th></th>' + i.cols.map(q => '<th>' + e(q[0]) + '</th>').join('') + '</tr>' + i.filas.map(r => '<tr><td>' + e(r) + '</td>' + i.cols.map(q => '<td>' + inp(kt(i.k, r, q[0]), q[1] ? 's' : 't', q[1], d[kt(i.k, r, q[0])] || '', ro) + '</td>').join('') + '</tr>').join('') + '</table></div></div>' :
       '<div class="' + (i.tp === 'a' || /^(conducta|rev_salida)$/.test(i.k) ? 'hfAn' : '') + '"><label>' + e(i.t) + (i.tp === 'a' && !ro ? ' <button type="button" class="hcMicF" data-mic="esp.' + i.k + '" title="Dictar en esta casilla">🎙️</button>' : '') + '</label>' + inp(i.k, i.tp, i.o, d[i.k] || '', ro) + '</div>').join('') + '</div></div>').join('');
@@ -106,12 +108,12 @@
   const selR = (k, t, O, v, ro) => '<div><label>' + t + '</label><select data-k="rips.' + k + '"' + (ro ? ' disabled' : '') + '><option value="">Escoja…</option>' + O.map(o => '<option value="' + o[0] + '"' + (String(v || '') === o[0] ? ' selected' : '') + '>' + e(o[1]) + '</option>').join('') + '</select></div>';
   const lst = (T, orden) => (orden || Object.keys(T)).map(k => [String(k), k + ' · ' + T[k]]);
   function ripsHTML(esp, cc, ro) {
-    const r = cc.rips || {}, f = de(esp); if (f.noRips) return '<div class="hfG" style="--hf:' + f.col + '"><div class="hfT">🧾 Datos para el reporte</div><p class="muted" style="margin:6px 10px">Las ecografías y radiografías se reportan en RIPS como procedimiento, con el CUPS del estudio.</p></div>';
+    const r = cc.rips || {}, f = de(esp, cc); if (f.noRips) return '<div class="hfG" style="--hf:' + f.col + '"><div class="hfT">🧾 Datos para el reporte</div><p class="muted" style="margin:6px 10px">Las ecografías y radiografías se reportan en RIPS como procedimiento, con el CUPS del estudio.</p></div>';
     return '<div class="hfG" style="--hf:' + f.col + '"><div class="hfT">🧾 Datos para RIPS</div><div class="hfC">' + selR('tipo', 'Tipo de consulta', [['primera', 'Primera vez'], ['control', 'Control o seguimiento']], r.tipo, ro) +
       selR('finalidad', 'Finalidad', lst(FINAL), r.finalidad, ro) + selR('causa', 'Causa que motiva la atención', lst(CAUSA, [38, 39, 40, 42].concat(Object.keys(CAUSA).map(Number).filter(x => ![38, 39, 40, 42].includes(x)))), r.causa, ro) +
       '<div><label>Autorización (si la pide el pagador)</label><input data-k="rips.autorizacion" maxlength="30" value="' + e(r.autorizacion) + '"' + (ro ? ' readonly' : '') + '></div></div><div class="hfCups" id="hcCups">' + cupsLinea(esp, cc) + '</div></div>';
   }
-  const cupsLinea = (esp, cc) => '<b>CUPS ' + cups(esp, cc) + '</b> · ' + e(cupsTxt(esp, cc)) + ' · servicio REPS ' + de(esp).serv + ' · sede ' + (de(esp).sede || '01');
+  const cupsLinea = (esp, cc) => cc && cc.esp && cc.esp.modo === 'proc' ? ((cc.procs || []).map(p => '<b>CUPS ' + e(p.cups) + '</b> · ' + e(p.n)).join('<br>') || 'Escoja el procedimiento') : '<b>CUPS ' + cups(esp, cc) + '</b> · ' + e(cupsTxt(esp, cc)) + ' · servicio REPS ' + de(esp).serv + ' · sede ' + (de(esp).sede || '01');
   function frecuentes(box, esp, agregar) { const C = de(esp).dx.split(' ').filter(Boolean); if (!box || !C.length || !window.hcCieNombre) return; window.hcCieNombre(C).then(L => { box.innerHTML = '<span class="muted" style="font-size:12px">Frecuentes: </span>' + L.map((x, i) => '<button type="button" class="hcChip" data-fq="' + i + '"><b>' + x[0] + '</b> ' + e(x[1].length > 38 ? x[1].slice(0, 36) + '…' : x[1]) + '</button>').join(''); box.querySelectorAll('[data-fq]').forEach(b => b.onclick = () => agregar({ cie10: L[b.dataset.fq][0], descripcion: L[b.dataset.fq][1] })); }).catch(() => {}); }
   function iniciar(cc, esp, control) { const f = de(esp); cc.esp = cc.esp || {}; cc.rips = cc.rips || {}; if (!cc.rips.tipo) Object.assign(cc.rips, { tipo: control ? 'control' : 'primera', finalidad: f.fin !== undefined ? f.fin : control ? '16' : '15', causa: f.causa !== undefined ? f.causa : '38' }); if (/laboral/i.test(esp || '') && !cc.esp.lic_sst && typeof YO !== 'undefined' && YO && YO.licencia_sst) cc.esp.lic_sst = YO.licencia_sst; cc.formato = 'v130'; return cc; }
 
@@ -121,16 +123,16 @@
   const anios = f => { if (!f) return null; const n = new Date(f + 'T12:00:00'), h = new Date(); return h.getFullYear() - n.getFullYear() - (h.getMonth() < n.getMonth() || (h.getMonth() === n.getMonth() && h.getDate() < n.getDate()) ? 1 : 0); };
   function tipoUsuario(P, cita) { if (!/conven/i.test((cita || {}).tipo_usuario || '')) return '12'; return { CONTRIBUTIVO_COTIZANTE: '01', CONTRIBUTIVO_BENEFICIARIO: '02', SUBSIDIADO: '04', PREPAGADA: '11', SIN_AFILIACION: '05' }[P.afiliacion] || ''; }
   function revisar(h, P, cita) {
-    const cc = h.contenido || {}, d = cc.esp || {}, r = cc.rips || {}, esp = h.especialidad, f = de(esp), falta = [], avisa = [], admin = [], no = k => (f.oculta || []).includes(k);
+    const cc = h.contenido || {}, d = cc.esp || {}, r = cc.rips || {}, esp = h.especialidad, f = de(esp, cc), falta = [], avisa = [], admin = [], no = k => (f.oculta || []).includes(k);
     const dx = (cc.diagnosticos || []).filter(x => !vac(x.descripcion) || !vac(x.cie10)), pr = dx.filter(x => x.tipo === 'principal'), p0 = pr[0] || {}, cod = String(p0.cie10 || '').toUpperCase().replace(/\./g, '');
     if (vac(cc.motivo)) falta.push((f.rot || {}).motivo ? 'Indicación clínica' : 'Motivo de consulta');
     if (d.nlg === 'Sí') { if (d.nlg_consent !== 'Sí') falta.push('Consentimiento firmado de la nasolaringoscopia'); if (vac(d.nlg_conc)) falta.push('Conclusión de la nasolaringoscopia'); }
     if (!f.noRips) {
-      if (vac(cc.enfermedad_actual)) falta.push('Enfermedad actual');
-      const hayEx = !vac(cc.examen_fisico) || Object.keys(d).some(k => /^(ef_|mental|oidos|nariz|garganta|ojos|lesiones|desarrollo)/.test(k) && !vac(d[k])); if (!hayEx && !/Nutric/.test(esp || '')) falta.push(f.salud_mental ? (/^Psiquiatr/.test(esp || '') ? 'Examen neuropsiquiátrico' : 'Examen mental') : 'Examen físico');
-      if (vac(cc.analisis)) avisa.push('El análisis está vacío: es lo que sustenta la pertinencia ante una auditoría');
+      if (!no('enfermedad_actual') && vac(cc.enfermedad_actual)) falta.push('Enfermedad actual');
+      const hayEx = !vac(cc.examen_fisico) || Object.keys(d).some(k => /^(ef_|mental|oidos|nariz|garganta|ojos|lesiones|desarrollo)/.test(k) && !vac(d[k])); if (!hayEx && !no('examen_fisico') && !/Nutric/.test(esp || '')) falta.push(f.salud_mental ? (/^Psiquiatr/.test(esp || '') ? 'Examen neuropsiquiátrico' : 'Examen mental') : 'Examen físico');
+      if (!no('analisis') && vac(cc.analisis)) avisa.push('El análisis está vacío: es lo que sustenta la pertinencia ante una auditoría');
       if (vac(cc.plan)) falta.push((f.rot || {}).plan || 'Plan o conducta');
-      const al = (cc.antecedentes || {}).alergicos; if (vac(al)) falta.push('Antecedentes alérgicos (si no tiene, escriba «Niega»)');
+      const al = (cc.antecedentes || {}).alergicos; if (vac(al) && !no('antecedentes')) falta.push('Antecedentes alérgicos (si no tiene, escriba «Niega»)');
     } else if (vac(cc.analisis)) falta.push('Conclusión');
     if (!pr.length) falta.push('Diagnóstico principal'); if (pr.length > 1) falta.push('Deje un solo diagnóstico principal; los demás van como relacionados');
     dx.forEach(x => { if (!/^[A-Z]\d[0-9A-Z]{2}$/.test(String(x.cie10 || '').toUpperCase().replace(/\./g, ''))) falta.push('Código CIE-10 de «' + (x.descripcion || 'diagnóstico') + '»'); });
@@ -148,6 +150,7 @@
     }
     if (window.ortoDudas) window.ortoDudas().forEach(q => falta.push('Aclare «' + q + '»: corríjalo, quítelo o toque «Está bien así»'));
     if (window.ordPend) { const op = window.ordPend(cc.ordenes); if (op) falta.push(op === 1 ? 'Una orden sin escoger de la lista (o márquela «para otro sitio»)' : op + ' órdenes sin escoger de la lista (o márquelas «para otro sitio»)'); }
+    if (window.ordContraste) window.ordContraste(cc.ordenes).forEach(x => falta.push('Aclare si «' + x.descripcion + '» es simple o contrastada'));
     if (nor(esp) === 'medicina general') { /* v144 · conducta y observación */ if (vac(d.conducta)) falta.push('«¿Qué sigue con el paciente?»'); if (/observaci/i.test(d.conducta || '')) { if (vac(d.rev_txt) || vac(d.rev_salida)) falta.push('Revaloración después de la observación y decisión de salida'); else if (/Contin/.test(d.rev_salida)) falta.push('El paciente sigue en observación: todavía no se puede cerrar la historia'); } if (/remite/i.test(d.conducta || '') && vac(d.cond_det)) falta.push('A dónde y por qué se remite'); if (/casa|observaci/i.test(d.conducta || '') && d.alarma !== 'Sí, y los entendió') avisa.push('No está marcado que se explicaron los signos de alarma'); if (/moderada|grave/.test(d.ef_hidra || '') && /casa/.test(d.conducta || '')) avisa.push('Marcó ' + d.ef_hidra.toLowerCase() + ' y sale para la casa: revise la conducta'); }
     if (f.salud_mental) { if (vac(d.r_suicida)) falta.push('Valoración del riesgo suicida'); else if (/Moderado|Alto/.test(d.r_suicida) && vac(d.r_conducta)) falta.push('Conducta frente al riesgo suicida ' + d.r_suicida.toLowerCase()); }
     if (/^Psiquiatr/.test(esp || '')) { /* v143 · cuidados propios de los psicofármacos: solo avisan */
@@ -178,19 +181,19 @@
 
   /* ═════════ Registro RIPS (estructura de la Res. 948 de 2026) ═════════ */
   function rips(h, P, cita, valor) {
-    const cc = h.contenido || {}, r = cc.rips || {}, f = de(h.especialidad); if (f.noRips) return null;
+    const cc = h.contenido || {}, r = cc.rips || {}, f = de(h.especialidad, cc), solo = (cc.esp || {}).modo === 'proc'; if (f.noRips) return null;
     const dx = (cc.diagnosticos || []).filter(x => x.cie10), lim = x => x ? String(x.cie10).toUpperCase().replace(/\./g, '') : null, p0 = dx.find(x => x.tipo === 'principal'), rel = dx.filter(x => x !== p0), inc = String(cc.incapacidad || '').trim();
     const t = h.creado ? new Date(new Date(h.creado).getTime() - 5 * 3600e3).toISOString() : '', S = {}; [1, 2, 3].forEach(i => { S['codDiagnosticoRelacionado' + i] = lim(rel[i - 1]); S['codDiagnosticoRelacionado' + i + 'CIE11'] = null; S['nomCodDiagnosticoRelacionado' + i + 'CIE11'] = null; });
     /* v166 · la nasolaringoscopia se reporta como procedimiento, CUPS 306001; el valor se revisa con la factura */
-    const PR = (cc.esp || {}).nlg === 'Sí' ? [{ codPrestador: codPrest(f), fechaInicioAtencion: t.slice(0, 10) + ' ' + t.slice(11, 16), idMIPRES: null, numAutorizacion: r.autorizacion || null, codProcedimiento: '306001', viaIngresoServicioSalud: '02', modalidadGrupoServicioTecSal: '01', grupoServicios: '01', codServicio: f.serv, finalidadTecnologiaSalud: '15', tipoDocumentoIdentificacion: 'CC', numDocumentoIdentificacion: h.profesional_cedula || null, codDiagnosticoPrincipal: lim(p0), codDiagnosticoRelacionado: lim(rel[0]), codComplicacion: null, vrServicio: 0, conceptoRecaudo: '05', valorPagoModerador: 0, numFEVPagoModerador: null, consecutivo: 1 }] : [];
+    const PR = (cc.procs || []).length ? cc.procs.filter(p => /^\d{6}$/.test(p.cups || '')).map((p, i) => ({ codPrestador: codPrest(f), fechaInicioAtencion: t.slice(0, 10) + ' ' + t.slice(11, 16), idMIPRES: null, numAutorizacion: r.autorizacion || null, codProcedimiento: p.cups, viaIngresoServicioSalud: '02', modalidadGrupoServicioTecSal: '01', grupoServicios: '01', codServicio: f.serv, finalidadTecnologiaSalud: /^(306|291101|954)/.test(p.cups) ? '15' : '16', tipoDocumentoIdentificacion: 'CC', numDocumentoIdentificacion: h.profesional_cedula || null, codDiagnosticoPrincipal: lim(p0), codDiagnosticoRelacionado: lim(rel[0]), codComplicacion: null, vrServicio: solo && !i ? Number(valor) || 0 : 0, conceptoRecaudo: '05', valorPagoModerador: 0, numFEVPagoModerador: null, consecutivo: i + 1 })) : (cc.esp || {}).nlg === 'Sí' ? [{ codPrestador: codPrest(f), fechaInicioAtencion: t.slice(0, 10) + ' ' + t.slice(11, 16), idMIPRES: null, numAutorizacion: r.autorizacion || null, codProcedimiento: '306001', viaIngresoServicioSalud: '02', modalidadGrupoServicioTecSal: '01', grupoServicios: '01', codServicio: f.serv, finalidadTecnologiaSalud: '15', tipoDocumentoIdentificacion: 'CC', numDocumentoIdentificacion: h.profesional_cedula || null, codDiagnosticoPrincipal: lim(p0), codDiagnosticoRelacionado: lim(rel[0]), codComplicacion: null, vrServicio: 0, conceptoRecaudo: '05', valorPagoModerador: 0, numFEVPagoModerador: null, consecutivo: 1 }] : [];
     /* En nuestra ficha H = hombre y M = mujer; el RIPS usa M = masculino y F = femenino */
     return { tipoDocumentoIdentificacion: P.tipo_doc || null, numDocumentoIdentificacion: h.documento, tipoUsuario: tipoUsuario(P, cita) || null, fechaNacimiento: P.fecha_nac || null, codSexo: hombre(P) ? 'M' : mujer(P) ? 'F' : /^I/i.test(P.sexo || '') ? 'I' : null, codPaisResidencia: '170', codMunicipioResidencia: dane(P.municipio) || null, codZonaTerritorialResidencia: P.zona || null, incapacidad: !inc || /^(no|ningun|niega|n\/?a)/i.test(inc) ? '02' : '01', consecutivo: 1, codPaisOrigen: P.pais_origen || '170', registroSIRAS: null,
-      servicios: { consultas: [Object.assign({ codPrestador: codPrest(f), fechaInicioAtencion: t.slice(0, 10) + ' ' + t.slice(11, 16), numAutorizacion: r.autorizacion || null, codConsulta: cups(h.especialidad, cc), modalidadGrupoServicioTecSal: '01', grupoServicios: '01', codServicio: f.serv, finalidadTecnologiaSalud: r.finalidad || null, causaMotivoAtencion: r.causa || null, codDiagnosticoPrincipal: lim(p0), codDiagnosticoPrincipalCIE11: null, nomCodDiagnosticoPrincipalCIE11: null }, S, { tipoDiagnosticoPrincipal: p0 && TIPODX[p0.estado] ? TIPODX[p0.estado][0] : null, tipoDocumentoIdentificacion: 'CC', numDocumentoIdentificacion: h.profesional_cedula || null, vrServicio: Number(valor) || 0, conceptoRecaudo: '05', valorPagoModerador: 0, numFEVPagoModerador: null, consecutivo: 1, codigoVIDA: null })], ...(PR.length ? { procedimientos: PR } : {}) } };
+      servicios: { consultas: solo ? [] : [Object.assign({ codPrestador: codPrest(f), fechaInicioAtencion: t.slice(0, 10) + ' ' + t.slice(11, 16), numAutorizacion: r.autorizacion || null, codConsulta: cups(h.especialidad, cc), modalidadGrupoServicioTecSal: '01', grupoServicios: '01', codServicio: f.serv, finalidadTecnologiaSalud: r.finalidad || null, causaMotivoAtencion: r.causa || null, codDiagnosticoPrincipal: lim(p0), codDiagnosticoPrincipalCIE11: null, nomCodDiagnosticoPrincipalCIE11: null }, S, { tipoDiagnosticoPrincipal: p0 && TIPODX[p0.estado] ? TIPODX[p0.estado][0] : null, tipoDocumentoIdentificacion: 'CC', numDocumentoIdentificacion: h.profesional_cedula || null, vrServicio: Number(valor) || 0, conceptoRecaudo: '05', valorPagoModerador: 0, numFEVPagoModerador: null, consecutivo: 1, codigoVIDA: null })], ...(PR.length ? { procedimientos: PR } : {}) } };
   }
 
   /* ═════════ Impresión: el formato propio de AMI SALUD ═════════ */
   function espImpreso(esp, pos, d, usados) {
-    const f = de(esp); d = d || {};
+    const f = de(esp, { esp: d }); d = d || {};
     return f.g.filter(g => g.pos === pos).map(g => { let cor = '', tb = '';
       if (g.items[0].k === 'nlg' && d.nlg !== 'Sí') { g.items.forEach(i => i.filas ? i.filas.forEach(r => i.cols.forEach(q => usados.add(kt(i.k, r, q[0])))) : usados.add(i.k)); return ''; }
       g.items.forEach(i => { if (i.filas) { const L = i.filas.filter(r => i.cols.some(q => !vac(d[kt(i.k, r, q[0])]))); i.filas.forEach(r => i.cols.forEach(q => usados.add(kt(i.k, r, q[0])))); if (!L.length) return; const C = i.cols;
@@ -199,7 +202,7 @@
       return cor || tb ? '<section><h3>' + e(g.t) + '</h3>' + (cor ? '<div class="kv">' + cor + '</div>' : '') + tb + '</section>' : ''; }).join('');
   }
   function cuerpoHC(h) {
-    const cc = h.contenido || {}, d = cc.esp || {}, esp = h.especialidad, f = de(esp), u = new Set(), R = f.rot || {}, r = cc.rips || {};
+    const cc = h.contenido || {}, d = cc.esp || {}, esp = h.especialidad, f = de(esp, cc), u = new Set(['modo']), R = f.rot || {}, r = cc.rips || {};
     const sec = (k, t, v) => vac(v) ? '' : '<section><h3>' + e(R[k] || t) + '</h3><p>' + e(v).replace(/\n/g, '<br>') + '</p></section>';
     const an = cc.antecedentes || {}, A = [['Patológicos', an.personales], ['Quirúrgicos', an.quirurgicos], ['Farmacológicos', an.farmacologicos], ['Alérgicos', an.alergicos], ['Familiares', an.familiares], ['Tóxicos', an.toxicos], ['Otros', an.otros]].filter(x => !vac(x[1]));
     const s = cc.signos_vitales || {}, V = [['TA', s.ta, 'mmHg'], ['FC', s.fc, 'lpm'], ['FR', s.fr, 'rpm'], ['Temp.', s.temp, '°C'], ['SatO₂', s.sat, '%'], ['Peso', s.peso, 'kg'], ['Talla', s.talla, 'cm'], ['IMC', s.imc, 'kg/m²']].filter(x => !vac(x[1]));
@@ -207,13 +210,13 @@
     let o = sec('motivo', 'Motivo de consulta', cc.motivo) + sec('enfermedad_actual', 'Enfermedad actual', cc.enfermedad_actual) +
       (A.length ? '<section><h3>Antecedentes</h3><table class="t"><tr><th style="width:24%">Tipo</th><th>Descripción</th></tr>' + A.map(a => '<tr><td class="r">' + a[0] + '</td><td' + (a[0] === 'Alérgicos' && !/^(niega|no )/i.test(a[1]) ? ' class="an"' : '') + '>' + e(a[1]) + '</td></tr>').join('') + '</table></section>' : '') + E('ant') + sec('revision_sistemas', 'Revisión por sistemas', cc.revision_sistemas) +
       (V.length ? '<section><h3>Signos vitales y medidas</h3><div class="sv">' + V.map(v => '<div><small>' + v[0] + '</small><b>' + e(v[1]) + '</b><small>' + v[2] + '</small></div>').join('') + '</div></section>' : '') +
-      sec('examen_fisico', 'Examen físico', cc.examen_fisico) + E('ef') + sec('paraclinicos', 'Paraclínicos', cc.paraclinicos) + sec('escalas', 'Escalas y calculadoras', cc.escalas) + sec('analisis', 'Análisis', cc.analisis) +
+      sec('examen_fisico', 'Examen físico', cc.examen_fisico) + E('ef') + (window.orlImpreso ? window.orlImpreso(cc) : '') + sec('paraclinicos', 'Paraclínicos', cc.paraclinicos) + sec('escalas', 'Escalas y calculadoras', cc.escalas) + sec('analisis', 'Análisis', cc.analisis) +
       (dx.length ? '<section><h3>Diagnósticos (CIE-10)</h3><table class="t"><tr><th style="width:9%">Código</th><th>Diagnóstico</th><th style="width:15%">Clase</th><th style="width:23%">Tipo</th></tr>' + dx.map(x => '<tr' + (x.tipo === 'principal' ? ' class="pr"' : '') + '><td><b>' + e(x.cie10) + '</b></td><td>' + e(x.descripcion) + '</td><td>' + (x.tipo === 'principal' ? 'Principal' : 'Relacionado') + '</td><td>' + e((TIPODX[x.estado] || ['', x.estado || ''])[1]) + '</td></tr>').join('') + '</table></section>' : '') + E('plan') + sec('plan', 'Plan y conducta', cc.plan) +
       ((cc.ordenes || []).filter(x => x.descripcion).length ? '<section><h3>Órdenes</h3><table class="t"><tr><th style="width:20%">Tipo</th><th>Descripción</th></tr>' + cc.ordenes.filter(x => x.descripcion).map(x => '<tr><td class="r">' + e(x.tipo) + '</td><td>' + e(x.descripcion) + '</td></tr>').join('') + '</table></section>' : '') +
       ((cc.formula || []).filter(x => x.medicamento).length ? '<section><h3>Fórmula médica</h3><table class="t"><tr><th>Medicamento</th><th>Dosis</th><th>Vía</th><th>Frecuencia</th><th>Duración</th><th>Cant.</th></tr>' + cc.formula.filter(x => x.medicamento).map(x => '<tr><td class="r">' + e(x.medicamento) + '</td><td>' + e(x.dosis) + '</td><td>' + e(x.via) + '</td><td>' + e(x.frecuencia) + '</td><td>' + e(x.duracion) + '</td><td>' + e(x.cantidad) + '</td></tr>').join('') + '</table></section>' : '') +
       sec('recomendaciones', 'Recomendaciones al paciente', cc.recomendaciones) + (vac(cc.incapacidad) && vac(cc.control) ? '' : '<section><h3>Incapacidad y control</h3><div class="kv" style="grid-template-columns:1fr 1fr">' + (vac(cc.incapacidad) ? '' : '<div><b>Incapacidad:</b> ' + e(cc.incapacidad) + '</div>') + (vac(cc.control) ? '' : '<div><b>Control:</b> ' + e(cc.control) + '</div>') + '</div></section>');
     const mas = Object.keys(d).filter(k => !u.has(k) && !vac(d[k])); if (mas.length) o += '<section><h3>Otros registros</h3><p>' + mas.map(k => '<b>' + e(k.split('~').slice(k.includes('~') ? 1 : 0).join(' · ')) + ':</b> ' + e(d[k])).join('<br>') + '</p></section>';
-    if (!f.noRips && r.finalidad) o += '<div class="rips"><b>CUPS ' + cups(esp, cc) + '</b> ' + e(cupsTxt(esp, cc)) + ' · <b>Finalidad</b> ' + r.finalidad + ' ' + e(FINAL[r.finalidad] || '') + ' · <b>Causa</b> ' + e(r.causa) + ' ' + e(CAUSA[r.causa] || '') + (r.autorizacion ? ' · <b>Autorización</b> ' + e(r.autorizacion) : '') + '</div>';
+    if (!f.noRips && r.finalidad) o += '<div class="rips"><b>CUPS ' + (d.modo === 'proc' ? e((cc.procs || []).map(p => p.cups).join(', ')) : cups(esp, cc)) + '</b> ' + e(cupsTxt(esp, cc)) + ' · <b>Finalidad</b> ' + r.finalidad + ' ' + e(FINAL[r.finalidad] || '') + ' · <b>Causa</b> ' + e(r.causa) + ' ' + e(CAUSA[r.causa] || '') + (r.autorizacion ? ' · <b>Autorización</b> ' + e(r.autorizacion) : '') + '</div>';
     return o;
   }
   function pagina(o) { /* o: tipo, titulo, h, P, cuerpo, IPS, LOGO, firma, pie, cita */

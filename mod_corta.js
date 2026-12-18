@@ -18,6 +18,7 @@
     const gr = campo('antecedentes.personales'), G = gr && hijo(gr), rs = campo('revision_sistemas') && rotulo('revision_sistemas'), sv = lab(/^signos vitales/), ef = campo('examen_fisico') && rotulo('examen_fisico'), pa = campo('paraclinicos') && rotulo('paraclinicos'), an = campo('analisis') && rotulo('analisis');
     if (G) { const oc = ['quirurgicos', 'familiares', 'toxicos', 'otros'].map(k => campo('antecedentes.' + k)).filter(Boolean).map(x => { while (x.parentElement !== G) x = x.parentElement; return x; }), sig = G.nextElementSibling, fin = rs || sv || ef; if (sig) cajon('ant', '🗂️', 'Más antecedentes y hábitos', oc.concat(hasta(sig, fin)), sig); }
     if (rs) cajon('rs', '🔎', 'Revisión por sistemas', hasta(rs, sv || ef), rs);
+    if (/otorrino/i.test((document.querySelector('.cz-hero p b') || {}).textContent || '') && sv) { const t = document.getElementById('orEx') || ef; if (t) cajon('sv', '❤️', 'Signos vitales', hasta(sv, t), sv); }
     if (mg && ef) { const t = hijo(campo('examen_fisico')).nextElementSibling, L = hasta(t, pa || an).filter(x => x.classList.contains('hfG')); if (L.length) cajon('ef', '🩺', 'Cómo llega y examen por sistemas', L, L[0]); }
     if (pa && an) cajon('pa', '🧮', 'Exámenes que trae y escalas', hasta(pa, an), pa);
     const re = campo('recomendaciones') && rotulo('recomendaciones'), ot = lab(/^otros papeles/), ri = [...F.children].find(x => x.classList.contains('hfG') && /rips/i.test((x.querySelector('.hfT') || {}).textContent || ''));
