@@ -1,6 +1,8 @@
-/* AMI SALUD 360 Nube · PAPELES PARA IMPRIMIR (v132 · 15 dic 2026)
+/* AMI SALUD 360 Nube · PAPELES PARA IMPRIMIR (v189 · 18 dic 2026)
    El profesional firma y manda a recepción la historia, la fórmula y las órdenes; llega como mensaje al canal «Recepción».
    La historia no viaja en el mensaje: recepción solo puede abrir lo que le enviaron, por 3 días, y queda registrado quién imprimió.
+   v189: cada día arranca limpio. Lo de días anteriores queda guardado aparte («Días anteriores») y no suma en los avisos.
+   Las fórmulas se facturan en un solo sitio, «Fórmulas del médico»; aquí solo se imprime y se facturan las órdenes solas.
    Base: hc_envios, rpc hc_enviar y hc_envio_abrir. */
 (function () {
   const N = Object.assign({ formula: ['💊', 'Fórmula'], ordenes: ['🧾', 'Órdenes'], incapacidad: ['📄', 'Incapacidad'] }, window.hgNombre || {}, { hc: ['🖨', 'Historia clínica'] }), REC = /^(ATENCION|RECEPCION|ADMINISTRATIVO|ADMINISTRATIVO_TTP|GERENCIA)$/;
@@ -8,9 +10,11 @@
   const rol = () => { const v = window.czVista && window.czVista(); return String((v ? v.rol : typeof YO !== 'undefined' && YO && YO.rol) || ''); };
   const ult = (v, t) => (v.impresos || []).filter(x => x.tipo === t).slice(-1)[0], falta = v => v.tipos.filter(t => !ult(v, t)).length;
   window.envRecibe = () => REC.test(rol());
-  window.envFalta = 0;
+  window.envFalta = 0; const esHoy = v => new Date(new Date(v.creado).getTime() - 5 * 3600e3).toISOString().slice(0, 10) === hoyISO(); window.envHoy = esHoy;
+  const conF = v => v.tipos.includes('formula');
+  window.envFormulas = async () => (await leer()).filter(v => conF(v) && esHoy(v) && !v.factura);
   async function leer(ids) { let q = sb.from('hc_envios').select('*'); q = ids ? q.in('id', ids) : q.gte('creado', new Date(Date.now() - 3 * 864e5).toISOString()).order('creado', { ascending: false }).limit(100); const { data, error } = await q; if (error) throw error; return data || []; }
-  window.envContar = async () => { try { window.envFalta = (await leer()).filter(falta).length; } catch (e) {} return window.envFalta; };
+  window.envContar = async () => { try { window.envFalta = (await leer()).filter(v => esHoy(v) && falta(v)).length; } catch (e) {} return window.envFalta; };
   window.envLeer = leer;
   /* Botones de impresión de un envío (para el mensaje y para el cuadro) */
   window.envBotones = v => '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:7px">' + v.tipos.map(t => { const u = ult(v, t); return window.envRecibe() ? '<button class="btn' + (u ? ' sec' : '') + ' peq" data-envp="' + v.id + '" data-t="' + t + '">' + N[t][0] + ' ' + (u ? 'Reimprimir ' + N[t][1].toLowerCase() : 'Imprimir ' + N[t][1].toLowerCase()) + '</button>' : '<span style="background:#e6f4ef;color:#0f6f5c;border-radius:20px;padding:3px 10px;font-weight:700;font-size:12.5px">' + N[t][0] + ' ' + N[t][1] + '</span>'; }).join('') + '</div>' +
@@ -36,10 +40,22 @@
   /* Cuadro de recepción */
   window.envVista = async function () {
     const s = $('t-cuadros'); window.scrollTo(0, 0); document.body.classList.add('fuera-cuadros');
-    s.innerHTML = '<div class="cz-hero"><div style="font-size:40px">🖨️</div><div><h2>Papeles para imprimir y facturar</h2><p>Imprima lo que mandó el médico y toque «Facturar»: la factura ya sale armada</p></div><button class="cz-salir" id="evV">⬅ Mis cuadros</button></div><div id="evB"><div class="card"><p class="muted">Cargando…</p></div></div>';
+    s.innerHTML = '<div class="cz-hero"><div style="font-size:40px">🖨️</div><div><h2>Papeles para imprimir</h2><p>Lo que mandó el médico hoy</p></div><button class="cz-salir" id="evV">⬅ Mis cuadros</button></div><div id="evB"><div class="card"><p class="muted">Cargando…</p></div></div>';
     $('evV').onclick = () => irA('cuadros');
-    const pinta = async () => { let L; try { L = await leer(); } catch (e) { if ($('evB')) $('evB').innerHTML = '<div class="aviso mal">No se pudo leer: ' + esc(e.message) + '</div>'; return; } const b = $('evB'); if (!b) return; window.envFalta = L.filter(falta).length; L.sort((x, y) => (falta(y) ? 1 : 0) - (falta(x) ? 1 : 0));
-      b.innerHTML = L.length ? L.map(v => '<div class="card" style="border-left:6px solid ' + (falta(v) ? '#e0620c' : '#0f6f5c') + ';padding:14px 16px"><b style="font-size:16.5px">' + esc(v.paciente || '') + '</b><br><span class="muted">C.C. ' + esc(v.documento) + ' · ' + esc(v.especialidad || '') + ' · lo mandó ' + esc(v.de_nombre || '') + ' el ' + new Date(v.creado).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' }) + ' a las ' + hora(v.creado) + '</span>' + (v.nota ? '<div style="margin-top:5px">📝 ' + esc(v.nota) + '</div>' : '') + window.envBotones(v) + '</div>').join('') : '<div class="card"><p class="muted" style="margin:0">No hay papeles por imprimir. Cuando un especialista mande algo, aparece aquí y suena el aviso.</p></div>'; window.envEnlazar(b, pinta); };
+    const pinta = async () => { let L; try { L = await leer(); } catch (e) { if ($('evB')) $('evB').innerHTML = '<div class="aviso mal">No se pudo leer: ' + esc(e.message) + '</div>'; return; } const b = $('evB'); if (!b) return; const ant = L.filter(v => !esHoy(v)); L = L.filter(esHoy); window.envFalta = L.filter(falta).length; L.sort((x, y) => (falta(y) ? 1 : 0) - (falta(x) ? 1 : 0));
+      const uno = v => '<div class="card" style="border-left:6px solid ' + (falta(v) ? '#e0620c' : '#0f6f5c') + ';padding:14px 16px"><b style="font-size:16.5px">' + esc(v.paciente || '') + '</b><br><span class="muted">C.C. ' + esc(v.documento) + ' · ' + esc(v.especialidad || '') + ' · lo mandó ' + esc(v.de_nombre || '') + ' el ' + new Date(v.creado).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' }) + ' a las ' + hora(v.creado) + '</span>' + (v.nota ? '<div style="margin-top:5px">📝 ' + esc(v.nota) + '</div>' : '') + window.envBotones(v) + '</div>'; const ab = b.querySelector('details') && b.querySelector('details').open; b.innerHTML = (L.length ? L.map(uno).join('') : '<div class="card"><p class="muted" style="margin:0">Hoy no hay papeles por imprimir. Cuando un médico mande algo, aparece aquí y suena el aviso.</p></div>') + (ant.length ? '<details' + (ab ? ' open' : '') + ' style="margin-top:14px"><summary style="cursor:pointer;font-weight:700;color:#56736b;padding:8px 4px">🗂️ Días anteriores (' + ant.length + ') · por si hay que reimprimir</summary>' + ant.map(uno).join('') + '</details>' : ''); window.envEnlazar(b, pinta); };
     window.envRefrescar = () => { if ($('evB')) pinta(); }; pinta();
   };
+  /* Fórmulas del médico: el único sitio donde se facturan. Solo las de hoy; las de antes, plegadas. */
+  window.formVista = async function () {
+    const s = $('t-cuadros'); if (s.classList.contains('oculto')) irA('cuadros'); window.scrollTo(0, 0); document.body.classList.add('fuera-cuadros');
+    s.innerHTML = '<div class="cz-hero"><div style="font-size:40px">💊</div><div><h2>Fórmulas del médico</h2><p>Toque «Facturar» y la factura sale armada. Si el paciente no compra, toque «No compra aquí»</p></div><button class="cz-salir" id="fvV">⬅ Mis cuadros</button></div><div id="fvB"><div class="card"><p class="muted">Cargando…</p></div></div>'; $('fvV').onclick = () => irA('cuadros');
+    const pinta = async () => { let L; try { L = (await leer()).filter(conF); } catch (e) { if ($('fvB')) $('fvB').innerHTML = '<div class="aviso mal">No se pudo leer: ' + esc(e.message) + '</div>'; return; } const b = $('fvB'); if (!b) return;
+      const uno = v => '<div class="card" style="border-left:6px solid ' + (v.factura ? '#0f6f5c' : '#e0620c') + ';padding:14px 16px"><b style="font-size:16.5px">' + esc(v.paciente || '') + '</b><br><span class="muted">C.C. ' + esc(v.documento) + ' · ' + esc(v.especialidad || '') + ' · ' + esc(v.de_nombre || '') + ' · ' + (esHoy(v) ? 'hoy ' : new Date(v.creado).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' }) + ' ') + hora(v.creado) + '</span>' + (window.feBoton ? window.feBoton(v, 'form') : '') + '</div>';
+      const h = L.filter(esHoy), pen = h.filter(v => !v.factura), ya = h.filter(v => v.factura), ant = L.filter(v => !esHoy(v) && !v.factura), ab = b.querySelector('details') && b.querySelector('details').open;
+      b.innerHTML = (pen.length ? pen.map(uno).join('') : '<div class="card"><p class="muted" style="margin:0">✅ No hay fórmulas de hoy por facturar. Cuando el médico mande una, aparece aquí.</p></div>') + (ya.length ? '<h3 class="cz-tit">Listas de hoy</h3>' + ya.map(uno).join('') : '') + (ant.length ? '<details' + (ab ? ' open' : '') + ' style="margin-top:14px"><summary style="cursor:pointer;font-weight:700;color:#56736b;padding:8px 4px">🗂️ De días anteriores (' + ant.length + ') · por si el paciente vuelve a comprarla</summary>' + ant.map(uno).join('') + '</details>' : '');
+      if (window.feEnlazar) window.feEnlazar(b, pinta); };
+    const r0 = window.envRefrescar; window.envRefrescar = () => { if ($('fvB')) pinta(); else r0 && r0(); }; pinta();
+  };
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-czform]'); if (b) { e.preventDefault(); window.formVista(); } });
 })();

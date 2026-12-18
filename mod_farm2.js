@@ -12,7 +12,7 @@
   const X = window.farmExtra = window.farmExtra || {};
 
   /* ═════════ Cuadros de arriba ═════════ */
-  const T = () => [['fact', '🧾', 'Facturar', 'Venta, crédito y Mercado Libre'], ['pagina', '🌐', 'Pedidos de la página', 'ING, guía, factura y devoluciones'], ['form', '📥', 'Fórmulas del médico', 'Por facturar'], ['inv', '📦', 'Inventario', 'Bodegas, lotes y precios'], ['al', '🚨', 'Alertas', 'Vencidos, por vencer y agotados'], ['falt', '🛒', 'Faltantes', 'Lo que hay que pedir'], ['invima', '🛡️', 'INVIMA', 'Alertas sanitarias'], ['fv', '🔬', 'Farmacovigilancia', 'Reacciones y problemas'], ['oc', '📄', 'Órdenes de compra', 'Lo agotado y lo pedido'], ['inc', '📋', 'Incidentes', 'Abastecimiento · SISCAATS'], ['amb', '🌡️', 'Temperatura', 'Mañana y tarde']].concat(window.credPuede() ? [['cred', '💳', 'Créditos', 'Solo usted y gerencia'], ['fiado', '👥', 'Fiado al personal', 'Lo que se llevan fiado']] : []);
+  const T = () => [['fact', '🧾', 'Facturar', 'Venta, crédito y Mercado Libre'], ['pagina', '🌐', 'Pedidos de la página', 'ING, guía, factura y devoluciones'], ['form', '💊', 'Fórmulas del médico', 'Las de hoy'], ['inv', '📦', 'Inventario', 'Bodegas, lotes y precios'], ['al', '🚨', 'Alertas', 'Vencidos, por vencer y agotados'], ['falt', '🛒', 'Faltantes', 'Lo que hay que pedir'], ['invima', '🛡️', 'INVIMA', 'Alertas sanitarias'], ['fv', '🔬', 'Farmacovigilancia', 'Reacciones y problemas'], ['oc', '📄', 'Órdenes de compra', 'Lo agotado y lo pedido'], ['inc', '📋', 'Incidentes', 'Abastecimiento · SISCAATS'], ['amb', '🌡️', 'Temperatura', 'Mañana y tarde'], ['topes', '⚖️', 'Precios regulados', 'Topes del Gobierno'], ['cods', '🏷️', 'Códigos', 'CUM, ATC y registro INVIMA']].concat(window.credPuede() ? [['cred', '💳', 'Créditos', 'Solo usted y gerencia'], ['fiado', '👥', 'Fiado al personal', 'Lo que se llevan fiado']] : []);
   window.farmTop = async function (z) {
     if (!z || !window.farmPersona()) return;
     z.innerHTML = '<h3 class="cz-tit">💊 Farmacia</h3><div class="cz-kpis">' + T().map((t, i) => '<div class="cz-k p' + (i % 6 + 1) + '" data-ico="' + t[1] + '" data-fp="' + t[0] + '" tabindex="0"><i>' + t[1] + '</i><span>' + t[2] + '</span><b id="fp_' + t[0] + '" style="font-size:22px">Entrar</b><small>' + t[3] + '</small></div>').join('') + '</div>';
@@ -26,8 +26,8 @@
     sb.from('amb_registros').select('turno').eq('sede', 'FARMACIA_IPS').eq('fecha', hoyISO()).then(r => { const q = t => (r.data || []).some(x => x.turno === t); pon('amb', 'AM ' + (q('AM') ? '✓' : '✗') + ' · PM ' + (q('PM') ? '✓' : '✗'), !q('AM')); }, () => {});
     if (window.credPuede()) ok(rpc('cred_lista', { p_todas: false })).then(r => { if (!r) return; const s = L => L.reduce((a, x) => a + Number(x.saldo), 0); pon('cred', pesos(s(r.clientes))); pon('fiado', pesos(s(r.personal))); });
   };
-  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-fp],[data-czir="ttppago"]'); if (!b) return; e.preventDefault(); e.stopPropagation(); if (b.dataset.czir) return ttpPago(); window.farmAbrir(b.dataset.fp === 'form' ? 'fact' : b.dataset.fp); }, true);
-  const porFacturar = async () => (window.envLeer ? await window.envLeer() : []).filter(v => !v.factura && v.tipos.some(t => t === 'formula' || t === 'ordenes'));
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-fp],[data-czir="ttppago"]'); if (!b) return; e.preventDefault(); e.stopPropagation(); if (b.dataset.czir) return ttpPago(); const ir = { form: window.formVista, topes: window.topesVista, cods: window.codigosVista }[b.dataset.fp]; ir ? ir() : window.farmAbrir(b.dataset.fp); }, true);
+  const porFacturar = async () => window.envFormulas ? await window.envFormulas() : [];
 
   /* ═════════ Facturar ═════════ */
   let modo = 'FEV';
@@ -40,7 +40,7 @@
   };
   async function formulas() {
     let L; try { L = await porFacturar(); } catch (e) { return; } const z = $('ffForm'); if (!z) return;
-    z.innerHTML = L.length ? '<div class="card" style="border-left:6px solid #e0620c"><h3 style="margin:0 0 4px;color:#c46200">📥 Fórmulas que mandó el médico (' + L.length + ')</h3>' + L.slice(0, 12).map(v => '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--b)"><span style="flex:1;min-width:200px"><b>' + esc(v.paciente) + '</b><br><small class="muted">C.C. ' + esc(v.documento) + ' · ' + esc(v.especialidad || '') + ' · ' + new Date(v.creado).toLocaleString('es-CO', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) + '</small></span><button class="btn peq" data-ffe="' + v.id + '">🧾 Traer y facturar</button></div>').join('') + '</div>' : '';
+    z.innerHTML = L.length ? '<div class="card" style="border-left:6px solid #e0620c"><h3 style="margin:0 0 4px;color:#c46200">💊 Fórmulas que mandó el médico hoy (' + L.length + ')</h3>' + L.slice(0, 12).map(v => '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--b)"><span style="flex:1;min-width:200px"><b>' + esc(v.paciente) + '</b><br><small class="muted">C.C. ' + esc(v.documento) + ' · ' + esc(v.especialidad || '') + ' · ' + new Date(v.creado).toLocaleString('es-CO', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) + '</small></span><button class="btn peq" data-ffe="' + v.id + '">🧾 Traer y facturar</button></div>').join('') + '</div>' : '';
     z.querySelectorAll('[data-ffe]').forEach(b => b.onclick = () => window.feAbrir(+b.dataset.ffe, formulas));
   }
   /* Buscador común del inventario */
