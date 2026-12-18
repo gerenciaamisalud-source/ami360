@@ -58,12 +58,13 @@
     sec.innerHTML = '<div class="cz-hero"><div style="font-size:40px">🗓️</div><div><h2>Agenda y atención</h2><p>Del agendamiento a la atención, todo en un solo lugar</p></div><button class="cz-salir" id="czVolver">⬅ Mis cuadros</button></div>' +
       '<div class="card" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn sec peq" id="agAnt">◀</button><input type="date" id="agF" value="' + f + '" style="max-width:170px"><button class="btn sec peq" id="agSig">▶</button><button class="btn sec peq" id="agHoy">Hoy</button><b style="text-transform:capitalize;color:var(--v)">' + esc(fTxt(f)) + '</b>' +
       '<span style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="agNueva">＋ Agendar cita</button><button class="btn sec" id="agPend" style="border-color:#e0620c;color:#c46200">📞 Por gestionar <b id="agPendN">…</b></button></span></div>' +
-      '<div id="agForm"></div><div id="agChips" class="cz-kpis" style="margin-bottom:10px"></div><div id="agBox"><div class="card"><p class="muted">Cargando…</p></div></div>';
+      '<div id="agForm"></div><div id="agProx"></div><div id="agChips" class="cz-kpis" style="margin-bottom:10px"></div><div id="agBox"><div class="card"><p class="muted">Cargando…</p></div></div>';
     $('czVolver').onclick = () => irA('cuadros');
     $('agAnt').onclick = () => mover(-1); $('agSig').onclick = () => mover(1); $('agHoy').onclick = () => { A.fecha = hoyISO(); vista(); }; $('agF').onchange = e => { if (e.target.value) { A.fecha = e.target.value; vista(); } };
     $('agNueva').onclick = () => form(null); $('agPend').onclick = () => pendientes();
     sb.from('citas').select('codigo', { count: 'exact', head: true }).in('estado', ['PENDIENTE', 'FECHA PENDIENTE']).then(r => { if ($('agPendN')) $('agPendN').textContent = r.count || 0; });
     if (modo === 'pend') return pendientes();
+    proximas($('agProx'));
     const tok = ++A.tok;
     const { data } = await sb.from('citas').select('*').eq('fecha', f).order('hora');
     if (tok !== A.tok || !$('agBox')) return;
@@ -80,6 +81,20 @@
       grupos[n].map(c => fila(c)).join('') + '</div>').join('') : '<div class="card"><p class="muted" style="margin:0">No hay citas ' + (A.filtro ? 'de ' + esc(A.filtro) + ' ' : '') + 'este día. Toque «＋ Agendar cita».</p></div>';
     enlazar($('agBox'), V); cuadre(f, tok, grupos);
   }
+  /* v217 · Lo que viene: cuántas citas hay cada día y cuáles puso el médico al terminar la consulta, para que recepción las vea sin cambiar de fecha */
+  const h12 = t => { const m = mn(t), h = Math.floor(m / 60); return m < 0 ? String(t || '') : (h % 12 || 12) + ':' + ('0' + m % 60).slice(-2) + (h < 12 ? ' a. m.' : ' p. m.'); };
+  async function proximas(box, ES) {
+    if (!box) return; let q = sb.from('citas').select('codigo,fecha,hora,paciente,especialidad,profesional,estado,historia_id,registrada,asignada_por').gt('fecha', hoyISO()).in('estado', ['AGENDADA']).order('fecha').limit(400); if (ES) q = q.in('especialidad', ES);
+    const { data, error } = await q; if (error || !box.isConnected) return; const L = (data || []).slice().sort((a, b) => a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : mn(a.hora) - mn(b.hora)); if (!L.length) { box.innerHTML = ''; return; }
+    const F = {}; L.forEach(c => F[c.fecha] = (F[c.fecha] || 0) + 1); const dia = f => new Date(f + 'T12:00:00').toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric', month: 'short' }), M = L.filter(c => c.historia_id && new Date(c.registrada) > new Date(Date.now() - 3 * 864e5));
+    box.innerHTML = '<div class="card" style="border-left:6px solid #0f8a63;padding:12px 14px"><b style="color:#0b5c4b;font-size:16px">📌 Próximas citas</b><div class="chips" style="margin-top:6px">' + Object.keys(F).slice(0, 12).map(f => '<button type="button" class="chip" data-pxd="' + f + '">' + esc(dia(f)) + ' · <b>' + F[f] + '</b></button>').join('') + '</div>' +
+      (M.length ? '<div style="margin-top:10px"><b>🩺 Las agendó el médico</b>' + M.map(c => '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:7px 0;border-top:1px solid #e1ece8;margin-top:5px"><span style="flex:1;min-width:210px"><b>' + esc(c.paciente || '') + '</b><br><span style="font-size:14px">' + esc(fTxt(c.fecha)) + ', <b>' + esc(h12(c.hora)) + '</b> · ' + esc(c.especialidad) + '</span></span><button type="button" class="btn sec peq" data-pxd="' + c.fecha + '">Ver ese día</button></div>').join('') + '</div>' : '') + '</div>';
+    box.querySelectorAll('[data-pxd]').forEach(b => b.onclick = () => window.agUFecha(b.dataset.pxd));
+  }
+  /* Citas que el paciente ya tiene por delante, para no agendarlo dos veces */
+  const yaTiene = async (doc, menos) => { if (String(doc).length < 5) return []; const { data } = await sb.from('citas').select('codigo,fecha,hora,especialidad,profesional,estado').eq('documento', doc).in('estado', ['AGENDADA', 'FECHA PENDIENTE', 'PENDIENTE']).limit(30).then(x => x, () => ({})); return (data || []).filter(c => c.codigo !== menos && (!c.fecha || c.fecha >= hoyISO())); };
+  const diceCita = c => c.especialidad + (c.fecha ? ' el ' + fTxt(c.fecha) + ' a las ' + h12(c.hora) : ', sin fecha todavía');
+
   /* v136 · lo que hay que cuadrarle (pagarle) al especialista ese día: suma de lo que se le liquida por cada atención ya cobrada */
   const pl = v => '$' + Math.round(Number(v) || 0).toLocaleString('es-CO');
   async function cuadre(f, tok, grupos) {
@@ -126,7 +141,7 @@
     await esps(); const base = sol || mov || {}, box = $('agForm'); if (!box) return; window.scrollTo(0, 0);
     const iE = Math.max(0, A.esp.findIndex(e => e.nombre === (base.especialidad || A.filtro)));
     box.innerHTML = '<div class="card" style="border:2px solid #0f6f5c"><h3 style="margin:0 0 10px;color:var(--v)">' + (mov ? '↪ Mover la cita de ' + esc(mov.paciente) : sol ? '📅 Agendar a ' + esc(sol.paciente || '') : '＋ Agendar cita') + '</h3>' +
-      '<div id="anPac"></div><div class="grid g2"><div><label>Cédula</label><input id="anDoc" inputmode="numeric" value="' + esc(base.documento || '') + '"' + (mov ? ' disabled' : '') + '></div><div><label>Nombre completo</label><input id="anNom" value="' + esc(base.paciente || '') + '"' + (mov ? ' disabled' : '') + '></div>' +
+      '<div id="anPac"></div><div id="anYa"></div><div class="grid g2"><div><label>Cédula</label><input id="anDoc" inputmode="numeric" value="' + esc(base.documento || '') + '"' + (mov ? ' disabled' : '') + '></div><div><label>Nombre completo</label><input id="anNom" value="' + esc(base.paciente || '') + '"' + (mov ? ' disabled' : '') + '></div>' +
       '<div><label>Celular (WhatsApp)</label><input id="anCel" inputmode="numeric" value="' + esc(String(base.celular || '').replace(/\D/g, '').slice(-10)) + '"></div><div><label>Tipo de usuario</label><select id="anTipo">' + TIPOS.map(t => '<option value="' + t[0] + '"' + ((base.tipo_usuario || '').toUpperCase().replace(' 10%', '_10').replace(' ', '_') === t[0] ? ' selected' : '') + '>' + t[1] + '</option>').join('') + '</select></div>' +
       '<div><label>¿Con quién? (servicio)</label><select id="anEsp">' + A.esp.map((e, i) => '<option value="' + i + '"' + (i === iE ? ' selected' : '') + '>' + ICO(e.nombre) + ' ' + esc(e.nombre) + (e.profesional ? ' · ' + esc(e.profesional) : '') + '</option>').join('') + '</select></div>' +
       '<div><label>Fecha</label><input type="date" id="anFecha" min="' + hoyISO() + '" value="' + (base.fecha && base.fecha >= hoyISO() ? base.fecha : base.fecha_deseada && base.fecha_deseada >= hoyISO() ? base.fecha_deseada : (A.fecha >= hoyISO() ? A.fecha : hoyISO())) + '"><label style="display:flex;gap:6px;align-items:center;text-transform:none;font-weight:400;margin-top:4px"><input type="checkbox" id="anSin" style="width:16px;height:16px"> Todavía sin fecha (el especialista no ha dado fecha)</label></div></div>' +
@@ -155,10 +170,12 @@
         ya.onclick = () => { const n = new Date(Date.now() - 5 * 3600e3); H = hm(n.getUTCHours() * 60 + n.getUTCMinutes()); hb.querySelectorAll('[data-anh]').forEach(x => x.classList.remove('on')); ya.classList.add('on'); window._agYa = true; $('anInfo').textContent = 'Se agenda para ahora (' + H + ') y queda en sala de espera.'; };
         hb.prepend(ya); } };
     $('anEsp').onchange = horas; $('anFecha').onchange = horas; $('anSin').onchange = horas; horas();
+    const este = (mov || sol || {}).codigo, pintaYa = async () => { const doc = $('anDoc').value.replace(/\D/g, ''), L = await yaTiene(doc, este), z = $('anYa'); if (!z || $('anDoc').value.replace(/\D/g, '') !== doc) return; z.innerHTML = L.length ? '<div class="aviso nar" style="margin-bottom:10px"><b>⚠️ Este paciente ya tiene cita:</b>' + L.map(c => '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:4px"><span style="flex:1;min-width:200px">' + esc(diceCita(c)) + '</span>' + (c.fecha ? '<button type="button" class="btn sec peq" data-yav="' + c.fecha + '">Ver esa cita</button>' : '') + '</div>').join('') + '</div>' : ''; z.querySelectorAll('[data-yav]').forEach(b => b.onclick = () => window.agUFecha(b.dataset.yav)); };
+    if (!mov && base.documento) pintaYa();
     let auto = null; /* datos puestos solos: si cambia la cédula se borran, para no agendar con el nombre de otro */
     const pacPone = d => { auto = { doc: $('anDoc').value.replace(/\D/g, '') }; $('anNom').value = d.nombre || $('anNom').value; if (d.celular) $('anCel').value = d.celular; };
     if (!mov && base.documento && window.pacRevisar) window.pacRevisar(String(base.documento).replace(/\D/g, ''), $('anPac'), pacPone);
-    $('anDoc').oninput = async () => { const doc = $('anDoc').value.replace(/\D/g, ''); if (auto && auto.doc !== doc) { $('anNom').value = ''; $('anCel').value = ''; $('anTipo').value = 'PARTICULAR'; auto = null; } if ($('anTipoAv')) $('anTipoAv').innerHTML = ''; if (window.pacRevisar) window.pacRevisar(doc, $('anPac'), pacPone); if (doc.length < 5) return;
+    $('anDoc').oninput = async () => { const doc = $('anDoc').value.replace(/\D/g, ''); if (auto && auto.doc !== doc) { $('anNom').value = ''; $('anCel').value = ''; $('anTipo').value = 'PARTICULAR'; auto = null; } if ($('anTipoAv')) $('anTipoAv').innerHTML = ''; pintaYa(); if (window.pacRevisar) window.pacRevisar(doc, $('anPac'), pacPone); if (doc.length < 5) return;
       const [t, p] = await Promise.all([sb.from('ttp').select('nombre').eq('documento', doc).maybeSingle(), sb.from('pacientes').select('nombre,celular').eq('documento', doc).maybeSingle()]);
       if ($('anDoc').value.replace(/\D/g, '') !== doc) return; if (p.data || t.data) auto = { doc };
       if (p.data) { if (!$('anNom').value) $('anNom').value = p.data.nombre; if (!$('anCel').value && p.data.celular) $('anCel').value = String(p.data.celular).replace(/\D/g, '').slice(-10); }
@@ -175,6 +192,7 @@
       if (!e) return msg('anMsg', 'Elija el servicio.', 'mal'); if (nom.length < 5) return msg('anMsg', 'Escriba nombre y apellido.', 'mal'); if (doc.length < 4) return msg('anMsg', 'Escriba la cédula.', 'mal'); if (!/^3\d{9}$/.test(cel)) return msg('anMsg', 'El celular es obligatorio: 10 números y empieza por 3.', 'mal');
       if (!sin && !$('anFecha').value) return msg('anMsg', 'Elija la fecha.', 'mal'); if (!sin && !hora) return msg('anMsg', 'Toque una hora libre.', 'mal');
       const pq = mov && $('anPq') ? $('anPq').value.trim() : ''; if (mov && pq.length < 4) return msg('anMsg', 'Escriba por qué se cambia la cita.', 'mal');
+      if (!mov && !window._agYa && !$('anOtra')) { const R = (await yaTiene(doc, este)).filter(c => juntos(e.nombre).includes(c.especialidad)); if (R.length) return msg('anMsg', '<b>Ya tiene cita de ' + esc(diceCita(R[0])).replace(/\.$/, '') + '.</b> No hay que agendarla otra vez.<label style="display:flex;gap:8px;align-items:center;margin-top:6px;text-transform:none;font-weight:400"><input type="checkbox" id="anOtraC" style="width:19px;height:19px"> Sí necesita otra cita además de esa</label>', 'nar'), $('anOtraC').onchange = x => { if (x.target.checked) { x.target.id = 'anOtra'; toast('Ahora toque «Agendar».'); } else x.target.id = 'anOtraC'; }; }
       const campos = { especialidad: e.nombre, profesional: e.profesional || null, fecha: sin ? null : $('anFecha').value, hora, celular: cel || null, tipo_usuario: ETQ2[$('anTipo').value], motivo: $('anMot').value.trim() || null, estado: sin ? 'FECHA PENDIENTE' : 'AGENDADA', seccion: (typeof ACI_MAPA !== 'undefined' && ACI_MAPA[e.nombre]) || (/PSICOL/i.test(e.nombre) ? 'CONSULTA' : 'PROCEDIMIENTOS'), asignada_por: YO.nombre };
       if (mov) Object.assign(campos, { recordada_en: null, recordada_por: null }, anota(mov, 'Movida: ' + [mov.especialidad, mov.fecha, mov.hora].filter(Boolean).join(' ') + ' → ' + [e.nombre, campos.fecha || 'sin fecha', hora].join(' '), pq));
       if (window._agYa) { campos.asistencia = 'LLEGÓ'; window._agYa = false; }
@@ -263,12 +281,12 @@
         return out; };
       box.innerHTML = '<div class="card" style="border-left:6px solid #1c5d93;padding:12px 14px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><h3 style="margin:0;color:#1c5d93">🗓️ Agenda ' + (hoy ? 'de hoy' : 'del día') + '</h3>' +
         (fecha >= hoyISO() ? '<span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="btn" id="abNueva">＋ Agendar paciente</button>' + (hoy ? '<button class="btn sec" id="abYa" style="border-color:#e0620c;color:#c46200">🚶 Llegó sin cita: atender ya</button>' : '') + '</span>' : '') + '</div>' +
-        '<div id="agForm"></div>' +
+        '<div id="agForm"></div><div id="abProx" style="margin-top:10px"></div>' +
         ES.map(e => { const X = L.filter(c => c.especialidad === e.nombre), lib = fecha >= hoyISO() ? libres(e) : [];
           return '<div style="margin-top:10px"><b>' + ICO(e.nombre) + ' ' + esc(e.nombre) + '</b> <span class="muted" style="font-size:13px">· ' + X.filter(c => !/CANCEL/.test(c.estado)).length + ' cita(s)' + (e.profesional ? ' · ' + esc(e.profesional) : '') + '</span>' +
             (X.length ? X.map(c => fila(c)).join('') : '<p class="muted" style="margin:4px 0">Sin citas agendadas.</p>') +
             (lib.length ? '<div style="margin-top:6px"><span class="muted" style="font-size:12.5px">Horas libres (toque una para agendar):</span><div class="chips" style="margin-top:4px">' + lib.slice(0, 30).map(h => '<button type="button" class="chip" data-ablib="' + esc(e.nombre) + '|' + h + '">' + h + '</button>').join('') + '</div></div>' : '') + '</div>'; }).join('') + '</div>';
-      enlazar(box, L);
+      enlazar(box, L); proximas(box.querySelector('#abProx'), ES.map(e => e.nombre));
       const abrir = async (esp, hora, ya) => { A.filtro = esp; await form(null); const sel = $('anEsp'); if (sel) { sel.value = String(A.esp.findIndex(e => e.nombre === esp)); sel.onchange && await sel.onchange(); }
         setTimeout(() => { if (ya) { const b = [...document.querySelectorAll('#anHoras .chip')].find(x => /sin cita/i.test(x.textContent)); b && b.click(); } else if (hora) { const b = document.querySelector('#anHoras [data-anh="' + hora + '"]'); b && b.click(); } }, 700);
         const f = $('agForm'); f && f.scrollIntoView({ behavior: 'smooth', block: 'start' }); };

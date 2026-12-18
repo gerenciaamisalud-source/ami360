@@ -316,10 +316,10 @@
     const fTxt = new Date(fecha + 'T12:00:00').toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
     const mover = n => { const d = new Date(fecha + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
     sec.innerHTML = '<div class="cz-hero"><div style="font-size:40px">🧪</div><div><h2>Laboratorios que facturé</h2><p>' + esc(fTxt) + '</p></div><button class="cz-salir" id="czVolver">⬅ Mis cuadros</button></div>' +
-      '<div class="card" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn sec peq" id="czLAnt">◀ Día anterior</button><input type="date" id="czLF" value="' + fecha + '" max="' + hoyISO() + '" style="max-width:180px"><button class="btn sec peq" id="czLSig"' + (fecha >= hoyISO() ? ' disabled' : '') + '>Día siguiente ▶</button>' + (fecha === hoyISO() ? '<button class="btn" id="czLAdd" style="margin-left:auto">＋ Agregar laboratorios</button>' : '') + '</div><div id="czLForm"></div><div id="czLab"><div class="card"><p class="muted">Cargando…</p></div></div>';
+      '<div class="card" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn sec peq" id="czLAnt">◀ Día anterior</button><input type="date" id="czLF" value="' + fecha + '" max="' + hoyISO() + '" style="max-width:180px"><button class="btn sec peq" id="czLSig"' + (fecha >= hoyISO() ? ' disabled' : '') + '>Día siguiente ▶</button>' + (fecha === hoyISO() ? '<button class="btn" id="czLAdd" style="margin-left:auto">＋ Agregar laboratorios</button>' : '') + '</div><div id="czLForm"></div><div id="czLCot"></div><div id="czLab"><div class="card"><p class="muted">Cargando…</p></div></div>';
     $('czVolver').onclick = () => irA('cuadros');
     $('czLAnt').onclick = () => labsVista(mover(-1)); $('czLSig').onclick = () => labsVista(mover(1)); $('czLF').onchange = e => e.target.value && labsVista(e.target.value);
-    if ($('czLAdd')) $('czLAdd').onclick = () => labForm(fecha);
+    if ($('czLAdd')) $('czLAdd').onclick = () => labForm(fecha); if (window.cotCuadro && fecha === hoyISO()) window.cotCuadro($('czLCot'), () => labsVista(fecha));
     const tok = C.tok = (C.tok || 0) + 1;
     const r = await labsDe(fecha), box = $('czLab'), todos = ger() && !C.vista;
     if (tok !== C.tok || !box) return;
@@ -1047,13 +1047,15 @@
 
   /* Formulario: un paciente con todos sus exámenes de una vez. Se guarda como atención de LABORATORIO
      (entra a la caja y a la liquidación como siempre); la base crea los exámenes y, con la copia de Manager, los enlaza sin repetir. */
+  /* v217 · abre «Agregar laboratorios» con lo que se cotizó otro día */
+  window.czLabDe = async c => { if (!$('czLForm')) { irA('cuadros'); await labsVista(hoyISO()); } window.CZ_LAB_PRE = c.items.map(i => i.nombre); await labForm(hoyISO()); $('lfDoc').value = c.documento; $('lfDoc').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })); $('czLForm').scrollIntoView({ block: 'start' }); };
   async function labForm(fecha) {
     const F = { usu: 'PARTICULAR', pago: 'EFECTIVO', items: [], cat: [] }, box = $('czLForm');
     $('czLAdd').style.display = 'none';
     box.innerHTML = '<div class="card" style="border:2px solid #3d8fc4"><h3 style="margin:0 0 10px;color:#1c5d93">＋ Agregar laboratorios de un paciente</h3>' +
       '<div class="cob-p"><i>1</i>Paciente</div><div class="grid g2"><div><label>Cédula</label><input id="lfDoc" inputmode="numeric" placeholder="Solo números"></div><div><label>Nombre completo</label><input id="lfNom" placeholder="Nombre del paciente"></div></div><div id="lfInfo"></div><div id="lfResto" hidden><div class="cob-p"><i>2</i>Exámenes</div><label>Tarifa</label><div class="chips" id="lfUsu"></div>' +
       '<label style="margin-top:8px;display:block">Buscar examen</label><input id="lfBus" placeholder="Escriba parte del nombre: glucosa, hemograma, orina…"><div id="lfRes" style="max-height:220px;overflow:auto;margin-top:6px"></div><div id="lfLb"></div>' +
-      '<h4 style="margin:12px 0 6px;color:#1c5d93">Exámenes de este paciente</h4><div id="lfSel"></div>' +
+      '<h4 style="margin:12px 0 6px;color:#1c5d93">Exámenes de este paciente</h4><div id="lfSel"></div><button type="button" class="btn sec peq" id="lfCot" style="margin:8px 0">💲 Viene otro día: solo imprimir la cotización</button>' +
       '<div class="cob-p"><i>3</i>Pago</div>' + window.cobPagoHtml('lf') + '</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn" id="lfGuardar">🧾 Guardar, facturar e imprimir</button><button class="btn sec" id="lfCancelar">Cancelar</button></div><div id="lfMsg"></div></div>';
     const cargarCat = async () => { F.cat = await serviciosDe('LABORATORIO', F.usu); if (window.CZ_LAB_PRE) { const P = window.CZ_LAB_PRE; window.CZ_LAB_PRE = null; P.forEach(n => { const x = F.cat.find(c => c.nombre === n); if (x && !F.items.some(i => i.nombre === n)) F.items.push(x); }); } F.items = F.items.map(it => F.cat.find(c => c.nombre === it.nombre) || it); pintarRes(); pintarSel(); };
     const pintarSel = () => { const t = F.items.reduce((a, x) => a + (Number(x.precio) || 0), 0);
@@ -1065,7 +1067,9 @@
       $('lfRes').querySelectorAll('[data-lfa]').forEach(b => b.onclick = () => { F.items.push(L[+b.dataset.lfa]); $('lfBus').value = ''; $('lfRes').innerHTML = ''; pintarSel(); $('lfBus').focus(); }); };
     const ponUsu = k => { F.usu = k; chips('lfUsu', F.US || USUARIOS, F.usu, ponUsu); return cargarCat(); }; chips('lfUsu', USUARIOS, F.usu, ponUsu);
     window.cobPago('lf', F, () => F.items.reduce((a, x) => a + (Number(x.precio) || 0), 0));
-    window.cobPaciente('lf', F, ponUsu, () => $('lfBus').focus());
+    window.cobPaciente('lf', F, ponUsu, async () => { $('lfBus').focus(); if (!window.cotAbiertas || F.items.length) return; const d = $('lfDoc').value.replace(/\D/g, ''), L = await window.cotAbiertas(d).catch(() => []), c = L.filter(x => x.items.some(i => i.sec === 'LABORATORIO'))[0]; if (!c || !$('lfInfo') || $('lfDoc').value.replace(/\D/g, '') !== d || $('lfTra')) return;
+      $('lfInfo').insertAdjacentHTML('beforeend', '<div class="aviso info" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:200px">💲 Tiene la cotización <b>' + esc(c.nro) + '</b> por ' + pesos(c.total) + '</span><button type="button" class="btn peq" id="lfTra">Traer los exámenes</button></div>'); $('lfTra').onclick = () => { c.items.filter(i => i.sec === 'LABORATORIO').forEach(i => { const x = F.cat.find(y => y.nombre === i.nombre); if (x && !F.items.some(y => y.nombre === x.nombre)) F.items.push(x); }); pintarSel(); pintarRes(); $('lfTra').parentNode.remove(); }; });
+    $('lfCot').onclick = async ev => { const b = ev.currentTarget; if (!F.listo || !F.pac) return msg('lfMsg', 'Primero complete la ficha del paciente.', 'mal'); if (!F.items.length) return msg('lfMsg', 'Agregue al menos un examen.', 'mal'); const s = F.items.find(x => x.precio == null); if (s) return msg('lfMsg', '«' + esc(s.nombre) + '» no tiene tarifa.', 'mal'); b.disabled = true; const r = await window.cotGuardar({ documento: $('lfDoc').value.replace(/\D/g, ''), paciente: F.pac.nombre, celular: F.pac.celular || '', tipo_usuario: F.usu, items: F.items.map(x => ({ sec: 'LABORATORIO', nombre: x.nombre, cantidad: 1, precio: F.usu === 'TTP' && Number(x.precio) <= 1 ? 0 : Number(x.precio) })) }); if (r.error) { b.disabled = false; return msg('lfMsg', 'No se guardó: ' + esc(r.error.message || ''), 'mal'); } labsVista(fecha); };
     $('lfBus').oninput = pintarRes; window.cobLibre($('lfLb'), { titulo: 'Examen que no está en la lista', ej: 'Ej.: NOMBRE DEL EXAMEN', texto: () => $('lfBus').value }, x => { if (F.items.some(i => i.nombre === x.nombre)) return false; F.items.push(x); $('lfBus').value = ''; $('lfRes').innerHTML = ''; pintarSel(); });
     $('lfCancelar').onclick = () => { box.innerHTML = ''; $('czLAdd').style.display = ''; };
     $('lfGuardar').onclick = async () => {
