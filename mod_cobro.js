@@ -10,7 +10,7 @@
   /* ── v197 · Funcionarios de la clínica: precio TTP siempre (el Dr. Juan Pablo no en medicamentos) y pueden fiar con descuento de nómina ── */
   const MEDPX = ['mf', 'ff', 'ms'];
   window.cobFunc = async doc => { const d = String(doc || '').replace(/\D/g, ''); if (d.length < 5) return null; const { data, error } = await sb.rpc('func_de', { p_doc: d }).then(x => x, e => ({ error: e })); return error ? null : data; };
-  window.cobFuncAviso = (fn, med) => '<div class="aviso ok">👩‍⚕️ <b>Es funcionario(a) de la clínica</b>: ' + (med && !fn.ttp_med ? 'en medicamentos paga precio particular' : 'se cobra precio TTP') + '. Puede pagar ahora o escoger <b>«Descontar de nómina»</b> en el pago.</div>';
+  window.cobFuncAviso = (fn, med) => '<div class="aviso ok">👩‍⚕️ <b>Es funcionario(a) de la clínica</b>: ' + (med && Number(fn.desc_conv) ? 'en medicamentos se le aplica su precio acordado' : med && !fn.ttp_med ? 'en medicamentos paga precio particular' : 'se cobra precio TTP') + '. Puede pagar ahora o escoger <b>«Descontar de nómina»</b> en el pago.</div>';
 
   /* ── Paso 1: el paciente. Mientras la ficha no esté completa, lo demás no aparece ── */
   window.cobPaciente = function (px, F, ponUsu, listo) {

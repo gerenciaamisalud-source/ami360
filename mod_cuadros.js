@@ -423,7 +423,7 @@
   }
   function medForm(fecha) {
     const F = { usu: 'PARTICULAR', pago: 'EFECTIVO', L: [], R: [] }, box = $('mdForm'); $('mdAdd').style.display = 'none';
-    const precio = m => Number(F.usu === 'TTP' ? m.ttp : F.usu === 'CONVENIO' ? m.convenio : m.particular) || 0;
+    const precio = m => (window.pxFunc && window.pxFunc(F.func, m)) || Number(F.usu === 'TTP' ? m.ttp : F.usu === 'CONVENIO' ? m.convenio : m.particular) || 0;
     box.innerHTML = '<div class="card" style="border:2px solid #2a7fc0"><h3 style="margin:0 0 10px;color:#1c5d93">＋ Facturar medicamentos</h3>' +
       '<div class="cob-p"><i>1</i>Paciente</div><div class="grid g2"><div><label>Cédula</label><input id="mfDoc" inputmode="numeric" placeholder="Solo números"></div><div><label>Nombre completo</label><input id="mfNom" placeholder="Nombre del paciente"></div></div><div id="mfInfo"></div><div id="mfResto" hidden><div class="cob-p"><i>2</i>Medicamentos</div><label>Tarifa</label><div class="chips" id="mfUsu"></div>' +
       '<label style="margin-top:10px;display:block">Buscar medicamento (nombre, código o código de barras)</label><input id="mfBus" placeholder="Ej.: acetaminofen, losartan…"><div id="mfRes" style="margin-top:6px"></div><div id="mfLb"></div>' +
@@ -494,7 +494,7 @@
       '<div class="cob-p"><i>3</i>Pago</div>' + window.cobPagoHtml('ef') + '</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn" id="efGuardar">🧾 Guardar, facturar e imprimir</button><button class="btn sec" id="efCancelar">Cancelar</button></div><div id="efMsg"></div></div>';
     let CAT = [];
     /* v222 · medicamentos del depósito dentro del procedimiento: el precio de la línea es cantidad × tarifa */
-    const medP = m => { const v = Number(F.usu === 'TTP' && !(F.func && !F.func.ttp_med) ? m.ttp : F.usu === 'CONVENIO' ? m.convenio : m.particular); return v > 0 ? v : null; }, medX = (m, c, p) => ({ nombre: (c > 1 ? c + ' × ' : '') + m.nombre, precio: p == null ? null : c * p, unit: p, cant: c, m });
+    const medP = m => { const v = (window.pxFunc && window.pxFunc(F.func, m)) || Number(F.usu === 'TTP' && !(F.func && !F.func.ttp_med) ? m.ttp : F.usu === 'CONVENIO' ? m.convenio : m.particular); return v > 0 ? v : null; }, medX = (m, c, p) => ({ nombre: (c > 1 ? c + ' × ' : '') + m.nombre, precio: p == null ? null : c * p, unit: p, cant: c, m });
     const pintar = () => { const q = ($('efBus').value || '').toUpperCase();
       $('efLista').innerHTML = CAT.filter(x => !q || x.nombre.toUpperCase().indexOf(q) >= 0).slice(0, 80).map((x, i) => '<label style="display:flex;gap:8px;align-items:center;padding:5px 8px;border-bottom:1px solid #eef3f1;text-transform:none;font-weight:400;color:inherit"><input type="checkbox" data-efs="' + esc(x.nombre) + '"' + (F.sel[x.nombre] ? ' checked' : '') + ' style="width:18px;height:18px;flex:none;margin:0"><span style="flex:1">' + (x.m ? '💊 ' : x.manual ? '✍️ ' : x.propio ? '⭐ ' : '') + esc(x.nombre) + '</span><b>' + (x.precio == null ? 'sin tarifa' : pesos(x.precio)) + '</b></label>').join('') || '<p class="muted">No hay servicios de ' + esc(E[1]) + ' para ' + F.usu + '.</p>';
       $('efLista').querySelectorAll('[data-efs]').forEach(c => c.onchange = () => { const x = CAT.find(y => y.nombre === c.dataset.efs); if (c.checked) F.sel[x.nombre] = x; else delete F.sel[x.nombre]; total(); });
