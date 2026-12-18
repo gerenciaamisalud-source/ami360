@@ -12,14 +12,14 @@
   const TIPOS = [['PARTICULAR', 'Particular'], ['PARTICULAR_10', 'Particular 10%'], ['TTP', 'TTP'], ['CONVENIO', 'Convenio']];
   const ETQ2 = { TTP: 'TTP', PARTICULAR: 'Particular', PARTICULAR_10: 'Particular 10%', CONVENIO: 'Convenio' };
   const EST = { AGENDADA: ['⏳ Agendada', '#1c5d93'], CONFIRMADA: ['✅ Confirmó', '#0f8a63'], LLEGO: ['🚪 Llegó', '#6a3fb0'], ATENDIDA: ['💵 Atendida', '#0f6f5c'], 'NO ASISTIÓ': ['✖ No asistió', '#c0392b'], CANCELADA: ['🗑 Cancelada', '#7a7a7a'], PENDIENTE: ['📞 Por llamar', '#c46200'], 'FECHA PENDIENTE': ['📅 Fecha pendiente', '#c46200'] };
-  const ICO = n => /GENERAL/i.test(n) ? '🩺' : /PSICOL/i.test(n) ? '🧠' : /UROL/i.test(n) ? '🩺' : /RADIO|ECOGR/i.test(n) ? '🩻' : /OTORR/i.test(n) ? '👂' : /DERMA/i.test(n) ? '🧴' : /GINEC/i.test(n) ? '🌸' : /INTERNA/i.test(n) ? '🫀' : /LABORAL/i.test(n) ? '👷' : /LABORAT/i.test(n) ? '🧪' : /ORTOP/i.test(n) ? '🦴' : /PSIQUI/i.test(n) ? '💭' : /ESTÉT|ESTET/i.test(n) ? '✨' : '👩‍⚕️';
+  const ICO = n => /CTEL DE VITAM/i.test(n) ? '💧' : /GENERAL/i.test(n) ? '🩺' : /PSICOL/i.test(n) ? '🧠' : /UROL/i.test(n) ? '🩺' : /RADIO|ECOGR/i.test(n) ? '🩻' : /OTORR/i.test(n) ? '👂' : /DERMA/i.test(n) ? '🧴' : /GINEC/i.test(n) ? '🌸' : /INTERNA/i.test(n) ? '🫀' : /LABORAL/i.test(n) ? '👷' : /LABORAT/i.test(n) ? '🧪' : /ORTOP/i.test(n) ? '🦴' : /PSIQUI/i.test(n) ? '💭' : /ESTÉT|ESTET/i.test(n) ? '✨' : '👩‍⚕️';
   const estado = c => c.estado === 'AGENDADA' ? (c.asistencia === 'LLEGÓ' ? 'LLEGO' : (c.confirmada_en ? 'CONFIRMADA' : 'AGENDADA')) : c.estado;
   const chip = e => { const x = EST[e] || [e, '#555']; return '<span style="background:' + x[1] + ';color:#fff;border-radius:20px;padding:2px 10px;font-size:12px;font-weight:800;white-space:nowrap">' + x[0] + '</span>'; };
   const fTxt = f => new Date(f + 'T12:00:00').toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' });
   /* v166 · el mismo médico atiende dos servicios: comparten las horas para que no se crucen */
-  const MISMO = [['Otorrinolaringología', 'Medicina laboral']], juntos = n => MISMO.find(g => g.includes(n)) || [n];
+  const MISMO = [['Otorrinolaringología', 'Medicina laboral'], ['Medicina general', 'Cóctel de vitaminas']], juntos = n => MISMO.find(g => g.includes(n)) || [n];
   const libreSab = J => !J; /* el sábado se corta a las 12 solo si ese día no tiene jornada registrada */
-  async function esps() { if (A.esp.length) return A.esp; const { data } = await sb.from('especialidades').select('*').eq('activa', true).order('nombre'); A.esp = data || []; return A.esp; }
+  async function esps() { if (A.esp.length) return A.esp; const { data } = await sb.from('especialidades').select('*').eq('activa', true).order('nombre'); A.esp = data || []; /* v213 · el cóctel lo atiende el médico general, en sus mismas horas */ const mg = A.esp.find(e => e.nombre === 'Medicina general'); if (mg && window.CV_NOMBRE && !A.esp.some(e => e.nombre === window.CV_NOMBRE)) { const i = A.esp.findIndex(e => e.nombre.localeCompare(window.CV_NOMBRE) > 0); A.esp.splice(i < 0 ? A.esp.length : i, 0, Object.assign({}, mg, { id: 'CV', nombre: window.CV_NOMBRE })); } return A.esp; }
   const nombres = () => [...new Set(A.esp.map(e => e.nombre))];
   async function cambiar(c, campos, cambio) {
     if (typeof cambiarCita === 'function') return cambiarCita(c, campos, cambio);
@@ -98,7 +98,7 @@
       '<div style="display:flex;gap:6px;flex-wrap:wrap">' + (fin ? '' :
         (e === 'AGENDADA' ? '<button class="btn sec peq" data-agc="conf" data-cod="' + c.codigo + '">✅ Confirmó</button>' : '') +
         (e !== 'LLEGO' ? '<button class="btn sec peq" data-agc="llego" data-cod="' + c.codigo + '">🚪 Llegó</button>' : '') +
-        '<button class="btn peq" data-agc="atender" data-cod="' + c.codigo + '">💵 Atender y cobrar</button>' +
+        (c.especialidad === window.CV_NOMBRE ? '<span class="muted" style="font-size:12.5px;max-width:230px">' + (e === 'LLEGO' ? '🩺 Está con el médico. El cobro le sale en «Procedimientos que facturé».' : 'Al llegar pasa al médico; después se cobra.') + '</span>' : '<button class="btn peq" data-agc="atender" data-cod="' + c.codigo + '">💵 Atender y cobrar</button>') +
         '<button class="btn sec peq" data-agc="editar" data-cod="' + c.codigo + '">✏️ Editar</button>' +
         '<button class="btn sec peq" data-agc="mover" data-cod="' + c.codigo + '">↪ Mover</button>' +
         '<button class="btn sec peq" data-agc="no" data-cod="' + c.codigo + '" style="color:#c0392b">✖ No vino</button>' +

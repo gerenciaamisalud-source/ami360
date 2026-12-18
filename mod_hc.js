@@ -311,7 +311,8 @@
       '<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;border-top:2px solid #cfe7e2;padding:10px 4px 0;margin-top:4px"><span class="muted">' + (esHoy ? 'Cuando atención al usuario marque «Llegó», el paciente se resalta.' : 'Atención al usuario confirma las horas con cada paciente.') + '</span>' + (SU ? '' : '<span><b>Tu liquidación de esta jornada: ' + pes(total) + '</b>' + (porDef ? ' <span style="color:#c46200">(+ ' + porDef + ' por definir)</span>' : '') + '</span>') + '</div>'
       : '<p style="margin:4px 0">' + (SU ? 'Todavía no hay pacientes hoy. Aparecen aquí los agendados y los que atención al usuario registre sin cita.' : 'Todavía no tienes pacientes agendados. Registra abajo tu próxima jornada para que la clínica empiece a agendar.') + '</p>') + '</div>';
     const VC = window.vencCuadro ? await window.vencCuadro().catch(() => '') : '';
-    if (MG && window.hgDia) return lista + VC + await window.hgDia(quien()).catch(x => '<div class="aviso nar">' + esc(x.message) + '</div>');
+    const CVM = MG && window.cvMiDia ? await window.cvMiDia(f).catch(() => '') : '';
+    if (MG && window.hgDia) return CVM + lista + VC + await window.hgDia(quien()).catch(x => '<div class="aviso nar">' + esc(x.message) + '</div>');
     /* Mi liquidación del mes */
     const ini = hoy.slice(0, 8) + '01';
     const { data: AT } = sec && !SU ? await sb.from('atenciones').select('fecha,paciente,tipo_usuario,liq_esp,liq_esp_pendiente,estado').in('seccion', secs).gte('fecha', ini).neq('estado', 'ANULADA').order('fecha') : { data: [] };
