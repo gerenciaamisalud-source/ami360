@@ -319,7 +319,7 @@
 
   const irOriginal = window.irA;
   if (typeof irOriginal === 'function') window.irA = async function(t){
-    if (LIBRES.indexOf(t) >= 0 || window.CZ_VISTA || new URLSearchParams(location.search).get('pantalla')) return irOriginal.apply(this, arguments);
+    if (LIBRES.indexOf(t) >= 0 || window.CZ_VISTA || (typeof YO !== 'undefined' && YO && YO.rol === 'GERENCIA') || new URLSearchParams(location.search).get('pantalla')) return irOriginal.apply(this, arguments);
     const h = await hechos();
     if (h.has(t)) return irOriginal.apply(this, arguments);
     const ok = await curso(t);
