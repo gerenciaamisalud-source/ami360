@@ -174,8 +174,8 @@
     tatama: GEN('Tatamá'), th: GEN('Talento humano'), talento: GEN('Asistencia del personal'), cartera: GEN('Cartera'), conta: GEN('Contabilidad gerencial'),
     missol: { titulo: 'Mis solicitudes', pasos: [
       ['Qué puede pedir', 'Vacaciones, permisos, o dejar una inquietud, queja o sugerencia para gerencia.'],
-      ['Vacaciones', 'Pídalas con al menos 15 días hábiles de anticipación.'],
-      ['Permisos', 'Con 3 días hábiles de anticipación, salvo calamidad o urgencia.'],
+      ['Vacaciones', 'Llene y firme el formato F-08 aquí mismo, con al menos 15 días hábiles de anticipación.'],
+      ['Permisos', 'Llene y firme el formato F-02, con 3 días hábiles de anticipación, salvo calamidad o urgencia.'],
       ['Respuesta', 'La respuesta de gerencia le llega aquí mismo, en el historial.']],
       preguntas: [['¿Con cuánta anticipación pide vacaciones?', ['Al menos 15 días hábiles', 'El mismo día', '1 hora'], 0], ['¿Dónde le llega la respuesta?', ['Aquí mismo, en el historial', 'No llega', 'Por carta'], 0]] },
     mensajes: GEN('Mensajes'), tareas: GEN('Tareas'), tablero: GEN('Tablero de gerencia'), procs: { titulo: 'Procedimientos, servicios y medicamentos a mano', pasos: [
