@@ -73,6 +73,7 @@
   }
   async function ver(t) {
     if (!t) return;
+    if (t.autoriza_deuda && window.autAbrir) { const l = $('taDlg'); if (l) l.remove(); return window.autAbrir(t.autoriza_deuda, async () => { try { await cargar(); pintar(); window.tarCuadro(); } catch (e) {} }); }
     const { data: co } = await sb.from('tareas_coment').select('*').eq('tarea_id', t.id).order('creado');
     const v = $('taDlg'); if (v) v.remove();
     const p = PRI[t.prioridad] || PRI.MEDIA, at = atrasada(t), mia = esMia(t);
