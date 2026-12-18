@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>¡Ya llegué! · AMI SALUD IPS</title>
+<title>AMI SALUD IPS</title>
 <meta name="theme-color" content="#0f6f5c">
 <link rel="icon" href="icono.svg" type="image/svg+xml">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
@@ -22,27 +22,28 @@ input{width:100%;padding:16px;border:1px solid #c9d8d4;border-radius:14px;font:i
 .cita{background:var(--f);border-radius:14px;padding:14px;margin:14px 0;font-size:17px}.cita b{color:var(--v)}
 @keyframes pop{0%{transform:scale(.3)}80%{transform:scale(1.15)}100%{transform:scale(1)}}
 .oculto{display:none}footer{text-align:center;color:var(--g);font-size:13px;padding:14px}
+input.n{font-size:19px;letter-spacing:0;text-align:left}select{width:100%;padding:15px;border:1px solid #c9d8d4;border-radius:14px;font:inherit;background:#fff}.ck{display:flex;gap:10px;align-items:flex-start;text-transform:none;font-weight:500;font-size:15px;color:var(--t);letter-spacing:0}.ck input{width:22px;height:22px;flex:none}.lnk{background:none;border:0;color:var(--v);font:inherit;font-size:16px;padding:14px;width:100%;cursor:pointer}details{border:1px solid var(--b);border-radius:14px;padding:12px;margin-top:14px}summary{font-weight:700;color:var(--v)}#sv button{display:block;width:100%;text-align:left;border:2px solid var(--b);background:#fff;border-radius:14px;padding:13px;font:inherit;font-weight:700;margin-bottom:8px;color:var(--t)}#sv button.on{background:var(--v);color:#fff;border-color:var(--v)}
 </style>
 </head>
 <body>
-<div class="hero"><img src="logo_ami.png" alt="AMI SALUD IPS" style="width:auto;height:84px;background:#fff;border-radius:16px;padding:8px 12px"><h1>¡Bienvenido!</h1><p>Avísenos que ya llegó a su cita. No tiene que hacer fila en recepción para anunciarse.</p></div>
+<div class="hero"><img src="logo_ami.png" alt="AMI SALUD IPS" style="width:auto;height:84px;background:#fff;border-radius:16px;padding:8px 12px"><h1>¡Bienvenido!</h1><p>Avísenos que ya llegó. No tiene que hacer fila en recepción.</p></div>
 <div class="wrap">
-  <div class="card" id="form">
-    <label for="doc">Número de documento</label>
-    <input id="doc" inputmode="numeric" autocomplete="off" placeholder="Ej. 1053123456">
-    <label for="cel">4 últimos números de su celular</label>
-    <input id="cel" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="• • • •">
-    <button class="btn" id="bOk">✋ Ya llegué</button>
-    <div class="aviso oculto" id="err"></div>
+  <div class="card" id="ini"><p style="margin:0 0 4px;text-align:center;font-size:19px"><b>¿Tiene cita para hoy?</b></p><button class="btn" id="bCita">📅 Sí, tengo cita</button><button class="btn" id="bSin" style="background:#1c5d93">🙋 No, vengo sin cita</button></div>
+  <div class="card oculto" id="form">
+    <label for="doc">Número de documento</label><input id="doc" inputmode="numeric" autocomplete="off" placeholder="Ej. 1053123456">
+    <label for="cel">4 últimos números de su celular</label><input id="cel" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="• • • •">
+    <button class="btn" id="bOk">✋ Ya llegué</button><div class="aviso oculto" id="err"></div><button class="lnk" data-ini>⬅ Volver</button>
   </div>
-  <div class="card ok oculto" id="listo">
-    <div class="ic">✅</div>
-    <h2 id="hola"></h2>
-    <p>Recepción ya sabe que usted está aquí.</p>
-    <div class="cita" id="cita"></div>
-    <p id="turno" style="color:var(--g)"></p>
-    <p style="font-size:15px;color:var(--g)">Tome asiento. Le llamaremos por su nombre en la pantalla de la sala de espera.<br>Si va a pagar o necesita algo, acérquese a recepción con su documento.</p>
-  </div>
+  <div class="card oculto" id="sin"><label>¿A qué viene?</label><div id="sv"></div>
+    <label for="sD">Número de documento</label><input id="sD" inputmode="numeric" autocomplete="off"><label for="sN">Nombre completo</label><input id="sN" class="n" autocomplete="name"><label for="sC">Celular</label><input id="sC" inputmode="tel" autocomplete="tel">
+    <details><summary>Es mi primera vez en la clínica</summary><label for="sF">Fecha de nacimiento</label><input id="sF" type="date" class="n"><label for="sX">Sexo</label><select id="sX"><option value="">Escoja</option><option value="M">Mujer</option><option value="H">Hombre</option></select><label for="sR">Dirección o vereda</label><input id="sR" class="n"><label for="sM">Municipio</label><input id="sM" class="n" value="Anserma"></details>
+    <label class="ck"><input type="checkbox" id="sA"> Autorizo a AMI SALUD IPS a usar mis datos para atenderme (Ley 1581 de 2012).</label><button class="btn" id="sOk">🎟 Pedir mi turno</button><div class="aviso oculto" id="sE"></div><button class="lnk" data-ini>⬅ Volver</button></div>
+  <div class="card oculto" id="casa"><h2 style="margin:0;color:var(--v)">🏠 Exámenes en su casa</h2><p style="margin:4px 0">Déjenos sus datos. Le escribimos para confirmar el día, el valor y si debe estar en ayunas.</p>
+    <label for="cD">Número de documento</label><input id="cD" inputmode="numeric"><label for="cN">Nombre completo</label><input id="cN" class="n"><label for="cC">Celular</label><input id="cC" inputmode="tel"><label for="cR">Dirección</label><input id="cR" class="n"><label for="cV">Barrio o vereda</label><input id="cV" class="n"><label for="cF">¿Cómo llegamos?</label><input id="cF" class="n" placeholder="Ej. frente a la escuela"><label for="cX">¿Qué exámenes necesita?</label><input id="cX" class="n"><label for="cQ">¿Qué día prefiere?</label><input id="cQ" type="date" class="n">
+    <label class="ck"><input type="checkbox" id="cO"> Tengo orden médica</label><label class="ck"><input type="checkbox" id="cA"> Autorizo a AMI SALUD IPS a usar mis datos para atenderme (Ley 1581 de 2012).</label><button class="btn" id="cOk">Enviar solicitud</button><div class="aviso oculto" id="cE"></div></div>
+  <div class="card ok oculto" id="turno2"><p style="margin:0">Su turno es el</p><div id="tN" style="font-size:84px;font-weight:900;color:var(--v);line-height:1.1"></div><p id="tT" style="font-size:19px"></p><p style="color:var(--g);font-size:15px">Deje esta página abierta: aquí le avisamos. También lo llamaremos por su nombre.</p></div>
+  <div class="card ok oculto" id="listo"><div class="ic">✅</div><h2 id="hola"></h2><p>Recepción ya sabe que usted está aquí.</p><div class="cita" id="cita"></div><p id="turno" style="color:var(--g)"></p><p style="font-size:15px;color:var(--g)">Tome asiento. Le llamaremos por su nombre en la pantalla de la sala de espera.<br>Si va a pagar o necesita algo, acérquese a recepción con su documento.</p></div>
+  <div class="card ok oculto" id="gr"><div class="ic">✅</div><h2>Solicitud recibida</h2><p>Le escribimos al celular para confirmar la visita. ¿Dudas? Nuestra asistente: 311 362 0668.</p></div>
 </div>
 <footer>AMI SALUD IPS · Carrera 4 # 6-23, Anserma · ¿Dudas? Escríbale a nuestra asistente: 311 362 0668</footer>
 <script>
@@ -67,6 +68,18 @@ $('bOk').onclick = async () => {
   $('turno').textContent = data.antes ? 'Antes de usted hay ' + data.antes + ' paciente(s) de esta especialidad que ya llegaron.' : '';
   if (navigator.vibrate) navigator.vibrate(120);
 };
+/* v185 · sin cita y exámenes en casa */
+const ver = k => { ['ini', 'form', 'sin', 'casa', 'turno2', 'listo', 'gr'].forEach(x => $(x).classList.toggle('oculto', x !== k)); window.scrollTo(0, 0); };
+$('bCita').onclick = () => ver('form'); $('bSin').onclick = () => ver('sin'); document.querySelectorAll('[data-ini]').forEach(b => b.onclick = () => ver('ini'));
+let SV = ''; const LS = [['Consulta médica', '🩺'], ['Laboratorio', '🧪'], ['Procedimiento o enfermería', '💉'], ['Farmacia', '💊'], ['Reclamar resultados', '📄'], ['Información o tarjeta TTP', '💬']];
+$('sv').innerHTML = LS.map(x => '<button type="button" data-v="' + x[0] + '">' + x[1] + ' ' + x[0] + '</button>').join(''); $('sv').querySelectorAll('button').forEach(b => b.onclick = () => { SV = b.dataset.v; $('sv').querySelectorAll('button').forEach(y => y.classList.toggle('on', y === b)); });
+const mal = (i, t) => { $(i).textContent = t; $(i).classList.remove('oculto'); };
+async function mandar(b, er, fn, p) { $(er).classList.add('oculto'); $(b).disabled = true; let r; try { r = await sb.rpc(fn, { p }); } catch (x) { r = { error: x }; } $(b).disabled = false; if (r.error) { mal(er, 'No se pudo enviar. Revise el internet o acérquese a recepción.'); return null; } if (!r.data.ok) { mal(er, r.data.msg); return null; } return r.data; }
+let AV = false; function turno(d) { $('tN').textContent = d.turno; $('tT').innerHTML = d.estado === 'LLAMADO' ? '<b style="color:#1c5d93;font-size:24px">📣 ¡Es su turno! Acérquese a recepción.</b>' : d.estado === 'ATENDIDO' ? 'Ya lo están atendiendo. Gracias por venir.' : d.estado === 'NO_ESTABA' ? 'Lo llamamos y no estaba. Acérquese a recepción.' : d.antes ? 'Antes de usted hay <b>' + d.antes + '</b>.' : '<b>Usted sigue.</b>'; if (d.estado === 'LLAMADO' && !AV) { AV = true; if (navigator.vibrate) navigator.vibrate([300, 150, 300]); } }
+function seguir(id) { ver('turno2'); const p = async () => { try { const { data } = await sb.rpc('llegada_ver', { p_id: id }); if (data) { turno(data); if (/ATENDIDO|NO_ESTABA/.test(data.estado)) { clearInterval(t); try { sessionStorage.removeItem('tn'); } catch (e) {} } } else { clearInterval(t); try { sessionStorage.removeItem('tn'); } catch (e) {} ver('ini'); } } catch (e) {} }, t = setInterval(p, 12000); p(); }
+$('sOk').onclick = async () => { if (!SV) return mal('sE', 'Escoja a qué viene.'); const d = await mandar('sOk', 'sE', 'llegada_turno', { doc: $('sD').value, nombre: $('sN').value, cel: $('sC').value, servicio: SV, acepta: $('sA').checked, nac: $('sF').value, sexo: $('sX').value, dir: $('sR').value, mun: $('sM').value }); if (d) { turno(d); try { sessionStorage.setItem('tn', d.id); } catch (e) {} seguir(d.id); } };
+$('cOk').onclick = async () => { const d = await mandar('cOk', 'cE', 'domi_pedir', { doc: $('cD').value, nombre: $('cN').value, cel: $('cC').value, dir: $('cR').value, vereda: $('cV').value, ref: $('cF').value, examenes: $('cX').value, fecha: $('cQ').value, orden: $('cO').checked, acepta: $('cA').checked }); if (d) ver('gr'); };
+if (/[?&]casa=1/.test(location.search)) ver('casa'); else { let g = null; try { g = sessionStorage.getItem('tn'); } catch (e) {} if (g) seguir(g); }
 </script>
 </body>
 </html>

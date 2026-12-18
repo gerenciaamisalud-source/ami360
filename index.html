@@ -1018,7 +1018,7 @@ function programarCita(cod){
     $('dlgProg').remove(); toast('✔ Cita programada ' + f.split('-').reverse().join('/') + ' ' + h + aviso, 7000); cargarAgenda();
   };
 }
-$('bQrLleg').onclick = () => { const u = location.origin + location.pathname.replace(/[^/]*$/, '') + 'llegue.html?o=qr', w = window.open('', '_blank'); if (!w) return toast('Permita las ventanas emergentes');
+$('bQrLleg').onclick = () => { if (window.qrCartel) return window.qrCartel(); const u = location.origin + location.pathname.replace(/[^/]*$/, '') + 'llegue.html?o=qr', w = window.open('', '_blank'); if (!w) return toast('Permita las ventanas emergentes');
   w.document.write('<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>QR Ya llegué</title><style>body{font-family:system-ui,Arial;text-align:center;margin:0;padding:40px 30px;color:#18322c}h1{color:#0f6f5c;font-size:46px;margin:0 0 6px}p{font-size:22px;margin:6px 0}img{width:420px;height:420px;margin:24px auto;display:block;border:10px solid #0f6f5c;border-radius:24px;padding:10px}.pasos{display:flex;gap:18px;justify-content:center;font-size:20px;margin-top:10px}.pasos div{background:#e9f7f2;border-radius:16px;padding:14px 18px;max-width:220px}small{color:#6b7f7a;font-size:15px}</style></head><body><h1>¿Tiene cita hoy?</h1><p><b>Avísenos que llegó sin hacer fila</b></p><img src="https://api.qrserver.com/v1/create-qr-code/?size=600x600&margin=8&data=' + encodeURIComponent(u) + '" alt="QR"><div class="pasos"><div>1️⃣ Escanee el código con la cámara de su celular</div><div>2️⃣ Escriba su documento y los 4 últimos números de su celular</div><div>3️⃣ Tome asiento: le llamamos en la pantalla</div></div><p style="margin-top:26px"><small>AMI SALUD IPS · ' + u + '</small></p><script>setTimeout(()=>print(),900)<\/script></body></html>'); w.document.close(); };
 function citaPor(cod){ return CITAS.concat(ESPERA).find(c => c.codigo === cod); }
 async function cambiarCita(c, campos, cambio){
@@ -2995,7 +2995,7 @@ async function miManual(){
 <script src="mod_prep.js?v=178"></script>
 <script src="mod_facenvio.js?v=176"></script>
 <script src="mod_ttp_gestion.js?v=175"></script>
-<script src="mod_cuadros.js?v=184"></script>
+<script src="mod_cuadros.js?v=185"></script>
 <script src="mod_templab.js?v=89"></script><script src="mod_tempfarm.js?v=183"></script>
 <script src="mod_paciente.js?v=130"></script>
 <script src="mod_agendau.js?v=175"></script>
@@ -3016,7 +3016,7 @@ async function miManual(){
 <script src="mod_recepcion.js?v=181"></script>
 <script src="mod_hc_formatos.js?v=184"></script><script src="mod_hc_espec.js?v=183"></script><script src="mod_eco.js?v=184"></script>
 <script src="mod_hc.js?v=184"></script>
-<script src="mod_hc_modulo.js?v=184"></script>
+<script src="mod_hc_modulo.js?v=185"></script><script src="qr.js"></script><script src="mod_topes.js?v=185"></script><script src="mod_programas.js?v=185"></script>
 <script src="mod_hc_ia.js?v=164"></script>
 <script src="mod_version.js?v=140"></script>
 </body>
