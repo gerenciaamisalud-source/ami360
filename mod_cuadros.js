@@ -235,7 +235,7 @@
       '<button class="cz-salir" id="czSalir">' + (C.vista ? '✖ Salir de la vista' : 'Salir') + '</button></div>' +
       '<div id="fpTop"></div><h3 class="cz-tit">' + (/^(MEDICO|ESPECIALISTA)$/.test(String(rol)) ? '👨‍⚕️ Tus pacientes' : '📌 Mi día') + '</h3><div class="cz-kpis" id="czKpis"><div class="cz-k"><span>Cargando…</span></div></div>' +
       '<h3 class="cz-tit">🧭 ¿Qué voy a hacer?</h3><div class="cz-mods">' + mods() + '</div>';
-    $('czSalir').onclick = async () => { if (C.vista) return location.reload(); await sb.auth.signOut(); location.reload(); };
+    $('czSalir').onclick = async () => { if (C.vista) return location.reload(); await sb.auth.signOut({ scope: 'local' }); location.reload(); };
     enlazar(sec); foto(); if (window.farmTop) window.farmTop($('fpTop'));
     const tok = C.tok = (C.tok || 0) + 1;
     try { const h = await kpis(); if (tok !== C.tok || !$('czKpis')) return; $('czKpis').innerHTML = h; enlazar($('czKpis')); if (window.tarCuadro) window.tarCuadro(); if (window.sumPorCobrarN) window.sumPorCobrarN(); } catch (e) { $('czKpis').innerHTML = '<div class="aviso">No se pudieron cargar las cifras del día.</div>'; }

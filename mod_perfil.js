@@ -107,7 +107,7 @@
     document.getElementById('pfPlanMes').innerHTML = meses.map(m => '<option value="' + m[0] + '">Mes pagado: ' + m[1] + '</option>').join('');
     document.getElementById('pf_modalidad').onchange = e => document.getElementById('pfPlan').classList.toggle('oculto', e.target.value !== 'PRESTACION_SERVICIOS');
     document.getElementById('pfPlanArc').onchange = e => { const fl = e.target.files && e.target.files[0]; if (!fl) return; if (fl.size > 8 * 1024 * 1024) { toast('El archivo pesa más de 8 MB. Tome una foto o use un PDF más liviano.'); return; } PLANILLA = fl; document.getElementById('pfPlanNom').textContent = '✓ ' + fl.name; };
-    if (obligatorio) document.getElementById('pfSalir').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+    if (obligatorio) document.getElementById('pfSalir').onclick = async () => { await sb.auth.signOut({ scope: 'local' }); location.reload(); };
     else document.getElementById('pfCerrar').onclick = () => f.remove();
     document.getElementById('pfGuardar').onclick = guardar;
   }

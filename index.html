@@ -715,7 +715,7 @@ const POR_ENLACE = /type=(magiclink|recovery)/.test(location.hash), ENLACE_MAL =
 const sb = supabase.createClient(SB_URL, SB_KEY, { db: { schema: 'ami360' }, auth: { persistSession: true, autoRefreshToken: true, storage: MODO_PANTALLA ? window.localStorage : window.sessionStorage, storageKey: MODO_PANTALLA ? 'ami360-pantalla' : 'ami360-sesion' } });
 (function inactividad(){ if (MODO_PANTALLA) return; const MAX = 20 * 60 * 1000; let ult = Date.now();
   ['click','keydown','touchstart','scroll','mousemove'].forEach(ev => addEventListener(ev, () => { ult = Date.now(); }, { passive: true }));
-  setInterval(async () => { if (Date.now() - ult > MAX) { ult = Date.now(); try { const { data: { session } } = await sb.auth.getSession(); if (session) { await sb.auth.signOut(); alertaSalida(); } } catch (e) {} } }, 30000);
+  setInterval(async () => { if (Date.now() - ult > MAX) { ult = Date.now(); try { const { data: { session } } = await sb.auth.getSession(); if (session) { await sb.auth.signOut({ scope: 'local' }); alertaSalida(); } } catch (e) {} } }, 30000);
   function alertaSalida(){ try { sessionStorage.setItem('ami360-salida','1'); } catch (e) {} location.reload(); }
 })();
 
@@ -740,10 +740,10 @@ const R = { usu: 'PARTICULAR', pago: 'EFECTIVO', sec: 'CONSULTA', items: [], aux
 async function iniciar(){
   const { data: { session } } = await sb.auth.getSession();
   if (!session) return mostrarLogin();
-  if (sb.auth.mfa) { try { const a = await sb.auth.mfa.getAuthenticatorAssuranceLevel(); if (a.data && a.data.nextLevel === 'aal2' && a.data.currentLevel !== 'aal2') { const ok = await pedirCodigoMFA(); if (!ok) { await sb.auth.signOut(); return mostrarLogin('Para entrar se necesita el código de 6 dígitos de su celular.'); } } } catch (e) {} }
+  if (sb.auth.mfa) { try { const a = await sb.auth.mfa.getAuthenticatorAssuranceLevel(); if (a.data && a.data.nextLevel === 'aal2' && a.data.currentLevel !== 'aal2') { const ok = await pedirCodigoMFA(); if (!ok) { await sb.auth.signOut({ scope: 'local' }); return mostrarLogin('Para entrar se necesita el código de 6 dígitos de su celular.'); } } } catch (e) {} }
   let { data: p, error } = await sb.rpc('enlazar_personal');
   if (error || !p || !p.id) { const r2 = await sb.rpc('registrarme_funcionario'); p = r2.data; error = r2.error;
-    if (error || !p || !p.id) { await sb.auth.signOut(); return mostrarLogin((error && error.message) || 'Su correo no está autorizado. Pídale a gerencia que lo agregue en «Personal».'); } }
+    if (error || !p || !p.id) { await sb.auth.signOut({ scope: 'local' }); return mostrarLogin((error && error.message) || 'Su correo no está autorizado. Pídale a gerencia que lo agregue en «Personal».'); } }
   YO = p; $('login').classList.add('oculto'); $('app').classList.remove('oculto');
   $('hUsuario').textContent = p.nombre + ' · ' + p.rol;
   document.querySelectorAll('.gerencia').forEach(e => e.classList.toggle('oculto', p.rol !== 'GERENCIA'));
@@ -770,7 +770,7 @@ $('bCrear').onclick = async () => {
   iniciar();
 };
 $('lClave').addEventListener('keydown', e => { if (e.key === 'Enter') $('bEntrar').click(); });
-$('bSalir').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+$('bSalir').onclick = async () => { await sb.auth.signOut({ scope: 'local' }); location.reload(); };
 
 /* ===== Pestañas ===== */
 const TITULOS = { cuadros: 'Mi pantalla', procs: 'Procedimientos propios y liquidación al especialista', tablero: 'Tablero de gerencia', mensajes: 'Mensajes', tareas: 'Tareas', citas: 'Agenda de citas', tcal: 'Tablero de calidad', nomina: 'Nómina', mi: 'Mi espacio', conta: 'Contabilidad gerencial', seguridad: 'Seguridad', inicio: 'Inicio', registrar: 'Registrar paciente', agenda: 'Agenda (lista del día)', pacientes: 'Pacientes', lab: 'Laboratorio', ttp: 'Usuarios TTP', sala: 'Sala de espera', seguimiento: 'Seguimiento posatención', afiliaciones: 'Afiliaciones a la Tarjeta TTP', pagosl: 'Pagos TTP en línea', whatsapp: 'WhatsApp automático', calidad: 'Calidad', ambiente: 'Temperatura y humedad', farmacia: 'Farmacia', liquida: 'Liquidación diaria', cumple: 'Cumplimiento normativo', tatama: 'Tatamá', th: 'Talento humano', missol: 'Mis solicitudes', dia: 'Atenciones del día', caja: 'Caja', cierre: 'Cierre del día', informes: 'Informes', especialistas: 'Especialistas', talento: 'Asistencia del personal', cartera: 'Cartera', personal: 'Personal con acceso' };
@@ -2983,7 +2983,7 @@ async function miManual(){
 <script src="mod_offline.js?v=70"></script>
 <script src="mod_alertas.js?v=72"></script>
 <script src="mod_mejoras.js?v=47"></script>
-<script src="mod_perfil.js?v=89b"></script>
+<script src="mod_perfil.js?v=204b"></script>
 <script src="mod_cursos.js?v=73b"></script>
 <script src="mod_acceso.js?v=199"></script>
 <script src="mod_capacitacion.js?v=81"></script>
@@ -2995,8 +2995,8 @@ async function miManual(){
 <script src="mod_prep.js?v=178"></script>
 <script src="mod_facenvio.js?v=202"></script>
 <script src="mod_ttp_gestion.js?v=175"></script>
-<script src="mod_cuadros.js?v=195"></script>
-<script src="mod_templab.js?v=89"></script><script src="mod_tempfarm.js?v=188"></script>
+<script src="mod_cuadros.js?v=204"></script>
+<script src="mod_templab.js?v=89"></script><script src="mod_tempfarm.js?v=204"></script>
 <script src="mod_paciente.js?v=130"></script>
 <script src="mod_agendau.js?v=175"></script>
 <script src="mod_hc_general.js?v=170"></script>

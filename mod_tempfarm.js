@@ -30,7 +30,7 @@
     /* si la compañera lo registra mientras está abierto, se cierra solo */
     if (!muestra) S.mira = setInterval(async () => { try { await leer(); const r = S[turno.toLowerCase()]; if (r && S.ov) listo('✔ ' + r.resp + ' ya lo registró.'); } catch (e) {} }, 20e3);
   }
-  const salir = async () => { await sb.auth.signOut(); location.reload(); };
+  const salir = async () => { await sb.auth.signOut({ scope: 'local' }); location.reload(); };
   function tarjeta() { const k = $('tfK'); if (!k) return; const x = r => r ? '✓ ' + r.temp + '° · ' + r.hr + ' %' : 'falta'; k.innerHTML = '<i>🌡</i><span>Temperatura y humedad</span><b style="font-size:16px">Mañana ' + x(S.am) + '</b><small>Tarde: ' + (dow(hoyISO()) === 6 ? 'hoy no aplica' : x(S.pm)) + '</small>'; }
   async function chequeo() { if (!soy() || S.ov || Date.now() < S.luego) return; try { const f = hoyISO(), h = hora(); if (!(await habil(f))) return; await leer(); tarjeta(); if (S.ov) return; if (!S.am && h < 14) return pedir('AM'); if (!S.pm && h >= TARDE + 1 && dow(f) !== 6) pedir('PM'); } catch (e) { /* sin conexión: se intenta otra vez en el siguiente ciclo */ } }
   /* Al tocar «Salir» en la tarde: sin registro no se sale */
