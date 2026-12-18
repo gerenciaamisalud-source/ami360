@@ -59,6 +59,12 @@
       w.location = url; setTimeout(() => { try { w.focus(); w.print(); } catch (e) {} }, 1500);
     } catch (e) { w.close(); toast('No se pudo abrir el resultado: ' + (e.message || e), 6000); } finally { b.disabled = false; }
   }
+  /* v206 · la bacterióloga mira el PDF completo, tal como le llega al paciente, y lo aprueba antes de publicarlo */
+  window.pdfAprobar = (blob, f) => new Promise(fin => {
+    const u = URL.createObjectURL(blob), D = document.createElement('div'); D.style.cssText = 'position:fixed;inset:0;background:#05221ccc;z-index:9100;display:grid;place-items:center;padding:8px';
+    D.innerHTML = '<div class="card" role="dialog" aria-modal="true" aria-label="Aprobar resultado" style="max-width:900px;width:100%;margin:0;height:95vh;display:flex;flex-direction:column"><h3 style="margin:0 0 4px;color:var(--v)">🔎 Revise antes de publicar: así le llega al paciente</h3><p style="margin:0 0 8px">Debe ser de <b>' + esc(f.paciente || '') + '</b>, cédula <b>' + esc(f.documento || '') + '</b>.</p><iframe title="Resultado" src="' + u + '" style="flex:1;width:100%;border:2px solid #cfe0da;border-radius:10px"></iframe><label style="display:flex;gap:10px;align-items:center;margin:10px 0 8px;font-weight:700;text-transform:none;letter-spacing:0;font-size:15px;color:#14322b"><input type="checkbox" data-ok style="width:21px;height:21px;margin:0;flex:none">Revisé el nombre, la cédula y los resultados: son de este paciente</label><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-s disabled>✅ Aprobar y publicar</button><button class="btn sec" data-x>✏️ No, volver a corregir</button></div></div>';
+    document.body.appendChild(D); const q = s => D.querySelector(s), ya = v => { D.remove(); URL.revokeObjectURL(u); fin(v); }; q('[data-ok]').onchange = x => { q('[data-s]').disabled = !x.target.checked; }; q('[data-s]').onclick = () => ya(true); q('[data-x]').onclick = () => ya(false);
+  });
   window.resConsulta = async function () {
     const sec = $('t-cuadros'); window.scrollTo(0, 0); document.body.classList.add('fuera-cuadros');
     sec.innerHTML = '<div class="cz-hero"><div style="font-size:40px">📄</div><div><h2>Resultados laboratorio</h2><p>Busque al paciente e imprímale sus exámenes</p></div><button class="cz-salir" id="czVolver">⬅ Mis cuadros</button></div>' +
