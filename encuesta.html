@@ -59,9 +59,10 @@ const P = [
   ['p5','¿Cómo califica el trato del personal?'],
   ['p6','¿Cómo califica la atención del médico especialista?']
 ];
+const NA = { p1: 'si no tenía cita, déjela en blanco', p6: 'si no lo atendió un médico, déjela en blanco' };
 const CAR = [['😞','Muy malo'],['🙁','Malo'],['😐','Regular'],['🙂','Bueno'],['😃','Excelente']];
 const h = new URLSearchParams(location.hash.slice(1) || location.search.slice(1));
-const tok = (new URLSearchParams(location.search).get('e') || '').replace(/[^a-z0-9]/g, '').slice(0, 14);
+const tok = (new URLSearchParams(location.search).get('e') || '').replace(/[^a-z0-9]/g, '').slice(0, 14).replace(/^web$/, '');
 const ref = tok ? 'ENC-' + tok : h.get('r') || ('WEB-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7));
 const resp = {};
 if (h.get('n')) document.getElementById('saludo').textContent = 'Hola ' + h.get('n') + ', su opinión nos ayuda a mejorar. Son 6 preguntas rápidas.';
@@ -73,7 +74,7 @@ if (tok) sb.rpc('encuesta_abrir', { p_t: tok }).then(({ data, error }) => {
   if (data.nombre) document.getElementById('saludo').textContent = data.nombre + ', ¿cómo le fue con nosotros? Son 6 preguntas rápidas y su opinión nos ayuda a mejorar.';
 });
 if (h.get('p2')) resp.p2 = Number(h.get('p2'));
-document.getElementById('preguntas').innerHTML = P.map(([k, t], i) => '<div class="q"><b>' + (i + 1) + '. ' + t + '</b><small>1 = muy malo · 5 = excelente</small><div class="esc" data-k="' + k + '">' +
+document.getElementById('preguntas').innerHTML = P.map(([k, t], i) => '<div class="q"><b>' + (i + 1) + '. ' + t + '</b><small>1 = muy malo · 5 = excelente' + (NA[k] ? ' · ' + NA[k] : '') + '</small><div class="esc" data-k="' + k + '">' +
   CAR.map((c, j) => '<button type="button" data-v="' + (j + 1) + '"' + (resp[k] === j + 1 ? ' class="on"' : '') + '><span>' + c[0] + '</span>' + (j + 1) + '<i>' + c[1] + '</i></button>').join('') + '</div></div>').join('');
 document.querySelectorAll('.esc').forEach(e => e.addEventListener('click', ev => {
   const b = ev.target.closest('button'); if (!b) return;
@@ -82,7 +83,7 @@ document.querySelectorAll('.esc').forEach(e => e.addEventListener('click', ev =>
 }));
 document.getElementById('enviar').onclick = async () => {
   const err = document.getElementById('err'); err.textContent = '';
-  const falta = P.filter(([k]) => !resp[k]).map((x, i) => P.indexOf(x) + 1);
+  const falta = P.filter(([k]) => !resp[k] && !NA[k]).map((x, i) => P.indexOf(x) + 1);
   if (falta.length) { err.textContent = 'Por favor responda la pregunta ' + falta.join(', ') + '.'; return; }
   const btn = document.getElementById('enviar'); btn.disabled = true; btn.textContent = 'Enviando…';
   const p = Object.assign({ ref, paciente: h.get('pac') || document.getElementById('nom').value.trim(), celular: h.get('c') || '', servicio: h.get('s') || '', comentarios: document.getElementById('com').value.trim() }, resp);
