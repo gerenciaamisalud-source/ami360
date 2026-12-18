@@ -105,7 +105,7 @@
     $('hcVolver').onclick = () => { detener(); if (H.volver) { const v = H.volver; H.volver = null; v(); } else if (H.aCuadros) { H.aCuadros = false; irA('cuadros'); } else lista(); };
     window.hcDxUI($('hcDx'), c.diagnosticos = c.diagnosticos || [], programarGuardar, firm);
     if (window.dsmEnlazar) window.dsmEnlazar({ c, firm, guardar: programarGuardar, dx: () => window.hcDxUI($('hcDx'), c.diagnosticos, programarGuardar, firm) });
-    filas('hcOr', 'ordenes', [['tipo', 'Tipo', '120px'], ['descripcion', 'Descripción', '']]);
+    if (window.hcOrUI) window.hcOrUI($('hcOr'), c.ordenes = c.ordenes || [], () => { programarGuardar(); revision(); }, firm); else filas('hcOr', 'ordenes', [['tipo', 'Tipo', '120px'], ['descripcion', 'Descripción', '']]);
     window.hcFoUI($('hcFo'), c.formula = c.formula || [], programarGuardar, firm, () => window.hcCtx());
     if (mgG) window.hgEnlazar({ h, P, previas: H.previas, firm, guardar: programarGuardar, revisar: revision }); alertas(); revision(); if (window.proximaEnlazar) window.proximaEnlazar(h, P, H.cita, firm, programarGuardar); if (window.sumEnHistoria) window.sumEnHistoria($('hcSum'), h, P);
     if (!firm) HF.frecuentes($('hcFq'), h.especialidad, x => { const L = c.diagnosticos; if (L.some(d => d.cie10 === x.cie10)) return toast('Ese diagnóstico ya está.'); const v = L.find(d => !d.cie10 && !d.descripcion); if (v) Object.assign(v, x); else L.push(Object.assign({ tipo: L.some(d => d.tipo === 'principal') ? 'relacionado' : 'principal', estado: 'impresion' }, x)); window.hcDxUI($('hcDx'), L, programarGuardar, firm); programarGuardar(); });
