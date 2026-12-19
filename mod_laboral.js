@@ -17,7 +17,9 @@
   const porTomar = x => x.estado === 'TOMA' && !x.por;
   async function cuenta() { try { const V = await rpc('lbo_lista'), n = V.filter(porTomar).length, f = V.filter(x => x.estado === 'FIRMADO' && !x.entregado_en).length, d = V.filter(x => x.estado === 'DEVUELTO').length, z = document.getElementById('lbAv'); if (!z) return; const t = [n ? n + ' por tomar datos' : '', d ? d + ' devuelto' + (d > 1 ? 's' : '') : '', f ? f + ' para imprimir' : ''].filter(Boolean).join(' · '); if (t) z.innerHTML = '<b style="color:#b3261e">🔔 ' + t + '</b>'; else z.textContent = 'Tomar datos, pasar al médico e imprimir el certificado'; } catch (x) {} }
   setInterval(() => { if (document.getElementById('lbAv')) cuenta(); }, 60000); setInterval(() => { if (document.getElementById('lbN') && !document.hidden) lista().catch(() => {}); }, 20000);
-  window.lboBoton = () => maneja() ? (setTimeout(cuenta, 1200), '<button class="cz-m a" data-ico="🦺" onclick="lboVista()"><span class="ic">🦺</span><b>Exámenes laborales</b><small id="lbAv">Tomar datos, pasar al médico e imprimir el certificado</small></button>') : '';
+  /* v252 · por orden de Edwin (19 dic 2026) Lina ya no toma los laborales: el doctor los hace completos desde su agenda. Para volverlo a prender: true */
+  const CON_LINA = false;
+  window.lboBoton = () => CON_LINA && maneja() ? (setTimeout(cuenta, 1200), '<button class="cz-m a" data-ico="🦺" onclick="lboVista()"><span class="ic">🦺</span><b>Exámenes laborales</b><small id="lbAv">Tomar datos, pasar al médico e imprimir el certificado</small></button>') : '';
   /* Aviso en la pantalla del médico: solo aparece cuando hay alguno esperando */
   window.lboMedico = async function () {
     if (!medico()) return ''; let V; try { V = (await rpc('lbo_lista')).filter(x => x.estado === 'LISTO' || x.estado === 'VALORANDO'); } catch (x) { return ''; }

@@ -300,12 +300,12 @@
       const est = c.estado === 'ATENDIDA' || a ? '💵 cobrado · listo para atender' : llego ? '🚪 en sala · falta cobrar en atención al usuario' : /NO ASIST/.test(c.estado) ? '✖ no vino' : esHoy ? '⏳ aún no llega' : '📅 agendado';
       /* v118: la historia solo se habilita cuando atención al usuario ya cobró (o registró) la consulta */
       const pago = c.estado === 'ATENDIDA' || !!a; H.pagado = H.pagado || {}; H.pagado[c.codigo] = pago;
-      c.conHist = !!h; const btn = c.lab_via === 'LINA' && !h ? ['🦺 Pasa primero con Lina', 'btn sec'] : h && h.estado === 'FIRMADA' ? ['✍️ Firmada · ver', 'btn sec'] : h ? ['📝 Continuar historia', 'btn'] : pago ? ['📝 Iniciar historia clínica', 'btn'] : ['🔒 Falta pasar por atención al usuario', 'btn sec'];
+      c.conHist = !!h; const btn = false && !h ? ['🦺 Pasa primero con Lina', 'btn sec'] : h && h.estado === 'FIRMADA' ? ['✍️ Firmada · ver', 'btn sec'] : h ? ['📝 Continuar historia', 'btn'] : pago ? ['📝 Iniciar historia clínica', 'btn'] : ['🔒 Falta pasar por atención al usuario', 'btn sec'];
       return '<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:10px 4px;border-top:1px solid #eef3f1;' + (llego || !esHoy ? '' : 'opacity:.75') + '"><b style="min-width:86px;color:#1d3a33">' + esc(h12(c.hora)) + '</b>' +
         '<div style="flex:1;min-width:210px"><b style="font-size:16px">' + esc(c.paciente || '') + '</b>' + (E.length > 1 ? ' ' + chEsp(c.especialidad) : '') + '<br><span class="muted" style="font-size:12.5px">C.C. ' + esc(c.documento || '') + ' · ' + est + (c.motivo ? ' · ' + esc(String(c.motivo).replace(/^WhatsApp IA · /, '').slice(0, 60)) : '') + '</span>' + (window.queViene && !c.sinCita ? window.queViene(c, a) : '') + '</div>' +
         '<span class="chip" style="background:' + tc[0] + ';color:' + tc[1] + ';font-weight:700">' + esc(/TTP/i.test(tipo) ? 'TTP' : /CONVEN/i.test(tipo) ? 'Convenio' : 'Particular') + '</span>' +
         (SU ? '' : '<div style="min-width:150px;text-align:right"><span class="muted" style="font-size:12px">Tu liquidación</span><br>' + liq + '</div>') +
-        (pago && !c.sinCita && c.lab_via !== 'LINA' && !(h && h.estado === 'FIRMADA') && c.estado !== 'NO ASISTIÓ' ? '<button class="btn sec" style="border-color:#e0620c;color:#c46200" onclick="window.hcLlamar(\'' + esc(c.codigo) + '\')">📢 Llamar</button>' : '') +
+        (pago && !c.sinCita && true && !(h && h.estado === 'FIRMADA') && c.estado !== 'NO ASISTIÓ' ? '<button class="btn sec" style="border-color:#e0620c;color:#c46200" onclick="window.hcLlamar(\'' + esc(c.codigo) + '\')">📢 Llamar</button>' : '') +
         '<button class="' + btn[1] + '" onclick="window.hcAbrirCod(\'' + esc(c.codigo) + '\')">' + btn[0] + '</button></div>'; }).join('');
     const titulo = (esHoy ? '🟢 Jornada de hoy' : '📅 Próxima jornada: ' + fTxt(f)) + (J ? ' · de ' + h12(String(J.desde).slice(0, 5)) + ' a ' + h12(String(J.hasta).slice(0, 5)) : '') + ' · ' + L.length + ' paciente' + (L.length === 1 ? '' : 's') + (esHoy ? ' · ' + llegaron + ' ya llegaron' : '');
     const practica = MG || esHoy || !E.length ? '' : '<div class="card" style="grid-column:1/-1;margin:0;border-left:6px solid #e0620c"><h3 style="margin:0 0 4px;color:#c46200;text-transform:none">🎓 Paciente de prueba</h3><p class="muted" style="margin:0 0 8px">Para practicar antes de su jornada: dicte, llene y mire los papeles. No se guarda nada.</p><div style="display:flex;gap:8px;flex-wrap:wrap">' + E.map(x => '<button class="btn" onclick="window.hcPrueba(\'' + esc(x) + '\')">' + window.HCF.de(x).i + ' Practicar historia de ' + esc(x) + '</button>').join('') + '</div></div>';
@@ -345,7 +345,7 @@
     toast('✅ Jornada registrada: ' + fTxt(f) + '. Ya se puede agendar.'); irA('cuadros');
   };
   window.hcAbrirCod = async cod => { const c = H.miDia && H.miDia[cod]; if (!c) return;
-    if (c.lab_via === 'LINA' && !c.conHist) return toast('🦺 ' + (c.paciente || 'Este trabajador') + ' pasa primero con Lina. Cuando ella termine los datos le aparece arriba, en «Exámenes laborales», para valorarlo y firmar.', 7000);
+    if (false && !c.conHist) return toast('🦺 ' + (c.paciente || 'Este trabajador') + ' pasa primero con Lina. Cuando ella termine los datos le aparece arriba, en «Exámenes laborales», para valorarlo y firmar.', 7000);
     if (c.sinCita) { H.aCuadros = true; return abrir({ documento: c.documento, paciente: c.paciente, especialidad: c.especialidad, hid: c.hist && c.hist.id }); }
     if (!(H.pagado && H.pagado[cod]) && !(typeof YO !== 'undefined' && YO.rol === 'GERENCIA' && !(window.czVista && window.czVista()))) {
       const { data } = await sb.from('historias').select('id').eq('cita_codigo', cod).limit(1);
