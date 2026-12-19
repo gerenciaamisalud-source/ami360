@@ -305,14 +305,14 @@
     const cods = L.filter(c => !c.sinCita).map(c => c.codigo);
     const [at, hs] = cods.length ? await Promise.all([sb.from('atenciones').select('cita_codigo,liq_esp,liq_esp_pendiente,tipo_usuario,estado,servicios').in('cita_codigo', cods), sb.from('historias').select('cita_codigo,estado').in('cita_codigo', cods)]) : [{ data: [] }, { data: [] }];
     H.miDia = {}; L.forEach(c => H.miDia[c.codigo] = c);
-    let total = 0, porDef = 0, llegaron = 0;
+    let total = 0, porDef = 0, llegaron = 0, faltaron = 0;
     const filas = L.map(c => {
       const a = (at.data || []).find(x => x.cita_codigo === c.codigo && x.estado !== 'ANULADA'), h = c.sinCita ? c.hist : (hs.data || []).find(x => x.cita_codigo === c.codigo);
       const tipo = String((a && a.tipo_usuario) || c.tipo_usuario || 'Particular'), tc = /TTP/i.test(tipo) ? ['#e8f0ff', '#1c5d93'] : /CONVEN/i.test(tipo) ? ['#f3e8ff', '#6a3fb0'] : ['#e2f5ee', '#0f6f5c'];
       const it = a && Array.isArray(a.liq_esp) ? a.liq_esp : [], vl = it.reduce((x, y) => x + (Number(y.liquida) || 0), 0);
-      let liq; if (!a) liq = '<span class="muted">Se calcula al cobrar</span>'; else if (a.liq_esp_pendiente || !it.length) { liq = '<span style="color:#c46200">Por definir</span>'; porDef++; } else { liq = '<b>' + pes(vl) + '</b>'; total += vl; }
+      const falto = !a && /NO ASIST/.test(c.estado || ''); if (falto) faltaron++; let liq; if (falto) liq = '<span class="muted">No vino: no suma</span>'; else if (!a) liq = '<span class="muted">Se calcula al cobrar</span>'; else if (a.liq_esp_pendiente || !it.length) { liq = '<span style="color:#c46200">Por definir</span>'; porDef++; } else { liq = '<b>' + pes(vl) + '</b>'; total += vl; }
       const llego = c.asistencia === 'LLEGÓ' || c.asistencia === 'ASISTIÓ' || c.estado === 'ATENDIDA'; if (llego) llegaron++;
-      const est = c.estado === 'ATENDIDA' || a ? '💵 cobrado · listo para atender' : llego ? '🚪 en sala · falta cobrar en atención al usuario' : /NO ASIST/.test(c.estado) ? '✖ no vino' : esHoy ? '⏳ aún no llega' : '📅 agendado';
+      const est = c.estado === 'ATENDIDA' || a ? '💵 cobrado · listo para atender' : falto ? '✖ no vino' : llego ? '🚪 en sala · falta cobrar en atención al usuario' : esHoy ? '⏳ aún no llega' : '📅 agendado';
       /* v118: la historia solo se habilita cuando atención al usuario ya cobró (o registró) la consulta */
       const pago = c.estado === 'ATENDIDA' || !!a; H.pagado = H.pagado || {}; H.pagado[c.codigo] = pago;
       c.conHist = !!h; const btn = false && !h ? ['🦺 Pasa primero con Lina', 'btn sec'] : h && h.estado === 'FIRMADA' ? ['✍️ Firmada · ver', 'btn sec'] : h ? ['📝 Continuar historia', 'btn'] : pago ? ['📝 Iniciar historia clínica', 'btn'] : ['🔒 Falta pasar por atención al usuario', 'btn sec'];
@@ -321,10 +321,11 @@
         '<span class="chip" style="background:' + tc[0] + ';color:' + tc[1] + ';font-weight:700">' + esc(/TTP/i.test(tipo) ? 'TTP' : /CONVEN/i.test(tipo) ? 'Convenio' : 'Particular') + '</span>' +
         (SU ? '' : '<div style="min-width:150px;text-align:right"><span class="muted" style="font-size:12px">Tu liquidación</span><br>' + liq + '</div>') +
         (pago && !c.sinCita && true && !(h && h.estado === 'FIRMADA') && c.estado !== 'NO ASISTIÓ' ? '<button class="btn sec" style="border-color:#e0620c;color:#c46200" onclick="window.hcLlamar(\'' + esc(c.codigo) + '\')">📢 Llamar</button>' : '') +
-        '<button class="' + btn[1] + '" onclick="window.hcAbrirCod(\'' + esc(c.codigo) + '\')">' + btn[0] + '</button></div>'; }).join('');
-    const titulo = (esHoy ? '🟢 Jornada de hoy' : '📅 Próxima jornada: ' + fTxt(f)) + (J ? ' · de ' + h12(String(J.desde).slice(0, 5)) + ' a ' + h12(String(J.hasta).slice(0, 5)) : '') + ' · ' + L.length + ' paciente' + (L.length === 1 ? '' : 's') + (esHoy ? ' · ' + llegaron + ' ya llegaron' : '');
+        (falto ? '<button class="btn sec" onclick="window.hcSiVino(\'' + esc(c.codigo) + '\')">↩ Sí vino</button></div>' : (!pago && !h && esHoy && !c.sinCita ? '<button class="btn sec" style="color:#c0392b;border-color:#e3b1ab" onclick="window.hcNoVino(\'' + esc(c.codigo) + '\')">✖ No vino</button>' : '') + '<button class="' + btn[1] + '" onclick="window.hcAbrirCod(\'' + esc(c.codigo) + '\')">' + btn[0] + '</button></div>'); }).join('');
+    const titulo = (esHoy ? '🟢 Jornada de hoy' : '📅 Próxima jornada: ' + fTxt(f)) + (J ? ' · de ' + h12(String(J.desde).slice(0, 5)) + ' a ' + h12(String(J.hasta).slice(0, 5)) : '') + ' · ' + L.length + ' paciente' + (L.length === 1 ? '' : 's') + (esHoy ? ' · ' + llegaron + ' ya llegaron' : '') + (faltaron ? ' · ' + faltaron + (faltaron === 1 ? ' no vino' : ' no vinieron') : '');
+    setTimeout(actHora, 400);
     const practica = MG || esHoy || !E.length ? '' : '<div class="card" style="grid-column:1/-1;margin:0;border-left:6px solid #e0620c"><h3 style="margin:0 0 4px;color:#c46200;text-transform:none">🎓 Paciente de prueba</h3><p class="muted" style="margin:0 0 8px">Para practicar antes de su jornada: dicte, llene y mire los papeles. No se guarda nada.</p><div style="display:flex;gap:8px;flex-wrap:wrap">' + E.map(x => '<button class="btn" onclick="window.hcPrueba(\'' + esc(x) + '\')">' + window.HCF.de(x).i + ' Practicar historia de ' + esc(x) + '</button>').join('') + '</div></div>';
-    const lista = practica + '<div class="card" style="grid-column:1/-1;margin:0"><h3 style="margin:0 0 4px;color:var(--v);text-transform:none">' + esc(titulo) + '</h3>' + (L.length ? filas +
+    const lista = practica + '<div class="card" style="grid-column:1/-1;margin:0"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 4px"><h3 style="margin:0;flex:1;min-width:220px;color:var(--v);text-transform:none">' + esc(titulo) + '</h3><span class="muted" id="hcAct" style="font-size:12.5px"></span><button class="btn" id="hcRefB" type="button" onclick="window.hcRefresca()">🔄 Refrescar</button></div>' + (L.length ? filas +
       '<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;border-top:2px solid #cfe7e2;padding:10px 4px 0;margin-top:4px"><span class="muted">' + (esHoy ? 'Cuando atención al usuario marque «Llegó», el paciente se resalta.' : 'Atención al usuario confirma las horas con cada paciente.') + '</span>' + (SU ? '' : '<span><b>Tu liquidación de esta jornada: ' + pes(total) + '</b>' + (porDef ? ' <span style="color:#c46200">(+ ' + porDef + ' por definir)</span>' : '') + '</span>') + '</div>'
       : '<p style="margin:4px 0">' + (SU ? 'Todavía no hay pacientes hoy. Aparecen aquí los agendados y los que atención al usuario registre sin cita.' : 'Todavía no tienes pacientes agendados. Registra abajo tu próxima jornada para que la clínica empiece a agendar.') + '</p>') + '</div>';
     /* v258 · el psicólogo no formula medicamentos: no se le muestran los que vencen */ const VC = window.vencCuadro && !(PSI && E.every(x => /^Psicolog/.test(x))) ? await window.vencCuadro().catch(() => '') : '';
@@ -347,6 +348,22 @@
       '<button class="btn" style="margin-top:8px;width:100%" onclick="window.hcJornada()">✅ Registrar mi próxima jornada</button><p class="muted" style="font-size:11.5px;margin:6px 0 0">Queda de una vez en la agenda de la clínica (citas cada 20 min), en la página web y le llega el aviso a gerencia para la publicidad.</p></div>';
     return (window.lboMedico ? await window.lboMedico().catch(() => '') : '') + lista + VC + '<div style="grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px">' + (SU ? '' : liqCard) + agCard + '</div>';
   };
+  /* v265 · el médico marca quién no vino y refresca su agenda sin salir; además se actualiza sola cada minuto */
+  const actHora = () => { const x = $('hcAct'); if (x) x.textContent = 'Actualizada ' + new Date().toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' }); };
+  window.hcRefresca = async function (sola) {
+    const b = $('hcRefB'); if (!b || !window.czKpisYa || H.refr) return; H.refr = 1; if (!sola) { b.disabled = true; b.textContent = '⏳ Refrescando…'; }
+    try { await window.czKpisYa(sola); actHora(); if (!sola) toast('🔄 Agenda al día'); } catch (e) { if (!sola) toast('No se pudo refrescar: ' + e.message, 5000); } finally { H.refr = 0; const n = $('hcRefB'); if (n) { n.disabled = false; n.textContent = '🔄 Refrescar'; } }
+  };
+  setInterval(() => { const b = $('hcRefB'); if (b && b.offsetParent && !document.hidden) window.hcRefresca(true); }, 60000);
+  const marcaCita = async (cod, campos, cambio) => {
+    const c = H.miDia && H.miDia[cod]; if (!c) return false; const [{ data: x, error }, { data: a }] = await Promise.all([sb.from('citas').select('*').eq('codigo', cod).maybeSingle(), sb.from('atenciones').select('id,estado').eq('cita_codigo', cod)]);
+    if (error || !x) { toast('No se pudo leer la cita. Intente otra vez.'); return false; }
+    if (x.estado === 'ATENDIDA' || (a || []).some(y => y.estado !== 'ANULADA')) { toast('Ese paciente ya pasó por caja: sí vino.', 6000); window.hcRefresca(true); return false; }
+    return cambiarCita(x, campos, cambio);
+  };
+  window.hcNoVino = async cod => { const c = H.miDia && H.miDia[cod]; if (!c || !confirm('¿' + c.paciente + ' no vino a la cita?\n\nNo suma en la liquidación. Si llega después, toque «Sí vino».')) return;
+    if (await marcaCita(cod, { estado: 'NO ASISTIÓ', asistencia: 'NO ASISTIÓ', gestion_nota: 'No vino (lo marcó el médico)', gestion_por: YO.nombre }, { estado: 'NO ASISTIÓ', asistencia: 'NO ASISTIÓ' })) { toast('✖ Marcado: no vino'); window.hcRefresca(true); } };
+  window.hcSiVino = async cod => { if (await marcaCita(cod, { estado: 'AGENDADA', asistencia: null, gestion_nota: null, gestion_por: null }, { estado: 'AGENDADA', asistencia: '' })) { toast('↩ Vuelve a la agenda. Falta que pase por atención al usuario.', 5000); window.hcRefresca(true); } };
   window.hcLlamar = async function (cod) {
     const c = H.miDia && H.miDia[cod]; if (!c) return; const esp = await miEspecialidad(), sec = (typeof ACI_MAPA !== 'undefined' && ACI_MAPA[c.especialidad || esp]) || c.seccion || '';
     const { error } = await sb.rpc('llamar_paciente', { p_cita: cod, p_documento: c.documento || '', p_seccion: sec, p_consultorio: 'Consultorio de ' + (esp || 'especialista') });

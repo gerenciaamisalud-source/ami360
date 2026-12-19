@@ -109,6 +109,9 @@
   /* v126: la liquidación del día se pide una sola vez (la comparten varios cuadros) y los cuadros cargan a la vez, no en fila */
   const LQD = {};
   const liqDia = f => { const c = LQD[f]; if (c && Date.now() - c.t < 10000) return c.p; const p = sb.rpc('liq_dia', { p_fecha: f, p_recalcular: false }).then(r => r, () => ({})); LQD[f] = { t: Date.now(), p }; return p; };
+  /* v265 · repinta las cifras de inicio sin salir; si va sola, no toca nada cuando no hay cambios ni cuando alguien está escribiendo */
+  window.czKpisYa = async function (sola) { const k = $('czKpis'); if (!k) return; const ocupado = () => k.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || [...k.querySelectorAll('input[type=date]')].some(x => x.value !== x.defaultValue); if (sola && ocupado()) return;
+    const tok = C.tok, h = await kpis(); if (tok !== C.tok || !$('czKpis') || (sola && (h === C.kH || ocupado()))) return; C.kH = h; $('czKpis').innerHTML = h; enlazar($('czKpis')); if (window.tarCuadro) window.tarCuadro(); if (window.sumPorCobrarN) window.sumPorCobrarN(); };
   async function kpis() {
     if (String((C.vista ? C.vista.rol : YO && YO.rol) || '') === 'SERVICIOS GENERALES' && window.aseoKpis) return window.aseoKpis();
     const hoy = hoyISO(), ini = hoy + 'T05:00:00Z', out = [];
