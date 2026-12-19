@@ -318,7 +318,7 @@
     const lista = practica + '<div class="card" style="grid-column:1/-1;margin:0"><h3 style="margin:0 0 4px;color:var(--v);text-transform:none">' + esc(titulo) + '</h3>' + (L.length ? filas +
       '<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;border-top:2px solid #cfe7e2;padding:10px 4px 0;margin-top:4px"><span class="muted">' + (esHoy ? 'Cuando atención al usuario marque «Llegó», el paciente se resalta.' : 'Atención al usuario confirma las horas con cada paciente.') + '</span>' + (SU ? '' : '<span><b>Tu liquidación de esta jornada: ' + pes(total) + '</b>' + (porDef ? ' <span style="color:#c46200">(+ ' + porDef + ' por definir)</span>' : '') + '</span>') + '</div>'
       : '<p style="margin:4px 0">' + (SU ? 'Todavía no hay pacientes hoy. Aparecen aquí los agendados y los que atención al usuario registre sin cita.' : 'Todavía no tienes pacientes agendados. Registra abajo tu próxima jornada para que la clínica empiece a agendar.') + '</p>') + '</div>';
-    const VC = window.vencCuadro ? await window.vencCuadro().catch(() => '') : '';
+    /* v258 · el psicólogo no formula medicamentos: no se le muestran los que vencen */ const VC = window.vencCuadro && !(PSI && E.every(x => /^Psicolog/.test(x))) ? await window.vencCuadro().catch(() => '') : '';
     const CVM = MG && window.cvMiDia ? await window.cvMiDia(f).catch(() => '') : '';
     if (MG && window.hgDia) return CVM + lista + VC + await window.hgDia(quien()).catch(x => '<div class="aviso nar">' + esc(x.message) + '</div>');
     /* Mi liquidación del mes */
