@@ -111,6 +111,7 @@
     const yo = M.R && M.R.yo; if (m.de === yo) return;
     const conv = m.canal ? 'c:' + m.canal : 'd:' + m.de, abierto = !$('t-mensajes').classList.contains('oculto') && M.conv === conv && !document.hidden;
     if (m.envio && window.envRecibe && window.envRecibe()) { window.envContar(); window.envRefrescar && window.envRefrescar(); }
+    if (m.envio && typeof YO !== 'undefined' && YO && YO.rol === 'GERENCIA') { resumen(); return; } /* v253 · los papeles para imprimir solo avisan a Julieth y Adriana */
     if (m.suministro && window.sumLlego) window.sumLlego();
     if (abierto) { historial(); return; }
     const donde = m.canal ? ((M.R && (M.R.canales || []).find(c => c.id === m.canal)) || {}).nombre || m.canal : 'mensaje directo';
