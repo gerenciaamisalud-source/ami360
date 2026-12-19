@@ -17,7 +17,7 @@
     ['Explicación al paciente', 'Redacta recomendaciones claras y sencillas para entregar al paciente según el plan.']
   ];
   window.hcAsistenteHTML = () => '<div style="font-size:12.5px;color:#56736b;margin-bottom:4px">Pregúntele lo que necesite. Ve la historia que está llenando y busca en <b>nuestro inventario</b> y <b>nuestros laboratorios</b>.</div>' +
-    '<div>' + ATAJOS.map((a, i) => '<button class="hcChip" data-atajo="' + i + '">' + a[0] + '</button>').join('') + '</div>' +
+    '<div>' + ATAJOS.map((a, i) => /Medicamentos/.test(a[0]) && window.hcSinMed && window.hcSinMed(window.hcCtx().h) ? '' : '<button class="hcChip" data-atajo="' + i + '">' + a[0] + '</button>').join('') + '</div>' +
     '<div id="hcChat" style="max-height:380px;overflow:auto;margin:6px 0"></div>' +
     '<div style="display:flex;gap:5px"><textarea id="hcPreg" rows="2" style="flex:1;font-size:13.5px" placeholder="Ej.: abra la escala de Hamilton / ¿tenemos sertralina?"></textarea><div style="display:flex;flex-direction:column;gap:4px"><button class="btn peq" id="hcEnv">➤</button><button class="btn sec peq" id="hcPMic" title="Preguntar hablando">🎙️</button></div></div>';
   function pintarChat() {
@@ -36,7 +36,7 @@
     const pe = pideEscala(q); if (pe) { A.msgs.push({ rol: 'yo', texto: q }, { rol: 'ia', texto: pe.txt, esc: pe.k }); pintarChat(); if (pe.k.length === 1) window.hcEscala(pe.k[0], pe.nom); return; }
     A.msgs.push({ rol: 'yo', texto: q }); A.ocupado = true; pintarChat();
     try {
-      const { data, error } = await sb.functions.invoke('hc-ia', { body: { modo: 'chat', pregunta: q, historial: A.msgs.slice(0, -1).map(m => ({ rol: m.rol, texto: m.texto })), actual: C.h.contenido, especialidad: (C.h && C.h.especialidad) || C.esp, paciente: { edad: C.edad, sexo: (C.pac || {}).sexo || '' } } });
+      const { data, error } = await sb.functions.invoke('hc-ia', { body: { modo: 'chat', pregunta: window.hcSinMed && window.hcSinMed(C.h) ? q + '\n\n(Regla: quien pregunta es profesional de ' + C.h.especialidad + ' y NO puede formular medicamentos. No sugieras ni busques medicamentos; si el caso los necesita, sugiere remitir a medicina general o psiquiatría.)' : q, historial: A.msgs.slice(0, -1).map(m => ({ rol: m.rol, texto: m.texto })), actual: C.h.contenido, especialidad: (C.h && C.h.especialidad) || C.esp, paciente: { edad: C.edad, sexo: (C.pac || {}).sexo || '' } } });
       if (error || !data || !data.ok) throw new Error((data && data.error) || (error && error.message) || 'sin respuesta');
       A.msgs.push({ rol: 'ia', texto: data.respuesta || '—', items: data.items || [], esc: nombradas(data.respuesta || '').slice(0, 6) });
     } catch (x) { A.msgs.push({ rol: 'ia', texto: '⚠ No pude responder: ' + x.message }); }

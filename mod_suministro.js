@@ -114,7 +114,7 @@
 
   /* ═════════ DENTRO DE LA HISTORIA ═════════ */
   window.sumEnHistoria = async function (box, h, P) {
-    if (!box || !window.hcCtx) return; estilos(); const c = h.contenido, E = () => c.esp = c.esp || {}, firm = h.estado === 'FIRMADA', mg = /general/i.test(h.especialidad || ''); let L = [];
+    if (!box || !window.hcCtx || (window.hcSinMed && window.hcSinMed(h))) return; estilos(); const c = h.contenido, E = () => c.esp = c.esp || {}, firm = h.estado === 'FIRMADA', mg = /general/i.test(h.especialidad || ''); let L = [];
     const leer = async () => { if (h.demo) L = S.demo ? [S.demo] : []; else if (h.id) { const { data } = await sb.from('sum_ordenes').select('*').eq('historia_id', h.id).neq('estado', 'ANULADA').order('creado'); L = data || []; } };
     const obs = () => /observaci/i.test(E().conducta || '') || L.some(o => o.revalora);
     const rev = () => { const g = document.querySelector('[data-k="esp.rev_txt"]'), q = g && g.closest('.hfG'); if (q) q.style.display = obs() || E().rev_txt ? '' : 'none'; };
