@@ -3,7 +3,7 @@
    Bloqueado = particular (titular y núcleo), con el aviso de por qué. Al quedar al día vuelve a TTP solo. */
 (function () {
   const N = { TTP: '💳 TTP', PARTICULAR: '🧑 Particular', CONVENIO: '🤝 Convenio' };
-  window.usuTipo = async doc => { const d = String(doc || '').replace(/\D/g, ''); if (d.length < 5) return null; const { data, error } = await sb.rpc('usuario_tipo', { p_doc: d }); if (error) throw error; return data; };
+  window.usuTipo = async doc => { const d = String(doc || '').replace(/\D/g, ''); if (d.length < 5) return null; const { data, error } = await sb.rpc('usuario_tipo', { p_doc: d }); if (error) throw error; if (window.ttpAlerta) window.ttpAlerta(data, d); return data; };
   window.usuAviso = u => !u ? '' : '<div class="aviso ' + ({ ok: u.tipo === 'PARTICULAR' ? 'info' : 'ok', alerta: 'nar', bloq: 'mal' }[u.nivel] || 'info') + '" style="margin-top:8px">' + (u.nivel === 'bloq' ? '🔒 ' : u.nivel === 'alerta' ? '⚠ ' : '✔ ') + '<b>Se atiende como ' + N[u.tipo] + '.</b> ' + esc(u.aviso) + '</div>';
   /* Pone el tipo en un selector y el aviso debajo */
   let n = 0;

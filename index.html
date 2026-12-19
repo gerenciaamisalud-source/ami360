@@ -720,7 +720,7 @@ const sb = supabase.createClient(SB_URL, SB_KEY, { db: { schema: 'ami360' }, glo
 })();
 
 const SECCIONES = [['CONSULTA','Consulta médica'],['LABORATORIO','Laboratorio'],['PROCEDIMIENTOS','Procedimientos'],['RADIOLOGIA','Radiología'],['DERMATOLOGIA','Dermatología'],['GINECOLOGIA','Ginecología'],['MEDICINA_INTERNA','Medicina interna'],['OTORRINOLARINGOLOGIA','Otorrino'],['MEDICINA_LABORAL','Medicina laboral'],['UROLOGIA','Urología'],['PSIQUIATRIA','Psiquiatría y neuropsiquiatría'],['PEDIATRIA','Pediatría'],['ORTOPEDIA','Ortopedia'],['OFTALMOLOGIA','Oftalmología'],['NUTRICION','Nutrición'],['ESTETICA','Estética'],['MEDICAMENTOS','Medicamentos e insumos']];
-const USUARIOS = [['PARTICULAR','Particular'],['PARTICULAR_10','Particular 10%'],['TTP','TTP'],['CONVENIO','Convenio']];
+const USUARIOS = [['PARTICULAR','Particular'],['PARTICULAR_10','Particular 10%'],['TTP','TTP'],['CONVENIO','Convenio o entidad']];
 const PAGOS = [['EFECTIVO','Efectivo'],['TRANSFERENCIA','Transferencia']];
 const AUXILIARES = ['JULIETH ESTRADA','LINA MARIA OSSA'];
 const ENF_REGEX = /INFUSI|LIQUID|INYECT|CURACI|SUTUR|PUNTOS|SONDA|NEBULIZ|LAVADO|VENOCLISIS|APLICACI/i;
@@ -2989,24 +2989,24 @@ async function miManual(){
 <script src="mod_acceso.js?v=199"></script>
 <script src="mod_capacitacion.js?v=81"></script>
 <script src="mod_res256.js?v=45"></script>
-<script src="mod_tipo.js?v=175"></script>
+<script src="mod_tipo.js?v=262"></script>
 <script src="mod_farm2.js?v=250"></script>
 <script src="mod_inventario.js?v=249"></script>
 <script src="mod_compras.js?v=236"></script>
 <script src="mod_preciosjp.js?v=229"></script>
-<script src="mod_pagina.js?v=236"></script>
+<script src="mod_pagina.js?v=262"></script>
 <script src="mod_prep.js?v=219"></script>
 <script src="mod_facenvio.js?v=255"></script>
 <script src="mod_ttp_gestion.js?v=175"></script>
-<script src="mod_cuadros.js?v=250"></script>
+<script src="mod_cuadros.js?v=262"></script>
 <script src="mod_templab.js?v=89"></script><script src="mod_tempfarm.js?v=204"></script>
 <script src="mod_paciente.js?v=130"></script>
 <script src="mod_agendau.js?v=261"></script>
 <script src="mod_hc_general.js?v=247"></script>
 <script src="mod_fechas.js?v=157"></script><script src="mod_dsm.js?v=155"></script><script src="mod_hc_mas.js?v=259"></script>
 <script src="mod_rescons.js?v=206"></script>
-<script src="mod_factura.js?v=250"></script>
-<script src="mod_cobro.js?v=229"></script>
+<script src="mod_factura.js?v=262"></script>
+<script src="mod_cobro.js?v=262"></script>
 <script src="mod_conta.js?v=156"></script>
 <script src="mod_firma.js?v=181"></script>
 <script src="mod_envios.js?v=260"></script>
@@ -3015,7 +3015,7 @@ async function miManual(){
 <script src="mod_suministro.js?v=254"></script>
 <script src="mod_presion.js?v=181"></script>
 <script src="mod_prot.js?v=255"></script>
-<script src="mod_sst.js?v=182"></script><script src="mod_laboral.js?v=260"></script><script src="mod_laboral_ficha.js?v=261"></script><script src="mod_aseo.js?v=239"></script><script src="mod_aseo_facil.js?v=239"></script>
+<script src="mod_sst.js?v=182"></script><script src="mod_laboral.js?v=260"></script><script src="mod_entidades.js?v=262"></script><script src="mod_laboral_ficha.js?v=262"></script><script src="mod_aseo.js?v=239"></script><script src="mod_aseo_facil.js?v=239"></script>
 <script src="mod_recepcion.js?v=236"></script>
 <script src="mod_hc_formatos.js?v=261"></script><script src="mod_hc_espec.js?v=183"></script><script src="mod_otorrino.js?v=242"></script><script src="mod_vademecum.js?v=240"></script><script src="mod_eco.js?v=255"></script>
 <script src="mod_dictado.js?v=200"></script><script src="mod_orto.js?v=210"></script><script src="mod_ordenes.js?v=255"></script><script src="mod_corta.js?v=240"></script><script src="mod_acomp.js?v=205"></script><script src="mod_encuesta.js?v=208"></script><script src="mod_coctel.js?v=214"></script><script src="mod_thformatos.js?v=211"></script><script src="mod_agentes.js?v=257"></script><script src="mod_cotiza.js?v=250"></script><script src="mod_hc.js?v=261"></script>
