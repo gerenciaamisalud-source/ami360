@@ -712,7 +712,7 @@ const MODO_PANTALLA = !!new URLSearchParams(location.search).get('pantalla');
 try { if (!MODO_PANTALLA) Object.keys(localStorage).filter(k => /^sb-.*-auth-token/.test(k)).forEach(k => localStorage.removeItem(k)); } catch (e) {}
 /* v161 · entrar con un enlace al correo (sin clave) y poner la clave después */
 const POR_ENLACE = /type=(magiclink|recovery)/.test(location.hash), ENLACE_MAL = /error_code=/.test(location.hash);
-const sb = supabase.createClient(SB_URL, SB_KEY, { db: { schema: 'ami360' }, auth: { persistSession: true, autoRefreshToken: true, storage: MODO_PANTALLA ? window.localStorage : window.sessionStorage, storageKey: MODO_PANTALLA ? 'ami360-pantalla' : 'ami360-sesion' } });
+const sb = supabase.createClient(SB_URL, SB_KEY, { db: { schema: 'ami360' }, global: { fetch: (u, o) => window.fetch(u, o) }, auth: { persistSession: true, autoRefreshToken: true, storage: MODO_PANTALLA ? window.localStorage : window.sessionStorage, storageKey: MODO_PANTALLA ? 'ami360-pantalla' : 'ami360-sesion' } });
 (function inactividad(){ if (MODO_PANTALLA) return; const MAX = 20 * 60 * 1000; let ult = Date.now();
   ['click','keydown','touchstart','scroll','mousemove'].forEach(ev => addEventListener(ev, () => { ult = Date.now(); }, { passive: true }));
   setInterval(async () => { if (Date.now() - ult > MAX) { ult = Date.now(); try { const { data: { session } } = await sb.auth.getSession(); if (session) { await sb.auth.signOut({ scope: 'local' }); alertaSalida(); } } catch (e) {} } }, 30000);
@@ -3001,7 +3001,7 @@ async function miManual(){
 <script src="mod_cuadros.js?v=250"></script>
 <script src="mod_templab.js?v=89"></script><script src="mod_tempfarm.js?v=204"></script>
 <script src="mod_paciente.js?v=130"></script>
-<script src="mod_agendau.js?v=243"></script>
+<script src="mod_agendau.js?v=251"></script>
 <script src="mod_hc_general.js?v=247"></script>
 <script src="mod_fechas.js?v=157"></script><script src="mod_dsm.js?v=155"></script><script src="mod_hc_mas.js?v=240"></script>
 <script src="mod_rescons.js?v=206"></script>
@@ -3012,16 +3012,16 @@ async function miManual(){
 <script src="mod_envios.js?v=240"></script>
 <script src="mod_labres.js?v=218"></script>
 <script src="mod_enf_cat.js?v=181"></script>
-<script src="mod_suministro.js?v=250"></script>
+<script src="mod_suministro.js?v=251"></script>
 <script src="mod_presion.js?v=181"></script>
 <script src="mod_prot.js?v=239"></script>
 <script src="mod_sst.js?v=182"></script><script src="mod_laboral.js?v=248"></script><script src="mod_aseo.js?v=239"></script><script src="mod_aseo_facil.js?v=239"></script>
 <script src="mod_recepcion.js?v=236"></script>
 <script src="mod_hc_formatos.js?v=242"></script><script src="mod_hc_espec.js?v=183"></script><script src="mod_otorrino.js?v=242"></script><script src="mod_vademecum.js?v=240"></script><script src="mod_eco.js?v=184"></script>
-<script src="mod_dictado.js?v=200"></script><script src="mod_orto.js?v=210"></script><script src="mod_ordenes.js?v=240"></script><script src="mod_corta.js?v=240"></script><script src="mod_acomp.js?v=205"></script><script src="mod_encuesta.js?v=208"></script><script src="mod_coctel.js?v=214"></script><script src="mod_thformatos.js?v=211"></script><script src="mod_agentes.js?v=238"></script><script src="mod_cotiza.js?v=250"></script><script src="mod_hc.js?v=246"></script>
+<script src="mod_dictado.js?v=200"></script><script src="mod_orto.js?v=210"></script><script src="mod_ordenes.js?v=240"></script><script src="mod_corta.js?v=240"></script><script src="mod_acomp.js?v=205"></script><script src="mod_encuesta.js?v=208"></script><script src="mod_coctel.js?v=214"></script><script src="mod_thformatos.js?v=211"></script><script src="mod_agentes.js?v=238"></script><script src="mod_cotiza.js?v=250"></script><script src="mod_hc.js?v=251"></script>
 <script src="mod_hc_modulo.js?v=240"></script><script src="qr.js"></script><script src="mod_topes.js?v=189"></script><script src="mod_mostrador.js?v=250"></script><script src="mod_programas.js?v=185"></script>
 <script src="mod_hc_ia.js?v=203"></script><script src="mod_proxima.js?v=187"></script>
 <script src="mod_version.js?v=140"></script>
-<script src="mod_fotos.js?v=249"></script><script src="mod_control.js?v=238"></script><script src="mod_consent.js?v=248"></script><script src="mod_cotboton.js?v=250"></script>
+<script src="mod_fotos.js?v=249"></script><script src="mod_control.js?v=238"></script><script src="mod_consent.js?v=248"></script><script src="mod_cotboton.js?v=250"></script><script src="mod_quehace.js?v=251"></script><script src="mod_ayuda.js?v=251"></script>
 </body>
 </html>
