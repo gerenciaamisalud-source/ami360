@@ -231,7 +231,7 @@
     detener(); clearTimeout(H.guardarT); await guardar(); if (!H.h.id) return;
     const { data, error } = await sb.from('historias').update({ estado: 'FIRMADA' }).eq('id', H.h.id).select().single();
     if (error) return toast('No se pudo firmar: ' + error.message);
-    H.h = data; toast('✍️ Historia firmada'); pintar(); if (window.proximaAlFirmar) await window.proximaAlFirmar(H.h); if (ECO) { await window.ecoPublicar(H.h, H.pac, $('ecoPub')); return; } if (window.envMandar) { if (await window.envMandar(H.h, true)) window.envEstado($('hcEnvE'), H.h.id); } else imprimir('hc', H.h);
+    H.h = data; toast('✍️ Historia firmada'); pintar(); if (window.proximaAlFirmar) await window.proximaAlFirmar(H.h); if (ECO) { await window.ecoPublicar(H.h, H.pac, $('ecoPub')); return; } if (window.lboFirmada) await window.lboFirmada(H.h); if (window.envMandar) { if (await window.envMandar(H.h, true)) window.envEstado($('hcEnvE'), H.h.id); } else imprimir('hc', H.h);
   }
   async function notas() { const { data } = await sb.from('historias_notas').select('*').eq('historia_id', H.h.id).order('creado'); const b = $('hcNotas'); if (b) b.innerHTML = (data || []).length ? data.map(n => '<div style="padding:5px 0;border-top:1px solid #eef3f1"><b>' + esc(fh(n.creado)) + '</b> · ' + esc(n.por || '') + '<br>' + esc(n.texto) + '</div>').join('') : '<p class="muted" style="margin:0">Sin notas.</p>'; }
   async function guardarNota() { const t = $('hcNota').value.trim(); if (!t) return; const { error } = await sb.from('historias_notas').insert({ historia_id: H.h.id, texto: t, por: YO.nombre, por_id: YO.id }); if (error) return toast('No se guardó: ' + error.message); $('hcNota').value = ''; notas(); }

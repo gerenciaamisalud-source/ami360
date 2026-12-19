@@ -33,7 +33,7 @@ input{width:100%;padding:13px;border:1px solid #c9d8d4;border-radius:12px;font:i
 </style>
 </head>
 <body>
-<div class="hero"><div class="logo"><img src="logo_ami.png" alt="AMI SALUD IPS"></div><h1>Mis resultados</h1><p>Descargue sus resultados de laboratorio y ecografías de forma segura, desde su celular.</p></div>
+<div class="hero"><div class="logo"><img src="logo_ami.png" alt="AMI SALUD IPS"></div><h1>Mis resultados</h1><p>Descargue sus resultados de laboratorio, ecografías y certificados laborales de forma segura, desde su celular.</p></div>
 <div class="wrap">
   <div class="card" id="p1">
     <h2>🔒 Ingreso seguro</h2>
@@ -84,7 +84,7 @@ async function lista() {
   const r = await api({ accion: 'res_lista', token: TOKEN });
   if (!r.ok) { TOKEN = null; ver(1); return msg('m1', r.error || 'Ingrese de nuevo.'); }
   ver(3); $('hola').textContent = 'Hola' + (r.paciente ? ', ' + r.paciente.split(' ')[0].charAt(0) + r.paciente.split(' ')[0].slice(1).toLowerCase() : '') + ' 👋';
-  const lecHtml = x => { const l = x.lectura;
+  const lecHtml = x => { const l = x.lectura; if (/^certificado laboral/i.test(x.examen || '')) return '';
     if (l && l.estado === 'LISTA') return '<div class="lec"><b>🩺 Lectura del médico</b><div class="dic">' + esc(l.dictamen) + '</div><small>' + esc(l.medico || 'Médico de AMI SALUD IPS') + (l.respondida ? ' · ' + new Date(l.respondida).toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' }) : '') + '<br>Esta lectura es orientativa y no reemplaza la consulta médica. Si tiene síntomas o dudas, pida su cita con nuestra asistente al 311 362 0668.</small></div>';
     if (l && l.estado === 'PENDIENTE') return '<div class="lec"><small>🩺 <b>Lectura solicitada.</b> El médico le responderá por escrito aquí mismo y le avisaremos por WhatsApp.</small></div>';
     return '<div class="lec"><button class="btn sec peq" data-lec="' + x.id + '">🩺 Pedir lectura del médico (gratis)</button></div>'; };
