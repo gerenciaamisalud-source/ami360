@@ -1009,7 +1009,7 @@
     void num;
     const todosEx = examenes.every(x => x.ok);
     const estado = fuera.length ? 'REVISION' : (paciente && todosEx && valores.length ? 'NORMAL' : 'DUDA');
-    return { url: URL.createObjectURL(archivo), paciente, texto: T, porDoc, porNom, hayTexto, dice, vista, examenes, valores, fuera, estado, lineas: lineas.length };
+    return { url: URL.createObjectURL(archivo), arch: archivo.name || '', archEn: archivo.lastModified || 0, paciente, texto: T, porDoc, porNom, hayTexto, dice, vista, examenes, valores, fuera, estado, lineas: lineas.length };
   }
   /* v159: busca entre los pacientes de laboratorio de los últimos 45 días de quién es el PDF (por la cédula completa) */
   async function duenoPdf(T, f) {
@@ -1026,6 +1026,7 @@
       const esc0 = !A.error && !A.hayTexto && !!A.vista, bloq = !A.paciente && !esc0; /* esc0: PDF escaneado, sin letras que leer */
       const est = { NORMAL: ['#0f6f5c', '✅ Todo dentro de lo normal', 'Al paciente le llega: «tus exámenes están dentro de los límites normales… ¿Deseas agendar tu cita médica?»'], REVISION: ['#c46200', '🩺 Requiere revisión médica', 'Al paciente le llega: «algunos resultados necesitan revisión médica… ¿Deseas agendar tu cita médica?» (sin decirle el resultado).'], DUDA: ['#5b6b67', '❔ El sistema no está seguro', 'Se trata como revisión médica: no se le dice al paciente que todo está normal.'] }[A.estado];
       d.innerHTML = '<div class="card" style="max-width:860px;width:100%;margin:0;max-height:94vh;overflow:auto"><h3 style="margin:0 0 6px;color:var(--v)">🔎 Revisión del PDF · ' + esc(f.paciente) + '</h3>' + (A.error ? '<div class="aviso mal">' + esc(A.error) + '</div>' : '') +
+        (A.arch ? '<p style="margin:6px 0">📄 Archivo escogido: <b>' + esc(A.arch) + '</b>' + (A.archEn ? ' · guardado en este computador el ' + new Date(A.archEn).toLocaleString('es-CO', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', second: '2-digit' }) : '') + '</p>' : '') +
         '<p style="margin:6px 0"><b>Paciente:</b> ' + chip(A.paciente, A.paciente ? 'El PDF es de ' + f.paciente + (A.porDoc ? ' (coincide la cédula)' : ' (coincide el nombre)') : 'No encontré el nombre ni la cédula del paciente en el PDF') + '</p>' +
         (bloq ? '<div class="aviso mal" role="alert" style="font-size:15px"><b>⛔ Este PDF no se puede publicar.</b><br>' + (A.hayTexto ? 'No es de <b>' + esc(f.paciente) + '</b>, cédula <b>' + esc(f.documento) + '</b>.' + (A.dice ? '<br>El PDF dice: <b>' + esc(A.dice) + '</b>' : '') + '<div id="rvDue" style="margin-top:8px">Buscando de quién es…</div>' : 'No se pudo leer el archivo para comprobar de quién es. Cancele y vuelva a cargarlo.') + '</div>' : '') +
         (A.url ? '<iframe title="PDF que se va a publicar" src="' + A.url + '" style="width:100%;height:' + (bloq ? '32' : '52') + 'vh;border:2px solid #cfe0da;border-radius:10px;margin:4px 0"></iframe>' : A.vista ? '<img src="' + A.vista + '" alt="Encabezado del PDF que se va a publicar" style="width:100%;border:2px solid #cfe0da;border-radius:10px;margin:4px 0">' : '') +
