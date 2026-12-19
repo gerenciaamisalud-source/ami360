@@ -128,16 +128,17 @@
         '<button class="btn sec peq" data-agc="mover" data-cod="' + c.codigo + '">↪ Mover</button>' +
         '<button class="btn sec peq" data-agc="no" data-cod="' + c.codigo + '" style="color:#c0392b">✖ No vino</button>' +
         '<button class="btn sec peq" data-agc="cancel" data-cod="' + c.codigo + '" style="color:#7a7a7a">🗑</button>') +
-        (fin || !c.documento ? '' : '<button class="btn sec peq" onclick="consAgenda(this)" data-cons="' + esc(JSON.stringify({ d: String(c.documento), n: c.paciente, e: c.especialidad })) + '">📝 Consentimiento</button>') +
+        (esLab(c.especialidad) && c.documento && !/CANCEL|NO ASIST/.test(e) ? '<button class="btn sec peq" data-lbf="' + c.codigo + '">🦺 Datos de la empresa</button>' : '') + (fin || !c.documento ? '' : '<button class="btn sec peq" onclick="consAgenda(this)" data-cons="' + esc(JSON.stringify({ d: String(c.documento), n: c.paciente, e: c.especialidad })) + '">📝 Consentimiento</button>') +
         (cel ? '<a class="btn sec peq" target="_blank" rel="noopener" href="https://wa.me/57' + cel + '">WhatsApp</a>' : '') + '</div></div>';
   }
   function enlazar(box, L) {
+    if (window.lbfPinta) window.lbfPinta(box, L);
     box.querySelectorAll('[data-agc]').forEach(b => b.onclick = async () => {
       const c = L.find(x => x.codigo === b.dataset.cod); if (!c) return; const a = b.dataset.agc, ahora = new Date().toISOString();
       if (a === 'conf') { if (await cambiar(c, { confirmada_en: ahora, confirmada_por: YO.nombre }, { confirmada: YO.nombre })) { toast('✅ Confirmada'); refrescar(); } }
-      else if (a === 'llego') { const sigue = async () => { if (await cambiar(c, { asistencia: 'LLEGÓ' }, { asistencia: 'LLEGÓ' })) { toast('🚪 ' + c.paciente + ' está en sala de espera'); refrescar(); } }; if (window.pacExigir) window.pacExigir(c, sigue); else sigue(); }
+      else if (a === 'llego') { const sigue = async () => { if (await cambiar(c, { asistencia: 'LLEGÓ' }, { asistencia: 'LLEGÓ' })) { toast('🚪 ' + c.paciente + ' está en sala de espera'); refrescar(); } }; const s2 = () => window.lbfExigir ? window.lbfExigir(c, sigue) : sigue(); if (window.pacExigir) window.pacExigir(c, s2); else s2(); }
       else if (a === 'via') pideVia(c, () => { toast(VIA[c.lab_via][0]); refrescar(); });
-      else if (a === 'atender') { const sigue = () => { if (window.czAtender) window.czAtender(c); else toast('Actualice la página (F5).'); }; if (window.pacExigir) window.pacExigir(c, sigue); else sigue(); }
+      else if (a === 'atender') { const sigue = () => { if (window.czAtender) window.czAtender(c); else toast('Actualice la página (F5).'); }, s2 = () => window.lbfExigir ? window.lbfExigir(c, sigue) : sigue(); if (window.pacExigir) window.pacExigir(c, s2); else s2(); }
       else if (a === 'no' || a === 'cancel') {
         const m = (prompt((a === 'no' ? c.paciente + ' no vino a la cita.' : '¿Cancelar la cita de ' + c.paciente + '?') + '\n¿Por qué no se atendió? (ej.: no contestó, se le olvidó, viajó, no tenía plata, el especialista no vino):', '') || '').trim();
         if (!m) { toast('Escriba por qué no se atendió para poder guardarlo.'); return; }
@@ -218,6 +219,7 @@
       toast('✔ ' + nom + ' · ' + e.nombre + (sin ? ' (fecha pendiente)' : ' · ' + campos.fecha.split('-').reverse().join('/') + ' ' + hora));
       if (!sin && cel && typeof TP_WA !== 'undefined' && TP_WA.cita_ttp) sb.functions.invoke('avisos-wa', { body: { accion: 'cita_programada', codigo } }).then(() => {});
       box.innerHTML = ''; if (!sin) A.fecha = campos.fecha; refrescar();
+      if (esLab(e.nombre) && window.lbfFicha) window.lbfFicha({ codigo, documento: doc, paciente: nom, hora: sin ? '' : hora, especialidad: e.nombre }, null, { despues: campos.asistencia !== 'LLEGÓ', listo: refrescar });
     };
   }
 

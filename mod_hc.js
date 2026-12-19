@@ -61,7 +61,7 @@
     H.h.contenido = Object.assign(vacio(), H.h.contenido || {});
     H.h.especialidad = H.h.especialidad || (H.cita && H.cita.especialidad) || cita.especialidad || H.esp || ''; /* el formato sale de la especialidad de la cita */
     if (window.HCF && H.h.estado !== 'FIRMADA') window.HCF.iniciar(H.h.contenido, H.h.especialidad, /control|seguimiento/i.test((H.cita && (H.cita.motivo + ' ' + (H.cita.servicio || ''))) || '') || H.previas.some(x => x.especialidad === H.h.especialidad));
-    if (window.orlNueva) window.orlNueva(H.h, H.h.especialidad); if (window.psiManager) await window.psiManager(H.h, doc, H.previas); if (window.psiNueva) window.psiNueva(H.h, H.previas);
+    if (window.lbfTraer) await window.lbfTraer(H.h, H.cita, doc); if (window.orlNueva) window.orlNueva(H.h, H.h.especialidad); if (window.psiManager) await window.psiManager(H.h, doc, H.previas); if (window.psiNueva) window.psiNueva(H.h, H.previas);
     H.enviado = (H.h.transcripcion || '').length;
     pintar();
   }
@@ -128,7 +128,7 @@
     $('hcIA').onclick = () => organizar(true);
     $('hcVerD').onclick = () => { const b = $('hcDictBox'); b.style.display = b.style.display === 'none' ? '' : 'none'; };
     $('hcDict').addEventListener('input', () => { H.h.transcripcion = $('hcDict').value; if (H.enviado > H.h.transcripcion.length) H.enviado = H.h.transcripcion.length; programarGuardar(); });
-    $('hcFirmar').onclick = firmar;
+    $('hcFirmar').onclick = firmar; if (window.lbfBanda) window.lbfBanda(H.h, H.cita, H.pac);
     $('hcGuardar').onclick = async () => { if (h.demo) return toast('Es un ejemplo: no se guarda. Con un paciente real sí queda guardada.', 5000); const b = $('hcGuardar'); b.disabled = true; clearTimeout(H.guardarT); const ok = await guardar(); if ($('hcGuardar')) $('hcGuardar').disabled = false; toast(ok ? '💾 Historia guardada. Puede seguir después; falta firmarla.' : 'No se guardó. Mire el aviso junto a los botones.', 5000); };
     if ($('hcOtro')) $('hcOtro').onchange = x => { const t = x.target.value; x.target.value = ''; if (!t) return; if (!hayDoc[t](H.h.contenido)) return toast('Todavía está sin llenar: ' + window.hgNombre[t][1].toLowerCase() + '.', 5000); clearTimeout(H.guardarT); guardar(); imprimir(t, h); };
     document.querySelectorAll('[data-bor]').forEach(b => b.onclick = () => { const t = b.dataset.bor; if (!hayDoc[t](H.h.contenido)) return toast({ formula: 'Todavía no hay medicamentos en la fórmula.', ordenes: 'Todavía no hay órdenes en esta historia.', incapacidad: 'Todavía no hay incapacidad: escriba los días en «Incapacidad médica».' }[t], 5000); clearTimeout(H.guardarT); guardar(); imprimir(t, h); });
