@@ -134,7 +134,16 @@
     document.querySelectorAll('[data-bor]').forEach(b => b.onclick = () => { const t = b.dataset.bor; if (!hayDoc[t](H.h.contenido)) return toast({ formula: 'Todavía no hay medicamentos en la fórmula.', ordenes: 'Todavía no hay órdenes en esta historia.', incapacidad: 'Todavía no hay incapacidad: escriba los días en «Incapacidad médica».' }[t], 5000); clearTimeout(H.guardarT); guardar(); imprimir(t, h); });
   }
   window.hcRevisarYa = () => revision();
-  function revision() { const b = $('hcRev'); if (b && H.h) b.innerHTML = window.HCF.revisionHTML(window.HCF.revisar(H.h, H.pac || {}, H.cita)); const q = $('hcCups'); if (q) q.innerHTML = window.HCF.cupsLinea(H.h.especialidad, H.h.contenido); }
+  /* v263 · en los controles: trae de la última consulta firmada de la misma especialidad lo que no cambia, solo en lo que está vacío y solo si el médico lo toca */
+  const prevDe = () => { const h = H.h; if (!h || h.demo || h.estado === 'FIRMADA' || /laboral/i.test(h.especialidad || '')) return null; const p = (H.previas || []).find(x => x.especialidad === h.especialidad && x.contenido && !x.mgr); if (!p) return null;
+    const c = h.contenido, q = p.contenido, hay = v => !!String(v || '').trim(), F = [], dx = L => (L || []).filter(x => hay(x.descripcion) || hay(x.cie10));
+    Object.keys(q.antecedentes || {}).forEach(k => { if (hay(q.antecedentes[k]) && !hay((c.antecedentes || {})[k])) F.push(() => { c.antecedentes = c.antecedentes || {}; c.antecedentes[k] = q.antecedentes[k]; }); });
+    if (!dx(c.diagnosticos).length && dx(q.diagnosticos).length) F.push(() => { c.diagnosticos = dx(q.diagnosticos).map(x => Object.assign({}, x)); });
+    if (!hay(c.motivo) && F.length) F.push(() => { c.motivo = 'Control'; });
+    return F.length ? { p, F } : null; };
+  const prevBtn = () => { const x = prevDe(); return x ? '<button class="btn" type="button" style="margin:8px 0" onclick="window.hcTraerPrev()">↩ Es un control: traer antecedentes y diagnóstico de la consulta del ' + esc(fh(x.p.firmada_en || x.p.creado)) + '</button>' : ''; };
+  window.hcTraerPrev = () => { const x = prevDe(); if (!x) return; x.F.forEach(f => f()); pintar(); programarGuardar(); toast('↩ Listo. Revise que siga igual y complete lo de hoy.', 6000); };
+  function revision() { const b = $('hcRev'); if (b && H.h) b.innerHTML = prevBtn() + window.HCF.revisionHTML(window.HCF.revisar(H.h, H.pac || {}, H.cita)); const q = $('hcCups'); if (q) q.innerHTML = window.HCF.cupsLinea(H.h.especialidad, H.h.contenido); }
   function fijar(k, v) { const p = k.split('.'); if (p.length === 2) (H.h.contenido[p[0]] = H.h.contenido[p[0]] || {})[p[1]] = v; else H.h.contenido[k] = v; }
   function filas(id, campo, cols) {
     const box = $(id), firm = H.h.estado === 'FIRMADA', L = H.h.contenido[campo] = H.h.contenido[campo] || [];
@@ -144,7 +153,7 @@
       const m = box.querySelector('[data-mas]'); if (m) m.onclick = () => { const o = {}; cols.forEach(c => o[c[0]] = ''); L.push(o); dib(); }; };
     dib();
   }
-  function alertas() { const a = (H.h.contenido.alertas || []).filter(Boolean); const b = $('hcAlertas'); if (b) b.innerHTML = a.length && H.h.estado !== 'FIRMADA' ? '<div class="card" style="padding:8px 12px">' + a.map(x => '<div class="hcAl">⚠ ' + esc(x) + '</div>').join('') + '</div>' : ''; }
+  function alertas() { const a = (H.h.contenido.alertas || []).filter(Boolean); const b = $('hcAlertas'); if (b) b.innerHTML = prevBtn() + (a.length && H.h.estado !== 'FIRMADA' ? '<div class="card" style="padding:8px 12px">' + a.map(x => '<div class="hcAl">⚠ ' + esc(x) + '</div>').join('') + '</div>' : ''); }
 
   /* ───── Dictado por voz (Chrome) ───── */
   function dictar() {
