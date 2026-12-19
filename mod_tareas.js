@@ -77,7 +77,7 @@
     const { data: co } = await sb.from('tareas_coment').select('*').eq('tarea_id', t.id).order('creado');
     const v = $('taDlg'); if (v) v.remove();
     const p = PRI[t.prioridad] || PRI.MEDIA, at = atrasada(t), mia = esMia(t);
-    document.body.insertAdjacentHTML('beforeend', '<div id="taDlg" class="tam"><div class="card"><div style="display:flex;justify-content:space-between;gap:8px"><h3 style="margin:0;color:var(--v)">' + p[1] + ' ' + esc(t.titulo) + '</h3>' + (ger() ? '<button class="btn sec peq" id="taEdit">Editar</button>' : '') + '</div>' +
+    document.body.insertAdjacentHTML('beforeend', '<div id="taDlg" class="tam"><div class="card"><div style="display:flex;justify-content:space-between;gap:8px"><h3 style="margin:0;color:var(--v)">' + p[1] + ' ' + esc(t.titulo) + '</h3>' + (ger() ? '<button class="btn sec peq" id="taEdit">Editar</button>' : '') + '</div>' + (window.ayudaAbrir && t.estado !== 'HECHA' ? '<button class="btn" id="taIA" style="margin:8px 0;width:100%;background:#1c5d93">🤖 Resolver con la IA</button>' : '') +
       '<p class="muted" style="margin:4px 0 8px">👤 ' + esc(t.responsable) + ' · prioridad <b style="color:' + p[0] + '">' + esc(t.prioridad) + '</b>' + (t.fecha_limite ? ' · límite <b' + (at ? ' style="color:#c0392b"' : '') + '>' + fec(t.fecha_limite) + (at ? ' (atrasada)' : '') + '</b>' : '') + ' · asignó ' + esc(t.creada_por || 'gerencia') + '</p>' +
       (t.descripcion ? '<p style="white-space:pre-line;margin:0 0 8px">' + esc(t.descripcion) + '</p>' : '') + (t.evidencia ? '<p style="margin:0 0 8px">🔗 Evidencia: <a href="' + esc(t.evidencia) + '" target="_blank" rel="noopener">' + esc(t.evidencia.slice(0, 70)) + '</a></p>' : '') +
       ((ger() || mia) ? '<div class="grid g2" style="align-items:end"><div><label>Estado</label><select id="taEst">' + ['PENDIENTE', 'EN CURSO', 'HECHA'].concat(ger() ? ['CANCELADA'] : []).map(e => '<option' + (t.estado === e ? ' selected' : '') + '>' + e + '</option>').join('') + '</select></div><div><label>Evidencia (enlace https, opcional)</label><input id="taEv" placeholder="https://drive.google.com/…"></div></div><div style="text-align:right;margin-top:6px"><button class="btn peq" id="taGuardar">Guardar estado</button></div>' : '') +
@@ -85,6 +85,7 @@
       ((ger() || mia) ? '<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><input id="taCoT" maxlength="1500" placeholder="Escriba un comentario" style="flex:1;min-width:180px"><input id="taCoL" placeholder="Enlace https (opcional)" style="flex:0 1 180px"><button class="btn sec peq" id="taCoOk">Comentar</button></div>' : '') +
       '<div style="text-align:right;margin-top:12px"><button class="btn sec" id="taX">Cerrar</button></div></div></div>');
     $('taX').onclick = () => $('taDlg').remove();
+    if ($('taIA')) $('taIA').onclick = () => window.ayudaAbrir('Ayúdeme a resolver esta tarea que me asignaron: ' + t.titulo + (t.descripcion ? '. ' + String(t.descripcion).slice(0, 500) : ''));
     if ($('taEdit')) $('taEdit').onclick = () => { $('taDlg').remove(); form(t); };
     if ($('taGuardar')) $('taGuardar').onclick = async () => {
       const ev = $('taEv').value.trim(); if (ev && !/^https:\/\//.test(ev)) return toast('La evidencia debe ser un enlace https://');

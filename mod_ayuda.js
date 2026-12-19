@@ -19,7 +19,9 @@
     try { Promise.resolve(sb.rpc('ayuda_falla', { p_que: que, p_codigo: String(codigo || ''), p_mensaje: m, p_modulo: donde(), p_version: A.ver })).catch(() => {}); } catch (x) {}
     punto(true);
   }
-  function donde() { const t = G('hTitulo'), h = document.querySelector('#t-cuadros:not(.oculto) h2'); return tapa((t && t.firstChild && t.firstChild.textContent || '').trim() + (h && document.body.classList.contains('fuera-cuadros') && !/MEDICO|ESPECIALISTA/.test(dentro() ? YO.rol : '') ? ' · ' + h.textContent.trim() : '')).slice(0, 80); }
+  /* v257 · si hay una ventana abierta encima, la ayuda sabe cuál es */
+  function ventana() { const V = [...document.querySelectorAll('[role="dialog"],[role="alertdialog"],#mcF,#taDlg')].filter(x => x.id !== 'ayPan' && x.offsetParent !== null || x.id === 'mcF' || x.id === 'taDlg').pop(), h = V && V.querySelector('h2,h3'); return h ? ' · ventana «' + h.textContent.trim().slice(0, 50) + '»' : ''; }
+  function donde() { const t = G('hTitulo'), h = document.querySelector('#t-cuadros:not(.oculto) h2'); return tapa((t && t.firstChild && t.firstChild.textContent || '').trim() + (h && document.body.classList.contains('fuera-cuadros') && !/MEDICO|ESPECIALISTA/.test(dentro() ? YO.rol : '') ? ' · ' + h.textContent.trim() : '') + (/MEDICO|ESPECIALISTA/.test(dentro() ? YO.rol : '') ? '' : ventana())).slice(0, 140); }
   const f0 = window.fetch; window.fetch = async function (u, o) {
     const url = String(u && u.url || u || ''), mio = url.includes('.supabase.co/'), no = /ayuda_|ayuda-ia|\/auth\/v1\//.test(url); let r;
     try { r = await f0.apply(this, arguments); } catch (x) { if (mio && !no && x.name !== 'AbortError') error('Sin conexión con el 360', 'red', x.message, false); throw x; }
@@ -32,7 +34,7 @@
   addEventListener('unhandledrejection', ev => { const m = ev.reason && (ev.reason.message || ev.reason); if (m && !/aborted|Failed to fetch/i.test(String(m))) error('La pantalla', 'js', String(m), false); });
 
   /* ═════════ Pantalla ═════════ */
-  const CSS = '#ayBot{position:fixed;right:0;top:46%;z-index:93;background:#1c5d93;color:#fff;border:0;border-radius:14px 0 0 14px;padding:12px 7px;font:inherit;font-weight:800;font-size:14px;cursor:pointer;writing-mode:vertical-rl;box-shadow:0 4px 14px #0004}#ayBot:hover,#ayBot:focus-visible{padding-right:12px}#ayBot.ojo::after{content:"";position:absolute;left:-5px;top:-5px;width:14px;height:14px;border-radius:50%;background:#c0392b;border:2px solid #fff}body.ay-ab #ayBot{display:none}' +
+  const CSS = '#ayBot{position:fixed;right:0;top:46%;z-index:9690;background:#1c5d93;color:#fff;border:0;border-radius:14px 0 0 14px;padding:12px 7px;font:inherit;font-weight:800;font-size:14px;cursor:pointer;writing-mode:vertical-rl;box-shadow:0 4px 14px #0004}#ayBot:hover,#ayBot:focus-visible{padding-right:12px}#ayBot.ojo::after{content:"";position:absolute;left:-5px;top:-5px;width:14px;height:14px;border-radius:50%;background:#c0392b;border:2px solid #fff}body.ay-ab #ayBot{display:none}' +
     '#ayPan{position:fixed;right:0;top:0;bottom:0;width:min(430px,100vw);z-index:9700;background:#f4f8fb;box-shadow:-8px 0 30px #0003;display:flex;flex-direction:column;font-size:15px}#ayPan header{background:#1c5d93;color:#fff;padding:12px 14px;display:flex;gap:8px;align-items:center}#ayPan header b{font-size:17px;flex:1}#ayPan header button{background:#ffffff26;color:#fff;border:0;border-radius:10px;min-width:44px;min-height:44px;font-size:15px;font-weight:700;cursor:pointer;padding:0 10px}' +
     '#ayChat{flex:1;overflow:auto;padding:12px;overscroll-behavior:contain}.ayM{border-radius:14px;padding:10px 12px;margin:0 0 10px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;color:#1d3340}.ayM.yo{background:#d8ecfb;margin-left:34px}.ayM.ia{background:#fff;border:1px solid #d5e2ec;margin-right:10px}.ayM .btn{margin:8px 6px 0 0}.ayU{font-size:13px;color:#4c6272;margin:-4px 0 12px}.ayU button{border:1px solid #bcd0df;background:#fff;border-radius:10px;padding:8px 12px;cursor:pointer;font:inherit}' +
     '.ayS{display:flex;flex-direction:column;gap:7px}.ayS button{text-align:left;border:1px solid #bcd6ea;background:#fff;border-radius:12px;padding:11px 12px;font:inherit;cursor:pointer;color:#17425f}.ayS button.mal{border-color:#e2a59d;background:#fff3f1;color:#8c2317;font-weight:700}#ayPie{display:flex;gap:7px;padding:10px;background:#fff;border-top:1px solid #d5e2ec;align-items:flex-end;padding-bottom:calc(10px + env(safe-area-inset-bottom))}#ayPie textarea{flex:1;min-width:0;min-height:46px;max-height:130px;font:inherit;font-size:16px;border:1px solid #a9c3d5;border-radius:12px;padding:10px;resize:none;box-sizing:border-box}#ayPie button{min-width:46px;min-height:46px;font-size:18px;margin:0}@media print{#ayBot,#ayPan{display:none!important}}';
@@ -63,7 +65,7 @@
   async function hacer(a) {
     if (a.tipo === 'actualizar') { try { const K = await caches.keys(); await Promise.all(K.map(k => caches.delete(k))); } catch (x) {} return location.reload(); }
     if (a.tipo === 'sesion') { try { await sb.auth.refreshSession(); } catch (x) {} return; }
-    if (a.tipo === 'abrir') { const va = () => { const c = cuadros().get(a.cuadro); if (c) { c(); return true; } }; cerrar(); if (va()) return; irA(document.body.classList.contains('modo-cuadros') ? 'cuadros' : 'inicio'); for (let i = 0; i < 12; i++) { await new Promise(r => setTimeout(r, 350)); if (va()) return; } toast('Toque el cuadro «' + a.cuadro + '».'); }
+    if (a.tipo === 'abrir') { const va = () => { const c = cuadros().get(a.cuadro); if (c) { c(); return true; } }; cerrar(); const mc = G('mcF'); if (mc) mc.remove(); if (va()) return; irA(document.body.classList.contains('modo-cuadros') ? 'cuadros' : 'inicio'); for (let i = 0; i < 12; i++) { await new Promise(r => setTimeout(r, 350)); if (va()) return; } toast('Toque el cuadro «' + a.cuadro + '».'); }
   }
   async function preguntar(q) {
     q = String(q || '').trim(); if (!q || A.ocupado) return; if (!navigator.onLine) return toast('No hay internet en este equipo. Revise el wifi.', 6000);
@@ -73,7 +75,7 @@
     try {
       const { data, error: er } = await sb.functions.invoke('ayuda-ia', { body: { pregunta: t, historial: previos, docs: A.docs, modulo: donde(), cuadros: A.cu || [], cifras: cifras(), errores: A.err, version: A.ver, vieja: A.vieja } });
       if (er || !data || !data.ok) throw Error(data && data.error || 'No pude conectarme');
-      A.msgs.push({ rol: 'ia', texto: data.respuesta.replace(/\bDOC(\d)\b/g, (m, n) => A.docs[n - 1] || m), env: data.respuesta, ac: data.acciones, id: data.id }); (data.acciones || []).filter(a => a.tipo === 'sesion').forEach(hacer);
+      A.msgs.push({ rol: 'ia', texto: data.respuesta.replace(/\bDOC(\d)\b/g, (m, n) => A.docs[n - 1] || m), env: data.respuesta, ac: data.acciones, id: data.id }); (data.acciones || []).filter(a => a.tipo === 'sesion').forEach(hacer); if ((data.acciones || []).some(a => a.tipo === 'tareas') && window.misTareasRefrescar) window.misTareasRefrescar();
     } catch (x) { A.msgs.push({ rol: 'ia', texto: '⚠️ ' + x.message + '. Intente otra vez; si es urgente, escriba qué pasó y toque «🛠️ Reportar» arriba.' }); }
     A.ocupado = false; pintar();
   }
@@ -93,6 +95,6 @@
     G('ayMi').onclick = () => { const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) return toast('Para hablar use Google Chrome.'); if (A.rec) { A.rec.stop(); return; } const r = A.rec = new SR(); r.lang = 'es-CO'; r.interimResults = true; G('ayMi').textContent = '🔴'; r.onresult = ev => { let s = ''; for (const x of ev.results) s += x[0].transcript; t.value = s; }; r.onend = () => { if (A.rec !== r) return; A.rec = null; if (!G('ayMi')) return; G('ayMi').textContent = '🎙️'; if (t.value.trim()) va(); }; try { r.start(); } catch (x) { A.rec = null; G('ayMi').textContent = '🎙️'; } };
     pintar(); if (matchMedia('(pointer:fine)').matches) t.focus();
   }
-  window.ayudaAbrir = q => { abrir(); if (q) preguntar(q); };
+  window.ayudaAbrir = q => { abrir(); if (q) { A.msgs = []; A.docs = []; preguntar(q); } };
   setInterval(montar, 1500); montar(); version();
 })();
