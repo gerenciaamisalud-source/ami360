@@ -25,7 +25,7 @@
 
   function marco() {
     const sec = $('t-liquida'); if (!sec || sec.dataset.lq === '1') return; sec.dataset.lq = '1';
-    sec.innerHTML = '<div class="card" style="background:linear-gradient(135deg,#0f5d5e,#1d8a7a);color:#fff;border:0"><h2 style="margin:0">🧾 ' + (ger() ? 'Liquidación diaria del personal' : 'Mi liquidación diaria') + '</h2><p style="margin:4px 0 0;opacity:.9">Se calcula sola con Manager: factura por factura, forma de pago, pagos TTP, base, gastos y lo que hay que entregar.' + (ger() ? '' : ' Solo usted ve la suya.') + '</p></div>' +
+    sec.innerHTML = '<div class="card" style="background:linear-gradient(135deg,#0f5d5e,#1d8a7a);color:#fff;border:0"><h2 style="margin:0">🧾 ' + (ger() ? 'Liquidación diaria del personal' : 'Mi liquidación diaria') + '</h2><p style="margin:4px 0 0;opacity:.9">Se calcula sola: factura por factura, forma de pago, pagos TTP, base, gastos y lo que hay que entregar.' + (ger() ? '' : ' Solo usted ve la suya.') + '</p></div>' +
       '<div class="card"><div class="grid g3" style="align-items:end"><div><label>Día</label><input type="date" id="lqF" max="' + hoyISO() + '"></div><div class="lq-btns"><button class="btn sec peq" id="lqAnt">◀ Día anterior</button><button class="btn sec peq" id="lqSig">Día siguiente ▶</button></div><div class="lq-btns"><button class="btn sec peq" id="lqRec">↻ Recalcular</button></div></div><div class="lq-dias" id="lqDias" style="margin-top:10px"></div><div id="lqCopia"></div></div>' +
       '<div id="lqAvisos"></div><div id="lqResumen"></div><div id="lqLista"></div>';
     $('lqF').onchange = () => cargar($('lqF').value);
@@ -50,7 +50,7 @@
     // Copia de Manager usada
     const corte = String(d.corte_manager || '').replace('T', ' ').slice(0, 16), cf = d.carga && d.carga.copia_fecha ? fec(d.carga.copia_fecha) + ' ' + String(d.carga.copia_fecha).slice(11, 16) : ''; /* la hora de la copia viene en hora local */
     const incompleta = corte && L.fecha >= corte.slice(0, 10);
-    $('lqCopia').innerHTML = '<div class="aviso ' + (incompleta ? 'nar' : 'info') + '" style="margin-bottom:0">📥 Copia de Manager usada' + (cf ? ': ' + esc(cf) : '') + ' · facturas hasta ' + esc(corte) + '.' + (incompleta ? ' <b>La liquidación de este día está incompleta</b> hasta la próxima copia de Manager.' : '') + (d.calculo && d.calculo.ok === false ? ' <b>Error al calcular:</b> ' + esc(d.calculo.error || '') : '') + '</div>';
+    $('lqCopia').innerHTML = d.fuente === '360' ? '<div class="aviso info" style="margin-bottom:0">🧾 Calculada con las facturas del 360.' + (d.calculo && d.calculo.ok === false ? ' <b>Error al calcular:</b> ' + esc(d.calculo.error || '') : '') + '</div>' : '<div class="aviso ' + (incompleta ? 'nar' : 'info') + '" style="margin-bottom:0">📥 Copia de Manager usada' + (cf ? ': ' + esc(cf) : '') + ' · facturas hasta ' + esc(corte) + '.' + (incompleta ? ' <b>La liquidación de este día está incompleta</b> hasta la próxima copia de Manager.' : '') + (d.calculo && d.calculo.ok === false ? ' <b>Error al calcular:</b> ' + esc(d.calculo.error || '') : '') + '</div>';
     // Avisos a gerencia
     const av = d.avisos || [];
     $('lqAvisos').innerHTML = ger() && av.length ? '<div class="card" style="border-left:6px solid #e87a1e"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><h3 style="margin:0;color:#b35c00">⚠ Días ya liquidados que cambiaron (' + av.length + ')</h3><button class="btn sec peq" id="lqAvTodos">Marcar todos como vistos</button></div>' + av.map(a => '<div class="aviso nar" style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span>' + esc(a.detalle) + ' <span class="muted">(' + new Date(a.creado).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' }) + ')</span></span><span class="lq-btns"><button class="btn sec peq" data-ir="' + a.fecha + '">Ver</button><button class="btn sec peq" data-av="' + a.id + '">Visto</button></span></div>').join('') + '</div>' : '';
@@ -75,7 +75,7 @@
 
   function pintarLista() {
     const filas = L.d.filas || [];
-    if (!filas.length) { $('lqLista').innerHTML = '<div class="card"><p class="muted">' + (ger() ? 'No hay movimientos en Manager para este día.' : 'No tiene facturas registradas en Manager para este día (o su usuario de Manager aún no está enlazado: avísele a gerencia).') + '</p></div>'; return; }
+    if (!filas.length) { $('lqLista').innerHTML = '<div class="card"><p class="muted">' + (ger() ? 'No hay movimientos para este día.' : 'No tiene facturas registradas este día.') + '</p></div>'; return; }
     if (!ger() && filas.length === 1) L.abiertos[filas[0].cajero] = true;
     $('lqLista').innerHTML = filas.map(tarjeta).join('');
     filas.forEach(f => enlazar(f));

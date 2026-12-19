@@ -330,7 +330,7 @@
     const r = await labsDe(fecha), box = $('czLab'), todos = ger() && !C.vista;
     if (tok !== C.tok || !box) return;
     if (r.error) { box.innerHTML = '<div class="aviso mal">No se pudieron leer los laboratorios: ' + esc(r.error.message || '') + '</div>'; return; }
-    if (!r.pacientes.length) { box.innerHTML = '<div class="card"><p class="muted" style="margin:0">No hay laboratorios facturados' + (todos ? '' : ' por usted') + ' este día.' + (fecha === hoyISO() ? ' Los de hoy aparecen cuando gerencia saca la copia de Manager.' : '') + '</p></div>'; return; }
+    if (!r.pacientes.length) { box.innerHTML = '<div class="card"><p class="muted" style="margin:0">No hay laboratorios facturados' + (todos ? '' : ' por usted') + ' este día.</p></div>'; return; }
     const tot = r.pacientes.reduce((t, p) => t + p.examenes.reduce((a, x) => a + (Number(x.valor || x.valor_hoja) || 0), 0), 0);
     setTimeout(() => enlazarFlujo(box, r, fecha, () => labsVista(fecha)), 0);
     const est = (x, p) => { const f = p.flujo || {}, e = f.procesado_en && !/LISTO|ENTREG/i.test(x.resultado || '') ? ((f.pendientes || '').indexOf(x.examen) >= 0 ? 'EN PROCESO' : 'LISTO') : String(x.resultado || 'PENDIENTE').toUpperCase(); const c = /LISTO|ENTREG/.test(e) ? '#0f6f5c' : /PROCESO/.test(e) ? '#c46200' : '#5b6b67'; return '<span style="font-size:11.5px;font-weight:800;color:' + c + ';background:' + c + '14;border-radius:8px;padding:2px 8px;white-space:nowrap">' + esc(e) + '</span>'; };
