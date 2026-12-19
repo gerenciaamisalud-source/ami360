@@ -128,6 +128,7 @@
         '<button class="btn sec peq" data-agc="mover" data-cod="' + c.codigo + '">↪ Mover</button>' +
         '<button class="btn sec peq" data-agc="no" data-cod="' + c.codigo + '" style="color:#c0392b">✖ No vino</button>' +
         '<button class="btn sec peq" data-agc="cancel" data-cod="' + c.codigo + '" style="color:#7a7a7a">🗑</button>') +
+        (fin || !c.documento ? '' : '<button class="btn sec peq" onclick="consAgenda(this)" data-cons="' + esc(JSON.stringify({ d: String(c.documento), n: c.paciente, e: c.especialidad })) + '">📝 Consentimiento</button>') +
         (cel ? '<a class="btn sec peq" target="_blank" rel="noopener" href="https://wa.me/57' + cel + '">WhatsApp</a>' : '') + '</div></div>';
   }
   function enlazar(box, L) {
