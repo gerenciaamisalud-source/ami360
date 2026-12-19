@@ -33,10 +33,4 @@
   { const te = window.tarEntrar; window.tarEntrar = async function () { const r = te ? await te.apply(this, arguments) : undefined; enMenu(); return r; }; }
   setTimeout(() => { if (typeof YO !== 'undefined' && YO && YO.rol && !$i('mcF') && !$i('mcBar')) barra(); }, 9000);
   setInterval(() => { if (!document.hidden && !$i('mcF') && typeof YO !== 'undefined' && YO && YO.rol && !vista()) barra(); }, 300000);
-  /* v267 · cuando se publica una versión nueva, a cada computador le sale el aviso para actualizar con un toque (no se recarga solo: alguien puede estar escribiendo) */
-  let VER0 = null; async function nueva() { if (document.hidden || typeof YO === 'undefined' || !YO || $i('mcNv')) return; let v; try { v = ((await (await fetch('sw.js?x=' + Date.now(), { cache: 'no-store' })).text()).match(/ami360-v\d+/) || [])[0]; } catch (e) { return; } if (!v) return; if (!VER0) { VER0 = v; return; } if (v === VER0) return;
-    const d = document.createElement('div'); d.id = 'mcNv'; d.setAttribute('role', 'status'); d.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:8900;background:#17324d;color:#fff;border-radius:16px;padding:12px 16px;box-shadow:0 8px 30px #0006;display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:94vw;box-sizing:border-box';
-    d.innerHTML = '<span><b>🔄 Hay una actualización del 360.</b><br><small>Guarde lo que esté haciendo y toque el botón.</small></span><button type="button" class="btn" style="background:#fff;color:#17324d">Actualizar</button><button type="button" class="btn sec peq" data-z>Después</button>';
-    const [a, b] = d.querySelectorAll('button'); a.onclick = async () => { a.disabled = true; a.textContent = 'Actualizando…'; try { await Promise.all((await caches.keys()).map(k => caches.delete(k))); } catch (e) {} location.reload(); }; b.onclick = () => { d.style.display = 'none'; setTimeout(() => d.remove(), 600000); }; document.body.appendChild(d); }
-  setTimeout(nueva, 5000); setInterval(nueva, 120000);
 })();

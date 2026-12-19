@@ -190,7 +190,7 @@
         const usa = SEC_ESP.indexOf(fila.seccion) >= 0 || (s.propio && s.liquida_esp) || (!!s.propio && !!regla(fila.seccion, it.nombre, s.profesional));
         return usa ? { nombre: it.nombre, seccion: fila.seccion, precio: n(it.precio), profesional: s.profesional || profSec || '' } : null; }).filter(Boolean);
       if (!aplica.length) return true;
-      const faltan = aplica.filter(a => !regla(a.seccion, a.nombre, a.profesional, fila.tipo_usuario));
+      const faltan = aplica.filter((a, i) => aplica.findIndex(z => z.nombre === a.nombre) === i && !regla(a.seccion, a.nombre, a.profesional, fila.tipo_usuario));
       if (faltan.length) { const r = await dlgTarifa(faltan, false); if (r === null) return false; }
       let pend = false;
       fila.liq_esp = aplica.map(a => { const r = regla(a.seccion, a.nombre, a.profesional, fila.tipo_usuario);
