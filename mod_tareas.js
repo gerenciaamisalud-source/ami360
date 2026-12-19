@@ -54,7 +54,7 @@
       const grupo = t => atrasada(t) ? 'ATRASADA' : t.estado;
       s.innerHTML = '<div class="ta-cols">' + COL.map(c => { const X = L.filter(t => grupo(t) === c[0] && (c[0] !== 'HECHA' || String(t.hecha_en || t.actualizado) >= hace30));
         return '<div class="ta-col"><h4 style="color:' + c[2] + '"><span>' + c[1] + '</span><span>' + X.length + '</span></h4>' + (X.map(tarjeta).join('') || '<p class="muted" style="font-size:12.5px;margin:4px">Nada aquí.</p>') + '</div>'; }).join('') + '</div>' +
-        (L.length ? '' : '<p class="muted">' + (ger() ? 'Aún no hay tareas. Toque «+ Nueva tarea».' : 'No tiene tareas asignadas.') + '</p>');
+        (L.length ? '' : '<p class="muted">' + (ger() ? 'Aún no hay tareas. Toque «+ Nueva tarea».' : 'No tiene tareas escritas por gerencia.') + '</p>');
     } else if (T.vista === 'persona') {
       const por = {}; L.forEach(t => (por[t.responsable] = por[t.responsable] || []).push(t));
       s.innerHTML = Object.keys(por).sort().map(n => { const X = por[n], ab = X.filter(t => ['PENDIENTE', 'EN CURSO'].indexOf(t.estado) >= 0), at = ab.filter(atrasada);
@@ -134,7 +134,7 @@
     try { await cargar(); } catch (e) {}
     const mias = T.L.filter(t => YO && t.responsable === YO.nombre && ['PENDIENTE', 'EN CURSO'].indexOf(t.estado) >= 0);
     box.innerHTML = '<div class="card tam"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 style="margin:0;color:var(--v)">✅ Mis tareas</h3><button class="btn sec peq" onclick="irA(\'tareas\')">Ver todas</button></div>' +
-      (mias.length ? '<div style="margin-top:8px">' + mias.slice(0, 5).map(tarjeta).join('') + '</div>' : '<p class="muted" style="margin:8px 0 0">No tiene tareas pendientes.</p>') + '</div>' + (window.msgMiTarjeta ? msgMiTarjeta() : '');
+      (mias.length ? '<div style="margin-top:8px">' + mias.slice(0, 5).map(tarjeta).join('') + '</div>' : '<p class="muted" style="margin:8px 0 0">Gerencia no le ha escrito tareas. Las del sistema están en «Ver todas».</p>') + '</div>' + (window.msgMiTarjeta ? msgMiTarjeta() : '');
     box.querySelectorAll('[data-tat]').forEach(x => x.onclick = () => ver(T.L.find(t => t.id === +x.dataset.tat)));
   };
   /* v158: cuadro «Tareas que me asignó gerencia» de primero en la pantalla de cada persona, y aviso cuando le llega una nueva */
