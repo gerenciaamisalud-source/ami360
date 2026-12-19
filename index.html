@@ -911,8 +911,8 @@ $('bGuardar').onclick = async () => {
     ttp_pendiente: ttpPend, ttp_motivo: motivo, auxiliar: enf ? R.aux : null, cita_codigo: R.cita ? R.cita.codigo : null, nota: $('rNota').value.trim() || null, registrado_por: YO.nombre };
   if (window.procAntesDeGuardar && !(await procAntesDeGuardar(fila))) return; /* v43: liquidación al especialista */
   $('bGuardar').disabled = true;
-  const { error } = await sb.from('atenciones').insert(fila);
-  $('bGuardar').disabled = false;
+  const { data: at, error } = await sb.from('atenciones').insert(fila).select('id').single();
+  $('bGuardar').disabled = false; if (at && window.consRevisar) setTimeout(() => window.consRevisar(at.id), 600);
   if (error) return msg('rMsg', 'No se guardó: ' + esc(error.message), 'mal');
   sb.from('pacientes').upsert({ documento: doc, nombre: nom, tipo_usuario: R.usu }, { onConflict: 'documento' }).then(() => {});
   if (R.cita) await marcarCitaAtendida(R.cita, R.pago);
@@ -3016,11 +3016,11 @@ async function miManual(){
 <script src="mod_prot.js?v=239"></script>
 <script src="mod_sst.js?v=182"></script><script src="mod_laboral.js?v=235"></script><script src="mod_aseo.js?v=239"></script><script src="mod_aseo_facil.js?v=239"></script>
 <script src="mod_recepcion.js?v=236"></script>
-<script src="mod_hc_formatos.js?v=241"></script><script src="mod_hc_espec.js?v=183"></script><script src="mod_otorrino.js?v=241"></script><script src="mod_vademecum.js?v=240"></script><script src="mod_eco.js?v=184"></script>
+<script src="mod_hc_formatos.js?v=242"></script><script src="mod_hc_espec.js?v=183"></script><script src="mod_otorrino.js?v=242"></script><script src="mod_vademecum.js?v=240"></script><script src="mod_eco.js?v=184"></script>
 <script src="mod_dictado.js?v=200"></script><script src="mod_orto.js?v=210"></script><script src="mod_ordenes.js?v=240"></script><script src="mod_corta.js?v=240"></script><script src="mod_acomp.js?v=205"></script><script src="mod_encuesta.js?v=208"></script><script src="mod_coctel.js?v=214"></script><script src="mod_thformatos.js?v=211"></script><script src="mod_agentes.js?v=238"></script><script src="mod_cotiza.js?v=217"></script><script src="mod_hc.js?v=240"></script>
 <script src="mod_hc_modulo.js?v=240"></script><script src="qr.js"></script><script src="mod_topes.js?v=189"></script><script src="mod_mostrador.js?v=236"></script><script src="mod_programas.js?v=185"></script>
 <script src="mod_hc_ia.js?v=203"></script><script src="mod_proxima.js?v=187"></script>
 <script src="mod_version.js?v=140"></script>
-<script src="mod_fotos.js?v=237"></script><script src="mod_control.js?v=238"></script>
+<script src="mod_fotos.js?v=237"></script><script src="mod_control.js?v=238"></script><script src="mod_consent.js?v=242"></script>
 </body>
 </html>
