@@ -148,9 +148,11 @@
   };
   /* v156 · Historias escritas en Manager: solo lectura. La base revisa que el médico atienda al paciente y deja registro de quién la abrió */
   const cacheH = {};
+  /* v259 · una sola consulta por paciente; psicología la usa para unir el proceso que venía en Manager */
+  window.hcManagerDe = async doc => { if (cacheH[doc]) return cacheH[doc]; const { data, error } = await sb.rpc('hc_manager', { p_doc: doc }); if (error) throw error; const R = cacheH[doc] = data || {}, cods = [...new Set((R.historias || []).flatMap(h => h.dx || []))]; R.cie = {}; try { (await window.hcCieNombre(cods)).forEach(x => R.cie[x[0]] = x[1]); } catch (x) {} return R; };
   async function historiasMgr(b, doc) {
     if (!b) return; b.innerHTML = '<p class="muted" style="margin:4px 0">📖 Buscando historias de Manager…</p>'; let R = cacheH[doc];
-    if (!R) { const { data, error } = await sb.rpc('hc_manager', { p_doc: doc }).then(x => x, x => ({ error: x })); if (error) { b.innerHTML = '<div class="aviso nar">No pude traer las historias de Manager: ' + e(error.message) + '</div>'; return; } R = cacheH[doc] = data || {}; const cods = [...new Set((R.historias || []).flatMap(h => h.dx || []))]; R.cie = {}; try { (await window.hcCieNombre(cods)).forEach(x => R.cie[x[0]] = x[1]); } catch (x) {} }
+    if (!R) try { R = await window.hcManagerDe(doc); } catch (x) { b.innerHTML = '<div class="aviso nar">No pude traer las historias de Manager: ' + e(x.message) + '</div>'; return; }
     if (!b.isConnected) return; const L = R.historias || [];
     if (R.bloqueado) { b.innerHTML = '<p class="muted" style="margin:4px 0">🔒 Las historias de Manager se abren cuando el paciente tiene cita con su especialidad.</p>'; return; }
     const par = t => e(t).replace(/\r?\n/g, '<br>');
