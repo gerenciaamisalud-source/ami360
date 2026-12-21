@@ -128,7 +128,7 @@
     q.push(puedeVer('dia') ? sb.from('atenciones').select('id', { count: 'exact', head: true }).eq('fecha', hoy).neq('estado', 'ANULADA') : Promise.resolve({}));
     q.push(puedeVer('lab') ? sb.from('lab_examenes').select('id', { count: 'exact', head: true }).eq('resultado', 'EN PROCESO') : Promise.resolve({}));
     q.push(puedeVer('ttp') ? sb.from('ttp').select('documento', { count: 'exact', head: true }).eq('beneficiario', false).ilike('estado', 'activos').gt('meses_mora', 0) : Promise.resolve({}));
-    q.push(puedeVer('ttp') ? sb.from('ttp_pagos').select('valor,registrado_por,anulado,medio').gte('fecha', ini) : Promise.resolve({}));
+    q.push(puedeVer('ttp') ? sb.from('ttp_pagos').select('valor,registrado_por,anulado,medio,efectivo,transferencia').gte('fecha', ini) : Promise.resolve({}));
     const [liq, cit, sol, ate, lab, mora, pag] = await Promise.all(q.map(p => Promise.resolve(p).catch(() => ({}))));
     /* Mi fila de la liquidación de hoy (cada quien ve solo la suya; en «Ver como» se busca por nombre) */
     let fila = null;
@@ -200,7 +200,7 @@
       out.push('<div class="cz-k p3" data-ico="🔬" data-czlabd="1"><i>🔬</i><span>Laboratorio del día</span><b>' + LQ.length + ' paciente' + (LQ.length === 1 ? '' : 's') + '</b><small>' + LQ.filter(x => !x.muestra_en).length + ' sin muestra · ' + LQ.filter(x => !x.procesado_en).length + ' sin procesar</small></div>'); }
     /* Dinero del día: lo registrado en la app (consultas, laboratorios, especialistas) + pagos TTP, menos los gastos */
     const efApp = MA.reduce((x, a) => x + (Number(a.efectivo) || 0), 0), trApp = MA.reduce((x, a) => x + (Number(a.transferencia) || 0), 0);
-    const ttpEf = misPag.filter(p => !/TRANSF|NEQUI|DAVIP|BANCO|MERCADO|PSE/i.test(p.medio || '')).reduce((x, p) => x + (Number(p.valor) || 0), 0), ttpTr = misPag.reduce((x, p) => x + (Number(p.valor) || 0), 0) - ttpEf;
+    const ttpEf = misPag.reduce((x, p) => x + (p.efectivo != null && (p.efectivo || p.transferencia) ? Number(p.efectivo) || 0 : (/TRANSF|NEQUI|DAVIP|BANCO|MERCADO|PSE|EN_LINEA/i.test(p.medio || '') ? 0 : Number(p.valor) || 0)), 0) /* v278: el pago MIXTO separa efectivo y transferencia */, ttpTr = misPag.reduce((x, p) => x + (Number(p.valor) || 0), 0) - ttpEf;
     const cjB = cj.hoy, base = cjB ? Number(cjB.valor) || 0 : 0;
     const AB = await sb.rpc('abonos_dia', { p_fecha: hoy, p_por: C.vista ? C.vista.nombre : null }).then(x => x.data || {}, () => ({})), abEf = Number(AB.ef) || 0, abTr = Number(AB.tr) || 0; /* v234 · pagos de créditos recibidos hoy */
     const ef = efApp + ttpEf + abEf, tr = trApp + ttpTr + abTr, debe = base + ef - gVal;
