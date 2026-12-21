@@ -1333,10 +1333,20 @@ window.medLotesCargar = async cod => { cod = String(cod || '').split('#')[0]; if
 window.medLotesOlvidar = () => { for (const k in MED_LOT_C) delete MED_LOT_C[k]; };
 window.medLoteCelda = (l, i) => l && l.m && l.m.codigo && !l.m.manual ? '<div style="margin-top:4px"><select data-lote="' + i + '" aria-label="Bodega y lote" style="font-size:13px;padding:4px 6px;max-width:100%"><option>Buscando lotes…</option></select></div>' : '';
 window.medLoteEnlazar = (box, L) => { if (!box) return; box.querySelectorAll('[data-lote]').forEach(async s => { const l = L[+s.dataset.lote]; if (!l || !l.m) return; const R = await window.medLotesCargar(l.m.codigo); if (!s.isConnected) return; if (!R.length) { s.innerHTML = '<option>Sin lotes en el sistema</option>'; s.disabled = true; return; }
-  if (!l.lote_k || !R.some(x => x.k === l.lote_k)) { const d = R.find(x => Number(x.existen) > 0) || R[0]; l.lote_k = d.k; l.lote = d.lote || null; l.vence = d.fvence || null; l.m = Object.assign({}, l.m, { bodega: d.bodega }); }
+  if (!l.lote_k || !R.some(x => x.k === l.lote_k)) { const d = R.find(x => Number(x.existen) > 0) || R[0]; l.lote_k = d.k; }
   const pri = R.find(x => Number(x.existen) > 0), fv = f => f ? String(f).slice(5, 7) + '/' + String(f).slice(0, 4) : '';
   s.innerHTML = R.map(x => '<option value="' + esc(x.k) + '"' + (x.k === l.lote_k ? ' selected' : '') + '>' + (x === pri ? '⭐ ' : '') + esc(MED_BOD[x.bodega] || x.bodega) + (x.lote ? ' · lote ' + esc(x.lote) + (x.fvence ? ' · vence ' + fv(x.fvence) : '') : '') + ' · hay ' + Math.floor(Number(x.existen) || 0) + '</option>').join('');
-  s.onchange = () => { const x = R.find(z => z.k === s.value); if (!x) return; l.lote_k = x.k; l.lote = x.lote || null; l.vence = x.fvence || null; l.m = Object.assign({}, l.m, { bodega: x.bodega }); if (x !== pri && Number(x.existen) > 0 && pri) toast('Ojo: hay un lote que vence antes (' + (pri.lote || '') + ').', 4000); if (!(Number(x.existen) > 0)) toast('Esa bodega o lote está en 0 en el sistema.', 4000); }; }); };
+  /* v279: si el lote escogido no alcanza, completa con los siguientes que vencen primero (misma bodega primero) */
+  let rep = s.parentNode.querySelector('.med-rep'); if (!rep) { rep = document.createElement('div'); rep.className = 'med-rep'; rep.style.cssText = 'font-size:12px;margin-top:3px;color:#0b4f43'; s.parentNode.appendChild(rep); }
+  const repartir = () => { const x = R.find(z => z.k === l.lote_k) || R[0], cant = Math.max(1, Number(l.cant) || 1); const out = []; let falta = cant;
+    const toma = z => { if (falta <= 0) return; const h = Math.floor(Number(z.existen) || 0), n = Math.min(h, falta); if (n > 0 && !out.some(o => o.k === z.k)) { out.push({ k: z.k, bodega: z.bodega, lote: z.lote || null, vence: z.fvence || null, cant: n }); falta -= n; } };
+    toma(x); R.filter(z => z.bodega === x.bodega).forEach(toma); R.forEach(toma);
+    if (!out.length) out.push({ k: x.k, bodega: x.bodega, lote: x.lote || null, vence: x.fvence || null, cant });
+    else if (falta > 0) out[0].cant += falta;
+    l.lotes = out; l.lote = out[0].lote; l.vence = out[0].vence; l.m = Object.assign({}, l.m, { bodega: out[0].bodega });
+    rep.innerHTML = out.length > 1 || falta > 0 ? 'Sale: ' + out.map(o => '<b>' + o.cant + '</b> ' + (o.lote ? 'del lote ' + esc(o.lote) + (o.vence ? ' (vence ' + fv(o.vence) + ')' : '') : 'sin lote') + (o.bodega !== x.bodega ? ' · ' + esc(MED_BOD[o.bodega] || o.bodega) : '')).join(' + ') + (falta > 0 ? ' <span style="color:#b42318">· faltan ' + falta + ' en el sistema</span>' : '') : ''; };
+  repartir();
+  s.onchange = () => { const x = R.find(z => z.k === s.value); if (!x) return; l.lote_k = x.k; repartir(); if (x !== pri && Number(x.existen) > 0 && pri) toast('Ojo: hay un lote que vence antes (' + (pri.lote || '') + ').', 4000); if (!(Number(x.existen) > 0)) toast('Esa bodega o lote está en 0 en el sistema.', 4000); }; }); };
 /* Comprobante de pago TTP (transferencia, Nequi, mixto): se guarda en el bucket ttp_comprobantes y queda pegado al pago (v276) */
 const TP_CMP_MEDIOS = ['TRANSFERENCIA', 'NEQUI', 'MIXTO'];
 function tpCmpCampo(id){ return '<div id="' + id + 'B" class="tp-cmp"><label style="margin-top:12px">📎 Comprobante de la transferencia (foto o PDF)</label><input type="file" id="' + id + '" accept="image/*,application/pdf" capture="environment"><small class="muted">Tómele foto o súbalo. Queda guardado con el pago.</small></div>'; }
@@ -3015,7 +3025,7 @@ async function miManual(){
 <script src="mod_capacitacion.js?v=81"></script>
 <script src="mod_res256.js?v=45"></script>
 <script src="mod_tipo.js?v=262"></script>
-<script src="mod_farm2.js?v=277"></script>
+<script src="mod_farm2.js?v=279"></script>
 <script src="mod_inventario.js?v=249"></script>
 <script src="mod_compras.js?v=236"></script>
 <script src="mod_preciosjp.js?v=229"></script>
@@ -3023,7 +3033,7 @@ async function miManual(){
 <script src="mod_prep.js?v=219"></script>
 <script src="mod_facenvio.js?v=255"></script>
 <script src="mod_ttp_gestion.js?v=276"></script>
-<script src="mod_cuadros.js?v=278"></script>
+<script src="mod_cuadros.js?v=279"></script>
 <script src="mod_templab.js?v=89"></script><script src="mod_tempfarm.js?v=204"></script>
 <script src="mod_paciente.js?v=130"></script>
 <script src="mod_agendau.js?v=261"></script>
@@ -3044,7 +3054,7 @@ async function miManual(){
 <script src="mod_recepcion.js?v=236"></script>
 <script src="mod_hc_formatos.js?v=264"></script><script src="mod_hc_espec.js?v=183"></script><script src="mod_otorrino.js?v=242"></script><script src="mod_vademecum.js?v=240"></script><script src="mod_eco.js?v=255"></script>
 <script src="mod_dictado.js?v=200"></script><script src="mod_orto.js?v=210"></script><script src="mod_ordenes.js?v=255"></script><script src="mod_corta.js?v=240"></script><script src="mod_acomp.js?v=205"></script><script src="mod_encuesta.js?v=208"></script><script src="mod_coctel.js?v=214"></script><script src="mod_thformatos.js?v=211"></script><script src="mod_agentes.js?v=277"></script><script src="mod_cotiza.js?v=250"></script><script src="mod_hc.js?v=265"></script>
-<script src="mod_hc_modulo.js?v=256"></script><script src="qr.js"></script><script src="mod_topes.js?v=255"></script><script src="mod_mostrador.js?v=277"></script><script src="mod_programas.js?v=185"></script>
+<script src="mod_hc_modulo.js?v=256"></script><script src="qr.js"></script><script src="mod_topes.js?v=255"></script><script src="mod_mostrador.js?v=279"></script><script src="mod_programas.js?v=185"></script>
 <script src="mod_hc_ia.js?v=254"></script><script src="mod_proxima.js?v=255"></script>
 <script src="mod_version.js?v=140"></script>
 <script src="mod_fotos.js?v=269"></script><script src="mod_control.js?v=268"></script><script src="mod_consent.js?v=273"></script>
