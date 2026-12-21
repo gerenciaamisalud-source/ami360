@@ -1327,6 +1327,18 @@ async function tpPortal(doc){ const w = window.open('', '_blank'); try { const t
 function tpAtencion(doc, nombre){ irA('registrar'); limpiar(); $('rDoc').value = doc || ''; $('rNom').value = nombre || ''; if (doc) buscarDoc(); }
 
 /* --- Registrar pago --- */
+/* Comprobante de pago TTP (transferencia, Nequi, mixto): se guarda en el bucket ttp_comprobantes y queda pegado al pago (v276) */
+const TP_CMP_MEDIOS = ['TRANSFERENCIA', 'NEQUI', 'MIXTO'];
+function tpCmpCampo(id){ return '<div id="' + id + 'B" class="tp-cmp"><label style="margin-top:12px">📎 Comprobante de la transferencia (foto o PDF)</label><input type="file" id="' + id + '" accept="image/*,application/pdf" capture="environment"><small class="muted">Tómele foto o súbalo. Queda guardado con el pago.</small></div>'; }
+function tpCmpAchicar(f){ return new Promise((ok, mal) => { if (/pdf$/i.test(f.type)) return f.size > 8e6 ? mal(new Error('El PDF pesa más de 8 MB.')) : ok({ blob: f, ext: 'pdf', tipo: 'application/pdf' }); if (!/^image\//.test(f.type)) return mal(new Error('El comprobante debe ser una foto o un PDF.')); const i = new Image(), u = URL.createObjectURL(f); i.onload = () => { const k = Math.min(1, 1800 / Math.max(i.width, i.height)), c = document.createElement('canvas'); c.width = i.width * k; c.height = i.height * k; c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); URL.revokeObjectURL(u); c.toBlob(b => b ? ok({ blob: b, ext: 'jpg', tipo: 'image/jpeg' }) : mal(new Error('No se pudo leer la foto.')), 'image/jpeg', 0.85); }; i.onerror = () => mal(new Error('No se pudo leer la foto.')); i.src = u; }); }
+async function tpCmpSubir(pagoId, doc, f){
+  const a = await tpCmpAchicar(f), ruta = 'pagos/' + String(doc || 'x').replace(/\W/g, '') + '/' + pagoId + '_' + Date.now() + '.' + a.ext;
+  const { error } = await sb.storage.from('ttp_comprobantes').upload(ruta, a.blob, { contentType: a.tipo, upsert: false });
+  if (error) throw new Error('No se pudo subir el comprobante: ' + error.message);
+  await tpRpc('ttp_pago_comprobante', { p_id: pagoId, p_ruta: ruta }); return ruta;
+}
+async function tpCmpVer(ruta){ const w = window.open('', '_blank'), { data, error } = await sb.storage.from('ttp_comprobantes').createSignedUrl(ruta, 300); if (error) { if (w) w.close(); return toast('No se pudo abrir: ' + error.message); } if (w) w.location = data.signedUrl; }
+window.tpCmpSubir = tpCmpSubir; window.tpCmpVer = tpCmpVer; window.tpCmpCampo = tpCmpCampo; window.TP_CMP_MEDIOS = TP_CMP_MEDIOS;
 function tpPagar(){
   const F = TP.ficha, c = F.cotizante, r = F.resumen;
   const pend = F.meses.filter(m => m.falta > 0);
@@ -1341,11 +1353,11 @@ function tpPagar(){
     '<div class="chips" id="tpSug" style="margin-top:8px"></div>' +
     '<label style="margin-top:14px">Medio de pago</label><div class="chips" id="tpMed"></div><div id="tpMix" class="oculto" style="margin-top:8px"><label>¿Cuánto en efectivo?</label><input id="tpEf" inputmode="numeric"></div>' +
     '<label style="margin-top:14px">Meses a los que se aplica</label><div class="chips" id="tpModo"></div><div id="tpMeses" class="tp-msel"></div><div id="tpPrev" class="tp-prev"></div>' +
-    '<label style="margin-top:12px">Nota (opcional)</label><input id="tpNota" maxlength="200" placeholder="Ej.: comprobante Nequi 123, pagó el hijo…">' +
+    '<div id="tpCmpW" class="oculto">' + tpCmpCampo('tpCmp') + '</div>' + '<label style="margin-top:12px">Nota (opcional)</label><input id="tpNota" maxlength="200" placeholder="Ej.: comprobante Nequi 123, pagó el hijo…">' +
     '<div id="tpPMsg"></div><div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button class="btn" id="tpPOk">✓ Registrar y generar recibo</button><button class="btn sec tp-x">Cancelar</button></div>', 640);
   const pintarVal = () => { $('tpVal').value = P.valor ? Math.round(P.valor).toLocaleString('es-CO') : ''; prev(); };
   chips('tpSug', sugeridos.map(x => [x[0], x[1] + ' · ' + pesos(x[0])]), P.valor, k => { P.valor = +k; P.manual = false; chipsModo(); pintarVal(); });
-  chips('tpMed', TP_MEDIOS, P.medio, k => { P.medio = k; $('tpMix').classList.toggle('oculto', k !== 'MIXTO'); });
+  chips('tpMed', TP_MEDIOS, P.medio, k => { P.medio = k; $('tpMix').classList.toggle('oculto', k !== 'MIXTO'); $('tpCmpW').classList.toggle('oculto', !TP_CMP_MEDIOS.includes(k)); });
   const chipsModo = () => chips('tpModo', [['auto', '✨ Automático (los más antiguos primero)'], ['manual', '☑ Escoger meses']], P.manual ? 'manual' : 'auto', k => { P.manual = k === 'manual'; if (P.manual && !P.sel.size) pend.slice(0, 1).forEach(m => P.sel.add(m.mes)); if (P.manual) { P.valor = pend.filter(m => P.sel.has(m.mes)).reduce((s, m) => s + m.falta, 0); pintarVal(); } prev(); });
   chipsModo();
   function prev(){
@@ -1365,11 +1377,14 @@ function tpPagar(){
     if (!P.valor) return msg('tpPMsg', 'Escriba el valor recibido.', 'mal');
     const ef = P.medio === 'MIXTO' ? (+String($('tpEf').value).replace(/\D/g, '') || 0) : null;
     if (P.medio === 'MIXTO' && (!ef || ef >= P.valor)) return msg('tpPMsg', 'En pago mixto escriba cuánto fue en efectivo (menos que el total).', 'mal');
+    const cmpF = TP_CMP_MEDIOS.includes(P.medio) && $('tpCmp').files[0];
+    if (TP_CMP_MEDIOS.includes(P.medio) && !cmpF && !confirm('No adjuntó el comprobante de la transferencia. ¿Registrar el pago sin comprobante? (Lo puede subir después desde la ficha)')) return;
     if (!confirm('¿Registrar ' + pesos(P.valor) + ' (' + TP_MEDIO_TXT[P.medio] + ') a ' + c.nombre + '?')) return;
     $('tpPOk').disabled = true; msg('tpPMsg', 'Registrando…');
     try {
       const rec = await tpRpc('ttp_registrar_pago', { p_doc: c.documento, p_valor: P.valor, p_medio: P.medio, p_meses: P.manual ? [...P.sel] : null, p_nota: $('tpNota').value || null, p_efectivo: ef, p_pago_linea: null });
       sb.from('bitacora').insert({ usuario: YO.nombre, accion: 'PAGO TTP ' + rec.recibo, tabla: 'ttp_pagos', registro: String(rec.id) });
+      if (cmpF) { try { await tpCmpSubir(rec.id, c.documento, cmpF); toast('📎 Comprobante guardado con el pago'); } catch (x) { toast(x.message + ' · El pago sí quedó registrado: suba el comprobante desde la ficha.', 8000); } }
       tpRecibo(rec); tpAbrir(c.documento); tpContadores();
       if (TP_WA.recibo_ttp && tpCel(rec.celular)) { msg('tpRMsg', '📲 Enviando el recibo en PDF por WhatsApp (línea 311)…'); tpPagoWa311(rec, true).then(ok => { if ($('tpRMsg')) msg('tpRMsg', ok ? '✓ Recibo enviado automáticamente por WhatsApp desde la línea 311.' : 'No salió por la 311: use el botón verde.', ok ? 'ok' : 'mal'); }); }
     } catch (e) { $('tpPOk').disabled = false; msg('tpPMsg', esc(e.message), 'mal'); }
@@ -2994,11 +3009,11 @@ async function miManual(){
 <script src="mod_inventario.js?v=249"></script>
 <script src="mod_compras.js?v=236"></script>
 <script src="mod_preciosjp.js?v=229"></script>
-<script src="mod_pagina.js?v=269"></script>
+<script src="mod_pagina.js?v=275"></script>
 <script src="mod_prep.js?v=219"></script>
 <script src="mod_facenvio.js?v=255"></script>
-<script src="mod_ttp_gestion.js?v=175"></script>
-<script src="mod_cuadros.js?v=274"></script>
+<script src="mod_ttp_gestion.js?v=276"></script>
+<script src="mod_cuadros.js?v=276"></script>
 <script src="mod_templab.js?v=89"></script><script src="mod_tempfarm.js?v=204"></script>
 <script src="mod_paciente.js?v=130"></script>
 <script src="mod_agendau.js?v=261"></script>
