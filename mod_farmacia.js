@@ -251,6 +251,19 @@
   }
   window.amiExcel = window.amiExcel || excel; window.amiImprimir = window.amiImprimir || imprimir;
 
+
+  /* v281 · Ordenar listas (inventario, faltantes, alertas, compras…) en orden alfabético */
+  function ordenTabla(tb) {
+    if (tb.dataset.ord) return; const hs = [...tb.querySelectorAll('tr:first-child th')]; const ci = hs.findIndex(h => /producto/i.test(h.textContent)); if (ci < 0) return;
+    const filas = () => [...tb.querySelectorAll('tr')].filter(r => !r.querySelector('th') && r.children.length > ci); if (filas().length < 3) return;
+    tb.dataset.ord = 1; const orig = filas(); let modo = 'AZ'; try { modo = localStorage.getItem('amiOrdenLista') || 'AZ'; } catch (x) {}
+    const w = document.createElement('div'); w.style.cssText = 'display:flex;gap:8px;align-items:center;margin:0 0 6px'; w.innerHTML = '<label style="margin:0;font-size:13px">Ordenar</label><select style="width:auto;padding:4px 8px;font-size:13px"><option value="AZ">Alfabético A → Z</option><option value="ZA">Alfabético Z → A</option><option value="X">Como viene</option></select>';
+    tb.parentNode.insertBefore(w, tb); const sel = w.querySelector('select'); sel.value = modo;
+    const txt = r => { const c = r.children[ci], b = c && (c.querySelector('b') || c); return (b ? b.textContent : '').trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase(); };
+    const pon = () => { const L = sel.value === 'X' ? orig.slice() : filas().sort((a, b) => txt(a).localeCompare(txt(b), 'es') * (sel.value === 'ZA' ? -1 : 1)); const pie = [...tb.querySelectorAll('tr')].filter(r => r.querySelector('th') && r !== tb.querySelector('tr')); const cuerpo = L[0] ? L[0].parentNode : tb; L.forEach(r => cuerpo.appendChild(r)); pie.forEach(r => r.parentNode.appendChild(r)); };
+    sel.onchange = () => { try { localStorage.setItem('amiOrdenLista', sel.value); } catch (x) {} pon(); }; if (sel.value !== 'X') pon();
+  }
+  let ordT; new MutationObserver(() => { clearTimeout(ordT); ordT = setTimeout(() => { const c = document.getElementById('fmCuerpo'); if (c) c.querySelectorAll('table').forEach(ordenTabla); }, 120); }).observe(document.body, { childList: true, subtree: true });
   window.farmAbrir = v => { F.vista = v; irA('farmacia'); };
   window.farmEntrar = function () { estilos(); marco(); if (!document.querySelector('#fmTabs button[data-v="' + F.vista + '"]')) F.vista = 'inv'; pintar(); };
   /* Si la pestaña ya estaba abierta antes de que cargara este archivo */
