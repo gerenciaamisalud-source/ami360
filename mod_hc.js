@@ -434,6 +434,7 @@
     const { data, error } = await sb.rpc('hc_envio_abrir', { p_id: id, p_tipo: tipo }).then(x => x, e => ({ error: e })); if (error || !data) { w.close(); toast('No se pudo abrir: ' + (error ? error.message : 'sin datos'), 7000); return false; } await imprimir(tipo, data, w); return true; };
   window.hcImprimirEnvioH = (h, w) => imprimir('aptitud', h, w); /* v220 · certificado laboral firmado */
   window.hcImprimirDe = (h, t) => imprimir(t || 'hc', h);
+  window.hcImprimirEn = (h, t, w) => imprimir(t || 'hc', h, w); /* v287 · estética: arma la hoja en otra ventana */
   window.hcVerHistoria = async (h, deCuadros) => { H.aCuadros = !!deCuadros; H.volver = deCuadros ? null : window.hcModulo; await abrir({ documento: h.documento, paciente: h.paciente, especialidad: h.especialidad, codigo: h.cita_codigo || '', hid: h.id }); if (H.h.id !== h.id) { H.h = h; H.h.contenido = Object.assign(vacio(), h.contenido || {}); pintar(); } };
   window.hcVista = lista;
   window.hcAbrir = abrir;
