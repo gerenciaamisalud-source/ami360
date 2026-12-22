@@ -72,11 +72,18 @@
     cab.innerHTML = '<button class="btn sec peq" id="msAtras">◀</button><h3>' + esc(titulo) + '</h3><span class="muted" style="font-size:12px">' + (esD ? 'Mensaje directo' : 'Canal del área') + '</span>';
     $('msAtras').onclick = atras;
     const esCl = conv === 'c:CLAUDE'; M.foto = null;
-    form.innerHTML = (esCl ? '<div class="aviso info" style="flex:1 1 100%;margin:0 0 6px;font-size:13px">🤖 Escríbale a Claude qué necesita cambiar en el 360 y suba una <b>foto o pantallazo</b> de dónde es. Claude se lo pasa a gerencia y, si lo autoriza, lo hace.</div>' : '') + '<textarea id="msTxt" maxlength="2000" placeholder="' + (esCl ? 'Ej.: En Laboratorio, la casilla de… no me deja… Necesito que…' : 'Escriba su mensaje (Enter envía · Mayús+Enter salto de línea)') + '"></textarea><input id="msLink" placeholder="Enlace https:// (opcional)" style="flex:0 1 180px"><label class="btn sec" style="cursor:pointer;white-space:nowrap" title="Subir foto">📷 Foto<input type="file" id="msFoto" accept="image/*" style="display:none"></label><button class="btn" id="msEnv">Enviar</button><span id="msFotoTxt" class="muted" style="flex:1 1 100%;font-size:12.5px"></span>';
+    form.innerHTML = (esCl ? '<div class="aviso info" style="flex:1 1 100%;margin:0 0 6px;font-size:13px">🤖 Escríbale a Claude qué necesita cambiar en el 360 y suba una <b>foto o pantallazo</b> de dónde es. Claude se lo pasa a gerencia y, si lo autoriza, lo hace.</div>' : '') + '<textarea id="msTxt" maxlength="2000" placeholder="' + (esCl ? 'Toque 🎤 Grabar y cuéntele a Claude, o escriba: En Laboratorio, la casilla de… no me deja…' : 'Escriba o toque 🎤 Grabar y hable (Enter envía)') + '"></textarea><input id="msLink" placeholder="Enlace https:// (opcional)" style="flex:0 1 180px"><button type="button" class="btn sec" id="msMic" title="Grabar: hable y se va escribiendo" style="white-space:nowrap">🎤 Grabar</button><label class="btn sec" style="cursor:pointer;white-space:nowrap" title="Subir foto">📷 Foto<input type="file" id="msFoto" accept="image/*" style="display:none"></label><button class="btn" id="msEnv">Enviar</button><span id="msFotoTxt" class="muted" style="flex:1 1 100%;font-size:12.5px"></span>';
     $('msFoto').onchange = async () => { const f = $('msFoto').files[0]; if (!f) return; if (f.size > 8e6) return toast('La foto pesa mucho (máx. 8 MB).');
       $('msFotoTxt').textContent = '⏳ Subiendo foto…'; const ruta = M.R.yo + '/' + Date.now() + '.' + ((f.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg');
       const { error } = await sb.storage.from('mensajes').upload(ruta, f, { contentType: f.type || 'image/jpeg' }); if (error) { $('msFotoTxt').textContent = ''; return toast('No subió la foto: ' + error.message); }
       M.foto = ruta; $('msFotoTxt').textContent = '📷 Foto lista: ' + f.name + ' (se envía con el mensaje)'; };
+    $('msMic').onclick = () => { const SR = window.SpeechRecognition || window.webkitSpeechRecognition, bt = $('msMic'), ta = $('msTxt'); if (!SR) return toast('Para grabar use Google Chrome.');
+      if (M.rec) { try { M.rec.stop(); } catch (e) {} return; }
+      const r = new SR(); r.lang = 'es-CO'; r.continuous = true; r.interimResults = true; const base = ta.value ? ta.value.replace(/\s*$/, ' ') : ''; let fin = '';
+      r.onresult = e => { let tmp = ''; for (let i = e.resultIndex; i < e.results.length; i++) { const t = e.results[i][0].transcript; if (e.results[i].isFinal) fin += t + ' '; else tmp += t; } let x = (base + fin + tmp).replace(/\s+/g, ' ').trimStart(); if (window.dicNum) { try { x = window.dicNum(x); } catch (z) {} } ta.value = x.charAt(0).toUpperCase() + x.slice(1); };
+      r.onerror = e => { if (e.error === 'not-allowed') toast('Permita el micrófono en Chrome para grabar.'); };
+      r.onend = () => { M.rec = null; bt.textContent = '🎤 Grabar'; bt.style.background = ''; bt.style.color = ''; ta.value = ta.value.trim(); };
+      try { r.start(); M.rec = r; bt.textContent = '⏹ Parar'; bt.style.background = '#c0392b'; bt.style.color = '#fff'; } catch (e) { toast('No se pudo iniciar el micrófono.'); } };
     $('msEnv').onclick = enviar;
     $('msTxt').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); enviar(); } };
     await historial(); pedirPermiso();
@@ -100,6 +107,7 @@
     await sb.rpc('msg_leido', { p_conv: conv }); resumen().then(() => { if (!$('t-mensajes').classList.contains('oculto')) lista(); });
   }
   async function enviar() {
+    if (M.rec) { try { M.rec.stop(); } catch (e) {} }
     let t = $('msTxt').value.trim(); const l = $('msLink').value.trim(), conv = M.conv; if (!t && M.foto) t = '📷 (foto)'; if (!t) return;
     if (l && !/^https:\/\//.test(l)) return toast('El enlace debe empezar por https://');
     const fila = { de: M.R.yo, de_nombre: YO.nombre, texto: t, enlace: M.foto ? 'sb:mensajes/' + M.foto : (l || null) };
