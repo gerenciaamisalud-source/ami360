@@ -26,7 +26,7 @@
       if (!r.p || r.faltan.length) {
         const nom = r.p && r.p.nombre || r.tt && r.tt.nombre || nomCita || '';
         const abrir = () => window.pacExigir({ documento: doc, paciente: nom }, () => revisar(true));
-        el('Info').innerHTML = '<div class="aviso nar" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:220px">' + (r.conocido ? '📋 <b>' + esc(nom || 'Ya es paciente') + '</b>: primero hay que actualizar su ficha.' : '🆕 <b>Paciente nuevo.</b> Primero hay que crear su ficha.') + '</span><button type="button" class="btn" id="' + px + 'Ficha">' + (r.conocido ? '📝 Actualizar datos' : '➕ Crear paciente') + '</button></div>';
+        el('Info').innerHTML = '<div class="aviso nar" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:220px">' + (r.p ? '📋 <b>' + esc(nom || 'Ya es paciente') + '</b> · <b>Faltan datos para la historia clínica electrónica:</b> ' + esc(r.faltan.join(', ')) + '. Sin ellos no se puede facturar.' : r.conocido ? '📋 <b>' + esc(nom || 'Ya es paciente') + '</b>: primero hay que actualizar su ficha.' : '🆕 <b>Paciente nuevo.</b> Primero hay que crear su ficha.') + '</span><button type="button" class="btn" id="' + px + 'Ficha">' + (r.p ? '📝 Completar datos' : r.conocido ? '📝 Actualizar datos' : '➕ Crear paciente') + '</button></div>';
         el('Ficha').onclick = abrir; if (r.conocido && auto !== doc && !document.getElementById('pacVel')) { auto = doc; abrir(); } return;
       }
       const fn = await window.cobFunc(doc), med = MEDPX.includes(px); if (t !== n || !el('Info')) return;

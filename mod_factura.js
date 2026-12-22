@@ -60,7 +60,7 @@
     const fal = p ? window.pacFaltan(p) : null;
     if (!p || fal.length) {
       const abrir = () => window.pacExigir({ documento: doc, paciente: p && p.nombre || tt && tt.nombre || '' }, () => paciente(doc));
-      $('fcPac').innerHTML = '<div class="aviso nar" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1">' + (p ? '📋 <b>' + esc(p.nombre) + '</b>: faltan ' + fal.length + ' datos. Actualice la ficha para poder facturar.' : '🆕 No tiene ficha. Créela para poder facturar.') + '</span><button class="btn" id="fcFi">📝 ' + (p ? 'Actualizar datos' : 'Crear paciente') + '</button></div>'; $('fcFi').onclick = abrir; return;
+      $('fcPac').innerHTML = '<div class="aviso nar" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1">' + (p ? '📋 <b>' + esc(p.nombre) + '</b> · <b>Faltan datos para la historia clínica electrónica:</b> ' + esc(fal.join(', ')) + '. Sin ellos no se puede facturar.' : '🆕 No tiene ficha. Créela para poder facturar.') + '</span><button class="btn" id="fcFi">📝 ' + (p ? 'Completar datos' : 'Crear paciente') + '</button></div>'; $('fcFi').onclick = abrir; return;
     }
     const u = await window.usuTipo(doc).catch(() => null); if (t !== tp || !$('fcPac')) return;
     S.doc = doc; S.p = p; S.nom = p.nombre; S.ttp = tt; tarifa(); if (u) { S.usu = u.tipo; S.bloq = u.nivel === 'bloq' ? u.aviso : ''; S.alerta = u.nivel === 'alerta' ? u.aviso : ''; }
