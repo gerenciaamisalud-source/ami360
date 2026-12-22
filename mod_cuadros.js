@@ -1097,7 +1097,7 @@
       if (nom.length < 5) return msg('lfMsg', 'Escriba el nombre completo.', 'mal');
       if (!F.items.length) return msg('lfMsg', 'Agregue al menos un examen.', 'mal');
       const ya = await sb.from('lab_flujo').select('enviado_en').eq('fecha', fecha).eq('documento', doc).maybeSingle().then(r => r, () => ({}));
-      if (ya && ya.data && ya.data.enviado_en) return msg('lfMsg', '🔒 Los exámenes de este paciente ya se enviaron al laboratorio. Pida autorización a gerencia para modificar.', 'mal');
+      if (ya && ya.data && ya.data.enviado_en && !confirm('Este paciente ya fue enviado hoy al laboratorio.\n\nSe hace una FACTURA NUEVA solo con estos exámenes y se suman a su orden en el laboratorio (no se modifica lo anterior).\n\n¿Seguir?')) return;
       const PG = F.leerPago(); if (PG.mal) return msg('lfMsg', PG.mal, 'mal');
       let ttpPend = false, motivo = null;
       if (F.usu === 'TTP') { const t = F.ttp; if (!t) { ttpPend = true; motivo = 'no aparece en Usuarios TTP'; } else if (String(t.estado || '').toLowerCase() !== 'activos') { ttpPend = true; motivo = 'estado ' + (t.estado || 'sin estado'); } else if (t.meses_mora) { ttpPend = true; motivo = 'en mora: ' + t.meses_mora + ' mes(es)'; } }
