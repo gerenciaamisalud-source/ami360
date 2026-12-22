@@ -1,0 +1,402 @@
+/* AMI SALUD 360 Nube · SISTEMA DE CALIDAD EN CUADRITOS (v290 · 22 dic 2026)
+   Un cuadrito por cada estándar de habilitación (Res. 3100 de 2019) y por cada programa: seguridad del paciente, PAMEC,
+   comités, indicadores (Res. 256), PQRS, encuestas, residuos, mantenimiento, talento humano, vencimientos, reportes y rondas.
+   Cada cuadrito abre su lista de chequeo con responsable, fecha, estado y evidencia (foto o PDF desde el celular).
+   Producto configurable: los datos de la institución salen de meta.q_config; aquí no hay nada propio de una IPS.
+   Tablas: q_criterios, q_evidencias, q_comites, q_actas, q_pamec, q_tareas, q_rondas_puntos, q_rondas, q_mediciones,
+   obligaciones y obligaciones_cumplidas. Usa del index: sb, YO, $, esc, toast, hoyISO, tpModal, tpCerrar, obPeriodo, obEstado. */
+(function () {
+  const S = { cfg: {}, crit: [], ev: [], com: [], actas: [], pam: [], tar: [], pun: [], ron: [], med: [], ob: [], obc: [], enc: [], pq: [], eventos: [], per: [] };
+  const DEF = { institucion: 'Mi institución', habilita_vence: null, encuesta_url: null, indicadores: [], areas_ronda: [] };
+  const ESTADOS = ['CUMPLE', 'PARCIAL', 'NO CUMPLE', 'SIN REVISAR', 'NO APLICA'];
+  const ICO = { 'Talento humano': '👩‍⚕️', 'Infraestructura': '🏥', 'Dotación': '🩺', 'Medicamentos, dispositivos e insumos': '💊', 'Procesos prioritarios': '📋', 'Historia clínica y registros': '📁', 'Interdependencia': '🔗',
+    'Seguridad del paciente': '🛡️', 'Residuos (PGIRASA)': '♻️', 'Mantenimiento y calibración': '🔧', 'Talento humano y capacitación': '🎓', 'Atención al usuario y PQRS': '🗣', 'Vencimientos de documentos': '📅' };
+  const EST7 = ['Talento humano', 'Infraestructura', 'Dotación', 'Medicamentos, dispositivos e insumos', 'Procesos prioritarios', 'Historia clínica y registros', 'Interdependencia'];
+  const puede = () => YO && ['GERENCIA', 'CALIDAD'].indexOf(YO.rol) >= 0;
+  const dias = f => Math.round((new Date(f + 'T12:00:00') - new Date(hoyISO() + 'T12:00:00')) / 864e5);
+  const fmt = f => f ? String(f).slice(0, 10).split('-').reverse().join('/') : '—';
+  const enl = t => esc(t || '').replace(/https?:\/\/[^\s<]+/g, u => '<a href="' + u + '" target="_blank" rel="noopener">abrir ↗</a>');
+  const sem = p => p == null ? 'gris' : p >= 85 ? 'verde' : p >= 60 ? 'amar' : 'rojo';
+  const mesesMas = (f, n) => { const d = new Date(f + 'T12:00:00'); d.setMonth(d.getMonth() + (n || 1)); return d.toISOString().slice(0, 10); };
+  const lunes = () => { const h = new Date(hoyISO() + 'T12:00:00'); h.setDate(h.getDate() - ((h.getDay() + 6) % 7)); return h.toISOString().slice(0, 10); };
+  const CSS = `.sq .sq-hero{background:linear-gradient(135deg,#0d5e74,#13a37f);color:#fff;border-radius:20px;padding:18px 20px;display:grid;grid-template-columns:auto 1fr auto;gap:18px;align-items:center;margin-bottom:12px}
+.sq .sq-ring{width:104px;height:104px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#fff var(--p),#ffffff33 0)}.sq .sq-ring div{width:80px;height:80px;border-radius:50%;background:#0f6f5c;display:grid;place-items:center;text-align:center;line-height:1.05}
+.sq .sq-ring b{font-size:28px;display:block}.sq .sq-ring small{font-size:11px;opacity:.9}.sq .sq-hero h2{margin:0;font-size:21px}.sq .sq-hero p{margin:4px 0 0;opacity:.92;font-size:14px}
+.sq .sq-cd{background:#ffffff22;border:1px solid #fff6;border-radius:16px;padding:10px 14px;text-align:center}.sq .sq-cd b{font-size:30px;display:block;line-height:1.1}.sq .sq-cd small{font-size:12px}
+.sq .sq-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.sq .sq-btns button{background:#fff;color:#0f6f5c;border:0;border-radius:10px;padding:7px 12px;font-weight:600;cursor:pointer;font-size:13px}
+.sq .sq-mis{background:#fff;border:2px solid #13a37f55;border-radius:18px;padding:12px 16px;margin-bottom:12px}.sq .sq-mis h3{margin:0 0 6px;color:#0f6f5c;font-size:16px}
+.sq .sq-mi{display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px dashed #d8e6e2;cursor:pointer}.sq .sq-mi:last-child{border:0}.sq .sq-mi i{font-style:normal;font-size:18px}.sq .sq-mi span{flex:1;font-size:14px}.sq .sq-mi small{color:#7a4b00;font-size:12px;white-space:nowrap}
+.sq .sq-bar{height:9px;background:#e6efed;border-radius:9px;overflow:hidden}.sq .sq-bar i{display:block;height:100%;background:#13a37f;border-radius:9px}
+.sq .sq-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:10px}.sq h3.sq-t{margin:18px 0 8px;color:#18322c;font-size:15px;text-transform:uppercase;letter-spacing:.04em}
+.sq .sq-c{background:#fff;border-radius:16px;padding:12px 13px;border:1px solid #e3ecea;border-left:6px solid var(--c);cursor:pointer;transition:transform .12s,box-shadow .12s;min-height:104px;display:flex;flex-direction:column;gap:3px}
+.sq .sq-c:hover,.sq .sq-c:focus{transform:translateY(-2px);box-shadow:0 6px 18px #0001;outline:none}.sq .sq-c .n{font-size:13px;color:#3f5752;font-weight:600}.sq .sq-c b{font-size:24px;color:#18322c;line-height:1.15}.sq .sq-c small{font-size:12px;color:#5b6f6a}
+.sq .verde{--c:#13a37f}.sq .amar{--c:#e3a21a}.sq .rojo{--c:#d64545}.sq .gris{--c:#b8c6c2}
+.sqm .sq-f{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}.sqm .sq-f button{border:1px solid #cfe0db;background:#fff;border-radius:20px;padding:4px 11px;font-size:12px;cursor:pointer}.sqm .sq-f button.on{background:#0f6f5c;color:#fff;border-color:#0f6f5c}
+.sqm .sq-it{border:1px solid #e3ecea;border-left:5px solid var(--c);border-radius:12px;padding:9px 11px;margin:7px 0;background:#fff}.sqm .sq-it p{margin:0 0 6px;font-size:14px}.sqm .sq-it .ev{font-size:12px;color:#4a5f5a;max-height:64px;overflow:auto;margin:4px 0}
+.sqm .sq-es{display:flex;gap:4px;flex-wrap:wrap}.sqm .sq-es button{border:1px solid #d6e3df;background:#f7faf9;border-radius:8px;padding:3px 8px;font-size:11px;cursor:pointer}.sqm .sq-es button.on{color:#fff}
+.sqm .sq-es button.on[data-e="CUMPLE"]{background:#13a37f}.sqm .sq-es button.on[data-e="PARCIAL"]{background:#e3a21a}.sqm .sq-es button.on[data-e="NO CUMPLE"]{background:#d64545}.sqm .sq-es button.on[data-e="SIN REVISAR"]{background:#8a9a96}.sqm .sq-es button.on[data-e="NO APLICA"]{background:#5b6f6a}
+.sqm .sq-row{display:grid;grid-template-columns:1fr 130px auto;gap:6px;margin-top:6px;align-items:center}.sqm .sq-row input{font-size:12px;padding:5px 7px}.sqm .sq-up{font-size:12px;padding:5px 9px;border-radius:8px;border:1px dashed #13a37f;background:#effaf6;cursor:pointer;white-space:nowrap}
+.sqm table td,.sqm table th{font-size:13px;padding:5px 6px}.sqm .sq-pill{display:inline-block;border-radius:20px;padding:2px 9px;font-size:11px;font-weight:600;color:#fff;background:var(--c)}
+@media(max-width:700px){.sq .sq-hero{grid-template-columns:auto 1fr}.sq .sq-cd{grid-column:1/-1}.sq .sq-g{grid-template-columns:repeat(2,minmax(0,1fr))}.sqm .sq-row{grid-template-columns:1fr 1fr}}`;
+
+  async function cargar() {
+    const q = (t, f) => f(sb.from(t).select('*'));
+    const R = await Promise.all([
+      sb.from('meta').select('valor').eq('clave', 'q_config').maybeSingle(),
+      q('q_criterios', x => x.order('orden')), q('q_evidencias', x => x.order('creado', { ascending: false }).limit(2000)),
+      q('q_comites', x => x.order('nombre')), q('q_actas', x => x.order('fecha', { ascending: false }).limit(300)), q('q_pamec', x => x.order('paso')),
+      q('q_tareas', x => x.order('fecha_limite', { ascending: true, nullsFirst: false }).limit(1000)), q('q_rondas_puntos', x => x.order('nombre')),
+      q('q_rondas', x => x.order('fecha', { ascending: false }).limit(200)), q('q_mediciones', x => x.order('periodo', { ascending: false })),
+      sb.from('obligaciones').select('*').eq('activa', true).order('orden'), sb.from('obligaciones_cumplidas').select('*').order('fecha', { ascending: false }).limit(500),
+      sb.rpc('encuesta_indicadores'), sb.from('pqrs').select('id,estado,vence,tipo,creado').limit(500), sb.from('cal_eventos').select('id,creado,tipo').limit(500),
+      sb.from('personal').select('nombre,rol').eq('activo', true).order('nombre')]);
+    const err = R.find(r => r && r.error); if (err && /q_criterios/.test(String(err.error.message))) throw err.error;
+    S.cfg = Object.assign({}, DEF, (R[0].data && R[0].data.valor) || {});
+    [S.crit, S.ev, S.com, S.actas, S.pam, S.tar, S.pun, S.ron, S.med, S.ob, S.obc, S.enc, S.pq, S.eventos, S.per] = R.slice(1).map(r => (r && r.data) || []);
+    S.ob = S.ob.filter(o => o.empresa !== 'TATAMA');
+    try { OBC = S.obc; } catch (e) {}
+  }
+
+  /* ---------- cálculos ---------- */
+  const grupo = g => S.crit.filter(c => c.grupo === g);
+  function pct(lista) { const a = lista.filter(c => c.estado !== 'NO APLICA'); if (!a.length) return null; return Math.round(a.reduce((s, c) => s + (c.estado === 'CUMPLE' ? 1 : c.estado === 'PARCIAL' ? .5 : 0), 0) * 100 / a.length); }
+  function comEstado(c) { const p = c.proxima || (c.ultima ? mesesMas(c.ultima, c.periodicidad_meses) : null); return { p, d: p ? dias(p) : null }; }
+  function repEstado(o) {
+    const r = o.regla || '';
+    if (r === 'EVENTO') return { txt: 'Cada vez que ocurra', vence: null, est: 'info', p: '' };
+    if (r.indexOf('FEV') === 0) return { txt: 'Con cada factura a un pagador', vence: null, est: 'info', p: '' };
+    let per;
+    if (r.indexOf('ANUAL:') === 0) { const md = r.slice(6), y = +hoyISO().slice(0, 4); let yy = y; for (let i = 0; i < 2; i++) { const v = yy + '-' + md.slice(0, 2) + '-' + md.slice(2); const p = String(yy - 1); if (!S.obc.some(c => c.obligacion === o.id && c.periodo === p)) { per = { p, txt: 'Informe del año ' + p, vence: v }; break; } yy++; } }
+    else per = typeof obPeriodo === 'function' ? obPeriodo(o) : { p: '', txt: '', vence: o.fecha_fija };
+    if (!per) return { txt: 'Al día', vence: null, est: 'ok', p: '' };
+    const hecho = S.obc.some(c => c.obligacion === o.id && c.periodo === per.p) || per.ok;
+    if (hecho) return Object.assign(per, { est: 'ok' });
+    if (!per.vence) return Object.assign(per, { est: 'sin' });
+    const d = dias(per.vence); return Object.assign(per, { d, est: d < 0 ? 'vencido' : d <= 15 ? 'pronto' : 'ok' });
+  }
+  function tiles() {
+    const T = [];
+    EST7.forEach(g => { const L = grupo(g), p = pct(L), nc = L.filter(c => c.estado === 'NO CUMPLE').length; T.push({ k: 'crit:' + g, sec: 'hab', n: g, ico: ICO[g], v: p == null ? '—' : p + '%', p, sub: L.length + ' criterios' + (nc ? ' · ' + nc + ' no cumplen' : '') }); });
+    [...new Set(S.crit.filter(c => c.tipo === 'PROGRAMA').map(c => c.grupo))].forEach(g => { const L = grupo(g), p = pct(L), sr = L.filter(c => c.estado === 'SIN REVISAR').length; T.push({ k: 'crit:' + g, sec: 'prog', n: g, ico: ICO[g] || '📌', v: p == null ? '—' : p + '%', p, sub: L.length + ' puntos' + (sr ? ' · ' + sr + ' sin revisar' : '') }); });
+    const pa = S.pam.length ? Math.round(S.pam.reduce((s, x) => s + (x.avance || 0), 0) / S.pam.length) : null, paso = (S.pam.find(x => (x.avance || 0) < 100) || {}).paso;
+    T.push({ k: 'pamec', sec: 'prog', n: 'PAMEC (9 pasos)', ico: '🔁', v: paso ? 'Paso ' + paso + ' de 9' : (pa === 100 ? 'Completo' : '—'), p: pa, sub: (pa == null ? 0 : pa) + '% de la ruta' });
+    const ca = S.com.filter(c => c.activo !== false), atr = ca.filter(c => { const e = comEstado(c); return e.d != null && e.d < 0; }).length;
+    T.push({ k: 'comites', sec: 'prog', n: 'Comités', ico: '👥', v: atr ? atr + ' atrasados' : 'Al día', p: ca.length ? Math.round((ca.length - atr) * 100 / ca.length) : null, sub: ca.length + ' comités · actas en 3 toques' });
+    const rp = S.ob.map(repEstado), venc = rp.filter(r => r.est === 'vencido').length, pron = rp.filter(r => r.est === 'pronto').length, prox = rp.filter(r => r.vence && r.est !== 'ok').sort((a, b) => a.vence.localeCompare(b.vence))[0];
+    T.push({ k: 'reportes', sec: 'rep', n: 'Reportes (PISIS, MinSalud, INVIMA…)', ico: '📤', v: venc ? venc + ' vencidos' : pron ? pron + ' por vencer' : 'Al día', p: venc ? 30 : pron ? 70 : 100, sub: prox ? 'Próximo: ' + fmt(prox.vence) : S.ob.length + ' obligaciones vigiladas' });
+    const ind = (S.cfg.indicadores || []), medidos = ind.filter(i => S.med.some(m => m.indicador === i.ID) || i.ID === 'I3').length;
+    T.push({ k: 'ind', sec: 'rep', n: 'Indicadores (Res. 256)', ico: '📊', v: medidos + ' / ' + (ind.length || '—'), p: ind.length ? Math.round(medidos * 100 / ind.length) : null, sub: 'con medición registrada' });
+    const ult = S.enc[0], mesAct = hoyISO().slice(0, 7), encMes = (S.enc.find(e => e.mes === mesAct) || {}).encuestas || 0;
+    T.push({ k: 'enc', sec: 'rep', n: 'Encuestas de satisfacción', ico: '⭐', v: ult ? (ult.satisfaccion_global_pct == null ? '—' : ult.satisfaccion_global_pct + '%') : '—', p: encMes ? 100 : ult ? 50 : 0, sub: encMes + ' este mes · última: ' + (ult ? ult.mes : '—') });
+    const pqA = S.pq.filter(x => !/CERRAD|RESPOND/.test(x.estado || '')), pqV = pqA.filter(x => x.vence && x.vence < hoyISO()).length;
+    T.push({ k: 'pqrs', sec: 'rep', n: 'PQRS', ico: '🗣', v: pqA.length + ' abiertas', p: pqV ? 30 : 100, sub: pqV ? pqV + ' vencidas' : 'Plazo 15 días hábiles' });
+    const rm = S.ron.filter(r => String(r.fecha).slice(0, 7) === mesAct);
+    T.push({ k: 'rondas', sec: 'rep', n: 'Rondas de seguridad (QR)', ico: '📱', v: rm.length + ' este mes', p: rm.length ? 100 : S.pun.length ? 40 : 0, sub: S.pun.length + ' puntos con QR' });
+    const tv = S.tar.filter(t => t.estado !== 'CUMPLIDA' && t.fecha_limite && t.fecha_limite < hoyISO()).length, ta = S.tar.filter(t => t.estado !== 'CUMPLIDA').length;
+    T.push({ k: 'tareas', sec: 'rep', n: 'Tareas y compromisos', ico: '✅', v: ta + ' abiertas', p: ta ? Math.round((ta - tv) * 100 / ta) : 100, sub: tv + ' vencidas' });
+    T.push({ k: 'liga', sec: 'rep', n: 'Liga de responsables', ico: '🏆', v: 'Ver puntaje', p: null, sub: 'quién va cumpliendo' });
+    return T;
+  }
+  function global() {
+    const hab = pct(S.crit.filter(c => c.tipo === 'ESTANDAR')), prog = pct(S.crit.filter(c => c.tipo === 'PROGRAMA'));
+    const pa = S.pam.length ? S.pam.reduce((s, x) => s + (x.avance || 0), 0) / S.pam.length : 0;
+    const ca = S.com.filter(c => c.activo !== false), com = ca.length ? (ca.length - ca.filter(c => { const e = comEstado(c); return e.d != null && e.d < 0; }).length) * 100 / ca.length : 0;
+    const rp = S.ob.map(repEstado).filter(r => r.est !== 'info'), rep = rp.length ? rp.filter(r => r.est === 'ok' || r.est === 'pronto').length * 100 / rp.length : 0;
+    const ind = (S.cfg.indicadores || []), im = ind.length ? ind.filter(i => S.med.some(m => m.indicador === i.ID) || i.ID === 'I3').length * 100 / ind.length : 0;
+    return { total: Math.round((hab || 0) * .4 + (prog || 0) * .2 + pa * .1 + com * .1 + rep * .1 + im * .1), hab, prog };
+  }
+  function mision() {
+    const M = [];
+    S.ob.forEach(o => { const r = repEstado(o); if (r.est === 'vencido' || r.est === 'pronto') M.push({ pr: r.est === 'vencido' ? 0 : 1, ico: '📤', t: 'Enviar: ' + o.nombre, sub: r.est === 'vencido' ? 'Vencido ' + fmt(r.vence) : 'Vence ' + fmt(r.vence), k: 'reportes' }); });
+    S.com.filter(c => c.activo !== false).forEach(c => { const e = comEstado(c); if (e.d != null && e.d < 0) M.push({ pr: 2, ico: '👥', t: 'Reunir y levantar acta: ' + c.nombre, sub: 'Debía ' + fmt(e.p), k: 'comites' }); });
+    S.crit.filter(c => c.tipo === 'ESTANDAR' && c.estado === 'NO CUMPLE').slice(0, 3).forEach(c => M.push({ pr: 3, ico: '🏛', t: c.id + ' · ' + c.criterio, sub: c.grupo, k: 'crit:' + c.grupo }));
+    S.tar.filter(t => t.estado !== 'CUMPLIDA' && t.fecha_limite && t.fecha_limite < hoyISO()).slice(0, 2).forEach(t => M.push({ pr: 4, ico: '✅', t: t.titulo, sub: 'Venció ' + fmt(t.fecha_limite), k: 'tareas' }));
+    S.crit.filter(c => c.tipo === 'PROGRAMA' && c.estado === 'SIN REVISAR').slice(0, 2).forEach(c => M.push({ pr: 5, ico: '📌', t: 'Revisar: ' + c.criterio, sub: c.grupo, k: 'crit:' + c.grupo }));
+    return M.sort((a, b) => a.pr - b.pr).slice(0, 5);
+  }
+
+  /* ---------- pantalla principal ---------- */
+  function pintar() {
+    const s = $('t-scal'); s.classList.add('sq');
+    const G = global(), v = S.cfg.habilita_vence, dv = v ? dias(v) : null, T = tiles(), M = mision();
+    const lun = lunes(), avances = S.crit.filter(c => c.revisado_en && String(c.revisado_en).slice(0, 10) >= lun && !/Claude/.test(c.revisado_por || '')).length + S.tar.filter(t => t.hecha_en && String(t.hecha_en).slice(0, 10) >= lun).length + S.actas.filter(a => a.fecha >= lun).length;
+    const cuad = sec => T.filter(t => t.sec === sec).map(t => '<div class="sq-c ' + sem(t.p) + '" tabindex="0" role="button" data-k="' + esc(t.k) + '"><span class="n">' + t.ico + ' ' + esc(t.n) + '</span><b>' + esc(t.v) + '</b><small>' + esc(t.sub) + '</small></div>').join('');
+    s.innerHTML = '<div class="sq-hero"><div class="sq-ring" style="--p:' + G.total + '%"><div><span><b>' + G.total + '</b><small>de 100</small></span></div></div>' +
+      '<div><h2>🏅 Sistema de calidad · ' + esc(S.cfg.institucion) + '</h2><p>Habilitación ' + (G.hab == null ? '—' : G.hab + '%') + ' · programas ' + (G.prog == null ? '—' : G.prog + '%') + '. Toque un cuadrito para llenarlo: estado, responsable, fecha y la foto o PDF de la evidencia.</p>' +
+      '<div class="sq-btns"><button id="sqCarpeta">📂 Carpeta de visita (PDF)</button><button id="sqActa">📝 Nueva acta</button><button id="sqEnc">⭐ Encuesta por QR</button><button id="sqRon">📱 Rondas QR</button><button id="sqFuentes">📚 Normas</button></div></div>' +
+      '<div class="sq-cd">' + (dv == null ? '<small>Ponga la fecha de vencimiento de la habilitación en la configuración</small>' : '<small>Renovar habilitación en</small><b>' + dv + '</b><small>días · ' + fmt(v) + '<br>autoevaluación en el REPS antes de esa fecha</small>') + '</div></div>' +
+      '<div class="sq-mis"><h3>🎯 Misión de la semana</h3><div style="display:flex;gap:10px;align-items:center;margin-bottom:6px"><div class="sq-bar" style="flex:1"><i style="width:' + Math.min(100, avances * 20) + '%"></i></div><small style="color:#0f6f5c;font-weight:600">' + Math.min(avances, 5) + ' de 5 avances esta semana</small></div>' +
+      (M.length ? M.map((m, i) => '<div class="sq-mi" data-k="' + esc(m.k) + '" tabindex="0" role="button"><i>' + m.ico + '</i><span>' + esc(m.t) + '</span><small>' + esc(m.sub) + '</small></div>').join('') : '<p class="muted">¡Nada urgente! Revise los cuadritos amarillos.</p>') + '</div>' +
+      '<h3 class="sq-t">Habilitación · Res. 3100 de 2019</h3><div class="sq-g">' + cuad('hab') + '</div>' +
+      '<h3 class="sq-t">Programas de calidad</h3><div class="sq-g">' + cuad('prog') + '</div>' +
+      '<h3 class="sq-t">Reportes, indicadores y usuarios</h3><div class="sq-g">' + cuad('rep') + '</div>' +
+      '<p class="muted" style="text-align:center;font-size:12px;margin-top:14px">Verde: 85 % o más · amarillo: 60 a 84 % · rojo: menos de 60 % · gris: sin datos. Un criterio parcial cuenta la mitad.</p>';
+    s.querySelectorAll('[data-k]').forEach(el => { const f = () => abrir(el.dataset.k); el.onclick = f; el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); f(); } }; });
+    $('sqCarpeta').onclick = carpeta; $('sqActa').onclick = () => acta(); $('sqEnc').onclick = encuestaQR; $('sqRon').onclick = () => abrir('rondas'); $('sqFuentes').onclick = fuentes;
+  }
+  function abrir(k) {
+    if (k.indexOf('crit:') === 0) return criterios(k.slice(5));
+    ({ pamec, comites, reportes, ind: indicadores, enc: encuestaQR, pqrs: () => { tpCerrar && tpCerrar(); irA('calidad'); }, rondas, tareas, liga })[k]();
+  }
+  const modal = (html, w) => { tpModal('<div class="sqm">' + html + '</div>', w || 760); };
+  async function refrescar() { await cargar(); pintar(); }
+
+  /* ---------- criterios (estándares y programas) ---------- */
+  let FIL = 'PEND';
+  function criterios(g) {
+    const L = grupo(g), F = { PEND: 'Por resolver', 'NO CUMPLE': 'No cumple', PARCIAL: 'Parcial', 'SIN REVISAR': 'Sin revisar', CUMPLE: 'Cumple', TODOS: 'Todos' };
+    const V = L.filter(c => FIL === 'TODOS' || (FIL === 'PEND' ? c.estado !== 'CUMPLE' && c.estado !== 'NO APLICA' : c.estado === FIL));
+    const col = e => ({ CUMPLE: '#13a37f', PARCIAL: '#e3a21a', 'NO CUMPLE': '#d64545' })[e] || '#b8c6c2';
+    modal('<h2 style="margin:0">' + (ICO[g] || '📌') + ' ' + esc(g) + '</h2><p class="muted" style="margin:2px 0">' + L.length + ' puntos · avance ' + (pct(L) == null ? '—' : pct(L) + '%') + (puede() ? '' : ' · solo lectura') + '</p>' +
+      '<div class="sq-f">' + Object.keys(F).map(k => '<button data-f="' + k + '" class="' + (FIL === k ? 'on' : '') + '">' + F[k] + ' (' + (k === 'TODOS' ? L.length : k === 'PEND' ? L.filter(c => c.estado !== 'CUMPLE' && c.estado !== 'NO APLICA').length : L.filter(c => c.estado === k).length) + ')</button>').join('') + '</div>' +
+      (V.map(c => { const ev = S.ev.filter(e => e.ref === c.id);
+        return '<div class="sq-it" style="--c:' + col(c.estado) + '" data-id="' + esc(c.id) + '"><p><b>' + esc(c.id) + '</b> · ' + esc(c.criterio) + '</p>' +
+          '<div class="sq-es">' + ESTADOS.map(e => '<button data-e="' + e + '" class="' + (c.estado === e ? 'on' : '') + '"' + (puede() ? '' : ' disabled') + '>' + e.toLowerCase() + '</button>').join('') + '</div>' +
+          (c.evidencia ? '<div class="ev">' + enl(c.evidencia) + '</div>' : '') +
+          (ev.length ? '<div class="ev">📎 ' + ev.map(e => '<a href="#" data-ver="' + esc(e.ruta || e.url || '') + '">' + esc(e.nombre || 'evidencia') + '</a>').join(' · ') + '</div>' : '') +
+          (puede() ? '<div class="sq-row"><input placeholder="Responsable" value="' + esc(c.responsable || '') + '" data-c="responsable"><input type="date" value="' + esc(c.fecha_limite || '') + '" data-c="fecha_limite" aria-label="Fecha límite"><label class="sq-up">📷 Foto o PDF<input type="file" accept="image/*,application/pdf" capture="environment" hidden></label></div>' +
+            '<div class="sq-row" style="grid-template-columns:1fr auto"><input placeholder="Nota o enlace de la evidencia (Drive)" data-c="nota" value="' + esc(c.nota || '') + '"><small class="muted">' + (c.revisado_en ? 'Revisado ' + fmt(c.revisado_en) : '') + '</small></div>' : '') + '</div>'; }).join('') || '<p class="muted">Nada en este filtro. 🎉</p>'));
+    const caja = $('tpModalC');
+    caja.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { FIL = b.dataset.f; criterios(g); });
+    caja.querySelectorAll('[data-ver]').forEach(a => a.onclick = e => { e.preventDefault(); verEvid(a.dataset.ver); });
+    caja.querySelectorAll('.sq-it').forEach(it => { const id = it.dataset.id;
+      it.querySelectorAll('[data-e]').forEach(b => b.onclick = () => guardarCrit(id, { estado: b.dataset.e }, g));
+      it.querySelectorAll('[data-c]').forEach(inp => inp.onchange = () => guardarCrit(id, { [inp.dataset.c]: inp.value || null }, null));
+      const f = it.querySelector('input[type=file]'); if (f) f.onchange = async () => { if (f.files[0]) { await subir(id, f.files[0]); criterios(g); } };
+    });
+  }
+  async function guardarCrit(id, cambio, repintar) {
+    cambio.revisado_en = new Date().toISOString(); cambio.revisado_por = YO.nombre; cambio.actualizado = cambio.revisado_en;
+    const { error } = await sb.from('q_criterios').update(cambio).eq('id', id);
+    if (error) return toast('No se guardó: ' + error.message);
+    Object.assign(S.crit.find(c => c.id === id) || {}, cambio); toast('✓ Guardado'); if (repintar) criterios(repintar); pintar();
+  }
+  async function subir(ref, file) {
+    if (file.size > 15e6) return toast('El archivo pesa más de 15 MB.');
+    const ruta = ref.replace(/[^\w-]/g, '_') + '/' + Date.now() + '_' + file.name.replace(/[^\w.-]/g, '_');
+    toast('Subiendo…');
+    const up = await sb.storage.from('calidad').upload(ruta, file, { contentType: file.type || 'application/octet-stream' });
+    if (up.error) return toast('No se pudo subir: ' + up.error.message);
+    const { data, error } = await sb.from('q_evidencias').insert({ ref, nombre: file.name, ruta, tipo: file.type, por: YO.nombre }).select().single();
+    if (error) return toast('Se subió, pero no se registró: ' + error.message);
+    S.ev.unshift(data); toast('✓ Evidencia guardada');
+  }
+  async function verEvid(r) { if (/^https?:/.test(r)) return window.open(r, '_blank'); const { data, error } = await sb.storage.from('calidad').createSignedUrl(r, 3600); if (error) return toast('No se pudo abrir: ' + error.message); window.open(data.signedUrl, '_blank'); }
+
+  /* ---------- PAMEC ---------- */
+  function pamec() {
+    modal('<h2 style="margin:0">🔁 PAMEC · ruta crítica de 9 pasos</h2><p class="muted">Programa de Auditoría para el Mejoramiento de la Calidad (Decreto 780 de 2016). Mueva la barra y guarde la evidencia de cada paso.</p>' +
+      S.pam.map(p => '<div class="sq-it" style="--c:' + (p.avance >= 100 ? '#13a37f' : p.avance > 0 ? '#e3a21a' : '#b8c6c2') + '" data-p="' + p.paso + '"><p><b>Paso ' + p.paso + '. ' + esc(p.nombre) + '</b> <span class="muted">— ' + esc(p.que || '') + '</span></p>' +
+        '<div style="display:flex;gap:10px;align-items:center"><input type="range" min="0" max="100" step="10" value="' + (p.avance || 0) + '" style="flex:1"' + (puede() ? '' : ' disabled') + ' aria-label="Avance del paso ' + p.paso + '"><b>' + (p.avance || 0) + '%</b></div>' +
+        (p.evidencia ? '<div class="ev">' + enl(p.evidencia) + '</div>' : '') + (puede() ? '<div class="sq-row" style="grid-template-columns:1fr auto"><input placeholder="Evidencia (enlace o nota)" value=""><label class="sq-up">📷 Evidencia<input type="file" accept="image/*,application/pdf" hidden></label></div>' : '') + '</div>').join(''));
+    $('tpModalC').querySelectorAll('[data-p]').forEach(it => { const paso = +it.dataset.p, r = it.querySelector('input[type=range]'), b = it.querySelector('b:last-of-type'), t = it.querySelector('.sq-row input:not([type])'), f = it.querySelector('input[type=file]');
+      if (r) { r.oninput = () => it.querySelector('div b').textContent = r.value + '%'; r.onchange = () => gp(paso, { avance: +r.value, estado: +r.value >= 100 ? 'TERMINADO' : +r.value > 0 ? 'EN CURSO' : 'PENDIENTE' }); }
+      if (t) t.onchange = () => { const p = S.pam.find(x => x.paso === paso); gp(paso, { evidencia: ((p.evidencia ? p.evidencia + ' || ' : '') + t.value).trim() }); };
+      if (f) f.onchange = async () => { if (f.files[0]) await subir('PAMEC' + paso, f.files[0]); };
+    });
+    async function gp(paso, c) { c.actualizo = YO.nombre; c.fecha = hoyISO(); const { error } = await sb.from('q_pamec').update(c).eq('paso', paso); if (error) return toast('No se guardó: ' + error.message); Object.assign(S.pam.find(x => x.paso === paso), c); toast('✓ Guardado'); pintar(); }
+  }
+
+  /* ---------- comités y actas ---------- */
+  function comites() {
+    modal('<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><h2 style="margin:0">👥 Comités</h2>' + (puede() ? '<button class="btn peq" id="sqNA">📝 Nueva acta</button>' : '') + '</div>' +
+      '<table style="margin-top:8px"><tr><th>Comité</th><th>Cada</th><th>Última</th><th>Próxima</th><th></th></tr>' +
+      S.com.filter(c => c.activo !== false).map(c => { const e = comEstado(c), n = S.actas.filter(a => a.comite === c.nombre).length;
+        return '<tr><td><b>' + esc(c.nombre) + '</b><br><span class="muted" style="font-size:11px">' + esc(c.norma || '') + ' · ' + n + ' actas</span></td><td>' + (c.periodicidad_meses || 1) + ' mes(es)</td><td>' + fmt(c.ultima) + '</td><td><span class="sq-pill" style="--c:' + (e.d == null ? '#b8c6c2' : e.d < 0 ? '#d64545' : e.d <= 7 ? '#e3a21a' : '#13a37f') + '">' + fmt(e.p) + '</span></td><td>' + (puede() ? '<button class="btn sec peq" data-ac="' + esc(c.nombre) + '">Acta</button>' : '') + '</td></tr>'; }).join('') + '</table>' +
+      '<h3 style="margin:14px 0 6px">Últimas actas</h3>' + (S.actas.slice(0, 15).map(a => '<div class="sq-it" style="--c:#13a37f"><p><b>' + fmt(a.fecha) + '</b> · ' + esc(a.comite) + (a.numero ? ' · N.º ' + esc(a.numero) : '') + '</p><div class="ev">' + esc((a.temas || '').slice(0, 160)) + (a.enlace ? ' · <a href="' + esc(a.enlace) + '" target="_blank" rel="noopener">abrir ↗</a>' : '') + ' · <a href="#" data-imp="' + a.id + '">imprimir</a></div></div>').join('') || '<p class="muted">Sin actas.</p>'));
+    const c = $('tpModalC'); if ($('sqNA')) $('sqNA').onclick = () => acta();
+    c.querySelectorAll('[data-ac]').forEach(b => b.onclick = () => acta(b.dataset.ac));
+    c.querySelectorAll('[data-imp]').forEach(a => a.onclick = e => { e.preventDefault(); imprimirActa(S.actas.find(x => x.id == a.dataset.imp)); });
+  }
+  function acta(nombre) {
+    if (!puede()) return toast('Solo gerencia y calidad levantan actas.');
+    const com = S.com.find(c => c.nombre === nombre) || S.com[0] || {}, temas = String(com.orden_dia || 'Verificación de quórum|Lectura del acta anterior|Seguimiento a compromisos|Proposiciones y varios').split('|').filter(Boolean);
+    modal('<h2 style="margin:0">📝 Acta en 3 toques</h2><p class="muted">1) comité y asistentes · 2) temas tratados · 3) compromisos (se vuelven tareas solas).</p>' +
+      '<div class="grid g2"><div><label>Comité</label><select id="aCom">' + S.com.map(c => '<option' + (c.nombre === com.nombre ? ' selected' : '') + '>' + esc(c.nombre) + '</option>').join('') + '</select></div><div><label>Fecha</label><input type="date" id="aFecha" value="' + hoyISO() + '"></div></div>' +
+      '<label style="margin-top:8px;display:block">Asistentes (toque para marcar)</label><div class="sq-f" id="aAsis">' + S.per.map(p => '<button data-n="' + esc(p.nombre) + '">' + esc(p.nombre) + '</button>').join('') + '</div><input id="aOtros" placeholder="Otros asistentes (separados por coma)">' +
+      '<label style="margin-top:8px;display:block">Temas tratados</label><div class="sq-f" id="aTem">' + temas.map(t => '<button class="on" data-t="' + esc(t) + '">' + esc(t) + '</button>').join('') + '</div>' +
+      '<label>Desarrollo y conclusiones</label><textarea id="aDes" rows="4" placeholder="Qué se habló y qué se decidió"></textarea>' +
+      '<label style="margin-top:8px;display:block">Compromisos</label><div id="aComp"></div><button class="btn sec peq" id="aMas">+ compromiso</button>' +
+      '<p id="aErr" aria-live="polite" style="color:#b42318;font-size:13px;min-height:16px"></p><button class="btn" id="aGuardar">Guardar acta y crear tareas</button>');
+    const fila = () => $('aComp').insertAdjacentHTML('beforeend', '<div class="sq-row"><input placeholder="Qué se va a hacer" class="cq"><input placeholder="Responsable" class="cr"><input type="date" class="cf" aria-label="Fecha del compromiso"></div>');
+    fila(); $('aMas').onclick = fila; $('aCom').onchange = () => acta($('aCom').value);
+    $('tpModalC').querySelectorAll('#aAsis button,#aTem button').forEach(b => b.onclick = () => b.classList.toggle('on'));
+    $('aGuardar').onclick = async () => {
+      const asis = [...$('aAsis').querySelectorAll('.on')].map(b => b.dataset.n).concat($('aOtros').value.split(',').map(x => x.trim()).filter(Boolean));
+      if (asis.length < 2) { $('aErr').textContent = 'Marque al menos dos asistentes.'; return; }
+      const comp = [...$('aComp').children].map(r => ({ que: r.querySelector('.cq').value.trim(), responsable: r.querySelector('.cr').value.trim(), fecha: r.querySelector('.cf').value || null })).filter(x => x.que);
+      const nom = $('aCom').value, fecha = $('aFecha').value, c = S.com.find(x => x.nombre === nom) || {};
+      const row = { comite: nom, fecha, asistentes: asis.join(', '), temas: [...$('aTem').querySelectorAll('.on')].map(b => b.dataset.t).join('\n'), desarrollo: $('aDes').value.trim() || null, compromisos: comp, por: YO.nombre, lugar: S.cfg.institucion };
+      const { data, error } = await sb.from('q_actas').insert(row).select().single(); if (error) { $('aErr').textContent = 'No se guardó: ' + error.message; return; }
+      await sb.from('q_comites').update({ ultima: fecha, proxima: mesesMas(fecha, c.periodicidad_meses || 1) }).eq('nombre', nom);
+      if (comp.length) await sb.from('q_tareas').insert(comp.map(x => ({ titulo: x.que, responsable: x.responsable || null, fecha_limite: x.fecha, eje: 'Comités', origen: 'Acta ' + nom + ' ' + fecha, ref: 'ACTA' + data.id, por: YO.nombre })));
+      toast('✓ Acta guardada' + (comp.length ? ' y ' + comp.length + ' tareas creadas' : '')); await refrescar(); imprimirActa(data);
+    };
+  }
+  function imprimirActa(a) {
+    if (!a) return; const w = window.open('', '_blank'); if (!w) return toast('Permita las ventanas emergentes.');
+    const comp = (a.compromisos || []).map(x => '<tr><td>' + esc(x.que || x.compromiso || '') + '</td><td>' + esc(x.responsable || '') + '</td><td>' + esc(x.fecha || '') + '</td></tr>').join('');
+    w.document.write('<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Acta ' + esc(a.comite) + '</title><style>body{font-family:Arial;margin:18mm;color:#18322c}h1{font-size:20px;color:#0f6f5c}td,th{border:1px solid #bbb;padding:5px;font-size:13px;text-align:left}table{border-collapse:collapse;width:100%}p{font-size:14px;white-space:pre-wrap}</style></head><body>' +
+      '<h1>Acta · ' + esc(a.comite) + '</h1><p><b>' + esc(S.cfg.institucion) + '</b> · Fecha: ' + fmt(a.fecha) + (a.numero ? ' · N.º ' + esc(a.numero) : '') + '</p><p><b>Asistentes:</b> ' + esc(a.asistentes || '') + '</p><p><b>Temas:</b>\n' + esc(a.temas || '') + '</p><p><b>Desarrollo y conclusiones:</b>\n' + esc(a.desarrollo || '') + (a.conclusiones ? '\n' + esc(a.conclusiones) : '') + '</p>' +
+      (comp ? '<h3>Compromisos</h3><table><tr><th>Compromiso</th><th>Responsable</th><th>Fecha</th></tr>' + comp + '</table>' : '') + '<p style="margin-top:40px">______________________ &nbsp; ______________________<br>Presidente del comité &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Secretario(a)</p><script>onload=()=>setTimeout(()=>print(),400)<\/script></body></html>'); w.document.close();
+  }
+
+  /* ---------- reportes ---------- */
+  function reportes() {
+    const L = S.ob.map(o => Object.assign({ o }, repEstado(o))).sort((a, b) => (a.vence || '9999').localeCompare(b.vence || '9999'));
+    const c = { vencido: '#d64545', pronto: '#e3a21a', ok: '#13a37f', sin: '#8a9a96', info: '#2e6fbd' }, t = { vencido: 'Vencido', pronto: 'Por vencer', ok: 'Al día', sin: 'Sin fecha', info: 'Continuo' };
+    modal('<h2 style="margin:0">📤 Calendario de reportes</h2><p class="muted">Qué se reporta, a quién, cuándo vence y la norma que lo pide (toque «fuente» para verificarla). Marcar «enviado» guarda el periodo y la evidencia.</p>' +
+      L.map(x => '<div class="sq-it" style="--c:' + c[x.est] + '"><p><span class="sq-pill" style="--c:' + c[x.est] + '">' + t[x.est] + '</span> <b>' + esc(x.o.nombre) + '</b></p>' +
+        '<div class="ev">' + esc(x.txt || '') + (x.vence ? ' · vence <b>' + fmt(x.vence) + '</b>' + (x.d != null ? ' (' + (x.d < 0 ? 'hace ' + (-x.d) : 'en ' + x.d) + ' días)' : '') : '') + '<br>🏛 ' + esc(x.o.entidad || '') + ' · ' + esc(x.o.plataforma || '') + ' · ' + esc(x.o.norma || '') +
+        (x.o.fuente_url ? ' · <a href="' + esc(x.o.fuente_url) + '" target="_blank" rel="noopener">fuente ↗</a>' : '') + (x.o.aplica ? '<br>ℹ️ ' + esc(x.o.aplica) : '') + '</div>' +
+        '<details><summary class="muted" style="cursor:pointer;font-size:12px">¿Cómo se hace?</summary><p style="font-size:13px">' + esc(x.o.como || '') + '</p>' + (x.o.verificar ? '<p class="muted" style="font-size:12px">🔎 ' + esc(x.o.verificar) + '</p>' : '') + '</details>' +
+        (puede() && x.p && x.est !== 'ok' && x.est !== 'info' ? '<button class="btn peq" data-ok="' + esc(x.o.id) + '" data-p="' + esc(x.p) + '">✓ Marcar enviado (' + esc(x.p) + ')</button>' : '') + '</div>').join(''));
+    $('tpModalC').querySelectorAll('[data-ok]').forEach(b => b.onclick = async () => {
+      const ev = prompt('Pegue el enlace del soporte (captura del cargue, radicado) o escriba el número de radicado:', ''); if (ev === null) return;
+      const url = /^https?:\/\//.test(ev.trim());
+      const { error } = await sb.from('obligaciones_cumplidas').insert({ obligacion: b.dataset.ok, periodo: b.dataset.p, evidencia: url ? ev.trim() : null, registro: url ? null : (ev.trim() || null), por: YO.nombre });
+      if (error) return toast('No se guardó: ' + error.message); toast('✓ Registrado'); await refrescar(); reportes();
+    });
+  }
+
+  /* ---------- indicadores ---------- */
+  function indicadores() {
+    const I = S.cfg.indicadores || [];
+    const auto = id => { if (id === 'I3' && S.enc[0]) return { periodo: S.enc[0].mes, resultado: S.enc[0].satisfaccion_global_pct, fuente: 'Encuestas del 360' }; return null; };
+    modal('<h2 style="margin:0">📊 Indicadores de calidad</h2><p class="muted">Resolución 256 de 2016 y los propios de la institución. La satisfacción sale sola de las encuestas; los demás se registran cada mes.</p>' +
+      '<table><tr><th>Indicador</th><th>Meta</th><th>Último</th><th></th></tr>' + I.map(i => { const m = auto(i.ID) || S.med.find(x => x.indicador === i.ID), r = m && m.resultado != null ? Number(m.resultado) : null, meta = i.Meta;
+        const ok = r == null || meta == null ? null : (String(i['Sentido (MAYOR/MENOR)']).toUpperCase() === 'MENOR' ? r <= meta : r >= meta);
+        return '<tr><td><b>' + esc(i.ID) + '</b> ' + esc(i.Indicador) + '<br><span class="muted" style="font-size:11px">' + esc(i['Fórmula'] || '') + ' · ' + esc(i.Periodicidad || '') + '</span></td><td>' + (meta == null ? '—' : esc(meta)) + '</td><td>' + (r == null ? '<span class="muted">sin dato</span>' : '<span class="sq-pill" style="--c:' + (ok == null ? '#8a9a96' : ok ? '#13a37f' : '#d64545') + '">' + (Math.round(r * 100) / 100) + '</span><br><span class="muted" style="font-size:11px">' + esc(m.periodo) + '</span>') + '</td><td>' + (puede() && !auto(i.ID) ? '<button class="btn sec peq" data-i="' + esc(i.ID) + '">Medir</button>' : '') + '</td></tr>'; }).join('') + '</table>');
+    $('tpModalC').querySelectorAll('[data-i]').forEach(b => b.onclick = async () => {
+      const per = prompt('Periodo (AAAA-MM):', hoyISO().slice(0, 7)); if (!per || !/^\d{4}-\d{2}$/.test(per)) return;
+      const n = prompt('Numerador:', ''); if (n === null) return; const d = prompt('Denominador (déjelo vacío si el dato ya es el resultado):', '');
+      const num = Number(String(n).replace(',', '.')), den = d ? Number(String(d).replace(',', '.')) : null; if (isNaN(num) || (den !== null && (isNaN(den) || den === 0))) return toast('Revise los números.');
+      const ind = I.find(x => x.ID === b.dataset.i), por100 = /×\s*100|x\s*100|%/.test((ind['Fórmula'] || '') + ind.Indicador);
+      const res = den == null ? num : Math.round(num / den * (por100 ? 100 : 1) * 100) / 100;
+      const { error } = await sb.from('q_mediciones').upsert({ indicador: b.dataset.i, periodo: per, numerador: num, denominador: den, resultado: res, fuente: 'Registro manual', por: YO.nombre }, { onConflict: 'indicador,periodo' });
+      if (error) return toast('No se guardó: ' + error.message); toast('✓ ' + res); await refrescar(); indicadores();
+    });
+  }
+
+  /* ---------- encuesta por QR / WhatsApp ---------- */
+  function qrSvg(t, n) { try { const c = qrcode(0, 'M'); c.addData(t); c.make(); return c.createSvgTag({ cellSize: n || 6, margin: 2, scalable: true }); } catch (e) { return '<p class="muted">No se pudo dibujar el QR.</p>'; } }
+  function encuestaQR() {
+    const url = S.cfg.encuesta_url || (location.origin + location.pathname.replace(/[^/]*$/, '') + 'encuesta.html');
+    const txt = 'Hola 👋 Gracias por visitar ' + S.cfg.institucion + '. ¿Nos regala 1 minuto para calificar su atención? ' + url;
+    modal('<h2 style="margin:0">⭐ Encuesta de satisfacción</h2><p class="muted">Lista para usar: el paciente escanea el QR en la sala o recibe el enlace por WhatsApp. Las respuestas llegan solas a los indicadores (Res. 256). No se envía nada automático.</p>' +
+      '<div style="display:grid;grid-template-columns:200px 1fr;gap:14px;align-items:center"><div style="width:200px">' + qrSvg(url, 5) + '</div><div><p style="font-size:13px;word-break:break-all">' + esc(url) + '</p>' +
+      '<label>Mensaje para WhatsApp (cópielo y péguelo)</label><textarea id="eTxt" rows="4">' + esc(txt) + '</textarea><div class="sq-btns" style="display:flex;gap:6px;margin-top:6px"><button class="btn peq" id="eCop">📋 Copiar mensaje</button><button class="btn sec peq" id="eImp">🖨 Imprimir cartel QR</button></div></div></div>' +
+      '<h3 style="margin:14px 0 6px">Resultados por mes</h3><table><tr><th>Mes</th><th>Encuestas</th><th>Satisfacción</th><th>Recomendaría</th></tr>' + S.enc.slice(0, 8).map(e => '<tr><td>' + esc(e.mes) + '</td><td>' + e.encuestas + '</td><td>' + (e.satisfaccion_global_pct == null ? '—' : e.satisfaccion_global_pct + '%') + '</td><td>' + (e.recomendaria_pct == null ? '—' : e.recomendaria_pct + '%') + '</td></tr>').join('') + '</table>');
+    $('eCop').onclick = async () => { try { await navigator.clipboard.writeText($('eTxt').value); toast('✓ Copiado'); } catch (e) { $('eTxt').select(); } };
+    $('eImp').onclick = () => cartel('¿Cómo lo atendimos?', 'Escanee el código y califique su atención en 1 minuto', url);
+  }
+  function cartel(tit, sub, url, pie) { const w = window.open('', '_blank'); if (!w) return toast('Permita las ventanas emergentes.'); w.document.write('<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>' + esc(tit) + '</title><style>@page{size:letter;margin:14mm}body{font-family:Arial;text-align:center;color:#18322c}h1{font-size:46px;color:#0f6f5c;margin:10px 0}p{font-size:22px}.q svg{width:120mm;height:120mm}</style></head><body><h1>' + esc(tit) + '</h1><p>' + esc(sub) + '</p><div class="q">' + qrSvg(url, 10) + '</div><p style="font-size:15px">' + esc(pie || S.cfg.institucion) + '</p><script>onload=()=>setTimeout(()=>print(),500)<\/script></body></html>'); w.document.close(); }
+
+  /* ---------- rondas de seguridad por QR ---------- */
+  const PLANT = { AREA: ['Área limpia y ordenada', 'Lavamanos con jabón, toallas y alcohol', 'Recipientes de residuos por color y rotulados', 'Guardián a menos de 3/4 y rotulado', 'Extintor vigente y señalizado', 'Ruta de evacuación señalizada', 'Pacientes identificados / información visible', 'Elementos de protección personal disponibles'],
+    EQUIPO: ['Equipo limpio y funcionando', 'Hoja de vida disponible', 'Mantenimiento preventivo al día (rótulo)', 'Calibración vigente (rótulo)', 'Manual o guía rápida de uso a la mano'] };
+  const urlRonda = c => location.origin + location.pathname.replace(/[^/]*$/, '') + '?ronda=' + c;
+  function rondas() {
+    modal('<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><h2 style="margin:0">📱 Rondas de seguridad por QR</h2>' + (puede() ? '<button class="btn peq" id="rNuevo">+ Punto (área o equipo)</button>' : '') + '</div>' +
+      '<p class="muted">Pegue el QR en cada área o equipo. Quien hace la ronda lo escanea con el celular, marca la lista y toma foto; lo que no cumpla se vuelve tarea.</p>' +
+      (S.pun.map(p => { const u = S.ron.find(r => r.punto_id === p.id); return '<div class="sq-it" style="--c:' + (u ? (u.cumple === u.total ? '#13a37f' : '#e3a21a') : '#b8c6c2') + '"><p><b>' + esc(p.nombre) + '</b> <span class="muted">· ' + esc(p.area || '') + ' · ' + (p.tipo === 'EQUIPO' ? 'equipo' : 'área') + '</span></p><div class="ev">Última ronda: ' + (u ? fmt(u.fecha) + ' · ' + u.cumple + '/' + u.total + ' · ' + esc(u.por || '') : 'ninguna') + '</div>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn peq" data-r="' + esc(p.codigo) + '">Hacer ronda</button><button class="btn sec peq" data-q="' + esc(p.codigo) + '">🖨 QR</button></div></div>'; }).join('') || '<p class="muted">Aún no hay puntos.</p>') +
+      (S.pun.length ? '<button class="btn sec peq" id="rTodos" style="margin-top:8px">🖨 Imprimir todas las etiquetas QR</button>' : ''));
+    const C = $('tpModalC');
+    C.querySelectorAll('[data-r]').forEach(b => b.onclick = () => hacerRonda(b.dataset.r));
+    C.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { const p = S.pun.find(x => x.codigo === b.dataset.q); cartel('Ronda de seguridad', p.nombre + ' · escanee para registrar la ronda', urlRonda(p.codigo)); });
+    if ($('rTodos')) $('rTodos').onclick = etiquetas;
+    if ($('rNuevo')) $('rNuevo').onclick = async () => {
+      const nombre = prompt('Nombre del punto (ej.: Consultorio 1, Centrífuga, Almacenamiento de residuos):', ''); if (!nombre) return;
+      const tipo = confirm('¿Es un EQUIPO? (Aceptar = equipo · Cancelar = área)') ? 'EQUIPO' : 'AREA', area = prompt('Área o servicio:', '') || null;
+      const { error } = await sb.from('q_rondas_puntos').insert({ nombre: nombre.trim(), area, tipo, checklist: PLANT[tipo] }); if (error) return toast('No se guardó: ' + error.message); await refrescar(); rondas();
+    };
+  }
+  function etiquetas() { const w = window.open('', '_blank'); if (!w) return toast('Permita las ventanas emergentes.'); w.document.write('<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Etiquetas QR</title><style>@page{size:letter;margin:10mm}body{font-family:Arial;display:grid;grid-template-columns:repeat(3,1fr);gap:8mm}div{border:1px dashed #999;border-radius:8px;padding:4mm;text-align:center;font-size:12px}svg{width:48mm;height:48mm}</style></head><body>' + S.pun.map(p => '<div>' + qrSvg(urlRonda(p.codigo), 4) + '<b>' + esc(p.nombre) + '</b><br>Ronda de seguridad</div>').join('') + '<script>onload=()=>setTimeout(()=>print(),500)<\/script></body></html>'); w.document.close(); }
+  async function hacerRonda(codigo) {
+    let p = S.pun.find(x => x.codigo === codigo);
+    if (!p) { const r = await sb.from('q_rondas_puntos').select('*').eq('codigo', codigo).maybeSingle(); p = r.data; }
+    if (!p) return toast('Ese código QR no corresponde a ningún punto de ronda.');
+    const L = (p.checklist && p.checklist.length ? p.checklist : PLANT[p.tipo] || PLANT.AREA);
+    modal('<h2 style="margin:0">📱 Ronda · ' + esc(p.nombre) + '</h2><p class="muted">Toque cada punto: ✓ cumple · ✗ no cumple.</p>' + L.map((t, i) => '<div class="sq-it" style="--c:#b8c6c2" data-i="' + i + '"><p>' + esc(t) + '</p><div class="sq-es"><button data-e="CUMPLE">✓ cumple</button><button data-e="NO CUMPLE">✗ no cumple</button></div></div>').join('') +
+      '<label>Hallazgos u observaciones</label><textarea id="rObs" rows="3"></textarea><label class="sq-up" style="display:inline-block;margin-top:6px">📷 Foto<input type="file" id="rFoto" accept="image/*" capture="environment" hidden></label>' +
+      '<p id="rErr" aria-live="polite" style="color:#b42318;font-size:13px;min-height:16px"></p><button class="btn" id="rGuardar">Guardar ronda</button>');
+    const R = {}; $('tpModalC').querySelectorAll('[data-i]').forEach(it => it.querySelectorAll('[data-e]').forEach(b => b.onclick = () => { R[it.dataset.i] = b.dataset.e; it.querySelectorAll('[data-e]').forEach(x => x.classList.toggle('on', x === b)); it.style.setProperty('--c', b.dataset.e === 'CUMPLE' ? '#13a37f' : '#d64545'); }));
+    $('rGuardar').onclick = async () => {
+      if (Object.keys(R).length < L.length) { $('rErr').textContent = 'Faltan ' + (L.length - Object.keys(R).length) + ' puntos por marcar.'; return; }
+      let foto = null; const f = $('rFoto').files[0];
+      if (f) { const ruta = 'RONDA/' + p.id + '/' + Date.now() + '_' + f.name.replace(/[^\w.-]/g, '_'); const up = await sb.storage.from('calidad').upload(ruta, f, { contentType: f.type }); if (!up.error) foto = ruta; }
+      const resp = {}; L.forEach((t, i) => resp[t] = R[i]); const ok = Object.values(R).filter(x => x === 'CUMPLE').length;
+      const { error } = await sb.from('q_rondas').insert({ punto_id: p.id, por: YO.nombre, respuestas: resp, cumple: ok, total: L.length, hallazgos: $('rObs').value.trim() || null, foto });
+      if (error) { $('rErr').textContent = 'No se guardó: ' + error.message; return; }
+      const malos = L.filter((t, i) => R[i] !== 'CUMPLE');
+      if (malos.length && puede()) await sb.from('q_tareas').insert(malos.map(t => ({ titulo: 'Corregir en ' + p.nombre + ': ' + t, eje: 'Seguridad del paciente', origen: 'Ronda de seguridad ' + hoyISO(), prioridad: 'ALTA', fecha_limite: new Date(Date.parse(hoyISO() + 'T12:00:00') + 7 * 864e5).toISOString().slice(0, 10), por: YO.nombre, ref: 'RONDA' + p.id })));
+      toast('✓ Ronda guardada · ' + ok + '/' + L.length + (malos.length ? ' · ' + malos.length + ' hallazgos' : '')); tpCerrar(); if ($('t-scal') && !$('t-scal').classList.contains('oculto')) refrescar();
+    };
+  }
+
+  /* ---------- tareas y liga ---------- */
+  let TF = 'ABIERTAS';
+  function tareas() {
+    const hoy = hoyISO(), L = S.tar.filter(t => TF === 'TODAS' || (TF === 'VENCIDAS' ? t.estado !== 'CUMPLIDA' && t.fecha_limite && t.fecha_limite < hoy : TF === 'CUMPLIDAS' ? t.estado === 'CUMPLIDA' : t.estado !== 'CUMPLIDA'));
+    modal('<h2 style="margin:0">✅ Tareas y compromisos de calidad</h2><div class="sq-f">' + ['ABIERTAS', 'VENCIDAS', 'CUMPLIDAS', 'TODAS'].map(k => '<button data-tf="' + k + '" class="' + (TF === k ? 'on' : '') + '">' + k.toLowerCase() + '</button>').join('') + '</div>' +
+      L.slice(0, 150).map(t => '<div class="sq-it" style="--c:' + (t.estado === 'CUMPLIDA' ? '#13a37f' : t.fecha_limite && t.fecha_limite < hoy ? '#d64545' : '#e3a21a') + '"><p><b>' + esc(t.titulo) + '</b></p><div class="ev">' + esc(t.responsable || 'Sin responsable') + ' · vence ' + fmt(t.fecha_limite) + ' · ' + esc(t.eje || '') + ' · ' + esc(t.origen || '') + (t.evidencia ? '<br>' + enl(t.evidencia) : '') + '</div>' +
+        (puede() && t.estado !== 'CUMPLIDA' ? '<button class="btn peq" data-h="' + t.id + '">✓ Cumplida</button>' : '') + '</div>').join('') + (L.length > 150 ? '<p class="muted">… y ' + (L.length - 150) + ' más.</p>' : ''));
+    const C = $('tpModalC'); C.querySelectorAll('[data-tf]').forEach(b => b.onclick = () => { TF = b.dataset.tf; tareas(); });
+    C.querySelectorAll('[data-h]').forEach(b => b.onclick = async () => { const ev = prompt('Evidencia (enlace o nota, opcional):', ''); if (ev === null) return; const { error } = await sb.from('q_tareas').update({ estado: 'CUMPLIDA', hecha_en: new Date().toISOString(), evidencia: ev || null }).eq('id', b.dataset.h); if (error) return toast('No se guardó: ' + error.message); await refrescar(); tareas(); });
+  }
+  function liga() {
+    const P = {}, add = (n, k) => { n = String(n || 'Sin responsable').trim(); n = n.charAt(0).toUpperCase() + n.slice(1); (P[n] = P[n] || { c: 0, t: 0, v: 0, h: 0 })[k]++; };
+    S.crit.forEach(c => { if (c.estado === 'NO APLICA') return; add(c.responsable, 't'); if (c.estado === 'CUMPLE') add(c.responsable, 'c'); });
+    S.tar.forEach(t => { if (t.estado === 'CUMPLIDA') add(t.responsable, 'h'); else if (t.fecha_limite && t.fecha_limite < hoyISO()) add(t.responsable, 'v'); });
+    const L = Object.entries(P).map(([n, x]) => ({ n, x, pts: x.c * 10 + x.h * 5 - x.v * 3 })).sort((a, b) => b.pts - a.pts);
+    modal('<h2 style="margin:0">🏆 Liga de responsables</h2><p class="muted">Puntos: 10 por criterio que cumple, 5 por tarea cumplida, −3 por tarea vencida.</p><table><tr><th>#</th><th>Responsable</th><th>Puntos</th><th>Criterios que cumplen</th><th>Tareas hechas</th><th>Vencidas</th></tr>' +
+      L.map((r, i) => '<tr><td>' + (i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1) + '</td><td>' + esc(r.n) + '</td><td><b>' + r.pts + '</b></td><td>' + r.x.c + ' / ' + r.x.t + '</td><td>' + r.x.h + '</td><td>' + r.x.v + '</td></tr>').join('') + '</table>');
+  }
+  function fuentes() {
+    modal('<h2 style="margin:0">📚 Normas en que se basa</h2><ul style="font-size:14px;line-height:1.7">' +
+      '<li><b>Habilitación:</b> Resolución 3100 de 2019 (vigente). La Res. 1732 de 2026 fue revocada por la Res. 2080 del 8 sep 2026 y nunca entró en vigor. <a href="https://www.saludcapital.gov.co/DDS/Documentos_I/Resolucion_3100_de_2019.pdf" target="_blank" rel="noopener">3100 ↗</a> · <a href="https://normograma.supersalud.gov.co/compilacion/docs/resolucion_minsaludps_2080_2026.htm" target="_blank" rel="noopener">2080 ↗</a></li>' +
+      '<li><b>Indicadores:</b> Resolución 256 de 2016 (reporte trimestral de la IPS por PISIS, 30 días tras el trimestre). <a href="https://normograma.supersalud.gov.co/compilacion/docs/resolucion_minsaludps_0256_2016.htm" target="_blank" rel="noopener">fuente ↗</a></li>' +
+      '<li><b>PAMEC y SOGCS:</b> Decreto 780 de 2016 (Parte 5, Título 1).</li><li><b>Seguridad del paciente:</b> Lineamientos y paquetes instruccionales del MinSalud.</li>' +
+      '<li><b>Residuos:</b> Resolución 591 de 2024 (manual de gestión integral de residuos en salud). <a href="https://normograma.invima.gov.co/normograma/compilacion/docs/resolucion_minsaludps_0591_2024.htm" target="_blank" rel="noopener">fuente ↗</a></li>' +
+      '<li><b>RIPS con factura electrónica:</b> Resolución 948 de 2026 (derogó la 2275 de 2023). <a href="https://normograma.supersalud.gov.co/compilacion/docs/resolucion_minsaludps_0948_2026.htm" target="_blank" rel="noopener">fuente ↗</a></li>' +
+      '<li><b>Tecnovigilancia:</b> Resolución 4816 de 2008. <b>Cartera:</b> Circular Conjunta 030 de 2013, suspendida hasta el 28 feb 2027 (Circular Conjunta 034 de 2026).</li></ul>');
+  }
+
+  /* ---------- carpeta de visita (PDF) ---------- */
+  function cargaScript(src) { return new Promise((ok, mal) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = mal; document.head.appendChild(s); }); }
+  async function carpeta() {
+    toast('Armando la carpeta…');
+    if (!window.jspdf) await cargaScript('lib_jspdf.js?v=133');
+    const d = new window.jspdf.jsPDF({ unit: 'mm', format: 'letter', compress: true }), X = 14, W = 188; let y = 16;
+    const hoja = n => { if (y + n > 266) { d.addPage(); y = 16; } };
+    const txt = (t, s, b, c) => { d.setFont('helvetica', b ? 'bold' : 'normal'); d.setFontSize(s || 10); d.setTextColor(...(c || [24, 50, 44])); const L = d.splitTextToSize(String(t || ''), W); L.forEach(l => { hoja(s ? s * .45 : 4.6); d.text(l, X, y); y += (s || 10) * .45; }); };
+    const G = global();
+    if (window.AMI_LOGO && S.cfg.logo !== false) { try { d.addImage(window.AMI_LOGO, 'PNG', X, y, 30, 25); y += 30; } catch (e) {} }
+    txt('Carpeta de evidencias para la visita de verificación', 18, true, [15, 111, 92]); y += 2;
+    txt(S.cfg.institucion + (S.cfg.reps ? ' · REPS ' + S.cfg.reps : '') + ' · generada el ' + fmt(hoyISO()), 11);
+    txt('Puntaje global ' + G.total + '/100 · habilitación ' + (G.hab || 0) + '% · programas ' + (G.prog || 0) + '% · norma: Resolución 3100 de 2019', 11); y += 4;
+    const seccion = (tit, L) => { d.addPage(); y = 16; txt(tit, 15, true, [15, 111, 92]); txt('Avance ' + (pct(L) == null ? '—' : pct(L) + '%') + ' · ' + L.length + ' criterios', 10); y += 2;
+      L.forEach(c => { hoja(14); const col = { CUMPLE: [19, 163, 127], PARCIAL: [227, 162, 26], 'NO CUMPLE': [214, 69, 69] }[c.estado] || [120, 130, 128];
+        txt(c.id + ' · ' + c.criterio, 10, true); txt('Estado: ' + c.estado + (c.responsable ? ' · Responsable: ' + c.responsable : '') + (c.revisado_en ? ' · Revisado: ' + fmt(c.revisado_en) : ''), 9, false, col);
+        const ev = [c.evidencia, c.nota].filter(Boolean).join(' · ') + S.ev.filter(e => e.ref === c.id).map(e => ' · Archivo en el 360: ' + e.nombre).join('');
+        if (ev) txt('Evidencia: ' + ev.slice(0, 900), 8, false, [74, 95, 90]); y += 2; }); };
+    EST7.forEach(g => seccion('Estándar: ' + g, grupo(g)));
+    [...new Set(S.crit.filter(c => c.tipo === 'PROGRAMA').map(c => c.grupo))].forEach(g => seccion('Programa: ' + g, grupo(g)));
+    d.addPage(); y = 16; txt('PAMEC', 15, true, [15, 111, 92]); S.pam.forEach(p => { txt('Paso ' + p.paso + '. ' + p.nombre + ' · ' + (p.avance || 0) + '% · ' + (p.estado || ''), 10, true); if (p.evidencia) txt(String(p.evidencia).slice(0, 600), 8, false, [74, 95, 90]); y += 1; });
+    y += 4; txt('Comités', 15, true, [15, 111, 92]); S.com.forEach(c => { const e = comEstado(c); txt(c.nombre + ' · cada ' + (c.periodicidad_meses || 1) + ' mes(es) · última ' + fmt(c.ultima) + ' · próxima ' + fmt(e.p) + ' · ' + S.actas.filter(a => a.comite === c.nombre).length + ' actas', 9); });
+    y += 4; txt('Calendario de reportes', 15, true, [15, 111, 92]); S.ob.forEach(o => { const r = repEstado(o); txt(o.nombre + ' · ' + (o.entidad || '') + ' · ' + (r.vence ? 'vence ' + fmt(r.vence) : r.txt || '') + ' · ' + (o.norma || ''), 9); });
+    d.save('Carpeta de visita ' + hoyISO() + '.pdf'); toast('✓ Carpeta descargada');
+  }
+
+  /* ---------- entrada ---------- */
+  window.scEntrar = async function () {
+    const s = $('t-scal'); if (!s) return;
+    if (!s.dataset.css) { document.head.insertAdjacentHTML('beforeend', '<style>' + CSS + '</style>'); s.dataset.css = '1'; }
+    s.innerHTML = '<p class="muted" style="padding:20px">Cargando el sistema de calidad…</p>';
+    try { await cargar(); pintar(); } catch (e) { s.innerHTML = '<div class="aviso nar">No se pudo cargar el sistema de calidad: ' + esc(e.message || e) + '</div>'; }
+  };
+  /* QR de ronda: ?ronda=CODIGO abre la lista de chequeo apenas la persona inicie sesión */
+  const codigo = new URLSearchParams(location.search).get('ronda');
+  if (codigo) { let n = 0; const t = setInterval(async () => { n++; if (n > 600) return clearInterval(t); if (typeof YO !== 'undefined' && YO && YO.rol && YO.rol !== 'PENDIENTE') { clearInterval(t); try { await cargar(); } catch (e) {} if (!document.querySelector('.sq-css')) document.head.insertAdjacentHTML('beforeend', '<style class="sq-css">' + CSS + '</style>'); hacerRonda(codigo); try { history.replaceState(null, '', location.pathname); } catch (e) {} } }, 1000); }
+})();
