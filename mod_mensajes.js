@@ -71,7 +71,12 @@
     else { const c = (M.R.canales || []).find(x => x.id === id) || {}; titulo = (c.icono || '#') + ' ' + (c.nombre || id); }
     cab.innerHTML = '<button class="btn sec peq" id="msAtras">◀</button><h3>' + esc(titulo) + '</h3><span class="muted" style="font-size:12px">' + (esD ? 'Mensaje directo' : 'Canal del área') + '</span>';
     $('msAtras').onclick = atras;
-    form.innerHTML = '<textarea id="msTxt" maxlength="2000" placeholder="Escriba su mensaje (Enter envía · Mayús+Enter salto de línea)"></textarea><input id="msLink" placeholder="Enlace https:// (opcional)" style="flex:0 1 220px"><button class="btn" id="msEnv">Enviar</button>';
+    const esCl = conv === 'c:CLAUDE'; M.foto = null;
+    form.innerHTML = (esCl ? '<div class="aviso info" style="flex:1 1 100%;margin:0 0 6px;font-size:13px">🤖 Escríbale a Claude qué necesita cambiar en el 360 y suba una <b>foto o pantallazo</b> de dónde es. Claude se lo pasa a gerencia y, si lo autoriza, lo hace.</div>' : '') + '<textarea id="msTxt" maxlength="2000" placeholder="' + (esCl ? 'Ej.: En Laboratorio, la casilla de… no me deja… Necesito que…' : 'Escriba su mensaje (Enter envía · Mayús+Enter salto de línea)') + '"></textarea><input id="msLink" placeholder="Enlace https:// (opcional)" style="flex:0 1 180px"><label class="btn sec" style="cursor:pointer;white-space:nowrap" title="Subir foto">📷 Foto<input type="file" id="msFoto" accept="image/*" style="display:none"></label><button class="btn" id="msEnv">Enviar</button><span id="msFotoTxt" class="muted" style="flex:1 1 100%;font-size:12.5px"></span>';
+    $('msFoto').onchange = async () => { const f = $('msFoto').files[0]; if (!f) return; if (f.size > 8e6) return toast('La foto pesa mucho (máx. 8 MB).');
+      $('msFotoTxt').textContent = '⏳ Subiendo foto…'; const ruta = M.R.yo + '/' + Date.now() + '.' + ((f.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg');
+      const { error } = await sb.storage.from('mensajes').upload(ruta, f, { contentType: f.type || 'image/jpeg' }); if (error) { $('msFotoTxt').textContent = ''; return toast('No subió la foto: ' + error.message); }
+      M.foto = ruta; $('msFotoTxt').textContent = '📷 Foto lista: ' + f.name + ' (se envía con el mensaje)'; };
     $('msEnv').onclick = enviar;
     $('msTxt').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); enviar(); } };
     await historial(); pedirPermiso();
@@ -88,21 +93,22 @@
     if (error) { hist.innerHTML = '<div class="aviso mal">No se pudieron cargar: ' + esc(error.message) + '</div>'; return; }
     const L = (data || []).reverse(); M.L = L; L.forEach(m => M.vistos[m.id] = 1);
     const EV = {}, idsE = L.map(m => m.envio).filter(Boolean); if (idsE.length && window.envLeer) { try { (await window.envLeer(idsE)).forEach(v => EV[v.id] = v); } catch (e) {} if (M.conv !== conv) return; }
-    hist.innerHTML = L.length ? L.map(m => '<div class="ms-m' + (m.de === yo ? ' yo' : '') + '">' + (m.de === yo ? '' : '<b>' + esc(m.de_nombre) + '</b>') + enlaces(m.texto) + (m.envio && EV[m.envio] ? window.envBotones(EV[m.envio]) : '') + (m.enlace ? '<br>🔗 <a href="' + esc(m.enlace) + '" target="_blank" rel="noopener">' + esc(m.enlace.slice(0, 60)) + '</a>' : '') + '<small>' + hora(m.creado) + '</small></div>').join('') : '<p class="muted">Aún no hay mensajes. ¡Escriba el primero!</p>';
+    hist.innerHTML = L.length ? L.map(m => '<div class="ms-m' + (m.de === yo ? ' yo' : '') + '">' + (m.de === yo ? '' : '<b>' + esc(m.de_nombre) + '</b>') + enlaces(m.texto) + (m.envio && EV[m.envio] ? window.envBotones(EV[m.envio]) : '') + (m.enlace && m.enlace.startsWith('sb:mensajes/') ? '<br><img data-sbf="' + esc(m.enlace.slice(12)) + '" alt="foto" style="max-width:260px;max-height:260px;border-radius:10px;margin-top:6px;cursor:zoom-in;background:#eef2f1;min-height:60px">' : m.enlace ? '<br>🔗 <a href="' + esc(m.enlace) + '" target="_blank" rel="noopener">' + esc(m.enlace.slice(0, 60)) + '</a>' : '') + '<small>' + hora(m.creado) + '</small></div>').join('') : '<p class="muted">Aún no hay mensajes. ¡Escriba el primero!</p>';
     if (window.envEnlazar) window.envEnlazar(hist, historial);
+    hist.querySelectorAll('img[data-sbf]').forEach(async im => { try { const { data } = await sb.storage.from('mensajes').createSignedUrl(im.dataset.sbf, 3600); if (data && data.signedUrl) { im.src = data.signedUrl; im.onclick = () => window.open(data.signedUrl, '_blank'); } } catch (x) {} });
     hist.scrollTop = hist.scrollHeight;
     await sb.rpc('msg_leido', { p_conv: conv }); resumen().then(() => { if (!$('t-mensajes').classList.contains('oculto')) lista(); });
   }
   async function enviar() {
-    const t = $('msTxt').value.trim(), l = $('msLink').value.trim(), conv = M.conv; if (!t) return;
+    let t = $('msTxt').value.trim(); const l = $('msLink').value.trim(), conv = M.conv; if (!t && M.foto) t = '📷 (foto)'; if (!t) return;
     if (l && !/^https:\/\//.test(l)) return toast('El enlace debe empezar por https://');
-    const fila = { de: M.R.yo, de_nombre: YO.nombre, texto: t, enlace: l || null };
+    const fila = { de: M.R.yo, de_nombre: YO.nombre, texto: t, enlace: M.foto ? 'sb:mensajes/' + M.foto : (l || null) };
     if (conv.startsWith('c:')) fila.canal = conv.slice(2); else fila.para = +conv.slice(2);
     $('msEnv').disabled = true;
     const { error } = await sb.from('msg_mensajes').insert(fila);
     $('msEnv').disabled = false;
     if (error) return toast('No se envió: ' + error.message);
-    $('msTxt').value = ''; $('msLink').value = ''; historial();
+    $('msTxt').value = ''; $('msLink').value = ''; M.foto = null; if ($('msFotoTxt')) $('msFotoTxt').textContent = ''; historial();
   }
   function pedirPermiso() { try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {} }
   /* Mensaje nuevo (tiempo real): aviso en pantalla + notificación del navegador si la app no está a la vista */
