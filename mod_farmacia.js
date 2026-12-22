@@ -75,10 +75,77 @@
     const r = await rpc('farm_inventario', { p_q: q, p_bodega: b, p_limite: q ? 400 : 150 });
     F.inv = r.filas || []; F.meta = r.meta; cargaTxt();
     if (!F.inv.length) { box.innerHTML = '<div class="card"><p class="muted">' + (q ? 'No hay resultados para «' + esc(q) + '».' : 'No hay inventario cargado todavía.') + '</p></div>'; return; }
-    box.innerHTML = '<div class="card fm-t"><p class="muted" style="margin:0 0 6px">' + F.inv.length + ' lote(s)' + (q ? '' : ' · escriba para buscar en todo el inventario') + '</p><table><tr><th>Producto</th><th>Bodega</th><th>Lote</th><th>Vence</th><th class="n">Exist.</th>' + (ger() ? '<th class="n">Costo</th>' : '') + '<th class="n">L1 Part.</th><th class="n">L2 TTP</th><th class="n">L3 Conv.</th></tr>' +
-      F.inv.map(x => { const d = x.dias; const cl = d == null ? '' : d < 0 ? 'fm-r' : d <= 30 ? 'fm-a' : d <= 90 ? 'fm-y' : '';
-        return '<tr class="' + cl + '"><td style="white-space:normal;min-width:240px"><span class="ftL">' + window.fotoMed(x.codigo) + '<span><b>' + esc(x.nombre) + '</b><br><span class="muted" style="font-size:12px">' + esc(x.codigo) + (x.cum ? ' · CUM ' + esc(x.cum) : '') + (x.barras ? ' · ' + esc(x.barras) : '') + (x.laboratorio ? ' · ' + esc(x.laboratorio) : '') + '</span></span></span></td><td>' + esc(BOD[x.bodega] || x.bodega) + '</td><td>' + esc(x.lote) + '</td><td>' + fec(x.fvence) + (d != null && d < 0 ? ' <span class="fm-pill r">VENCIDO</span>' : d != null && d <= 90 ? ' <span class="fm-pill a">' + d + ' d</span>' : '') + '</td><td class="n"><b>' + num(x.existen) + '</b>' + (x.vendido ? '<br><small style="color:#c46200">−' + num(x.vendido) + ' vendidos</small>' : '') + '</td>' + (ger() ? '<td class="n">' + (x.costo != null ? pesos(x.costo) : '') + '</td>' : '') + '<td class="n">' + (x.p1 != null ? pesos(x.p1) : '—') + '</td><td class="n">' + (x.p2 != null ? pesos(x.p2) : '—') + '</td><td class="n">' + (x.p3 != null ? pesos(x.p3) : '—') + '</td></tr>'; }).join('') + '</table></div>';
+    /* Una fila por producto y bodega; los lotes van en lista desplegable (v280) */
+    const G = [], idx = {};
+    F.inv.forEach(x => { const k = x.bodega + '|' + x.codigo; if (!(k in idx)) { idx[k] = G.length; G.push({ bodega: x.bodega, codigo: x.codigo, nombre: x.nombre, cum: x.cum, barras: x.barras, laboratorio: x.laboratorio, costo: x.costo, p1: x.p1, p2: x.p2, p3: x.p3, vendido: x.vendido, lotes: [] }); } G[idx[k]].lotes.push(x); });
+    G.forEach(g => { g.lotes.sort((a, b) => String(a.fvence || '9999').localeCompare(String(b.fvence || '9999'))); g.total = g.lotes.reduce((s, l) => s + (Number(l.existen) || 0), 0); g.sel = (g.lotes.find(l => Number(l.existen) > 0) || g.lotes[0]); });
+    F.grupos = G;
+    const clD = d => d == null ? '' : d < 0 ? 'fm-r' : d <= 30 ? 'fm-a' : d <= 90 ? 'fm-y' : '';
+    const venceTxt = l => fec(l.fvence) + (l.dias != null && l.dias < 0 ? ' · VENCIDO' : l.dias != null && l.dias <= 90 ? ' · ' + l.dias + ' d' : '');
+    box.innerHTML = '<div class="card fm-t"><p class="muted" style="margin:0 0 6px">' + G.length + ' producto(s) · ' + F.inv.length + ' lote(s)' + (q ? '' : ' · escriba para buscar en todo el inventario') + '</p><table><tr><th>Producto</th><th>Bodega</th><th>Lote</th><th>Vence</th><th class="n">Exist. lote</th><th class="n">Total</th>' + (ger() ? '<th class="n">Costo</th>' : '') + '<th class="n">L1 Part.</th><th class="n">L2 TTP</th><th class="n">L3 Conv.</th><th></th></tr>' +
+      G.map((g, i) => { const s = g.sel, disp = g.total - (Number(g.vendido) || 0);
+        const optL = g.lotes.map((l, j) => '<option value="' + j + '"' + (l === s ? ' selected' : '') + '>' + esc(l.lote || 'sin lote') + ' (' + num(l.existen) + ')</option>').join('');
+        const optV = g.lotes.map((l, j) => '<option value="' + j + '"' + (l === s ? ' selected' : '') + '>' + venceTxt(l) + '</option>').join('');
+        return '<tr data-g="' + i + '" class="' + clD(s.dias) + '"><td style="white-space:normal;min-width:240px"><span class="ftL">' + window.fotoMed(g.codigo) + '<span><b>' + esc(g.nombre) + '</b><br><span class="muted" style="font-size:12px">' + esc(g.codigo) + (g.cum ? ' · CUM ' + esc(g.cum) : '') + (g.barras ? ' · ' + esc(g.barras) : '') + (g.laboratorio ? ' · ' + esc(g.laboratorio) : '') + '</span></span></span></td><td>' + esc(BOD[g.bodega] || g.bodega) + '</td>' +
+          '<td><select class="fmLote" style="min-width:120px">' + optL + '</select></td><td><select class="fmVen" style="min-width:120px">' + optV + '</select></td><td class="n fmEx"><b>' + num(s.existen) + '</b></td>' +
+          '<td class="n"><b>' + num(g.total) + '</b>' + (g.vendido ? '<br><small style="color:#c46200">−' + num(g.vendido) + ' vendidos</small><br><small>Disponible <b>' + num(disp) + '</b></small>' : '') + '</td>' +
+          (ger() ? '<td class="n">' + (g.costo != null ? pesos(g.costo) : '') + '</td>' : '') + '<td class="n">' + (g.p1 != null ? pesos(g.p1) : '—') + '</td><td class="n">' + (g.p2 != null ? pesos(g.p2) : '—') + '</td><td class="n">' + (g.p3 != null ? pesos(g.p3) : '—') + '</td>' +
+          '<td style="white-space:nowrap"><button class="btn sec peq fmEd" title="Agregar o sacar cajas">✏️ Editar</button> <button class="btn sec peq fmKx" title="Ver entradas y salidas">📒 Kardex</button></td></tr>'; }).join('') + '</table></div>';
+    box.querySelectorAll('tr[data-g]').forEach(tr => {
+      const g = G[+tr.dataset.g], sl = tr.querySelector('.fmLote'), sv = tr.querySelector('.fmVen');
+      const cambia = j => { g.sel = g.lotes[j]; sl.value = j; sv.value = j; tr.querySelector('.fmEx').innerHTML = '<b>' + num(g.sel.existen) + '</b>'; tr.className = clD(g.sel.dias); };
+      sl.onchange = () => cambia(+sl.value); sv.onchange = () => cambia(+sv.value);
+      tr.querySelector('.fmEd').onclick = () => editarLote(g);
+      tr.querySelector('.fmKx').onclick = () => verKardex(g.codigo, g.nombre);
+    });
   }
+
+  /* ---------- Editar existencias por lote (queda en el Kardex) ---------- */
+  const MOTIVOS = { ENTRADA: ['Recepción técnica (compra)', 'Lote que faltaba en el sistema', 'Sobrante en conteo físico', 'Devolución de cliente', 'Traslado desde otra bodega', 'Otro'], SALIDA: ['Faltante en conteo físico', 'Avería o daño', 'Vencido (baja)', 'Devolución a proveedor', 'Traslado a otra bodega', 'Otro'] };
+  function dlg(html) { const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;background:#05221ccc;z-index:9000;display:grid;place-items:center;padding:14px;overflow:auto'; d.innerHTML = '<div class="card" style="max-width:760px;width:100%;margin:0;max-height:92vh;overflow:auto">' + html + '</div>'; d.onclick = e => { if (e.target === d) d.remove(); }; document.body.appendChild(d); return d; }
+  function editarLote(g) {
+    const d = dlg('<h3 style="margin:0 0 4px;color:var(--v)">✏️ Ajustar existencias</h3><p class="muted" style="margin:0 0 10px">' + esc(g.nombre) + ' · ' + esc(BOD[g.bodega] || g.bodega) + '</p>' +
+      '<div class="grid g2"><div><label>Movimiento</label><select id="ajT"><option value="ENTRADA">➕ Entrada (agregar cajas)</option><option value="SALIDA">➖ Salida (sacar cajas)</option></select></div>' +
+      '<div><label>Lote</label><select id="ajL">' + g.lotes.map((l, j) => '<option value="' + j + '"' + (l === g.sel ? ' selected' : '') + '>' + esc(l.lote || 'sin lote') + ' · vence ' + fec(l.fvence) + ' · hay ' + num(l.existen) + '</option>').join('') + '<option value="N">+ Lote nuevo…</option></select></div>' +
+      '<div id="ajNL" style="display:none"><label>Número de lote nuevo</label><input id="ajLn" autocomplete="off"></div><div id="ajNV" style="display:none"><label>Vence</label><input type="date" id="ajV"></div>' +
+      '<div><label>Cantidad (cajas)</label><input id="ajC" inputmode="numeric" placeholder="Ej.: 2"></div><div><label>Motivo</label><select id="ajM"></select></div>' +
+      '<div style="grid-column:1/-1"><label>Detalle (factura, acta, quién avisó…)</label><input id="ajD" autocomplete="off"></div></div>' +
+      '<p class="muted" style="font-size:12.5px;margin:8px 0 0">Queda registrado en el Kardex con su nombre, la hora y el motivo.</p><div id="ajMsg"></div>' +
+      '<div style="display:flex;gap:8px;margin-top:10px"><button class="btn" id="ajG">Guardar movimiento</button><button class="btn sec" id="ajX">Cancelar</button></div>');
+    const motivos = () => { d.querySelector('#ajM').innerHTML = MOTIVOS[d.querySelector('#ajT').value].map(m => '<option>' + m + '</option>').join(''); const nuevo = d.querySelector('#ajL').value === 'N'; d.querySelector('#ajNL').style.display = d.querySelector('#ajNV').style.display = nuevo ? '' : 'none'; };
+    d.querySelector('#ajT').onchange = motivos; d.querySelector('#ajL').onchange = motivos; motivos();
+    d.querySelector('#ajX').onclick = () => d.remove();
+    d.querySelector('#ajG').onclick = async () => {
+      const t = d.querySelector('#ajT').value, li = d.querySelector('#ajL').value, nuevo = li === 'N', l = nuevo ? null : g.lotes[+li];
+      const cant = Number(String(d.querySelector('#ajC').value).replace(',', '.')), mot = d.querySelector('#ajM').value, det = d.querySelector('#ajD').value.trim();
+      const lote = nuevo ? d.querySelector('#ajLn').value.trim() : l.lote, ven = nuevo ? d.querySelector('#ajV').value : null;
+      if (!(cant > 0)) return msg('ajMsg', 'Escriba la cantidad.', 'mal');
+      if (nuevo && (!lote || !ven)) return msg('ajMsg', 'Escriba el lote nuevo y su vencimiento.', 'mal');
+      if (nuevo && t === 'SALIDA') return msg('ajMsg', 'Para sacar cajas escoja un lote que exista.', 'mal');
+      if (mot === 'Otro' && det.length < 3) return msg('ajMsg', 'Con «Otro» escriba el detalle.', 'mal');
+      if (!confirm((t === 'ENTRADA' ? 'Agregar ' : 'Sacar ') + cant + ' del lote ' + lote + '?')) return;
+      d.querySelector('#ajG').disabled = true;
+      try { const r = await rpc('farm_ajustar', { p_bodega: g.bodega, p_codigo: g.codigo, p_lote: lote, p_fvence: ven || null, p_tipo: t, p_cantidad: cant, p_motivo: mot, p_detalle: det || null }); toast('Listo: lote ' + r.lote + ' pasó de ' + num(r.antes) + ' a ' + num(r.despues)); d.remove(); buscarInv(); }
+      catch (e) { d.querySelector('#ajG').disabled = false; msg('ajMsg', esc(e.message), 'mal'); }
+    };
+  }
+
+  /* ---------- Kardex del producto ---------- */
+  async function verKardex(codigo, nombre) {
+    const d = dlg('<p class="muted">Cargando el Kardex…</p>');
+    try {
+      const r = await rpc('farm_kardex', { p_codigo: codigo }), M = r.movs || [], c = d.firstChild;
+      const lotes = (r.lotes || []).map(l => esc(BOD[l.bodega] || l.bodega) + ' · lote ' + esc(l.lote || '-') + ' · vence ' + fec(l.fvence) + ' · <b>' + num(l.existen) + '</b>').join('<br>');
+      const clase = { VENTA: 'r', AJUSTE: 'a', CONTEO: 'g', ENTRADA: 'v', TRASLADO: 'g' };
+      c.innerHTML = '<div style="display:flex;justify-content:space-between;gap:8px;align-items:start"><div><h3 style="margin:0;color:var(--v)">📒 Kardex</h3><p class="muted" style="margin:2px 0 0">' + esc(nombre || r.nombre || codigo) + ' · ' + esc(codigo) + '</p></div><div style="display:flex;gap:6px"><button class="btn sec peq" id="kxX">⬇ Excel</button><button class="btn sec peq" id="kxC">✕</button></div></div>' +
+        '<div class="aviso info" style="margin:10px 0;font-size:13px">' + (lotes || 'Sin lotes') + (r.vendido ? '<br>Vendido desde el último conteo: <b>' + num(r.vendido) + '</b>' : '') + '</div>' +
+        '<div class="fm-t"><table><tr><th>Fecha y hora</th><th>Movimiento</th><th>Documento</th><th>Detalle / motivo</th><th>Bodega · lote</th><th class="n">Entra</th><th class="n">Sale</th><th>Quién</th></tr>' +
+        (M.length ? M.map(m => '<tr><td>' + esc(new Date(m.en).toLocaleString('es-CO', { timeZone: 'America/Bogota', dateStyle: 'short', timeStyle: 'short' })) + '</td><td><span class="fm-pill ' + (clase[m.clase] || 'g') + '">' + esc(m.doc_tipo) + '</span></td><td>' + esc(m.doc || '') + '</td><td style="white-space:normal;min-width:160px">' + esc(m.detalle || '') + '</td><td>' + esc([m.bodega, m.lote].filter(Boolean).join(' · ')) + '</td><td class="n">' + (m.ent != null ? '<b style="color:#0f6f5c">+' + num(m.ent) + '</b>' : '') + '</td><td class="n">' + (m.sal != null ? '<b style="color:#c0392b">−' + num(m.sal) + '</b>' : '') + '</td><td style="font-size:12.5px">' + esc(m.por || '') + '</td></tr>').join('') : '<tr><td colspan="8" class="muted">Sin movimientos registrados.</td></tr>') + '</table></div>';
+      c.querySelector('#kxC').onclick = () => d.remove();
+      c.querySelector('#kxX').onclick = () => excel('kardex_' + codigo + '_' + hoyISO(), [['en', 'Fecha'], ['doc_tipo', 'Movimiento'], ['doc', 'Documento'], ['detalle', 'Detalle'], ['bodega', 'Bodega'], ['lote', 'Lote'], ['ent', 'Entra'], ['sal', 'Sale'], ['por', 'Quién']], M);
+    } catch (e) { d.firstChild.innerHTML = '<div class="aviso mal">' + esc(e.message) + '</div>'; }
+  }
+  window.farmKardex = verKardex;
 
   /* ---------- Alertas ---------- */
   async function alertas(forzar) { if (!F.al || forzar) F.al = await rpc('farm_alertas'); cargaTxt(); return F.al; }
