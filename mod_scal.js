@@ -73,6 +73,7 @@
     try { const r = await sb.from('q_servicios').select('*').order('orden'); S.srv = (r && r.data) || []; } catch (e) { S.srv = []; }
     try { const r = await sb.rpc('q_srv_resumen'); S.srvR = (r && !r.error && r.data) || null; } catch (e) { S.srvR = null; }
     try { const r = await sb.from('q_documentos').select('*').order('orden'); S.doc = (r && !r.error && r.data) || []; } catch (e) { S.doc = []; } /* v301 · cajón ② */
+    try { const r = await sb.from('q_auditorias_hc').select('id,creado,anio,tamano,universo,estado,pct_global').order('creado', { ascending: false }).limit(5); S.aud = (r && !r.error && r.data) || []; } catch (e) { S.aud = []; } /* v308 · auditoría de HC */
     S.listo = true;
   }
 
@@ -664,7 +665,7 @@
   function docRes() { const L = S.doc || [], K = L.map(docSem); return { n: L.length, ok: K.filter(k => k.ok).length, rojo: K.filter(k => k.k === 'rojo').length, amar: K.filter(k => k.k === 'amar').length, p: L.length ? Math.round(K.filter(k => k.ok).length * 100 / L.length) : null }; }
   function estRes() { const P = EST7.map(g => ({ g, p: pct(grupo(g)), n: grupo(g).length, nc: grupo(g).filter(c => c.estado === 'NO CUMPLE').length })), v = P.filter(x => x.p != null); return { P, p: v.length ? Math.round(v.reduce((s, x) => s + x.p, 0) / v.length) : null }; }
   function mejoraItems() {
-    const C = S.crit.filter(c => c.tipo === 'ESTANDAR' && (c.estado === 'NO CUMPLE' || c.estado === 'PARCIAL')).map(c => ({ tipo: 'crit', c, t: c.id + ' · ' + c.criterio, sub: c.grupo + ' · ' + c.estado.toLowerCase(), resp: c.responsable, f: c.fecha_limite }));
+    const C = S.crit.filter(c => c.tipo === 'ESTANDAR' && (c.estado === 'NO CUMPLE' || c.estado === 'PARCIAL') && !S.tar.some(t => t.estado !== 'CUMPLIDA' && (t.ref === 'PM-' + c.id || t.ref === c.id))).map(c => ({ tipo: 'crit', c, t: c.id + ' · ' + c.criterio, sub: c.grupo + ' · ' + c.estado.toLowerCase(), resp: c.responsable, f: c.fecha_limite }));
     const T = S.tar.filter(t => t.estado !== 'CUMPLIDA').map(t => ({ tipo: 'tar', x: t, t: t.titulo, sub: (t.eje || 'Tarea') + (t.origen ? ' · ' + t.origen : ''), resp: t.responsable, f: t.fecha_limite }));
     return C.concat(T).map(i => Object.assign(i, { k: i.f && i.f < hoyISO() ? 'rojo' : i.resp && i.f ? 'verde' : 'amar' })).sort((a, b) => ({ rojo: 0, amar: 1, verde: 2 })[a.k] - ({ rojo: 0, amar: 1, verde: 2 })[b.k] || (a.f || '9999').localeCompare(b.f || '9999'));
   }
@@ -858,18 +859,66 @@
     const ce = { CUMPLE: 'verde', PARCIAL: 'amar', 'NO CUMPLE': 'rojo' };
     return EST7.map(g => { const L = grupo(g), P = L.filter(c => c.estado !== 'CUMPLE' && c.estado !== 'NO APLICA'), todos = HA_ABIERTO.has('est:' + g + ':todos');
       return haNodo('est:' + g, 2, ICO[g] || '📌', g, (L.length ? L.length + ' criterios' : 'por construir · sin criterios cargados') + (L.filter(c => c.estado === 'NO CUMPLE').length ? ' · ' + L.filter(c => c.estado === 'NO CUMPLE').length + ' no cumplen' : ''), pct(L) == null ? 0 : pct(L), P.length, () =>
-        (todos ? L : P).map(c => haTarea(c.estado === 'CUMPLE' || c.estado === 'NO APLICA' ? 1 : c.estado === 'PARCIAL' ? .5 : 0, '<b>' + esc(c.id) + '</b> · ' + esc(c.criterio) + haEv(c.id),
+        haAudHC(g) + (g === 'Dotación' && window.eqBotonCalidad ? window.eqBotonCalidad() : '') /* v307 · equipos biomédicos */ + (todos ? L : P).map(c => haTarea(c.estado === 'CUMPLE' || c.estado === 'NO APLICA' ? 1 : c.estado === 'PARCIAL' ? .5 : 0, '<b>' + esc(c.id) + '</b> · ' + esc(c.criterio) + haEv(c.id),
           [c.estado.toLowerCase(), c.responsable ? '👤 ' + esc(c.responsable) : '', c.fecha_limite ? '📅 ' + fmt(c.fecha_limite) : '', c.nota ? esc(c.nota) : ''].filter(Boolean).join(' · '),
           (puede() ? ['CUMPLE', 'PARCIAL', 'NO CUMPLE', 'NO APLICA'].map(e => '<button class="es' + (c.estado === e ? ' on ' + (ce[e] || 'gris') : '') + '" data-haa="crit" data-hax="' + esc(c.id) + '" data-hae="' + e + '">' + e.toLowerCase() + '</button>').join('') + haSub(c.id) : '') + haB('critg', g, '✏️ Responsable y fecha'))).join('') +
         (L.length > P.length ? '<p class="ha-ac">' + haB('esttodos', g, todos ? 'Ver solo los pendientes' : 'Ver también los que ya cumplen (' + (L.length - P.length) + ')') + '</p>' : '') || '<p class="ha-vac">Sin criterios cargados.</p>');
     }).join('');
   }
-  function haMejora() {
-    const M = mejRes(), N = 60;
+  function haMejoraLista(LL) { /* v308 · antes era haMejora(); ahora pinta solo la lista que le pasen */
+    const M = { L: LL || mejRes().L }, N = 60;
     return '<div class="ha-ac" style="margin:4px 0 6px">' + haB('mejtodo', '', '🖨️ Ver e imprimir el plan de mejora') + '</div>' +
       M.L.slice(0, N).map(i => haTarea(i.k === 'verde' ? .5 : 0, '<b>' + esc(i.t) + '</b>' + (i.tipo === 'tar' ? haEv('TAR' + i.x.id) : ''), esc(i.sub) + ' · 👤 ' + (i.resp ? esc(i.resp) : 'sin responsable') + ' · 📅 ' + (i.f ? fmt(i.f) + (i.k === 'rojo' ? ' (vencido)' : '') : 'sin fecha'),
         i.tipo === 'crit' ? haB('critg', i.c.grupo, '🏛 Ir al criterio') : (puede() ? haB('tarok', i.x.id, '✓ Marcar resuelta', true) + '<label>📷 Evidencia y resuelta<input type="file" data-hatar="' + i.x.id + '" accept="image/*,application/pdf" capture="environment" hidden></label>' : ''))).join('') +
       (M.L.length > N ? '<p class="ha-vac">… y ' + (M.L.length - N) + ' más. ' + haB('mejtodo', '', 'Ver todos') + '</p>' : '') || '<p class="ha-vac">Nada pendiente. 🎉</p>';
+  }
+  /* ---------- v308 · 🔎 auditoría de HC (renglón dentro de «Historia clínica y registros») y 🛠 plan de mejora automático ----------
+     haAudHC: renglón que abre mod_audhc.js (muestra, lista de chequeo, informe). planGenerar: llama ami360.q_plan_generar(), que crea
+     una acción PM-<criterio> por cada criterio en NO CUMPLE o PARCIAL sin tarea abierta y cierra las de criterios que ya cumplen.
+     haMejora: las acciones del plan agrupadas por estándar con avance; lo demás (tareas y puntos sin acción) sigue en «Otras tareas». */
+  function haAudHC(g) {
+    if (g !== 'Historia clínica y registros') return '';
+    const L = (window.audhcUltimas && window.audhcUltimas.length ? window.audhcUltimas : S.aud) || [], u = L[0];
+    const v = !u ? 0 : u.estado === 'APROBADA' && (u.pct_global || 0) >= 90 ? 1 : .5;
+    return haTarea(v, '<b>🔎 Auditoría de historias clínicas</b>', u ? 'Última: N.º ' + u.id + ' · ' + u.anio + ' · ' + (u.tamano || 0) + ' historias · ' + (u.pct_global == null ? '—' : String(u.pct_global).replace('.', ',') + ' %') + ' · ' + String(u.estado || '').toLowerCase() : 'Todavía no se ha hecho: muestra aleatoria, lista de chequeo e informe.',
+      haB('audhc', '', '🔎 Abrir auditorías', true) + (u ? haB('audhcver', u.id, '📄 Ver la N.º ' + u.id) : ''));
+  }
+  async function planGenerar(b) {
+    if (!puede()) return toast('Solo gerencia y calidad.');
+    if (b) b.disabled = true;
+    const { data, error } = await sb.rpc('q_plan_generar', { p_por: YO.nombre });
+    if (b) b.disabled = false; if (error) return toast('No se pudo generar: ' + error.message);
+    toast('✓ Plan de mejora al día: ' + (data.creadas || 0) + ' acciones nuevas' + (data.cerradas ? ', ' + data.cerradas + ' cerradas porque el criterio ya cumple' : '') + ' · ' + (data.abiertas || 0) + ' abiertas', 6000);
+    HA_ABIERTO.add('mej'); try { await cargar(); } catch (e) {} haPintar();
+  }
+  const esPM = t => /^PM-/.test(t.ref || '') || t.origen === 'Plan de mejora';
+  const ordEje = e => { const i = EST7.indexOf(e); return i < 0 ? 50 : i; };
+  function pmEjes() {
+    const PM = S.tar.filter(esPM), E = [...new Set(PM.map(t => t.eje || 'Sin estándar'))].sort((a, b) => ordEje(a) - ordEje(b) || a.localeCompare(b));
+    return { PM, E: E.map(e => { const L = PM.filter(t => (t.eje || 'Sin estándar') === e).sort((a, b) => (a.estado === 'CUMPLIDA') - (b.estado === 'CUMPLIDA') || (a.fecha_limite || '9999').localeCompare(b.fecha_limite || '9999'));
+      const ok = L.filter(t => t.estado === 'CUMPLIDA').length; return { e, L, ok, ab: L.filter(t => t.estado !== 'CUMPLIDA'), venc: L.filter(t => t.estado !== 'CUMPLIDA' && t.fecha_limite && t.fecha_limite < hoyISO()).length, p: L.length ? Math.round(ok * 100 / L.length) : 0 }; }) };
+  }
+  function haMejora() {
+    const P = pmEjes(), ok = P.PM.filter(t => t.estado === 'CUMPLIDA').length, otros = mejRes().L.filter(i => !(i.tipo === 'tar' && esPM(i.x)));
+    return '<div class="ha-ac" style="margin:4px 0 6px">' + (puede() ? haB('plangen', '', '🔄 Generar / actualizar plan de mejora', true) : '') + haB('pmimp', '', '🖨️ Imprimir el plan (tabla)') + '</div>' +
+      (P.PM.length ? '<p class="ha-vac">' + P.PM.length + ' acciones del plan · ' + ok + ' hechas · avance ' + Math.round(ok * 100 / P.PM.length) + ' %</p>' : '<p class="ha-vac">Todavía no hay acciones del plan. Toque «Generar / actualizar plan de mejora».</p>') +
+      P.E.map(x => haNodo('mej:' + x.e, 2, ICO[x.e] || '📌', x.e, x.ok + ' de ' + x.L.length + ' hechas' + (x.venc ? ' · ' + x.venc + ' vencidas' : ''), x.p, x.ab.length, () =>
+        x.ab.slice(0, 80).map(t => tpTarea(t, false)).join('') + (x.ab.length > 80 ? '<p class="ha-vac">… y ' + (x.ab.length - 80) + ' más.</p>' : '') + (x.ok ? '<p class="ha-vac">✅ ' + x.ok + ' ya hecha' + (x.ok === 1 ? '' : 's') + '.</p>' : ''))).join('') +
+      (otros.length ? haNodo('mej:__otros', 2, '🧩', 'Otras tareas y puntos abiertos', otros.length + ' fuera del plan automático', 0, otros.length, () => haMejoraLista(otros)) : '');
+  }
+  function pmImprimir() {
+    const P = pmEjes(), w = window.open('', '_blank'); if (!w) return toast('Permita las ventanas emergentes.');
+    const crit = id => S.crit.find(c => 'PM-' + c.id === id);
+    let n = 0;
+    w.document.write('<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Plan de mejora</title><style>@page{size:letter landscape;margin:12mm}body{font-family:Arial;color:#18322c;font-size:11px}.mem{display:flex;align-items:center;gap:10px;border-bottom:3px solid #0f6f5c;padding-bottom:5px}.mem img{height:46px}.mem b{font-size:14px;color:#0f6f5c;flex:1}.mem span{font-size:9.5px;letter-spacing:.12em;border:1px solid #0f6f5c;border-radius:4px;padding:2px 6px;color:#0f6f5c}' +
+      'h1{font-size:16px;color:#0f6f5c;margin:8px 0 2px}h2{font-size:12.5px;margin:12px 0 3px;color:#0f6f5c}table{border-collapse:collapse;width:100%}td,th{border:1px solid #bbb;padding:3px 5px;text-align:left;vertical-align:top;font-size:10.5px}th{background:#eef6f3}.ok{color:#13a37f;font-weight:700}.ve{color:#d64545;font-weight:700}</style></head><body>' +
+      '<div class="mem"><img src="' + new URL('logo_ami.png', location.href).href + '" alt="" onerror="this.style.display=\'none\'"><b>' + esc(S.cfg.institucion) + ' · Sistema de Gestión de Calidad</b><span>USO INSTITUCIONAL</span></div>' +
+      '<h1>Plan de mejora</h1><p>Corte: ' + fmt(hoyISO()) + ' · ' + P.PM.length + ' acciones · ' + P.PM.filter(t => t.estado === 'CUMPLIDA').length + ' hechas. Generado a partir de los criterios en «no cumple» o «parcial» de la autoevaluación (Res. 3100 de 2019).</p>' +
+      P.E.map(x => '<h2>' + esc(x.e) + ' · ' + x.ok + ' de ' + x.L.length + ' hechas (' + x.p + ' %)</h2><table><tr><th>#</th><th style="width:30%">Hallazgo</th><th style="width:26%">Acción de mejora</th><th>Responsable</th><th>Fecha límite</th><th>Estado</th><th>Evidencia</th></tr>' +
+        x.L.map(t => { const c = crit(t.ref), ev = S.ev.filter(v => v.ref === 'TAR' + t.id).map(v => v.nombre).concat(t.evidencia ? [t.evidencia] : []), venc = t.estado !== 'CUMPLIDA' && t.fecha_limite && t.fecha_limite < hoyISO();
+          return '<tr><td>' + (++n) + '</td><td>' + esc(c ? c.id + ' (' + String(c.estado).toLowerCase() + '): ' + c.criterio : (t.detalle || t.titulo)) + '</td><td>' + esc(t.titulo) + '</td><td>' + esc(t.responsable || '') + '</td><td' + (venc ? ' class="ve"' : '') + '>' + fmt(t.fecha_limite) + (venc ? ' (vencida)' : '') + '</td><td' + (t.estado === 'CUMPLIDA' ? ' class="ok"' : '') + '>' + esc(String(t.estado || 'PENDIENTE').toLowerCase()) + '</td><td>' + esc(ev.join(' · ')) + '</td></tr>'; }).join('') + '</table>').join('') +
+      '<script>onload=()=>setTimeout(()=>print(),500)<\/script></body></html>');
+    w.document.close();
   }
   function haPamec() {
     if (!S.pam.length) return '<p class="ha-vac">Por construir: todavía no hay pasos del PAMEC cargados.</p>';
@@ -922,6 +971,10 @@
       if (a === 'critg') return desde(() => criterios(x));
       if (a === 'esttodos') { const k = 'est:' + x + ':todos'; HA_ABIERTO.has(k) ? HA_ABIERTO.delete(k) : HA_ABIERTO.add(k); return haPintar(); }
       if (a === 'mejtodo') return desde(planMejora);
+      if (a === 'audhc') return window.audhcAbrir ? window.audhcAbrir() : toast('Recargue la página para ver la auditoría.'); /* v308 */
+      if (a === 'audhcver') return window.audhcVer ? window.audhcVer(+x) : toast('Recargue la página para ver la auditoría.');
+      if (a === 'plangen') return planGenerar(b);
+      if (a === 'pmimp') return pmImprimir();
       if (a === 'tarok') return haTareaOk(x, null);
       if (a === 'pam') return desde(pamec);
       if (a === 'com') return desde(comites);
