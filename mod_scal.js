@@ -140,6 +140,7 @@
   /* ---------- pantalla principal ---------- */
   function pintar() {
     const s = $('t-scal'); s.classList.add('sq'); const yy = window.scrollY;
+    if (INICIO_SIMPLE && !VISTA_VIEJA) { simCss(); s.innerHTML = '<h2 class="sim-tit">🏅 Calidad · ' + esc(S.cfg.institucion) + '</h2><div data-scsim="1"></div>'; simPintarTodo(); if (yy) window.scrollTo(0, yy); return; } /* v306 · solo las 2 listas; lo de abajo queda oculto */
     if (!VISTA_VIEJA && !document.querySelector('style.ha-css')) document.head.insertAdjacentHTML('beforeend', '<style class="ha-css">' + HA_CSS + '</style>');
     const G = global(), v = S.cfg.habilita_vence, dv = v ? dias(v) : null, T = tiles(), M = mision();
     const lun = lunes(), avances = S.crit.filter(c => c.revisado_en && String(c.revisado_en).slice(0, 10) >= lun && !/Claude/.test(c.revisado_por || '')).length + S.tar.filter(t => t.hecha_en && String(t.hecha_en).slice(0, 10) >= lun).length + S.actas.filter(a => a.fecha >= lun).length;
@@ -698,7 +699,8 @@
   function visita() {
     if (VISTA_VIEJA) return visitaVieja();
     DESDE = false; if (!$('tpModal').classList.contains('oculto')) tpCerrar();
-    const c = $('haCaja'); if (c) setTimeout(() => c.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+    if (INICIO_SIMPLE && !HA_ABIERTO.has('__pend')) { HA_ABIERTO.add('__pend'); haPintar(); }
+    const c = haCajaVis(); if (c) setTimeout(() => c.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
   }
   function visitaVieja() {
     DESDE = false; const V = cincoViejo();
@@ -785,6 +787,7 @@
      van las tareas con su botón, que usa los cajones de antes (subir evidencia, historias, certificado, criterios, actas, PAMEC…).
      La vista de los 5 cuadros NO se borró: queda detrás de VISTA_VIEJA (visitaHTML, visitaVieja, cincoViejo, cuadroV, abrirCajon). */
   const VISTA_VIEJA = false;
+  const INICIO_SIMPLE = true; /* v306 · Calidad sencilla: solo «Pendientes de Calidad» y «Tareas programadas» (false = vuelve la pantalla de v304) */
   const semH = p => p == null ? 'gris' : p >= 90 ? 'verde' : p >= 60 ? 'amar' : 'rojo';
   const HA_ABIERTO = new Set(); let HA_MAS = false;
   const HA_CSS = `.ha{background:#fff;border:2px solid #0f6f5c33;border-radius:20px;padding:12px 12px 8px;margin-bottom:12px}
@@ -817,10 +820,10 @@
     return { C, g: Math.round(C.reduce((s, x) => s + (x.p || 0), 0) / C.length), pend: C.reduce((s, x) => s + (x.pend || 0), 0) };
   }
   /* renglón desplegable: id único, nivel 1 o 2, y una función que arma lo de abajo solo si está abierto */
-  function haNodo(id, nivel, ico, t, sub, p, pend, hijos) {
+  function haNodo(id, nivel, ico, t, sub, p, pend, hijos, sinP) { /* v306 · sinP: no muestra el % (tareas programadas) */
     const ab = HA_ABIERTO.has(id);
     return '<div class="ha-n ha-l' + nivel + '"><button class="ha-h ' + semH(p) + '" data-hat="' + esc(id) + '" aria-expanded="' + ab + '"><span class="ha-fl">▶</span><span class="ha-ic">' + ico + '</span><span class="ha-tx"><b>' + esc(t) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span>' +
-      (pend == null ? '' : '<span class="ha-pe' + (pend ? '' : p ? ' ok' : ' pc') + '">' + (pend ? pend + ' pend.' : p ? '✓ al día' : 'por construir') + '</span>') + '<span class="ha-p">' + (p == null ? '—' : p + '%') + '</span></button>' +
+      (pend == null ? '' : '<span class="ha-pe' + (pend ? '' : p ? ' ok' : ' pc') + '">' + (pend ? pend + ' pend.' : p ? '✓ al día' : 'por construir') + '</span>') + (sinP ? '' : '<span class="ha-p">' + (p == null ? '—' : p + '%') + '</span>') + '</button>' +
       (ab ? '<div class="ha-k">' + (hijos() || '<p class="ha-vac">Nada por aquí todavía.</p>') + '</div>' : '') + '</div>';
   }
   /* tarea del último nivel: estado (✅ 🟡 ⬜), texto, nota y botones */
@@ -897,12 +900,14 @@
       '<div class="ha-tot"><div class="' + semH(V.g) + '"><b>' + V.g + ' %</b><small>total de la visita (promedio de los 7)</small></div><div class="' + (V.pend ? 'rojo' : 'verde') + '"><b>' + V.pend + '</b><small>pendientes por resolver</small></div></div>' +
       '<div id="haLista">' + haArbol() + '</div><p class="muted" style="font-size:12px;margin:8px 4px 2px">Verde: 90 % o más · ámbar: 60 a 89 % · rojo: menos de 60 %. «Por construir» cuenta 0 %.</p></div>';
   }
-  function haPintar() { const c = $('haCaja'); if (!c) return; const y = window.scrollY; c.outerHTML = haHTML(); haEnlazar(); window.scrollTo(0, y); }
-  function haEnlazar() {
-    const c = $('haCaja'); if (!c) return;
-    if ($('haCerrarT')) $('haCerrarT').onclick = () => { HA_ABIERTO.clear(); haPintar(); };
+  function haPintar() { if (INICIO_SIMPLE) { const y = window.scrollY; simPintarTodo(); window.scrollTo(0, y); return; } const c = $('haCaja'); if (!c) return; const y = window.scrollY; c.outerHTML = haHTML(); haEnlazar(); window.scrollTo(0, y); }
+  function haEnlazar(c0) {
+    const c = c0 || $('haCaja'); if (!c) return;
+    const ct = c.querySelector('#haCerrarT'); if (ct) ct.onclick = () => { HA_ABIERTO.clear(); haPintar(); };
     const srv = id => (S.srv || []).find(s => String(s.id) === String(id)), desde = f => { DESDE = true; f(); };
     c.onclick = async ev => {
+      if (ev.target.closest('[data-hacerrar]')) { const r = ev.target.closest('[data-hacerrar]').dataset.hacerrar; [...HA_ABIERTO].forEach(k => { if (k.indexOf(r + ':') === 0 || (r === '__pend' && k.indexOf('__') !== 0)) HA_ABIERTO.delete(k); }); return haPintar(); } /* v306 */
+      if (ev.target.closest('[data-tpnuevo]')) return tpNueva(ev.target.closest('.tp-nueva')); /* v306 */
       const t = ev.target.closest('[data-hat]'); if (t) { const id = t.dataset.hat; HA_ABIERTO.has(id) ? HA_ABIERTO.delete(id) : HA_ABIERTO.add(id); return haPintar(); }
       const ver = ev.target.closest('[data-haver]'); if (ver) { ev.preventDefault(); return verEvid(ver.dataset.haver); }
       const b = ev.target.closest('[data-haa]'); if (!b) return; const a = b.dataset.haa, x = b.dataset.hax;
@@ -935,8 +940,89 @@
     const { error } = await sb.from('q_tareas').update(c).eq('id', id); if (error) return toast('No se guardó: ' + error.message);
     Object.assign(S.tar.find(t => String(t.id) === String(id)) || {}, c); toast('✓ Tarea resuelta'); pintar();
   }
+  /* ---------- v306 · CALIDAD SENCILLA: al abrir Calidad solo se ven 2 renglones desplegables ----------
+     «✅ Pendientes de Calidad» (la misma lista de la visita de habilitación: 7 renglones con % y pendientes) y
+     «🗓️ Tareas programadas» (q_tareas por semana: vencidas, esta semana, próxima semana, después y sin fecha).
+     Se usa en la pantalla «Sistema de calidad» y en el inicio del rol CALIDAD (window.scInicio).
+     Nada se borró: los mosaicos, «Llenar rápido», «Vence en 7 días», «Misión», «Plan del año» y «Más herramientas»
+     siguen en el código; para volver a verlos basta poner INICIO_SIMPLE = false. */
+  const SIM_CSS = `.sim-tit{margin:4px 2px 10px;font-size:20px;color:#0f6f5c}
+.ha.sim{padding:8px 8px 6px}.ha.sim>.ha-n>.ha-h{padding:14px 14px;border-left-width:9px}.ha.sim>.ha-n>.ha-h .ha-tx b{font-size:18px}.ha.sim>.ha-n>.ha-h .ha-ic{font-size:24px}
+.ha .tp-nueva{border:1px dashed #13a37f;border-radius:12px;padding:8px 10px;margin:6px 0;background:#f7fcfa}.ha .tp-nueva summary{cursor:pointer;font-weight:700;color:#0f6f5c;font-size:14px}
+.ha .tp-nueva .tp-f{display:grid;grid-template-columns:1fr 170px 150px auto;gap:6px;margin-top:8px}.ha .tp-nueva input,.ha .tp-nueva select{font:inherit;font-size:14px;padding:7px 8px;border:1px solid #cfe0db;border-radius:9px;min-width:0}
+.ha .tp-nueva button{background:#0f6f5c;color:#fff;border:0;border-radius:9px;padding:7px 12px;font-weight:700;cursor:pointer}
+@media(max-width:700px){.ha .tp-nueva .tp-f{grid-template-columns:1fr 1fr}.ha .tp-nueva .tp-f input[data-tp="titulo"]{grid-column:1/-1}.ha.sim>.ha-n>.ha-h .ha-tx b{font-size:16px}}`;
+  function simCss() {
+    if (!document.querySelector('style.sq-css') && !($('t-scal') && $('t-scal').dataset.css)) { document.head.insertAdjacentHTML('beforeend', '<style class="sq-css">' + CSS + '</style>'); if ($('t-scal')) $('t-scal').dataset.css = '1'; }
+    if (!document.querySelector('style.ha-css')) document.head.insertAdjacentHTML('beforeend', '<style class="ha-css">' + HA_CSS + '</style>');
+    if (!document.querySelector('style.sim-css')) document.head.insertAdjacentHTML('beforeend', '<style class="sim-css">' + SIM_CSS + '</style>');
+  }
+  const tpDia = (f, n) => { const d = new Date(f + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+  const tpFecha = f => { if (!f) return 'sin fecha'; const h = hoyISO(); if (f === h) return 'hoy'; if (f === tpDia(h, 1)) return 'mañana'; return new Date(f + 'T12:00:00').toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric', month: 'short' }); };
+  /* las tareas de q_tareas, agrupadas por semana; pendientes primero y por fecha límite */
+  function tpGrupos() {
+    const hoy = hoyISO(), l = lunes(), p1 = tpDia(l, 7), p2 = tpDia(l, 14), A = S.tar.filter(t => t.estado !== 'CUMPLIDA').slice().sort((a, b) => (a.fecha_limite || '9999').localeCompare(b.fecha_limite || '9999'));
+    const G = [
+      { k: 'venc', ico: '⏰', t: 'Vencidas', p: 0, L: A.filter(t => t.fecha_limite && t.fecha_limite < hoy) },
+      { k: 'sem', ico: '📅', t: 'Esta semana', p: 60, L: A.filter(t => t.fecha_limite && t.fecha_limite >= hoy && t.fecha_limite < p1) },
+      { k: 'prox', ico: '🗓️', t: 'Próxima semana', p: 90, L: A.filter(t => t.fecha_limite && t.fecha_limite >= p1 && t.fecha_limite < p2) },
+      { k: 'desp', ico: '🔭', t: 'Después', p: 90, L: A.filter(t => t.fecha_limite && t.fecha_limite >= p2) },
+      { k: 'sin', ico: '❔', t: 'Sin fecha límite', p: 60, L: A.filter(t => !t.fecha_limite) }];
+    const H = S.tar.filter(t => t.estado === 'CUMPLIDA').slice().sort((a, b) => String(b.hecha_en || '').localeCompare(String(a.hecha_en || ''))).slice(0, 20);
+    return { A, G, H, venc: G[0].L.length, sem: G[1].L.length };
+  }
+  function tpTarea(t, hecha) {
+    const hoy = hoyISO(), venc = !hecha && t.fecha_limite && t.fecha_limite < hoy, dd = venc ? Math.round((new Date(hoy + 'T12:00:00') - new Date(t.fecha_limite + 'T12:00:00')) / 864e5) : 0;
+    const nota = '👤 ' + (t.responsable ? esc(t.responsable) : '<span style="color:#b03a2e">sin responsable</span>') + ' · 📅 ' + (hecha ? 'hecha ' + fmt(String(t.hecha_en || '').slice(0, 10)) : esc(tpFecha(t.fecha_limite)) + (venc ? ' · <b style="color:#b03a2e">vencida hace ' + dd + ' día' + (dd === 1 ? '' : 's') + '</b>' : '')) +
+      ' · ' + esc(String(t.estado || 'PENDIENTE').toLowerCase()) + (t.eje ? ' · ' + esc(t.eje) : '') + (hecha && t.evidencia ? '<br>' + enl(t.evidencia) : '');
+    const bt = hecha || !puede() ? '' : haB('tarok', t.id, '✓ Marcar hecha', true) + '<label>📷 Subir evidencia y hecha<input type="file" data-hatar="' + t.id + '" accept="image/*,application/pdf" capture="environment" hidden></label>';
+    return haTarea(hecha ? 1 : venc ? 0 : .5, '<b>' + esc(t.titulo) + '</b>' + haEv('TAR' + t.id), nota, bt);
+  }
+  function tpNuevaHTML() {
+    if (!puede()) return '';
+    const per = [...new Set((S.per || []).map(p => p.nombre).filter(Boolean))];
+    return '<details class="tp-nueva"><summary>➕ Programar una tarea</summary><div class="tp-f"><input data-tp="titulo" placeholder="¿Qué hay que hacer?" aria-label="Tarea" maxlength="300">' +
+      '<select data-tp="responsable" aria-label="Responsable"><option value="">Responsable…</option>' + per.map(n => '<option>' + esc(n) + '</option>').join('') + '</select>' +
+      '<input type="date" data-tp="fecha" value="' + tpDia(hoyISO(), 7) + '" aria-label="Fecha límite"><button type="button" data-tpnuevo="1">Guardar</button></div></details>';
+  }
+  async function tpNueva(box) {
+    if (!box || !puede()) return; const v = k => (box.querySelector('[data-tp="' + k + '"]') || {}).value || '';
+    const titulo = v('titulo').trim(); if (!titulo) return toast('Escriba qué hay que hacer.');
+    const b = box.querySelector('[data-tpnuevo]'); b.disabled = true;
+    const { data, error } = await sb.from('q_tareas').insert({ titulo, responsable: v('responsable') || null, fecha_limite: v('fecha') || null, eje: 'Calidad', origen: 'Programada en Calidad', por: YO.nombre }).select().single();
+    b.disabled = false; if (error) return toast('No se guardó: ' + error.message);
+    S.tar.push(data); HA_ABIERTO.add('__tar'); toast('✓ Tarea programada'); haPintar();
+  }
+  function tpHTML() {
+    const R = tpGrupos();
+    return haNodo('__tar', 1, '🗓️', 'Tareas programadas', R.A.length ? R.A.length + ' por hacer · ' + (R.venc ? R.venc + ' vencidas · ' : '') + R.sem + ' esta semana' : 'nada por hacer', R.venc ? 0 : R.sem ? 60 : 100, R.A.length, () =>
+      tpNuevaHTML() +
+      R.G.filter(g => g.L.length).map(g => haNodo('__tar:' + g.k, 2, g.ico, g.t, g.L.length + ' tarea' + (g.L.length === 1 ? '' : 's'), g.p, g.L.length, () => g.L.slice(0, 80).map(t => tpTarea(t, false)).join('') + (g.L.length > 80 ? '<p class="ha-vac">… y ' + (g.L.length - 80) + ' más.</p>' : ''), true)).join('') +
+      (R.A.length ? '' : '<p class="ha-vac">No hay tareas pendientes. 🎉</p>') +
+      (R.H.length ? haNodo('__tar:hechas', 2, '✅', 'Hechas hace poco', 'las últimas ' + R.H.length, 100, null, () => R.H.map(t => tpTarea(t, true)).join(''), true) : ''), true);
+  }
+  function simHTML() {
+    const V = siete(), v = S.cfg.habilita_vence;
+    return '<div class="ha sim" id="haCaja" data-ha="1">' +
+      haNodo('__pend', 1, '✅', 'Pendientes de Calidad', 'Visita de habilitación · REPS ' + (S.cfg.codigo_reps || '1704202639') + (v ? ' · habilitación hasta el ' + fmt(v) : ''), V.g, V.pend, () =>
+        haArbol() + '<div class="ha-ac" style="justify-content:space-between;align-items:center;margin:6px 2px 2px"><span class="muted" style="font-size:12px">Verde: 90 % o más · ámbar: 60 a 89 % · rojo: menos de 60 %. «Por construir» cuenta 0 %.</span><button type="button" data-hacerrar="__pend" class="es">Cerrar todo</button></div>') +
+      tpHTML() + '</div>';
+  }
+  /* repinta las 2 listas donde estén (pantalla de calidad e inicio de Erika); se quedan desplegadas donde iban */
+  function simPintarTodo() { document.querySelectorAll('[data-scsim]').forEach(h => { h.innerHTML = simHTML(); haEnlazar(h.querySelector('.ha')); }); }
+  function haCajaVis() { const L = [...document.querySelectorAll('.ha[data-ha], #haCaja')]; return L.find(x => x.offsetParent !== null) || L[L.length - 1] || null; }
+  if (INICIO_SIMPLE) {
+    HA_ABIERTO.add('__pend');
+    let simT = 0;
+    window.scInicio = async function (host) {
+      if (!host) return; simCss(); host.setAttribute('data-scsim', '1');
+      if (!host.innerHTML.trim()) host.innerHTML = '<p class="muted" style="padding:10px">Cargando los pendientes de calidad…</p>';
+      try { if (!S.listo || Date.now() - simT > 30000) { await cargar(); simT = Date.now(); } if (host.isConnected) { host.innerHTML = simHTML(); haEnlazar(host.querySelector('.ha')); } }
+      catch (e) { host.innerHTML = '<div class="aviso nar">No se pudieron cargar los pendientes de calidad: ' + esc(e.message || e) + '</div>'; }
+    };
+  }
   /* al cerrar cualquier ventanita, la lista se vuelve a pintar con lo último (se queda desplegada donde iba) */
-  (function () { let ob = null; const ini = () => { const m = $('tpModal'); if (!m || ob) return; ob = new MutationObserver(() => { if (m.classList.contains('oculto') && !VISTA_VIEJA && $('haCaja')) haPintar(); }); ob.observe(m, { attributes: true, attributeFilter: ['class'] }); }; if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ini); else ini(); })();
+  (function () { let ob = null; const ini = () => { const m = $('tpModal'); if (!m || ob) return; ob = new MutationObserver(() => { if (m.classList.contains('oculto') && !VISTA_VIEJA && (INICIO_SIMPLE ? document.querySelector('[data-scsim]') : $('haCaja'))) haPintar(); }); ob.observe(m, { attributes: true, attributeFilter: ['class'] }); }; if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ini); else ini(); })();
   /* v292 · tablero del día para el rol CALIDAD (pantalla de inicio): solo calidad, nada de caja ni facturación */
   window.scResumen = async function () { await cargar(); return { G: global(), T: tiles(), M: mision(), W: estaSemana(), pend: colaRapida().length, cfg: S.cfg, V: cinco() }; };
   window.scAbrir = function (k) { const go = () => { try { DESDE = false; if (k === 'rapido') return rapido(true); if (k === 'plan') return plan(); if (k) abrir(k); } catch (e) {} }; if (typeof irA === 'function') irA('scal'); let n = 0; const t = setInterval(() => { n++; if (S.listo || n > 40) { clearInterval(t); go(); } }, 250); };
