@@ -6,7 +6,9 @@
      · TAT (Tatamá): todavía no se usa.
    No aplica a: ING, Mercado Libre y página (se siguen haciendo a mano), convenios, anuladas y facturas en cero.
    Va por la Edge Function «afacturar» (Afacturar → DIAN). Una venta con CUFE queda bloqueada: no se factura dos veces.
-   Para probar sin gastar: localStorage.fe_amb = 'pruebas' (ambiente SETT de la DIAN, no vale como factura). */
+   Para probar sin gastar: localStorage.fe_amb = 'pruebas' (ambiente SETT de la DIAN, no vale como factura).
+   v302 (23 dic): sus funciones globales se llaman dianBoton/dianAbrir. Antes se llamaban feBoton/feAbrir y pisaban las de mod_facenvio.js
+   (Facturar / Cotización de lo que manda el médico), por eso recepción dejó de ver esos botones. */
 (function () {
   const AMB = () => (localStorage.getItem('fe_amb') === 'pruebas' ? 'pruebas' : 'produccion');
   const no = f => f.estado && f.estado !== 'EMITIDA' ? 'anulada' : ['MERCADO_LIBRE', 'PAGINA'].includes(f.tipo) ? 'manual' : f.doc === 'ING' ? 'ing' : f.entidad_id ? 'convenio' : !(Number(f.total) > 0) ? 'cero' : '';
@@ -15,16 +17,16 @@
   window.fePrefijo = f => (no(f) ? null : pre(f));
 
   /* Botón o insignia dentro de una tarjeta de factura */
-  window.feBoton = function (f, el) {
+  window.dianBoton = function (f, el) {
     if (!el) return; const p = window.fePrefijo(f);
     if (f.fe_cufe) { el.innerHTML = '<span class="est COPIADA" title="CUFE ' + esc(f.fe_cufe) + '">⚡ ' + esc(f.fe_numero) + ' · aceptada DIAN</span>' + (f.fe_pdf ? ' <a class="btn sec peq" href="' + esc(f.fe_pdf) + '" target="_blank" rel="noopener">📄 Ver PDF</a>' : ''); return; }
     if (!p) { el.innerHTML = f.tipo === 'MERCADO_LIBRE' || f.tipo === 'PAGINA' ? '<span class="muted" style="font-size:12px">Factura electrónica: a mano (ING hasta que reciba)</span>' : ''; return; }
     el.innerHTML = '<button class="btn peq fxB">⚡ Factura electrónica → ' + p + '</button>' + (AMB() === 'pruebas' ? ' <span class="fxP">PRUEBAS</span>' : '');
-    el.querySelector('button').onclick = () => window.feAbrir(f, () => window.feBoton(f, el));
+    el.querySelector('button').onclick = () => window.dianAbrir(f, () => window.dianBoton(f, el));
   };
 
   /* Ventana: muestra a qué prefijo va, confirma, envía y muestra el resultado */
-  window.feAbrir = async function (f, listo) {
+  window.dianAbrir = async function (f, listo) {
     const amb = AMB(), D = document.createElement('div'); D.className = 'fxO'; D.innerHTML = '<div class="card fxV" role="dialog" aria-label="Factura electrónica"><div id="fxC"><p class="muted">Revisando la venta…</p></div></div>'; document.body.appendChild(D);
     const cerrar = () => { D.remove(); listo && listo(); }, C = () => D.querySelector('#fxC');
     D.onclick = e => { if (e.target === D && !D._env) cerrar(); };
@@ -60,7 +62,7 @@
   /* Al terminar una factura en cualquier cuadro (todas imprimen con facImprimir), ofrecer la electrónica */
   const enganchar = () => {
     const o = window.facImprimir; if (!o || o.__fe) return false;
-    const n = function (f, w, tira) { const r = o.apply(this, arguments); try { if (f && f.id && !f.fe_cufe && window.fePrefijo(f) && f.creado && Date.now() - new Date(f.creado).getTime() < 120000) setTimeout(() => window.feAbrir(f), 900); } catch (e) {} return r; };
+    const n = function (f, w, tira) { const r = o.apply(this, arguments); try { if (f && f.id && !f.fe_cufe && window.fePrefijo(f) && f.creado && Date.now() - new Date(f.creado).getTime() < 120000) setTimeout(() => window.dianAbrir(f), 900); } catch (e) {} return r; };
     n.__fe = 1; window.facImprimir = n; return true;
   };
   if (!enganchar()) { const t = setInterval(() => { if (enganchar()) clearInterval(t); }, 500); setTimeout(() => clearInterval(t), 20000); }
