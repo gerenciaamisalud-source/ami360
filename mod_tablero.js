@@ -91,7 +91,7 @@
   window.tbMini = async function () {
     const box = $('iUrgente'); if (!box) return; if (!ger()) { box.innerHTML = ''; return; }
     estilos();
-    try { const d = await datos(); box.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin:4px 0 8px"><h3 style="margin:0;color:var(--v)">🚦 Lo urgente de hoy</h3><button class="btn sec peq" onclick="irA(\'tablero\')">Ver tablero completo</button></div>' + htmlTarjetas(d); enlazar(box); }
+    try { const d = await datos(); box.innerHTML = (window.scVisita ? '<button id="tbVisita" style="width:100%;border:0;border-radius:18px;padding:16px 18px;margin:4px 0 12px;background:linear-gradient(135deg,#0d5e74,#13a37f);color:#fff;text-align:left;cursor:pointer;font:inherit;display:flex;gap:14px;align-items:center"><span style="font-size:34px">🧾</span><span><b style="font-size:19px">Visita de habilitación</b><br><small style="opacity:.92;font-size:13px">Los 5 cuadros que revisa el verificador: servicios, papeles, estándares, plan de mejora y PAMEC</small></span></button>' : '') + '<div style="display:flex;justify-content:space-between;align-items:center;margin:4px 0 8px"><h3 style="margin:0;color:var(--v)">🚦 Lo urgente de hoy</h3><button class="btn sec peq" onclick="irA(\'tablero\')">Ver tablero completo</button></div>' + htmlTarjetas(d); enlazar(box); if ($('tbVisita')) $('tbVisita').onclick = () => window.scVisita(); }
     catch (e) { box.innerHTML = ''; }
   };
 

@@ -1,4 +1,4 @@
-/* AMI SALUD 360 Nube · SISTEMA DE CALIDAD EN CUADRITOS (v290 · 22 dic 2026; v292: ⚡ Llenar rápido, 🗓️ Plan del año y «lo que vence en 7 días»)
+/* AMI SALUD 360 Nube · SISTEMA DE CALIDAD EN CUADRITOS (v290 · 22 dic 2026; v292: ⚡ Llenar rápido, 🗓️ Plan del año y «lo que vence en 7 días»; v301: 🧾 Visita de habilitación en 5 cuadros y ② Papeles de la empresa)
    Un cuadrito por cada estándar de habilitación (Res. 3100 de 2019) y por cada programa: seguridad del paciente, PAMEC,
    comités, indicadores (Res. 256), PQRS, encuestas, residuos, mantenimiento, talento humano, vencimientos, reportes y rondas.
    Cada cuadrito abre su lista de chequeo con responsable, fecha, estado y evidencia (foto o PDF desde el celular).
@@ -43,6 +43,15 @@
 .sqm .pl-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}.sqm .pl-m{border:1px solid #e3ecea;border-radius:14px;padding:8px 10px;background:#fff}.sqm .pl-m h3{margin:0 0 6px;font-size:15px;color:#0f6f5c}.sqm .pl-m h3 small{color:#8a9a96;font-weight:400}.sqm .pl-e{display:flex;gap:8px;align-items:flex-start;padding:4px 6px;border-left:4px solid var(--c);margin:3px 0;border-radius:0;font-size:12.5px;cursor:pointer;background:#fafcfb}.sqm .pl-e b{min-width:20px;color:#18322c}.sqm .pl-e.pas{opacity:.55}
 .sq .sq-ruta{background:#fff;border:1px solid #e3ecea;border-radius:18px;padding:10px 14px;margin-bottom:12px}.sq .sq-ruta h3{margin:0 0 8px;font-size:15px;color:#18322c}.sq .sq-rg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.sq .sq-rg button{border:1px solid #d8e6e2;border-radius:14px;background:#f7faf9;padding:9px 10px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:3px}.sq .sq-rg button.on{border:2px solid #0f6f5c;background:#effaf6}.sq .sq-rg button.off{opacity:.6}.sq .sq-rg b{font-size:14px;color:#18322c}.sq .sq-rg small{font-size:11.5px;color:#5b6f6a}.sq .sq-rg em{font-style:normal;font-size:11px;color:#fff;border-radius:10px;padding:2px 8px;align-self:flex-start}
 .sqm .sv-g{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}.sqm .sv-m{border:1px solid #e3ecea;border-top:4px solid var(--c);border-radius:12px;padding:8px;text-align:center;background:#fff}.sqm .sv-m b{display:block;font-size:22px;color:var(--c)}.sqm .sv-m small{font-size:11.5px;color:#5b6f6a}
+.sq .vi-box{background:#fff;border:2px solid #0f6f5c33;border-radius:20px;padding:12px 14px;margin-bottom:12px}.sq .vi-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.sq .vi-h h3{margin:0 0 4px;font-size:19px;color:#0f6f5c}
+.vi-g{display:grid;grid-template-columns:1fr;gap:8px}.vi-c{width:100%;display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #e3ecea;border-left:8px solid var(--c);border-radius:16px;padding:14px;text-align:left;cursor:pointer;font:inherit;color:#18322c}.vi-c:hover,.vi-c:focus{box-shadow:0 6px 18px #0002;outline:none}
+.vi-c .vi-n{font-size:28px;line-height:1;min-width:34px;text-align:center}.vi-c .vi-t{flex:1;display:flex;flex-direction:column;gap:2px}.vi-c .vi-t b{font-size:18px}.vi-c .vi-t small{font-size:13px;color:#5b6f6a}.vi-c .vi-p{font-size:26px;font-weight:800;color:var(--c);min-width:70px;text-align:right}
+.vi-c.verde,.vi-tot.verde{--c:#13a37f}.vi-c.amar,.vi-tot.amar{--c:#e3a21a}.vi-c.rojo,.vi-tot.rojo{--c:#d64545}.vi-c.gris,.vi-tot.gris{--c:#b8c6c2}
+.vi-tot{display:flex;align-items:center;gap:14px;border-radius:16px;background:var(--c);color:#fff;padding:12px 16px;margin-bottom:10px}.vi-tot b{font-size:38px}.vi-tot span{font-size:16px;font-weight:600}.vi-tot small{font-weight:400;opacity:.9}
+.sqm .dc-g{margin:14px 0 4px;font-size:14px;text-transform:uppercase;letter-spacing:.04em;color:#0f6f5c}.sqm .dc-r{border:1px solid #e3ecea;border-left:6px solid var(--c);border-radius:12px;padding:10px 12px;margin:6px 0;background:#fff}
+.sqm .dc-l{display:flex;align-items:center;gap:10px}.sqm .dc-s{width:16px;height:16px;border-radius:50%;background:var(--c);flex:0 0 16px}.sqm .dc-n{flex:1;display:flex;flex-direction:column;gap:3px}.sqm .dc-n b{font-size:16px;color:#18322c}.sqm .dc-n small{font-size:13px;color:#5b6f6a}
+.sqm .dc-ab{font-size:16px;font-weight:700;padding:10px 18px;border-radius:12px;white-space:nowrap}.sqm .dc-falta{font-weight:700;color:#d64545;font-size:15px;padding:0 6px}.sqm .dc-nota{font-size:12.5px;color:#4a5f5a;margin:6px 0 0 26px}.sqm .dc-ed{margin:6px 0 0 26px}.sqm .dc-ed summary{font-size:12px;color:#5b6f6a;cursor:pointer}
+@media(max-width:700px){.vi-c .vi-t b{font-size:17px}.vi-c .vi-p{font-size:22px;min-width:56px}.sqm .dc-n b{font-size:15px}.sqm .sv-g{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 @media(max-width:700px){.sq .sq-rg{grid-template-columns:1fr 1fr}.sqm .sv-g{grid-template-columns:repeat(3,minmax(0,1fr))}.sq .sq-go button{min-width:100%}.sq .sq-hero{grid-template-columns:auto 1fr}.sq .sq-cd{grid-column:1/-1}.sq .sq-g{grid-template-columns:repeat(2,minmax(0,1fr))}.sqm .sq-row{grid-template-columns:1fr 1fr}}`;
 
   async function cargar() {
@@ -63,6 +72,8 @@
     try { OBC = S.obc; } catch (e) {}
     try { const r = await sb.from('q_servicios').select('*').order('orden'); S.srv = (r && r.data) || []; } catch (e) { S.srv = []; }
     try { const r = await sb.rpc('q_srv_resumen'); S.srvR = (r && !r.error && r.data) || null; } catch (e) { S.srvR = null; }
+    try { const r = await sb.from('q_documentos').select('*').order('orden'); S.doc = (r && !r.error && r.data) || []; } catch (e) { S.doc = []; } /* v301 · cajón ② */
+    S.listo = true;
   }
 
   /* ---------- cálculos ---------- */
@@ -113,7 +124,8 @@
     const rp = S.ob.map(repEstado).filter(r => r.est !== 'info'), rep = rp.length ? rp.filter(r => r.est === 'ok' || r.est === 'pronto').length * 100 / rp.length : 0;
     const ind = (S.cfg.indicadores || []), im = ind.length ? ind.filter(i => S.med.some(m => m.indicador === i.ID) || i.ID === 'I3').length * 100 / ind.length : 0;
     const sv = S.srv && S.srv.length ? srvRes().p : null;
-    return { total: Math.round((hab || 0) * (sv == null ? .4 : .3) + (sv || 0) * (sv == null ? 0 : .1) + (prog || 0) * .2 + pa * .1 + com * .1 + rep * .1 + im * .1), hab, prog, srv: sv };
+    const V = cinco(); /* v301 · el puntaje es el promedio de los 5 cuadros de la visita */
+    return { total: V.g == null ? Math.round((hab || 0) * (sv == null ? .4 : .3) + (sv || 0) * (sv == null ? 0 : .1) + (prog || 0) * .2 + pa * .1 + com * .1 + rep * .1 + im * .1) : V.g, hab, prog, srv: sv, V };
   }
   function mision() {
     const M = [];
@@ -135,20 +147,23 @@
       '<div><h2>🏅 Sistema de calidad · ' + esc(S.cfg.institucion) + '</h2><p>Habilitación ' + (G.hab == null ? '—' : G.hab + '%') + ' · programas ' + (G.prog == null ? '—' : G.prog + '%') + '. Toque un cuadrito para llenarlo: estado, responsable, fecha y la foto o PDF de la evidencia.</p>' +
       '<div class="sq-btns"><button id="sqCarpeta">📂 Carpeta de visita (PDF)</button><button id="sqActa">📝 Nueva acta</button><button id="sqEnc">⭐ Encuesta por QR</button><button id="sqRon">📱 Rondas QR</button><button id="sqFuentes">📚 Normas</button></div></div>' +
       '<div class="sq-cd">' + (dv == null ? '<small>Ponga la fecha de vencimiento de la habilitación en la configuración</small>' : '<small>Renovar habilitación en</small><b>' + dv + '</b><small>días · ' + fmt(v) + '<br>autoevaluación en el REPS antes de esa fecha</small>') + '</div></div>' +
-      ruta() + (puede() ? '<div class="sq-go"><button id="sqRap" style="background:#0f6f5c">⚡ Llenar rápido<small>Un punto a la vez con botones grandes: ' + colaRapida().length + ' por resolver</small></button><button id="sqPlan" style="background:#2e6fbd">🗓️ Plan del año<small>Reportes, comités y rutina, mes a mes</small></button></div>' : '') + (function () { const W = estaSemana(); return W.length ? '<div class="sq-sem"><h3>📌 Lo que vence en los próximos 7 días</h3>' + W.map(e => '<div data-k="' + esc(e.k) + '" tabindex="0" role="button"><b>' + fmt(e.f).slice(0, 5) + '</b><span>' + e.ico + ' ' + esc(e.t) + '</span></div>').join('') + '</div>' : ''; })() + '<div class="sq-mis"><h3>🎯 Misión de la semana</h3><div style="display:flex;gap:10px;align-items:center;margin-bottom:6px"><div class="sq-bar" style="flex:1"><i style="width:' + Math.min(100, avances * 20) + '%"></i></div><small style="color:#0f6f5c;font-weight:600">' + Math.min(avances, 5) + ' de 5 avances esta semana</small></div>' +
+      visitaHTML() + (puede() ? '<div class="sq-go"><button id="sqRap" style="background:#0f6f5c">⚡ Llenar rápido<small>Un punto a la vez con botones grandes: ' + colaRapida().length + ' por resolver</small></button><button id="sqPlan" style="background:#2e6fbd">🗓️ Plan del año<small>Reportes, comités y rutina, mes a mes</small></button></div>' : '') + (function () { const W = estaSemana(); return W.length ? '<div class="sq-sem"><h3>📌 Lo que vence en los próximos 7 días</h3>' + W.map(e => '<div data-k="' + esc(e.k) + '" tabindex="0" role="button"><b>' + fmt(e.f).slice(0, 5) + '</b><span>' + e.ico + ' ' + esc(e.t) + '</span></div>').join('') + '</div>' : ''; })() + '<div class="sq-mis"><h3>🎯 Misión de la semana</h3><div style="display:flex;gap:10px;align-items:center;margin-bottom:6px"><div class="sq-bar" style="flex:1"><i style="width:' + Math.min(100, avances * 20) + '%"></i></div><small style="color:#0f6f5c;font-weight:600">' + Math.min(avances, 5) + ' de 5 avances esta semana</small></div>' +
       (M.length ? M.map((m, i) => '<div class="sq-mi" data-k="' + esc(m.k) + '" tabindex="0" role="button"><i>' + m.ico + '</i><span>' + esc(m.t) + '</span><small>' + esc(m.sub) + '</small></div>').join('') : '<p class="muted">¡Nada urgente! Revise los cuadritos amarillos.</p>') + '</div>' +
-      '<h3 class="sq-t">Habilitación · Res. 3100 de 2019</h3><div class="sq-g">' + cuad('hab') + '</div>' +
+      '<h3 class="sq-t">Los 7 estándares · Res. 3100 de 2019</h3><div class="sq-g">' + T.filter(t => t.sec === 'hab' && t.k !== 'srv').map(t => '<div class="sq-c ' + sem(t.p) + '" tabindex="0" role="button" data-k="' + esc(t.k) + '"><span class="n">' + t.ico + ' ' + esc(t.n) + '</span><b>' + esc(t.v) + '</b><small>' + esc(t.sub) + '</small></div>').join('') + '</div>' +
       '<h3 class="sq-t">Programas de calidad</h3><div class="sq-g">' + cuad('prog') + '</div>' +
       '<h3 class="sq-t">Reportes, indicadores y usuarios</h3><div class="sq-g">' + cuad('rep') + '</div>' +
       '<p class="muted" style="text-align:center;font-size:12px;margin-top:14px">Verde: 85 % o más · amarillo: 60 a 84 % · rojo: menos de 60 % · gris: sin datos. Un criterio parcial cuenta la mitad.</p>';
     s.querySelectorAll('[data-k]').forEach(el => { const f = () => abrir(el.dataset.k); el.onclick = f; el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); f(); } }; });
-    if ($('sqRap')) $('sqRap').onclick = () => rapido(true); if ($('sqPlan')) $('sqPlan').onclick = () => plan(); s.querySelectorAll('[data-ruta]').forEach(b => b.onclick = () => { if (b.dataset.ruta === '1') servicios(); else toast('Este cajón viene en el siguiente paso.'); }); $('sqCarpeta').onclick = carpeta; $('sqActa').onclick = () => acta(); $('sqEnc').onclick = encuestaQR; $('sqRon').onclick = () => abrir('rondas'); $('sqFuentes').onclick = fuentes;
+    if ($('sqRap')) $('sqRap').onclick = () => { DESDE = false; rapido(true); }; if ($('sqPlan')) $('sqPlan').onclick = () => { DESDE = false; plan(); }; s.querySelectorAll('[data-vi]').forEach(b => b.onclick = () => abrirCajon(b.dataset.vi)); if ($('sqVisita')) $('sqVisita').onclick = visita; $('sqCarpeta').onclick = carpeta; $('sqActa').onclick = () => { DESDE = false; acta(); }; $('sqEnc').onclick = () => { DESDE = false; encuestaQR(); }; $('sqRon').onclick = () => abrir('rondas'); $('sqFuentes').onclick = () => { DESDE = false; fuentes(); };
   }
   function abrir(k) {
+    DESDE = false;
+    if (k === 'visita') return visita();
     if (k.indexOf('crit:') === 0) return criterios(k.slice(5));
     ({ srv: servicios, pamec, comites, reportes, ind: indicadores, enc: encuestaQR, pqrs: () => { tpCerrar && tpCerrar(); irA('calidad'); }, rondas, tareas, liga })[k]();
   }
-  const modal = (html, w) => { tpModal('<div class="sqm">' + html + '</div>', w || 760); };
+  let DESDE = false; /* v301 · si el modal se abrió desde «Visita de habilitación», sale el botón para volver */
+  const modal = (html, w) => { tpModal('<div class="sqm">' + (DESDE ? '<button class="btn sec peq" data-volv style="margin-bottom:8px">← Volver a la visita de habilitación</button>' : '') + html + '</div>', w || 760); const b = $('tpModalC').querySelector('[data-volv]'); if (b) b.onclick = visita; };
   async function refrescar() { await cargar(); pintar(); }
 
   /* ---------- criterios (estándares y programas) ---------- */
@@ -486,11 +501,6 @@
     if (S.srvR && L.length) { const K = L.map(srvChk); return { ins, pre, ok, falta, sobra, ver, pend: K.reduce((n, k) => n + k.pend.length, 0), p: Math.round(K.reduce((n, k) => n + k.p, 0) / L.length) }; } /* v300 · lista de chequeo por servicio */
     return { ins, pre, ok, falta, sobra, ver, pend: falta + sobra + ver, p: L.length ? Math.round(ok * 100 / L.length) : 0 };
   }
-  function ruta() {
-    const C = [['1', '①', 'Servicios habilitados', 'REPS frente a lo que prestamos', true], ['2', '②', 'Papeles de la empresa', 'Capacidad técnico-administrativa y financiera'], ['3', '③', 'Autoevaluación por servicio', 'Los 7 estándares en cada servicio'], ['4', '④', 'Plan de mejora', 'Lo que no cumple, con dueño y fecha'], ['5', '⑤', 'PAMEC, comités e indicadores', 'El mejoramiento continuo']];
-    const sv = S.srv && S.srv.length ? srvRes() : null;
-    return '<div class="sq-ruta"><h3>🧭 Ruta de calidad · paso a paso, como lo revisa el verificador</h3><div class="sq-rg">' + C.map(c => '<button data-ruta="' + c[0] + '" class="' + (c[4] ? 'on' : 'off') + '"><b>' + c[1] + ' ' + c[2] + '</b><small>' + c[3] + '</small>' + (c[4] && sv ? '<em style="background:' + (sv.falta ? '#d64545' : sv.sobra || sv.ver ? '#e3a21a' : '#13a37f') + '">' + sv.p + '% · ' + sv.pend + ' por resolver</em>' : c[4] ? '' : '<em style="background:#b8c6c2">próximamente</em>') + '</button>').join('') + '</div></div>';
-  }
   /* v300 · Cajón ① por servicio: lista de chequeo (REPS, certificado, se presta, historias de muestra, profesional),
      evidencia = historias del servicio (360 + Manager), «Inscrito y se presta» con atenciones por año y certificado REPS.
      Base: rpc q_srv_resumen, q_srv_hc, q_srv_hc_abrir, q_srv_muestra, q_srv_regla (solo GERENCIA y CALIDAD). */
@@ -636,13 +646,133 @@
     else if (!malo && abierta) { await sb.from('q_tareas').update({ estado: 'CUMPLIDA', hecha_en: new Date().toISOString(), evidencia: 'Servicio en regla (' + YO.nombre + ')' }).eq('id', abierta.id); abierta.estado = 'CUMPLIDA'; }
     toast('✓ Guardado'); if (repintar) servicios(); pintar();
   }
+  /* ---------- v301 · 🧾 VISITA DE HABILITACIÓN: 5 cuadros al mismo nivel, en el orden en que pregunta el verificador ----------
+     ① Servicios habilitados · ② Papeles de la empresa (ami360.q_documentos) · ③ Los 7 estándares · ④ Plan de mejora · ⑤ PAMEC, comités e indicadores.
+     Global = promedio de los 5. Cada cuadro abre su propio modal con «← Volver a la visita». */
+  const SEMC = { verde: '#13a37f', amar: '#e3a21a', rojo: '#d64545', gris: '#b8c6c2' };
+  function docSem(d) {
+    if (d.estado === 'FALTA' || (!d.url && !d.ruta)) return { k: 'rojo', t: 'Falta', ok: false };
+    if (d.vence && dias(d.vence) < 0) return { k: 'rojo', t: 'Vencido', ok: false };
+    if (d.vence && dias(d.vence) <= 30) return { k: 'amar', t: 'Por vencer', ok: true };
+    if (d.estado === 'PARCIAL') return { k: 'amar', t: 'Parcial', ok: false };
+    if (d.estado === 'REVISAR') return { k: 'amar', t: 'Por confirmar', ok: false };
+    return { k: 'verde', t: 'Vigente', ok: true };
+  }
+  function docRes() { const L = S.doc || [], K = L.map(docSem); return { n: L.length, ok: K.filter(k => k.ok).length, rojo: K.filter(k => k.k === 'rojo').length, amar: K.filter(k => k.k === 'amar').length, p: L.length ? Math.round(K.filter(k => k.ok).length * 100 / L.length) : null }; }
+  function estRes() { const P = EST7.map(g => ({ g, p: pct(grupo(g)), n: grupo(g).length, nc: grupo(g).filter(c => c.estado === 'NO CUMPLE').length })), v = P.filter(x => x.p != null); return { P, p: v.length ? Math.round(v.reduce((s, x) => s + x.p, 0) / v.length) : null }; }
+  function mejoraItems() {
+    const C = S.crit.filter(c => c.tipo === 'ESTANDAR' && (c.estado === 'NO CUMPLE' || c.estado === 'PARCIAL')).map(c => ({ tipo: 'crit', c, t: c.id + ' · ' + c.criterio, sub: c.grupo + ' · ' + c.estado.toLowerCase(), resp: c.responsable, f: c.fecha_limite }));
+    const T = S.tar.filter(t => t.estado !== 'CUMPLIDA').map(t => ({ tipo: 'tar', x: t, t: t.titulo, sub: (t.eje || 'Tarea') + (t.origen ? ' · ' + t.origen : ''), resp: t.responsable, f: t.fecha_limite }));
+    return C.concat(T).map(i => Object.assign(i, { k: i.f && i.f < hoyISO() ? 'rojo' : i.resp && i.f ? 'verde' : 'amar' })).sort((a, b) => ({ rojo: 0, amar: 1, verde: 2 })[a.k] - ({ rojo: 0, amar: 1, verde: 2 })[b.k] || (a.f || '9999').localeCompare(b.f || '9999'));
+  }
+  function mejRes() { const L = mejoraItems(); return { L, n: L.length, venc: L.filter(i => i.k === 'rojo').length, sin: L.filter(i => !i.resp || !i.f).length, p: L.length ? Math.round(L.filter(i => i.k === 'verde').length * 100 / L.length) : 100 }; }
+  function cincoRes() {
+    const pa = S.pam.length ? Math.round(S.pam.reduce((s, x) => s + (x.avance || 0), 0) / S.pam.length) : null;
+    const ca = S.com.filter(c => c.activo !== false), atr = ca.filter(c => { const e = comEstado(c); return e.d != null && e.d < 0; }).length, co = ca.length ? Math.round((ca.length - atr) * 100 / ca.length) : null;
+    const ind = S.cfg.indicadores || [], med = ind.filter(i => S.med.some(m => m.indicador === i.ID) || i.ID === 'I3').length, io = ind.length ? Math.round(med * 100 / ind.length) : null;
+    const v = [pa, co, io].filter(x => x != null);
+    return { pa, co, atr, nc: ca.length, io, med, ni: ind.length, paso: (S.pam.find(x => (x.avance || 0) < 100) || {}).paso, p: v.length ? Math.round(v.reduce((s, x) => s + x, 0) / v.length) : null };
+  }
+  function cinco() {
+    const sv = S.srv && S.srv.length ? srvRes() : null, d = docRes(), e = estRes(), m = mejRes(), c5 = cincoRes();
+    const C = [
+      { k: '1', n: '①', t: 'Servicios habilitados', p: sv ? sv.p : null, sub: sv ? sv.ins + ' inscritos en el REPS · ' + (sv.pend ? sv.pend + ' por resolver' : 'todo en regla') : 'Sin servicios cargados' },
+      { k: '2', n: '②', t: 'Papeles de la empresa', p: d.p, sub: d.n ? d.ok + ' de ' + d.n + ' vigentes' + (d.rojo ? ' · ' + d.rojo + ' faltan o vencieron' : '') : 'Sin documentos cargados' },
+      { k: '3', n: '③', t: 'Los 7 estándares', p: e.p, sub: 'Talento humano, infraestructura, dotación, medicamentos, procesos, historia clínica e interdependencia' },
+      { k: '4', n: '④', t: 'Plan de mejora', p: m.p, sub: m.n ? m.n + ' por mejorar · ' + (m.venc ? m.venc + ' vencidos' : m.sin ? m.sin + ' sin responsable o fecha' : 'todo con dueño y fecha') : 'Nada pendiente' },
+      { k: '5', n: '⑤', t: 'PAMEC, comités e indicadores', p: c5.p, sub: 'PAMEC ' + (c5.pa == null ? '—' : c5.pa + ' %') + ' · comités ' + (c5.atr ? c5.atr + ' atrasados' : 'al día') + ' · indicadores ' + c5.med + '/' + (c5.ni || '—') }];
+    const v = C.filter(x => x.p != null);
+    return { C, g: v.length ? Math.round(v.reduce((s, x) => s + x.p, 0) / v.length) : null };
+  }
+  const cuadroV = x => '<button class="vi-c ' + sem(x.p) + '" data-vi="' + x.k + '"><span class="vi-n">' + x.n + '</span><span class="vi-t"><b>' + esc(x.t) + '</b><small>' + esc(x.sub) + '</small></span><span class="vi-p">' + (x.p == null ? '—' : x.p + '%') + '</span></button>';
+  function visitaHTML() {
+    const V = cinco();
+    return '<div class="vi-box"><div class="vi-h"><h3>🧾 Visita de habilitación · ' + (V.g == null ? '—' : V.g + ' %') + '</h3><button id="sqVisita" class="btn peq">Abrir en grande</button></div><p class="muted" style="margin:0 0 8px;font-size:13px">En este orden pregunta el verificador. Toque cada cuadro.</p><div class="vi-g">' + V.C.map(cuadroV).join('') + '</div></div>';
+  }
+  function abrirCajon(k) { DESDE = true; ({ 1: servicios, 2: papeles, 3: estandares, 4: planMejora, 5: mejoraContinua })[k](); }
+  function visita() {
+    DESDE = false; const V = cinco();
+    modal('<h2 style="margin:0">🧾 Visita de habilitación</h2><p class="muted" style="margin:4px 0 10px">' + esc(S.cfg.institucion) + ' · código REPS ' + esc(S.cfg.codigo_reps || '1704202639') + (S.cfg.habilita_vence ? ' · habilitación hasta el ' + fmt(S.cfg.habilita_vence) : '') + '. Son 5 cuadros, en el orden en que pregunta el verificador. Toque uno para abrirlo.</p>' +
+      '<div class="vi-tot ' + sem(V.g) + '"><b>' + (V.g == null ? '—' : V.g + ' %') + '</b><span>preparados para la visita<br><small>promedio de los 5 cuadros</small></span></div>' +
+      '<div class="vi-g">' + V.C.map(cuadroV).join('') + '</div><p class="muted" style="font-size:12px;margin-top:10px">Verde: 85 % o más · amarillo: 60 a 84 % · rojo: menos de 60 %.</p>', 760);
+    $('tpModalC').querySelectorAll('[data-vi]').forEach(b => b.onclick = () => abrirCajon(b.dataset.vi));
+  }
+  /* ② Papeles de la empresa */
+  async function abrirDoc(d) {
+    if (d.ruta) { const w = window.open('', '_blank'); const { data, error } = await sb.storage.from('calidad').createSignedUrl(d.ruta, 3600); if (error) { if (w) w.close(); return toast('No se pudo abrir: ' + error.message); } if (w) w.location = data.signedUrl; else window.open(data.signedUrl, '_blank'); return; }
+    if (d.url) return window.open(d.url, '_blank', 'noopener');
+    toast('Todavía no se ha subido este documento.');
+  }
+  async function guardarDoc(id, cambio) {
+    cambio.actualizado = new Date().toISOString(); cambio.actualizado_por = YO.nombre;
+    const { error } = await sb.from('q_documentos').update(cambio).eq('id', id); if (error) { toast('No se guardó: ' + error.message); return false; }
+    Object.assign((S.doc || []).find(x => x.id === id) || {}, cambio); toast('✓ Guardado'); pintar(); return true;
+  }
+  function papeles() {
+    const L = S.doc || [], R = docRes(), grupos = [...new Set(L.map(d => d.grupo))];
+    modal('<h2 style="margin:0">② Papeles de la empresa</h2><p class="muted" style="margin:4px 0 8px">Capacidad técnico-administrativa y financiera, conceptos sanitarios, pólizas y contratos. Toque «Abrir» y el documento sale de una vez.</p>' +
+      '<div class="sv-g" style="grid-template-columns:repeat(4,minmax(0,1fr))"><div class="sv-m" style="--c:' + SEMC[sem(R.p)] + '"><b>' + (R.p == null ? '—' : R.p + '%') + '</b><small>vigentes</small></div><div class="sv-m" style="--c:#13a37f"><b>' + R.ok + '</b><small>al día</small></div><div class="sv-m" style="--c:#e3a21a"><b>' + R.amar + '</b><small>por vencer o confirmar</small></div><div class="sv-m" style="--c:#d64545"><b>' + R.rojo + '</b><small>faltan o vencieron</small></div></div>' +
+      (L.length ? grupos.map(g => '<h3 class="dc-g">' + esc(g) + '</h3>' + L.filter(d => d.grupo === g).map(d => { const z = docSem(d);
+        return '<div class="dc-r" style="--c:' + SEMC[z.k] + '" data-doc="' + d.id + '"><div class="dc-l"><i class="dc-s" title="' + z.t + '"></i><div class="dc-n"><b>' + esc(d.nombre) + '</b><small><span class="sq-pill" style="--c:' + SEMC[z.k] + '">' + z.t + '</span> ' + (d.vence ? 'vence ' + fmt(d.vence) : d.expedido ? 'expedido ' + fmt(d.expedido) : '') + (d.sede && d.sede !== 'Todas' ? ' · ' + esc(d.sede) : '') + '</small></div>' +
+          (d.url || d.ruta ? '<button class="btn dc-ab" data-ab>Abrir</button>' : '<span class="dc-falta">Falta</span>') + '</div>' +
+          (d.nota ? '<div class="dc-nota">' + esc(d.nota) + '</div>' : '') +
+          (puede() ? '<details class="dc-ed"><summary>⬆️ Subir / reemplazar · ✏️ fechas y enlace</summary><div class="sq-row" style="grid-template-columns:1fr 1fr"><label class="muted" style="font-size:12px">Expedido<input type="date" data-c="expedido" value="' + esc(d.expedido || '') + '"></label><label class="muted" style="font-size:12px">Vence<input type="date" data-c="vence" value="' + esc(d.vence || '') + '"></label></div>' +
+            '<div class="sq-row" style="grid-template-columns:1fr 150px"><input data-c="url" placeholder="Enlace de Drive" value="' + esc(d.url || '') + '" aria-label="Enlace de Drive"><select data-c="estado" aria-label="Estado">' + ['VIGENTE', 'PARCIAL', 'REVISAR', 'FALTA'].map(e => '<option value="' + e + '"' + (d.estado === e ? ' selected' : '') + '>' + ({ VIGENTE: 'Vigente', PARCIAL: 'Parcial (borrador)', REVISAR: 'Por confirmar', FALTA: 'Falta' })[e] + '</option>').join('') + '</select></div>' +
+            '<div class="sq-row" style="grid-template-columns:1fr auto"><input data-c="nota" placeholder="Nota" value="' + esc(d.nota || '') + '" aria-label="Nota"><label class="sq-up">📷 Subir PDF o foto<input type="file" accept="application/pdf,image/*" hidden></label></div>' +
+            (d.ruta && d.url ? '<p class="muted" style="font-size:12px;margin:4px 0 0">«Abrir» muestra el archivo subido. <a href="' + esc(d.url) + '" target="_blank" rel="noopener">Ver el de Drive ↗</a></p>' : '') + '</div></details>' : '') + '</div>'; }).join('')).join('') : '<div class="aviso nar">No hay documentos cargados.</div>') +
+      (puede() ? '<button class="btn sec" id="dcNuevo" style="margin-top:10px">+ Agregar un documento</button>' : ''), 820);
+    const C = $('tpModalC');
+    C.querySelectorAll('[data-doc]').forEach(it => { const id = +it.dataset.doc, d = L.find(x => x.id === id);
+      const ab = it.querySelector('[data-ab]'); if (ab) ab.onclick = () => abrirDoc(d);
+      it.querySelectorAll('[data-c]').forEach(inp => inp.onchange = async () => { if (await guardarDoc(id, { [inp.dataset.c]: inp.value.trim() || null })) papeles(); });
+      const f = it.querySelector('input[type=file]'); if (f) f.onchange = async () => { const file = f.files[0]; if (!file) return; if (file.size > 15e6) return toast('El archivo pesa más de 15 MB.');
+        const ruta = 'DOC/' + id + '/' + Date.now() + '_' + file.name.replace(/[^\w.-]/g, '_'); toast('Subiendo…');
+        const up = await sb.storage.from('calidad').upload(ruta, file, { contentType: file.type || 'application/octet-stream' }); if (up.error) return toast('No se pudo subir: ' + up.error.message);
+        await sb.from('q_evidencias').insert({ ref: 'DOC' + id, nombre: file.name, ruta, tipo: file.type, por: YO.nombre });
+        const c = { ruta }; if (d.estado === 'FALTA' || d.estado === 'PARCIAL') c.estado = 'VIGENTE';
+        if (await guardarDoc(id, c)) { toast('✓ Documento subido. Revise la fecha de vencimiento.'); papeles(); } };
+    });
+    if ($('dcNuevo')) $('dcNuevo').onclick = async () => { const nombre = prompt('Nombre del documento:', ''); if (!nombre || !nombre.trim()) return; const grupo = prompt('Grupo (Legal, Financiero, Sanitario, Seguros, Residuos, Mantenimiento, Infraestructura, Interdependencia, REPS):', 'Legal'); if (grupo === null) return;
+      const { data, error } = await sb.from('q_documentos').insert({ nombre: nombre.trim(), grupo: (grupo || 'Otros').trim() || 'Otros', sede: 'Todas', estado: 'FALTA', orden: ((L[L.length - 1] || {}).orden || 0) + 10, actualizado_por: YO.nombre }).select().single();
+      if (error) return toast('No se guardó: ' + error.message); S.doc.push(data); toast('✓ Agregado: ahora súbalo o pegue el enlace'); papeles(); pintar(); };
+  }
+  /* ③ Los 7 estándares */
+  function estandares() {
+    const E = estRes();
+    modal('<h2 style="margin:0">③ Los 7 estándares de habilitación</h2><p class="muted" style="margin:4px 0 10px">Resolución 3100 de 2019. Promedio: <b>' + (E.p == null ? '—' : E.p + ' %') + '</b>. Toque un estándar para ver sus criterios.</p>' +
+      E.P.map(x => '<button class="vi-c ' + sem(x.p) + '" data-g="' + esc(x.g) + '" style="margin-bottom:8px"><span class="vi-n">' + (ICO[x.g] || '📌') + '</span><span class="vi-t"><b>' + esc(x.g) + '</b><small>' + x.n + ' criterios' + (x.nc ? ' · ' + x.nc + ' no cumplen' : '') + '</small></span><span class="vi-p">' + (x.p == null ? '—' : x.p + '%') + '</span></button>').join(''), 720);
+    $('tpModalC').querySelectorAll('[data-g]').forEach(b => b.onclick = () => { DESDE = true; criterios(b.dataset.g); });
+  }
+  /* ④ Plan de mejora */
+  function planMejora() {
+    const M = mejRes();
+    modal('<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><h2 style="margin:0">④ Plan de mejora</h2><button class="btn sec peq" id="pmImp">🖨️ Imprimir</button></div><p class="muted" style="margin:4px 0 10px">Lo que no cumple o cumple a medias, y las tareas abiertas, con responsable y fecha. ' + M.n + ' puntos · ' + M.venc + ' vencidos · ' + M.sin + ' sin responsable o fecha.</p>' +
+      (M.L.map((i, n) => '<div class="dc-r" style="--c:' + SEMC[i.k] + ';cursor:pointer" data-pm="' + n + '"><div class="dc-l"><i class="dc-s"></i><div class="dc-n"><b>' + esc(i.t) + '</b><small>' + esc(i.sub) + '<br>👤 ' + (i.resp ? esc(i.resp) : '<span style="color:#b03a2e">sin responsable</span>') + ' · 📅 ' + (i.f ? fmt(i.f) : '<span style="color:#b03a2e">sin fecha</span>') + '</small></div></div></div>').join('') || '<p class="muted">Nada pendiente. 🎉</p>'), 760);
+    $('tpModalC').querySelectorAll('[data-pm]').forEach(el => el.onclick = () => { const i = M.L[+el.dataset.pm]; DESDE = true; if (i.tipo === 'crit') criterios(i.c.grupo); else tareas(); });
+    $('pmImp').onclick = () => { const w = window.open('', '_blank'); if (!w) return toast('Permita las ventanas emergentes.');
+      w.document.write('<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Plan de mejora</title><style>body{font-family:Arial;margin:14mm;color:#18322c}h1{font-size:19px;color:#0f6f5c}td,th{border:1px solid #bbb;padding:5px;font-size:12px;text-align:left;vertical-align:top}table{border-collapse:collapse;width:100%}</style></head><body><h1>Plan de mejora · ' + esc(S.cfg.institucion) + '</h1><p style="font-size:13px">Corte: ' + fmt(hoyISO()) + '</p><table><tr><th>#</th><th>Hallazgo o tarea</th><th>Estándar / origen</th><th>Responsable</th><th>Fecha</th></tr>' +
+        M.L.map((i, n) => '<tr><td>' + (n + 1) + '</td><td>' + esc(i.t) + '</td><td>' + esc(i.sub) + '</td><td>' + esc(i.resp || '') + '</td><td>' + fmt(i.f) + '</td></tr>').join('') + '</table><script>onload=()=>setTimeout(()=>print(),400)<\/script></body></html>'); w.document.close(); };
+  }
+  /* ⑤ PAMEC, comités e indicadores */
+  function mejoraContinua() {
+    const c5 = cincoRes(), F = [
+      { k: 'pamec', n: '🔁', t: 'PAMEC (9 pasos)', p: c5.pa, sub: c5.paso ? 'Va en el paso ' + c5.paso + ' de 9' : 'Ruta completa' },
+      { k: 'comites', n: '👥', t: 'Comités y actas', p: c5.co, sub: c5.nc + ' comités · ' + (c5.atr ? c5.atr + ' atrasados' : 'al día') },
+      { k: 'ind', n: '📊', t: 'Indicadores (Res. 256)', p: c5.io, sub: c5.med + ' de ' + (c5.ni || '—') + ' con medición' },
+      { k: 'reportes', n: '📤', t: 'Reportes a entidades', p: null, sub: 'PISIS, MinSalud, INVIMA, Supersalud' }];
+    modal('<h2 style="margin:0">⑤ PAMEC, comités e indicadores</h2><p class="muted" style="margin:4px 0 10px">El mejoramiento continuo. Promedio: <b>' + (c5.p == null ? '—' : c5.p + ' %') + '</b> (PAMEC, comités e indicadores).</p>' +
+      F.map(x => '<button class="vi-c ' + sem(x.p) + '" data-mk="' + x.k + '" style="margin-bottom:8px"><span class="vi-n">' + x.n + '</span><span class="vi-t"><b>' + esc(x.t) + '</b><small>' + esc(x.sub) + '</small></span><span class="vi-p">' + (x.p == null ? '›' : x.p + '%') + '</span></button>').join(''), 720);
+    $('tpModalC').querySelectorAll('[data-mk]').forEach(b => b.onclick = () => { DESDE = true; ({ pamec, comites, ind: indicadores, reportes })[b.dataset.mk](); });
+  }
   /* v292 · tablero del día para el rol CALIDAD (pantalla de inicio): solo calidad, nada de caja ni facturación */
-  window.scResumen = async function () { await cargar(); return { G: global(), T: tiles(), M: mision(), W: estaSemana(), pend: colaRapida().length, cfg: S.cfg }; };
-  window.scAbrir = function (k) { const go = () => { try { if (k === 'rapido') return rapido(true); if (k === 'plan') return plan(); if (k) abrir(k); } catch (e) {} }; if (typeof irA === 'function') irA('scal'); setTimeout(go, 900); };
+  window.scResumen = async function () { await cargar(); return { G: global(), T: tiles(), M: mision(), W: estaSemana(), pend: colaRapida().length, cfg: S.cfg, V: cinco() }; };
+  window.scAbrir = function (k) { const go = () => { try { DESDE = false; if (k === 'rapido') return rapido(true); if (k === 'plan') return plan(); if (k) abrir(k); } catch (e) {} }; if (typeof irA === 'function') irA('scal'); let n = 0; const t = setInterval(() => { n++; if (S.listo || n > 40) { clearInterval(t); go(); } }, 250); };
+  window.scVisita = () => window.scAbrir('visita');
+  window.scVisitaBoton = () => '<button class="cz-m v" data-ico="🧾" data-czvisita="1" style="background:linear-gradient(135deg,#0d5e74,#13a37f)"><span class="ic">🧾</span><b>Visita de habilitación</b><small>Los 5 cuadros que revisa el verificador, con su porcentaje</small></button>';
   window.scEntrar = async function () {
     const s = $('t-scal'); if (!s) return;
     if (!s.dataset.css) { document.head.insertAdjacentHTML('beforeend', '<style>' + CSS + '</style>'); s.dataset.css = '1'; }
-    s.innerHTML = '<p class="muted" style="padding:20px">Cargando el sistema de calidad…</p>';
+    s.innerHTML = '<p class="muted" style="padding:20px">Cargando el sistema de calidad…</p>'; S.listo = false;
     try { await cargar(); pintar(); } catch (e) { s.innerHTML = '<div class="aviso nar">No se pudo cargar el sistema de calidad: ' + esc(e.message || e) + '</div>'; }
   };
   /* QR de ronda: ?ronda=CODIGO abre la lista de chequeo apenas la persona inicie sesión */
