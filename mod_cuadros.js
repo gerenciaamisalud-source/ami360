@@ -119,6 +119,21 @@
     if (/^(MEDICO|ESPECIALISTA)$/.test(String((C.vista ? C.vista.rol : YO && YO.rol) || '')) && window.hcMiDia) {
       const html = await window.hcMiDia().catch(e => '<div class="aviso">No se pudo cargar: ' + esc(e.message) + '</div>'); return html;
     }
+    /* v292 · CALIDAD (Erika): su tablero del día es solo de calidad; nada de caja, facturas, laboratorio ni sala */
+    if (String((C.vista ? C.vista.rol : YO && YO.rol) || '') === 'CALIDAD' && window.scResumen) {
+      try {
+        const R = await window.scResumen(), col = p => p == null ? 'p6' : p >= 85 ? 'p1' : p >= 60 ? 'p4' : 'p5', fr = n => String(n || '').slice(0, 10).split('-').reverse().slice(0, 2).join('/');
+        const t = (ico, tit, v, sub, c, key, red) => out.push('<div class="cz-k ' + c + '" data-ico="' + ico + '" data-sck="' + esc(key) + '" tabindex="0" role="button" style="cursor:pointer' + (red ? ';outline:3px solid #d64545' : '') + '"><i>' + ico + '</i><span>' + esc(tit) + '</span><b>' + esc(v) + '</b><small>' + esc(sub) + '</small></div>');
+        t('🏅', 'Puntaje de calidad', R.G.total + ' / 100', 'Habilitación ' + (R.G.hab == null ? '—' : R.G.hab + ' %') + (R.cfg.habilita_vence ? ' · renovar antes del ' + fr(R.cfg.habilita_vence) + '/' + String(R.cfg.habilita_vence).slice(0, 4) : ''), col(R.G.total), '');
+        t('⚡', 'Llenar rápido', R.pend + ' por resolver', 'Un punto a la vez, con foto y responsable', 'p2', 'rapido');
+        t('📌', 'Vence en los próximos 7 días', R.W.length ? R.W.length + ' pendiente' + (R.W.length === 1 ? '' : 's') : 'Nada', R.W.length ? fr(R.W[0].f) + ' · ' + R.W[0].t : 'Semana tranquila', R.W.length ? 'p5' : 'p1', R.W.length ? R.W[0].k : 'plan', R.W.length > 0);
+        t('🎯', 'Misión de la semana', R.M.length + ' tarea' + (R.M.length === 1 ? '' : 's'), R.M.length ? R.M[0].t : '¡Al día!', R.M.length ? 'p4' : 'p1', R.M.length ? R.M[0].k : '');
+        t('🗓️', 'Plan del año', 'Mes a mes', 'Reportes, comités y rutina del mes', 'p3', 'plan');
+        R.T.forEach(x => t(x.ico, x.n, x.v, x.sub, col(x.p), x.k, x.p != null && x.p < 60));
+      } catch (e) { out.push('<div class="aviso nar">No se pudo cargar el tablero de calidad: ' + esc(e.message || e) + '</div>'); }
+      setTimeout(() => document.querySelectorAll('[data-sck]').forEach(el => { const f = () => window.scAbrir(el.dataset.sck); el.onclick = f; el.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); f(); } }; }), 300);
+      return out.join('');
+    }
     const D = YO.rol === 'LABORATORIO' ? {} : { cj: misCajas(1), lb: labsDe(hoy), cs: consultasDe(hoy), md: medsDe(hoy), ma: misAtHoy(), g: gastosDe(hoy), rc: window.resConteo ? window.resConteo() : null,
       lf: puedeVer('lab') ? sb.from('lab_flujo').select('documento,muestra_en,procesado_en').eq('fecha', hoy).not('enviado_en', 'is', null).then(r => r, () => ({})) : null };
     Object.values(D).forEach(p => p && p.catch && p.catch(() => {}));

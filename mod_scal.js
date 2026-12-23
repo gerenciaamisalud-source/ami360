@@ -1,4 +1,4 @@
-/* AMI SALUD 360 Nube · SISTEMA DE CALIDAD EN CUADRITOS (v290 · 22 dic 2026)
+/* AMI SALUD 360 Nube · SISTEMA DE CALIDAD EN CUADRITOS (v290 · 22 dic 2026; v292: ⚡ Llenar rápido, 🗓️ Plan del año y «lo que vence en 7 días»)
    Un cuadrito por cada estándar de habilitación (Res. 3100 de 2019) y por cada programa: seguridad del paciente, PAMEC,
    comités, indicadores (Res. 256), PQRS, encuestas, residuos, mantenimiento, talento humano, vencimientos, reportes y rondas.
    Cada cuadrito abre su lista de chequeo con responsable, fecha, estado y evidencia (foto o PDF desde el celular).
@@ -37,7 +37,11 @@
 .sqm .sq-es button.on[data-e="CUMPLE"]{background:#13a37f}.sqm .sq-es button.on[data-e="PARCIAL"]{background:#e3a21a}.sqm .sq-es button.on[data-e="NO CUMPLE"]{background:#d64545}.sqm .sq-es button.on[data-e="SIN REVISAR"]{background:#8a9a96}.sqm .sq-es button.on[data-e="NO APLICA"]{background:#5b6f6a}
 .sqm .sq-row{display:grid;grid-template-columns:1fr 130px auto;gap:6px;margin-top:6px;align-items:center}.sqm .sq-row input{font-size:12px;padding:5px 7px}.sqm .sq-up{font-size:12px;padding:5px 9px;border-radius:8px;border:1px dashed #13a37f;background:#effaf6;cursor:pointer;white-space:nowrap}
 .sqm table td,.sqm table th{font-size:13px;padding:5px 6px}.sqm .sq-pill{display:inline-block;border-radius:20px;padding:2px 9px;font-size:11px;font-weight:600;color:#fff;background:var(--c)}
-@media(max-width:700px){.sq .sq-hero{grid-template-columns:auto 1fr}.sq .sq-cd{grid-column:1/-1}.sq .sq-g{grid-template-columns:repeat(2,minmax(0,1fr))}.sqm .sq-row{grid-template-columns:1fr 1fr}}`;
+.sq .sq-sem{background:#fff;border:1px solid #e3ecea;border-radius:18px;padding:10px 14px;margin-bottom:12px}.sq .sq-sem h3{margin:0 0 4px;font-size:15px;color:#18322c}.sq .sq-sem div{display:flex;gap:10px;padding:5px 0;border-bottom:1px dashed #e3ecea;font-size:13px;cursor:pointer}.sq .sq-sem div:last-child{border:0}.sq .sq-sem b{min-width:44px;color:#0f6f5c}
+.sq .sq-go{display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap}.sq .sq-go button{flex:1;min-width:200px;border:0;border-radius:16px;padding:14px 16px;font-size:16px;font-weight:700;cursor:pointer;color:#fff;text-align:left}.sq .sq-go button small{display:block;font-weight:400;font-size:12px;opacity:.92;margin-top:2px}
+.sqm .rq-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}.sqm .rq-b{border:2px solid var(--c);background:#fff;color:var(--c);border-radius:14px;padding:14px 8px;font-size:16px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}.sqm .rq-b:hover{background:var(--c);color:#fff}.sqm .rq-b span{font-size:20px}
+.sqm .pl-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}.sqm .pl-m{border:1px solid #e3ecea;border-radius:14px;padding:8px 10px;background:#fff}.sqm .pl-m h3{margin:0 0 6px;font-size:15px;color:#0f6f5c}.sqm .pl-m h3 small{color:#8a9a96;font-weight:400}.sqm .pl-e{display:flex;gap:8px;align-items:flex-start;padding:4px 6px;border-left:4px solid var(--c);margin:3px 0;border-radius:0;font-size:12.5px;cursor:pointer;background:#fafcfb}.sqm .pl-e b{min-width:20px;color:#18322c}.sqm .pl-e.pas{opacity:.55}
+@media(max-width:700px){.sq .sq-go button{min-width:100%}.sq .sq-hero{grid-template-columns:auto 1fr}.sq .sq-cd{grid-column:1/-1}.sq .sq-g{grid-template-columns:repeat(2,minmax(0,1fr))}.sqm .sq-row{grid-template-columns:1fr 1fr}}`;
 
   async function cargar() {
     const q = (t, f) => f(sb.from(t).select('*'));
@@ -125,14 +129,14 @@
       '<div><h2>🏅 Sistema de calidad · ' + esc(S.cfg.institucion) + '</h2><p>Habilitación ' + (G.hab == null ? '—' : G.hab + '%') + ' · programas ' + (G.prog == null ? '—' : G.prog + '%') + '. Toque un cuadrito para llenarlo: estado, responsable, fecha y la foto o PDF de la evidencia.</p>' +
       '<div class="sq-btns"><button id="sqCarpeta">📂 Carpeta de visita (PDF)</button><button id="sqActa">📝 Nueva acta</button><button id="sqEnc">⭐ Encuesta por QR</button><button id="sqRon">📱 Rondas QR</button><button id="sqFuentes">📚 Normas</button></div></div>' +
       '<div class="sq-cd">' + (dv == null ? '<small>Ponga la fecha de vencimiento de la habilitación en la configuración</small>' : '<small>Renovar habilitación en</small><b>' + dv + '</b><small>días · ' + fmt(v) + '<br>autoevaluación en el REPS antes de esa fecha</small>') + '</div></div>' +
-      '<div class="sq-mis"><h3>🎯 Misión de la semana</h3><div style="display:flex;gap:10px;align-items:center;margin-bottom:6px"><div class="sq-bar" style="flex:1"><i style="width:' + Math.min(100, avances * 20) + '%"></i></div><small style="color:#0f6f5c;font-weight:600">' + Math.min(avances, 5) + ' de 5 avances esta semana</small></div>' +
+      (puede() ? '<div class="sq-go"><button id="sqRap" style="background:#0f6f5c">⚡ Llenar rápido<small>Un punto a la vez con botones grandes: ' + colaRapida().length + ' por resolver</small></button><button id="sqPlan" style="background:#2e6fbd">🗓️ Plan del año<small>Reportes, comités y rutina, mes a mes</small></button></div>' : '') + (function () { const W = estaSemana(); return W.length ? '<div class="sq-sem"><h3>📌 Lo que vence en los próximos 7 días</h3>' + W.map(e => '<div data-k="' + esc(e.k) + '" tabindex="0" role="button"><b>' + fmt(e.f).slice(0, 5) + '</b><span>' + e.ico + ' ' + esc(e.t) + '</span></div>').join('') + '</div>' : ''; })() + '<div class="sq-mis"><h3>🎯 Misión de la semana</h3><div style="display:flex;gap:10px;align-items:center;margin-bottom:6px"><div class="sq-bar" style="flex:1"><i style="width:' + Math.min(100, avances * 20) + '%"></i></div><small style="color:#0f6f5c;font-weight:600">' + Math.min(avances, 5) + ' de 5 avances esta semana</small></div>' +
       (M.length ? M.map((m, i) => '<div class="sq-mi" data-k="' + esc(m.k) + '" tabindex="0" role="button"><i>' + m.ico + '</i><span>' + esc(m.t) + '</span><small>' + esc(m.sub) + '</small></div>').join('') : '<p class="muted">¡Nada urgente! Revise los cuadritos amarillos.</p>') + '</div>' +
       '<h3 class="sq-t">Habilitación · Res. 3100 de 2019</h3><div class="sq-g">' + cuad('hab') + '</div>' +
       '<h3 class="sq-t">Programas de calidad</h3><div class="sq-g">' + cuad('prog') + '</div>' +
       '<h3 class="sq-t">Reportes, indicadores y usuarios</h3><div class="sq-g">' + cuad('rep') + '</div>' +
       '<p class="muted" style="text-align:center;font-size:12px;margin-top:14px">Verde: 85 % o más · amarillo: 60 a 84 % · rojo: menos de 60 % · gris: sin datos. Un criterio parcial cuenta la mitad.</p>';
     s.querySelectorAll('[data-k]').forEach(el => { const f = () => abrir(el.dataset.k); el.onclick = f; el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); f(); } }; });
-    $('sqCarpeta').onclick = carpeta; $('sqActa').onclick = () => acta(); $('sqEnc').onclick = encuestaQR; $('sqRon').onclick = () => abrir('rondas'); $('sqFuentes').onclick = fuentes;
+    if ($('sqRap')) $('sqRap').onclick = () => rapido(true); if ($('sqPlan')) $('sqPlan').onclick = () => plan(); $('sqCarpeta').onclick = carpeta; $('sqActa').onclick = () => acta(); $('sqEnc').onclick = encuestaQR; $('sqRon').onclick = () => abrir('rondas'); $('sqFuentes').onclick = fuentes;
   }
   function abrir(k) {
     if (k.indexOf('crit:') === 0) return criterios(k.slice(5));
@@ -390,6 +394,85 @@
   }
 
   /* ---------- entrada ---------- */
+  /* ---------- v292 · ⚡ Llenar rápido: un criterio a la vez, botones grandes ---------- */
+  let RQ = null;
+  function colaRapida() {
+    const ord = { 'NO CUMPLE': 0, 'SIN REVISAR': 1, PARCIAL: 2 };
+    return S.crit.filter(c => ord[c.estado] != null).sort((a, b) => (a.tipo === 'ESTANDAR' ? 0 : 1) - (b.tipo === 'ESTANDAR' ? 0 : 1) || ord[a.estado] - ord[b.estado] || String(a.orden || a.id).localeCompare(String(b.orden || b.id), undefined, { numeric: true })).map(c => c.id);
+  }
+  function rapido(reiniciar) {
+    if (!puede()) return toast('Solo gerencia y calidad llenan los criterios.');
+    if (!RQ || reiniciar) RQ = { cola: colaRapida(), i: 0, hechos: 0 };
+    const total = RQ.cola.length, c = S.crit.find(x => x.id === RQ.cola[RQ.i]);
+    if (!c) { modal('<div style="text-align:center;padding:20px"><div style="font-size:54px">🎉</div><h2>¡Terminó la ronda!</h2><p>Resolvió ' + RQ.hechos + ' puntos. Habilitación va en ' + (global().hab || 0) + ' %.</p><button class="btn" id="rqFin">Volver al tablero</button></div>', 520); $('rqFin').onclick = () => { tpCerrar(); pintar(); }; return; }
+    const ev = S.ev.filter(e => e.ref === c.id), per = S.per.map(p => p.nombre);
+    const B = (e, ico, t, col) => '<button class="rq-b" data-e="' + e + '" style="--c:' + col + '"><span>' + ico + '</span>' + t + '</button>';
+    modal('<div class="rq"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><small class="muted">' + (ICO[c.grupo] || '📌') + ' ' + esc(c.grupo) + '</small><small class="muted">' + (RQ.i + 1) + ' de ' + total + '</small></div>' +
+      '<div class="sq-bar" style="margin:6px 0 12px"><i style="width:' + Math.round((RQ.i) * 100 / Math.max(1, total)) + '%"></i></div>' +
+      '<p style="font-size:12px;margin:0;color:#5b6f6a">' + esc(c.id) + ' · hoy está en <b>' + esc(String(c.estado).toLowerCase()) + '</b></p>' +
+      '<h2 style="margin:4px 0 10px;font-size:19px;line-height:1.35">' + esc(c.criterio) + '</h2>' +
+      (c.evidencia || c.nota ? '<div class="ev" style="background:#f4f8f7;border-radius:10px;padding:8px 10px;font-size:13px;margin-bottom:8px">💡 ' + enl([c.evidencia, c.nota].filter(Boolean).join(' · ')) + '</div>' : '') +
+      (ev.length ? '<div class="ev" style="font-size:12px;margin-bottom:8px">📎 ' + ev.length + ' evidencia(s) cargada(s)</div>' : '') +
+      '<p style="margin:6px 0;font-weight:600">¿Cómo estamos en esto?</p><div class="rq-g">' + B('CUMPLE', '✅', 'Cumple', '#13a37f') + B('PARCIAL', '🟡', 'A medias', '#e3a21a') + B('NO CUMPLE', '❌', 'No cumple', '#d64545') + B('NO APLICA', '➖', 'No aplica', '#5b6f6a') + '</div>' +
+      '<div class="sq-row" style="grid-template-columns:1fr 140px"><select id="rqR" aria-label="Responsable"><option value="">Responsable…</option>' + per.map(n => '<option' + (n === c.responsable ? ' selected' : '') + '>' + esc(n) + '</option>').join('') + '</select><input type="date" id="rqF" value="' + esc(c.fecha_limite || '') + '" aria-label="Fecha para cumplirlo"></div>' +
+      '<div class="sq-row" style="grid-template-columns:1fr auto"><input id="rqN" placeholder="Nota (qué falta o dónde está la evidencia)" value="' + esc(c.nota || '') + '"><label class="sq-up">📷 Foto o PDF<input type="file" id="rqA" accept="image/*,application/pdf" capture="environment" hidden></label></div>' +
+      '<p id="rqM" aria-live="polite" style="font-size:13px;color:#b42318;min-height:16px;margin:6px 0"></p>' +
+      '<div style="display:flex;justify-content:space-between;gap:8px"><button class="btn sec peq" id="rqAnt"' + (RQ.i ? '' : ' disabled') + '>⬅ Anterior</button><button class="btn sec peq" id="rqSal">Saltar ➡</button></div></div>', 620);
+    const C = $('tpModalC'), sig = () => { RQ.i++; rapido(); };
+    C.querySelectorAll('.rq-b').forEach(b => b.onclick = async () => {
+      const e = b.dataset.e, r = $('rqR').value || null, f = $('rqF').value || null, n = $('rqN').value.trim() || null;
+      if ((e === 'NO CUMPLE' || e === 'PARCIAL') && (!r || !f)) { $('rqM').textContent = 'Ponga responsable y fecha para cerrar esta brecha.'; return; }
+      const cambio = { estado: e, responsable: r, fecha_limite: f, nota: n, revisado_en: new Date().toISOString(), revisado_por: YO.nombre }; cambio.actualizado = cambio.revisado_en;
+      const { error } = await sb.from('q_criterios').update(cambio).eq('id', c.id); if (error) { $('rqM').textContent = 'No se guardó: ' + error.message; return; }
+      Object.assign(c, cambio); RQ.hechos++;
+      if ((e === 'NO CUMPLE' || e === 'PARCIAL') && !S.tar.some(t => t.ref === c.id && t.estado !== 'CUMPLIDA')) { const t = { titulo: 'Cerrar brecha ' + c.id + ': ' + String(c.criterio).slice(0, 140), responsable: r, fecha_limite: f, eje: c.grupo, origen: 'Llenar rápido', ref: c.id, por: YO.nombre }; const x = await sb.from('q_tareas').insert(t).select().single(); if (!x.error && x.data) S.tar.push(x.data); }
+      toast('✓ ' + c.id + ' guardado'); sig(); });
+    $('rqR').onchange = () => $('rqM').textContent = ''; $('rqF').onchange = () => $('rqM').textContent = '';
+    $('rqA').onchange = async () => { const f = $('rqA').files[0]; if (f) { await subir(c.id, f); rapido(); } };
+    $('rqSal').onclick = sig; $('rqAnt').onclick = () => { if (RQ.i) { RQ.i--; rapido(); } };
+  }
+
+  /* ---------- v292 · 🗓️ Plan del año: todo lo que toca, mes a mes ---------- */
+  const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+  const iso = d => d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+  const masDias = (y, m, d, n) => iso(new Date(y, m, d + n, 12));
+  function planAnio(y) {
+    const E = [], add = (f, ico, t, k, tipo) => { if (f && f.slice(0, 4) === String(y)) E.push({ f, ico, t, k, tipo }); };
+    S.ob.forEach(o => { const r = o.regla || '', n = +((r.split(':')[1]) || o.plazo_dias || 0);
+      if (/^TRIM2M/.test(r)) [0, 1, 2, 3].forEach(q => add(iso(new Date(y, q * 3 + 1, n, 12)), '📤', o.nombre + ' (trim. ' + (q ? q : 4) + ')', 'reportes', 'rep'));
+      else if (/^TRIM/.test(r) || o.periodicidad === 'TRIMESTRAL') [0, 1, 2, 3].forEach(q => add(masDias(y, q * 3, 0, n), '📤', o.nombre + ' (trim. ' + (q ? q : 4) + ')', 'reportes', 'rep'));
+      else if (/^MES/.test(r)) for (let m = 0; m < 12; m++) add(masDias(y, m, 0, n), '📤', o.nombre + ' (' + MESES[(m + 11) % 12].toLowerCase() + ')', 'reportes', 'rep');
+      else if (/^ANUAL:\d{4}/.test(r)) add(y + '-' + r.slice(6, 8) + '-' + r.slice(8, 10), '📤', o.nombre, 'reportes', 'rep');
+      else if (o.fecha_fija) add(String(o.fecha_fija).slice(0, 10), /HAB|AUTOEVAL/.test(o.id) ? '🏛' : '📤', o.nombre, 'reportes', 'rep'); });
+    S.com.filter(c => c.activo !== false).forEach(c => { const p = Math.max(1, c.periodicidad_meses || 1); let f = c.proxima || (c.ultima ? mesesMas(c.ultima, p) : y + '-01-15'); if (f < y + '-01-01') f = y + '-01-' + (f.slice(8, 10) > '28' ? '28' : f.slice(8, 10)); for (let i = 0; i < 24 && f.slice(0, 4) <= String(y); i++) { add(f, '👥', 'Comité: ' + c.nombre, 'comites', 'com'); f = mesesMas(f, p); } });
+    S.tar.filter(t => t.estado !== 'CUMPLIDA' && t.fecha_limite).forEach(t => add(t.fecha_limite, '✅', t.titulo, 'tareas', 'tar'));
+    for (let m = 0; m < 12; m++) { add(iso(new Date(y, m, 1, 12)), '⭐', 'Encuesta de satisfacción del mes (meta: 30 encuestas)', 'enc', 'mes'); add(iso(new Date(y, m, 5, 12)), '📊', 'Medir indicadores del mes anterior', 'ind', 'mes'); add(iso(new Date(y, m, 10, 12)), '📱', 'Rondas de seguridad con QR en todas las áreas', 'rondas', 'mes'); }
+    if (S.cfg.habilita_vence) add(S.cfg.habilita_vence, '🏛', 'Vence la habilitación: autoevaluación en el REPS antes de esta fecha', 'crit:Talento humano', 'rep');
+    return E.sort((a, b) => a.f.localeCompare(b.f) || a.t.localeCompare(b.t));
+  }
+  function plan(y) {
+    y = y || Math.max(+hoyISO().slice(0, 4), 2027); const E = planAnio(y), hoy = hoyISO();
+    const col = { rep: '#2e6fbd', com: '#7a4fc0', tar: '#e3a21a', mes: '#13a37f' };
+    modal('<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">🗓️ Plan de calidad ' + y + '</h2><div style="display:flex;gap:6px"><button class="btn sec peq" id="plA">⬅ ' + (y - 1) + '</button><button class="btn sec peq" id="plS">' + (y + 1) + ' ➡</button><button class="btn peq" id="plP">🖨️ Imprimir</button></div></div>' +
+      '<p class="muted" style="margin:4px 0 8px">Todo lo que toca en el año: reportes con su fecha límite, comités, tareas y la rutina de cada mes. Toque un renglón para ir a llenarlo.</p>' +
+      '<div class="sq-f" style="margin-bottom:4px">' + [['rep', '📤 Reportes y habilitación'], ['com', '👥 Comités'], ['tar', '✅ Tareas'], ['mes', '🔄 Rutina del mes']].map(x => '<span class="sq-pill" style="--c:' + col[x[0]] + '">' + x[1] + '</span>').join(' ') + '</div>' +
+      '<div class="pl-g">' + MESES.map((M, m) => { const L = E.filter(e => +e.f.slice(5, 7) === m + 1); return '<div class="pl-m"><h3>' + M + ' <small>' + L.length + '</small></h3>' + (L.map(e => '<div class="pl-e' + (e.f < hoy ? ' pas' : '') + '" data-k="' + esc(e.k) + '" tabindex="0" role="button" style="--c:' + col[e.tipo] + '"><b>' + +e.f.slice(8, 10) + '</b><span>' + e.ico + ' ' + esc(e.t) + '</span></div>').join('') || '<p class="muted" style="font-size:12px">Nada programado.</p>') + '</div>'; }).join('') + '</div>', 980);
+    const C = $('tpModalC'); $('plA').onclick = () => plan(y - 1); $('plS').onclick = () => plan(y + 1); $('plP').onclick = () => imprimirPlan(y, E);
+    C.querySelectorAll('.pl-e').forEach(el => { const f = () => abrir(el.dataset.k); el.onclick = f; el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); f(); } }; });
+  }
+  function imprimirPlan(y, E) {
+    const w = window.open('', '_blank'); if (!w) return toast('Permita las ventanas emergentes.');
+    w.document.write('<html><head><meta charset="utf-8"><title>Plan de calidad ' + y + '</title><style>body{font-family:Arial,sans-serif;font-size:12px;color:#18322c;margin:24px}h1{font-size:20px;margin:0}h2{font-size:14px;margin:14px 0 4px;border-bottom:2px solid #13a37f}table{width:100%;border-collapse:collapse}td{padding:3px 6px;border-bottom:1px solid #e3ecea;vertical-align:top}td:first-child{width:40px;font-weight:bold}td:last-child{width:120px}@media print{h2{break-after:avoid}}</style></head><body><h1>Plan de calidad ' + y + ' · ' + esc(S.cfg.institucion) + '</h1><p>Generado el ' + fmt(hoyISO()) + ' desde el Sistema de calidad. Marque con ✓ al cumplir.</p>' +
+      MESES.map((M, m) => { const L = E.filter(e => +e.f.slice(5, 7) === m + 1); return L.length ? '<h2>' + M + '</h2><table>' + L.map(e => '<tr><td>' + e.f.slice(8, 10) + '</td><td>' + e.ico + ' ' + esc(e.t) + '</td><td>☐ Hecho</td></tr>').join('') + '</table>' : ''; }).join('') + '</body></html>');
+    w.document.close(); setTimeout(() => w.print(), 400);
+  }
+  function estaSemana() {
+    const hoy = hoyISO(), fin = iso(new Date(new Date(hoy + 'T12:00:00').getTime() + 7 * 864e5)), y = +hoy.slice(0, 4);
+    return planAnio(y).concat(fin.slice(0, 4) > hoy.slice(0, 4) ? planAnio(y + 1) : []).filter(e => e.f >= hoy && e.f <= fin && e.tipo !== 'mes').slice(0, 6);
+  }
+  /* v292 · tablero del día para el rol CALIDAD (pantalla de inicio): solo calidad, nada de caja ni facturación */
+  window.scResumen = async function () { await cargar(); return { G: global(), T: tiles(), M: mision(), W: estaSemana(), pend: colaRapida().length, cfg: S.cfg }; };
+  window.scAbrir = function (k) { const go = () => { try { if (k === 'rapido') return rapido(true); if (k === 'plan') return plan(); if (k) abrir(k); } catch (e) {} }; if (typeof irA === 'function') irA('scal'); setTimeout(go, 900); };
   window.scEntrar = async function () {
     const s = $('t-scal'); if (!s) return;
     if (!s.dataset.css) { document.head.insertAdjacentHTML('beforeend', '<style>' + CSS + '</style>'); s.dataset.css = '1'; }
