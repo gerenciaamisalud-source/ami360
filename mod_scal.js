@@ -477,9 +477,10 @@
   }
 
   /* ---------- v293 · Ruta de calidad · cajón ① Servicios habilitados (REPS frente a lo que prestamos) ---------- */
-  const SRV_EST = { OK: ['#13a37f', 'Inscrito y se presta'], 'PRESTA SIN INSCRIBIR': ['#d64545', 'Se presta SIN estar inscrito'], 'INSCRITO SIN PRESTAR': ['#e3a21a', 'Inscrito pero no se presta'], 'POR VERIFICAR': ['#8a9a96', 'Por verificar'] };
+  const SRV_EST = { OK: ['#13a37f', 'Inscrito y se presta'], 'PRESTA SIN INSCRIBIR': ['#d64545', 'Se presta SIN estar inscrito'], 'INSCRITO SIN PRESTAR': ['#e3a21a', 'Inscrito pero no se presta'], 'POR VERIFICAR': ['#8a9a96', 'Por verificar'], BAJA: ['#9aa7a3', 'Dado de baja · no cuenta'] };
+  const srvEst = x => (!x.en_reps && !x.se_presta && x.estado === 'OK') ? 'BAJA' : x.estado;
   function srvRes() {
-    const L = S.srv || [], ins = L.filter(x => x.en_reps).length, pre = L.filter(x => x.se_presta).length, ok = L.filter(x => x.estado === 'OK').length,
+    const L = (S.srv || []).filter(x => x.en_reps || x.se_presta), ins = L.filter(x => x.en_reps).length, pre = L.filter(x => x.se_presta).length, ok = L.filter(x => x.estado === 'OK').length,
       falta = L.filter(x => x.estado === 'PRESTA SIN INSCRIBIR').length, sobra = L.filter(x => x.estado === 'INSCRITO SIN PRESTAR').length, ver = L.filter(x => x.estado === 'POR VERIFICAR').length;
     return { ins, pre, ok, falta, sobra, ver, p: L.length ? Math.round(ok * 100 / L.length) : 0 };
   }
@@ -490,16 +491,16 @@
   }
   function servicios() {
     const L = S.srv || [], R = srvRes(), ord = { 'PRESTA SIN INSCRIBIR': 0, 'INSCRITO SIN PRESTAR': 1, 'POR VERIFICAR': 2, OK: 3 };
-    const V = L.slice().sort((a, b) => (ord[a.estado] ?? 9) - (ord[b.estado] ?? 9) || (a.orden || 0) - (b.orden || 0));
+    const V = L.slice().sort((a, b) => (ord[srvEst(a)] ?? 9) - (ord[srvEst(b)] ?? 9) || (a.orden || 0) - (b.orden || 0));
     const met = (n, t, c) => '<div class="sv-m" style="--c:' + c + '"><b>' + n + '</b><small>' + t + '</small></div>';
     modal('<h2 style="margin:0">① Servicios habilitados · REPS frente a lo que prestamos</h2><p class="muted" style="margin:4px 0 10px">Es lo primero que revisa el verificador: que lo que la clínica presta esté inscrito en el REPS, y que lo inscrito se preste de verdad. Prestar un servicio sin inscribirlo puede costar una sanción o el cierre del servicio.</p>' +
       '<div class="sv-g">' + met(R.ins, 'inscritos en el REPS', '#2e6fbd') + met(R.pre, 'se prestan hoy', '#5b6f6a') + met(R.ok, 'en regla', '#13a37f') + met(R.falta, 'se prestan sin inscribir', '#d64545') + met(R.sobra, 'inscritos sin prestar', '#e3a21a') + met(R.ver, 'por verificar', '#8a9a96') + '</div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"><a class="btn sec peq" href="https://prestadores.minsalud.gov.co/habilitacion/consultas/serviciossedes_reps.aspx" target="_blank" rel="noopener">📄 Ver o descargar certificado REPS ↗</a><span class="muted" style="font-size:12px;align-self:center">Código de prestador ' + esc(S.cfg.codigo_reps || '1704202639') + ' · busque y descargue el certificado; luego súbalo como evidencia.</span></div>' +
-      V.map(x => { const e = SRV_EST[x.estado] || SRV_EST['POR VERIFICAR'], ev = S.ev.filter(v => v.ref === 'SRV' + x.id);
+      V.map(x => { const e = SRV_EST[srvEst(x)] || SRV_EST['POR VERIFICAR'], ev = S.ev.filter(v => v.ref === 'SRV' + x.id);
         return '<div class="sq-it" style="--c:' + e[0] + '" data-sv="' + x.id + '"><p><span class="sq-pill" style="--c:' + e[0] + '">' + esc(e[1]) + '</span> <b>' + esc(x.codigo_reps || '') + ' · ' + esc(x.servicio) + '</b> <span class="muted" style="font-size:12px">' + esc(x.sede || '') + (x.distintivo ? ' · ' + esc(x.distintivo) : '') + '</span></p>' +
           '<div class="ev">' + (x.en_reps ? '✅ En el REPS' : '❌ No está en el REPS') + ' · ' + (x.se_presta ? '✅ Se presta' : '➖ No se presta') + ' · ' + (x.atenciones_6m || 0) + ' citas/atenciones en 6 meses' + (x.nota ? '<br>' + esc(x.nota) : '') + (x.accion ? '<br><b>Qué hacer:</b> ' + esc(x.accion) : '') + '</div>' +
           (ev.length ? '<div class="ev">📎 ' + ev.map(v => '<a href="#" data-ver="' + esc(v.ruta || '') + '">' + esc(v.nombre || 'evidencia') + '</a>').join(' · ') + '</div>' : '') +
-          (puede() ? '<div class="sq-es" style="margin-top:6px">' + Object.keys(SRV_EST).map(k => '<button data-se="' + k + '" class="' + (x.estado === k ? 'on' : '') + '" style="' + (x.estado === k ? 'background:' + SRV_EST[k][0] + ';color:#fff' : '') + '">' + esc(SRV_EST[k][1]) + '</button>').join('') + '</div>' +
+          (puede() ? '<div class="sq-es" style="margin-top:6px">' + Object.keys(SRV_EST).filter(k => k !== 'BAJA').map(k => '<button data-se="' + k + '" class="' + (x.estado === k ? 'on' : '') + '" style="' + (x.estado === k ? 'background:' + SRV_EST[k][0] + ';color:#fff' : '') + '">' + esc(SRV_EST[k][1]) + '</button>').join('') + '</div>' +
             '<div class="sq-row" style="grid-template-columns:1fr 1fr 130px auto"><select data-c="accion" aria-label="Acción"><option value="">Acción…</option>' + ['Nada', 'Inscribir en el REPS', 'Dar de baja (novedad de cierre)', 'Justificar (se presta por jornadas)', 'Confirmar si se presta', 'Dejar de prestarlo'].map(a => '<option' + (a === x.accion ? ' selected' : '') + '>' + a + '</option>').join('') + (x.accion && ['Nada', 'Inscribir en el REPS', 'Dar de baja (novedad de cierre)', 'Justificar (se presta por jornadas)', 'Confirmar si se presta', 'Dejar de prestarlo'].indexOf(x.accion) < 0 ? '<option selected>' + esc(x.accion) + '</option>' : '') + '</select>' +
             '<select data-c="responsable" aria-label="Responsable"><option value="">Responsable…</option>' + S.per.map(p => '<option' + (p.nombre === x.responsable ? ' selected' : '') + '>' + esc(p.nombre) + '</option>').join('') + '</select><input type="date" data-c="fecha_limite" value="' + esc(x.fecha_limite || '') + '" aria-label="Fecha límite"><label class="sq-up">📷 Evidencia<input type="file" accept="image/*,application/pdf" capture="environment" hidden></label></div>' : '') + '</div>'; }).join(''), 900);
     const C = $('tpModalC');

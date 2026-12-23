@@ -21,7 +21,7 @@
   const PIEL = ['Normal', 'Seca', 'Grasa', 'Mixta', 'Sensible', 'Deshidratada'], FOTO = ['I', 'II', 'III', 'IV', 'V', 'VI'];
   function registrar() {
     const H = window.HCF; if (!H || !H.F) return false; if (H.F[ESP]) return true;
-    H.F[ESP] = { i: '💆', col: '#b0487a', cups: ['', ''], serv: null, n: 'PROCEDIMIENTOS ESTÉTICOS', dx: '',
+    H.F[ESP] = { i: '💆', col: '#b0487a', cups: ['', ''], serv: null, n: 'PROCEDIMIENTOS COSMÉTICOS (DERIVADOS DE DERMATOLOGÍA)', dx: '',
       rot: { motivo: 'Procedimiento realizado', examen_fisico: 'Qué se le hizo (técnica y pasos)', recomendaciones: 'Recomendaciones al paciente' },
       g: [{ t: 'Valoración antes del procedimiento', pos: 'ant', items: [c('piel', 'Tipo de piel', 's', PIEL), c('fototipo', 'Fototipo (Fitzpatrick)', 's', FOTO), c('hallazgos', 'Cómo encontré la piel', 'a'), c('alergias', 'Alergias o contraindicaciones'), c('embarazo', '¿Embarazo o lactancia?', 's', ['No', 'Sí', 'No aplica']), c('tratamientos', 'Medicamentos o tratamientos que usa en la piel')] },
         { t: 'Detalles del procedimiento', pos: 'ef', items: [c('duracion', 'Duración (minutos)'), c('consent', 'Consentimiento informado', 's', ['Firmado', 'No firmado', 'No aplica']), { k: 'prod', t: 'Productos aplicados', filas: Array.from({ length: N_PROD }, (_, i) => String(i + 1)), cols: PC.map(x => [x]) }] },
@@ -48,11 +48,11 @@
   window.estKpi = async function () {
     if (!(await esBact())) return ''; let L = []; try { L = await pendientes(); } catch (x) { return ''; }
     const P = L.filter(x => !x.estado || x.estado === 'BORRADOR'), noms = P.slice(0, 4).map(x => '<b>' + e(tit(String(x.paciente || '').split(/\s+/).slice(0, 2).join(' '))) + '</b>: ' + e(tit((x.procs || []).join(', ')))).join(' · ');
-    return '<div class="cz-k ' + (P.length ? 'p2' : 'p5') + '" data-ico="💆" data-czest="1" style="cursor:pointer"><i>💆</i><span>Estética: pacientes por atender</span><b>' + (P.length ? P.length + ' paciente' + (P.length === 1 ? '' : 's') : 'Nadie en espera ✅') + '</b><small>' + (P.length ? noms : 'Cuando recepción facture una limpieza facial o un masaje, la paciente aparece aquí') + '</small></div>';
+    return '<div class="cz-k ' + (P.length ? 'p2' : 'p5') + '" data-ico="💆" data-czest="1" style="cursor:pointer"><i>💆</i><span>Procedimientos cosméticos (dermatología): pacientes por atender</span><b>' + (P.length ? P.length + ' paciente' + (P.length === 1 ? '' : 's') : 'Nadie en espera ✅') + '</b><small>' + (P.length ? noms : 'Cuando recepción facture una limpieza facial o un masaje, la paciente aparece aquí') + '</small></div>';
   };
   window.estBoton = function () {
     const r = rol(); if (!/^(LABORATORIO|GERENCIA)$/.test(r)) return '';
-    const b = '<button class="cz-m m" data-ico="💆" data-czest="1"><span class="ic">💆</span><b>Estética</b><small>' + (r === 'GERENCIA' ? 'Mini historias de limpiezas faciales y masajes' : 'Mini historia de limpiezas faciales y masajes') + '</small></button>';
+    const b = '<button class="cz-m m" data-ico="💆" data-czest="1"><span class="ic">💆</span><b>Procedimientos cosméticos</b><small>' + (r === 'GERENCIA' ? 'Mini historias de limpiezas faciales y masajes' : 'Mini historia de limpiezas faciales y masajes') + '</small></button>';
     if (r === 'GERENCIA') return b; if (BACT !== null) return BACT.has(Number(vista() ? window.czVista().id : YO.id)) ? b : '';
     esBact().then(si => { const x = document.getElementById('estSlot'); if (x) x.outerHTML = si ? b : ''; }); return '<span id="estSlot"></span>';
   };
@@ -70,7 +70,7 @@
   window.estVista = async function (tab) {
     S.tab = tab || S.tab; detener();
     const G = ger(), tabs = [['pend', '⏳ Por atender'], ['mias', G ? '📂 Todas las mini historias' : '📂 Mis mini historias']];
-    const s = pantalla('<div class="cz-hero" style="background:linear-gradient(120deg,#7d2a56,#b0487a 55%,#e08bb3)"><div style="font-size:40px">💆</div><div><h2>Estética · mini historia del procedimiento</h2><p>Limpiezas faciales, masajes y demás procedimientos de estética que factura recepción.</p></div><button class="cz-salir" id="esV">⬅ Mis cuadros</button></div>' +
+    const s = pantalla('<div class="cz-hero" style="background:linear-gradient(120deg,#7d2a56,#b0487a 55%,#e08bb3)"><div style="font-size:40px">💆</div><div><h2>Procedimiento cosmético · derivado de dermatología</h2><p>Limpiezas faciales, masajes y demás procedimientos de estética que factura recepción.</p></div><button class="cz-salir" id="esV">⬅ Mis cuadros</button></div>' +
       '<div class="card esT" style="padding:10px">' + tabs.map(t => '<button data-t="' + t[0] + '" class="' + (S.tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>').join('') + '</div><div id="esB"><div class="card"><p class="muted">Cargando…</p></div></div>');
     $('esV').onclick = () => irA('cuadros'); s.querySelectorAll('.esT button').forEach(b => b.onclick = () => window.estVista(b.dataset.t));
     try { if (S.tab === 'pend') await verPend(); else await window.estArchivo($('esB')); } catch (x) { if ($('esB')) $('esB').innerHTML = '<div class="aviso mal">No se pudo cargar: ' + e(x.message) + '</div>'; }
@@ -210,7 +210,7 @@
     const { data, error } = await s; if (n !== tk || !$('esL')) return; if (error) return $('esL').innerHTML = '<div class="aviso mal">No pude traer las mini historias: ' + e(error.message) + '</div>';
     const L = S.H = data || [];
     $('esL').innerHTML = L.length ? '<b>' + L.length + (L.length === 1 ? ' mini historia' : ' mini historias') + '</b>' + L.map((h, i) => '<div class="esR"><span class="esI">💆</span><div style="flex:1;min-width:220px"><b>' + e(h.paciente) + '</b> <span class="muted">' + e(h.documento) + '</span><br><span style="font-size:13.5px">' + e(h.procedimiento) + '</span><br><span class="muted" style="font-size:12.5px">' + e(tit(h.profesional)) + ' · ' + e(fh(h.firmada_en || h.creado)) + ' · EST-' + String(h.id).padStart(6, '0') + '</span></div><span class="chip" style="' + (h.estado === 'FIRMADA' ? 'background:#e2f5ee;color:#0f6f5c">✍️ Firmada' : 'background:#fff4e0;color:#a85400">📝 Borrador') + '</span><button class="btn sec peq" data-v="' + i + '">Abrir</button><button class="btn peq" data-p="' + i + '">🖨 Imprimir</button></div>').join('')
-      : '<p style="margin:0"><b>' + (q || $('esD').value || $('esH').value ? 'No hay mini historias con esos datos.' : 'Todavía no hay mini historias de estética.') + '</b><br><span class="muted">Se crean cuando la bacterióloga atiende a una paciente que recepción facturó en Estética.</span></p>';
+      : '<p style="margin:0"><b>' + (q || $('esD').value || $('esH').value ? 'No hay mini historias con esos datos.' : 'Todavía no hay mini historias de estética.') + '</b><br><span class="muted">Se crean cuando la bacterióloga atiende a una paciente que recepción facturó como procedimiento cosmético.</span></p>';
     $('esL').querySelectorAll('[data-v]').forEach(b => b.onclick = () => form(S.H[+b.dataset.v])); $('esL').querySelectorAll('[data-p]').forEach(b => b.onclick = () => imprimir(S.H[+b.dataset.p]));
   }
 })();
