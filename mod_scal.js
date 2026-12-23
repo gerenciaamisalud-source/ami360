@@ -139,22 +139,24 @@
 
   /* ---------- pantalla principal ---------- */
   function pintar() {
-    const s = $('t-scal'); s.classList.add('sq');
+    const s = $('t-scal'); s.classList.add('sq'); const yy = window.scrollY;
+    if (!VISTA_VIEJA && !document.querySelector('style.ha-css')) document.head.insertAdjacentHTML('beforeend', '<style class="ha-css">' + HA_CSS + '</style>');
     const G = global(), v = S.cfg.habilita_vence, dv = v ? dias(v) : null, T = tiles(), M = mision();
     const lun = lunes(), avances = S.crit.filter(c => c.revisado_en && String(c.revisado_en).slice(0, 10) >= lun && !/Claude/.test(c.revisado_por || '')).length + S.tar.filter(t => t.hecha_en && String(t.hecha_en).slice(0, 10) >= lun).length + S.actas.filter(a => a.fecha >= lun).length;
     const cuad = sec => T.filter(t => t.sec === sec).map(t => '<div class="sq-c ' + sem(t.p) + '" tabindex="0" role="button" data-k="' + esc(t.k) + '"><span class="n">' + t.ico + ' ' + esc(t.n) + '</span><b>' + esc(t.v) + '</b><small>' + esc(t.sub) + '</small></div>').join('');
     s.innerHTML = '<div class="sq-hero"><div class="sq-ring" style="--p:' + G.total + '%"><div><span><b>' + G.total + '</b><small>de 100</small></span></div></div>' +
-      '<div><h2>🏅 Sistema de calidad · ' + esc(S.cfg.institucion) + '</h2><p>Habilitación ' + (G.hab == null ? '—' : G.hab + '%') + ' · programas ' + (G.prog == null ? '—' : G.prog + '%') + '. Toque un cuadrito para llenarlo: estado, responsable, fecha y la foto o PDF de la evidencia.</p>' +
+      '<div><h2>🏅 Sistema de calidad · ' + esc(S.cfg.institucion) + '</h2><p>Habilitación ' + (G.hab == null ? '—' : G.hab + '%') + ' · programas ' + (G.prog == null ? '—' : G.prog + '%') + '. ' + (VISTA_VIEJA ? 'Toque un cuadrito para llenarlo: estado, responsable, fecha y la foto o PDF de la evidencia.' : 'Abajo está la visita de habilitación en una sola lista: toque cada renglón y se despliega.') + '</p>' +
       '<div class="sq-btns"><button id="sqCarpeta">📂 Carpeta de visita (PDF)</button><button id="sqActa">📝 Nueva acta</button><button id="sqEnc">⭐ Encuesta por QR</button><button id="sqRon">📱 Rondas QR</button><button id="sqFuentes">📚 Normas</button></div></div>' +
       '<div class="sq-cd">' + (dv == null ? '<small>Ponga la fecha de vencimiento de la habilitación en la configuración</small>' : '<small>Renovar habilitación en</small><b>' + dv + '</b><small>días · ' + fmt(v) + '<br>autoevaluación en el REPS antes de esa fecha</small>') + '</div></div>' +
-      visitaHTML() + (puede() ? '<div class="sq-go"><button id="sqRap" style="background:#0f6f5c">⚡ Llenar rápido<small>Un punto a la vez con botones grandes: ' + colaRapida().length + ' por resolver</small></button><button id="sqPlan" style="background:#2e6fbd">🗓️ Plan del año<small>Reportes, comités y rutina, mes a mes</small></button></div>' : '') + (function () { const W = estaSemana(); return W.length ? '<div class="sq-sem"><h3>📌 Lo que vence en los próximos 7 días</h3>' + W.map(e => '<div data-k="' + esc(e.k) + '" tabindex="0" role="button"><b>' + fmt(e.f).slice(0, 5) + '</b><span>' + e.ico + ' ' + esc(e.t) + '</span></div>').join('') + '</div>' : ''; })() + '<div class="sq-mis"><h3>🎯 Misión de la semana</h3><div style="display:flex;gap:10px;align-items:center;margin-bottom:6px"><div class="sq-bar" style="flex:1"><i style="width:' + Math.min(100, avances * 20) + '%"></i></div><small style="color:#0f6f5c;font-weight:600">' + Math.min(avances, 5) + ' de 5 avances esta semana</small></div>' +
+      (VISTA_VIEJA ? visitaHTML() : haHTML()) + (VISTA_VIEJA ? '' : '<details class="ha-mas"' + (HA_MAS ? ' open' : '') + '><summary>🧰 Más herramientas de calidad · llenar rápido, plan del año, misión, programas, reportes, encuestas y rondas</summary>') + (puede() ? '<div class="sq-go"><button id="sqRap" style="background:#0f6f5c">⚡ Llenar rápido<small>Un punto a la vez con botones grandes: ' + colaRapida().length + ' por resolver</small></button><button id="sqPlan" style="background:#2e6fbd">🗓️ Plan del año<small>Reportes, comités y rutina, mes a mes</small></button></div>' : '') + (function () { const W = estaSemana(); return W.length ? '<div class="sq-sem"><h3>📌 Lo que vence en los próximos 7 días</h3>' + W.map(e => '<div data-k="' + esc(e.k) + '" tabindex="0" role="button"><b>' + fmt(e.f).slice(0, 5) + '</b><span>' + e.ico + ' ' + esc(e.t) + '</span></div>').join('') + '</div>' : ''; })() + '<div class="sq-mis"><h3>🎯 Misión de la semana</h3><div style="display:flex;gap:10px;align-items:center;margin-bottom:6px"><div class="sq-bar" style="flex:1"><i style="width:' + Math.min(100, avances * 20) + '%"></i></div><small style="color:#0f6f5c;font-weight:600">' + Math.min(avances, 5) + ' de 5 avances esta semana</small></div>' +
       (M.length ? M.map((m, i) => '<div class="sq-mi" data-k="' + esc(m.k) + '" tabindex="0" role="button"><i>' + m.ico + '</i><span>' + esc(m.t) + '</span><small>' + esc(m.sub) + '</small></div>').join('') : '<p class="muted">¡Nada urgente! Revise los cuadritos amarillos.</p>') + '</div>' +
-      '<h3 class="sq-t">Los 7 estándares · Res. 3100 de 2019</h3><div class="sq-g">' + T.filter(t => t.sec === 'hab' && t.k !== 'srv').map(t => '<div class="sq-c ' + sem(t.p) + '" tabindex="0" role="button" data-k="' + esc(t.k) + '"><span class="n">' + t.ico + ' ' + esc(t.n) + '</span><b>' + esc(t.v) + '</b><small>' + esc(t.sub) + '</small></div>').join('') + '</div>' +
+      (VISTA_VIEJA ? '<h3 class="sq-t">Los 7 estándares · Res. 3100 de 2019</h3><div class="sq-g">' + T.filter(t => t.sec === 'hab' && t.k !== 'srv').map(t => '<div class="sq-c ' + sem(t.p) + '" tabindex="0" role="button" data-k="' + esc(t.k) + '"><span class="n">' + t.ico + ' ' + esc(t.n) + '</span><b>' + esc(t.v) + '</b><small>' + esc(t.sub) + '</small></div>').join('') + '</div>' : '') + /* v304 · los 7 estándares ya están en la lista desplegable */
       '<h3 class="sq-t">Programas de calidad</h3><div class="sq-g">' + cuad('prog') + '</div>' +
       '<h3 class="sq-t">Reportes, indicadores y usuarios</h3><div class="sq-g">' + cuad('rep') + '</div>' +
-      '<p class="muted" style="text-align:center;font-size:12px;margin-top:14px">Verde: 85 % o más · amarillo: 60 a 84 % · rojo: menos de 60 % · gris: sin datos. Un criterio parcial cuenta la mitad.</p>';
+      '<p class="muted" style="text-align:center;font-size:12px;margin-top:14px">Verde: 85 % o más · amarillo: 60 a 84 % · rojo: menos de 60 % · gris: sin datos. Un criterio parcial cuenta la mitad.</p>' + (VISTA_VIEJA ? '' : '</details>');
     s.querySelectorAll('[data-k]').forEach(el => { const f = () => abrir(el.dataset.k); el.onclick = f; el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); f(); } }; });
     if ($('sqRap')) $('sqRap').onclick = () => { DESDE = false; rapido(true); }; if ($('sqPlan')) $('sqPlan').onclick = () => { DESDE = false; plan(); }; s.querySelectorAll('[data-vi]').forEach(b => b.onclick = () => abrirCajon(b.dataset.vi)); if ($('sqVisita')) $('sqVisita').onclick = visita; $('sqCarpeta').onclick = carpeta; $('sqActa').onclick = () => { DESDE = false; acta(); }; $('sqEnc').onclick = () => { DESDE = false; encuestaQR(); }; $('sqRon').onclick = () => abrir('rondas'); $('sqFuentes').onclick = () => { DESDE = false; fuentes(); };
+    if (!VISTA_VIEJA) { haEnlazar(); const dm = s.querySelector('details.ha-mas'); if (dm) dm.ontoggle = () => { HA_MAS = dm.open; }; if (yy) window.scrollTo(0, yy); }
   }
   function abrir(k) {
     DESDE = false;
@@ -673,7 +675,9 @@
     const v = [pa, co, io].filter(x => x != null);
     return { pa, co, atr, nc: ca.length, io, med, ni: ind.length, paso: (S.pam.find(x => (x.avance || 0) < 100) || {}).paso, p: v.length ? Math.round(v.reduce((s, x) => s + x, 0) / v.length) : null };
   }
-  function cinco() {
+  /* v304 · cinco() ahora entrega los 7 renglones de la lista (mismo formato: C con n, t, p, sub; g total); la versión de 5 cuadros queda en cincoViejo */
+  function cinco() { if (VISTA_VIEJA) return cincoViejo(); const V = siete(), N = ['①', '②', '③', '④', '⑤', '⑥', '⑦']; return { C: V.C.map((x, i) => Object.assign({}, x, { n: N[i] })), g: V.g, pend: V.pend }; }
+  function cincoViejo() {
     const sv = S.srv && S.srv.length ? srvRes() : null, d = docRes(), e = estRes(), m = mejRes(), c5 = cincoRes();
     const C = [
       { k: '1', n: '①', t: 'Servicios habilitados', p: sv ? sv.p : null, sub: sv ? sv.ins + ' inscritos en el REPS · ' + (sv.pend ? sv.pend + ' por resolver' : 'todo en regla') : 'Sin servicios cargados' },
@@ -686,12 +690,18 @@
   }
   const cuadroV = x => '<button class="vi-c ' + sem(x.p) + '" data-vi="' + x.k + '"><span class="vi-n">' + x.n + '</span><span class="vi-t"><b>' + esc(x.t) + '</b><small>' + esc(x.sub) + '</small></span><span class="vi-p">' + (x.p == null ? '—' : x.p + '%') + '</span></button>';
   function visitaHTML() {
-    const V = cinco();
+    const V = cincoViejo();
     return '<div class="vi-box"><div class="vi-h"><h3>🧾 Visita de habilitación · ' + (V.g == null ? '—' : V.g + ' %') + '</h3><button id="sqVisita" class="btn peq">Abrir en grande</button></div><p class="muted" style="margin:0 0 8px;font-size:13px">En este orden pregunta el verificador. Toque cada cuadro.</p><div class="vi-g">' + V.C.map(cuadroV).join('') + '</div></div>';
   }
   function abrirCajon(k) { DESDE = true; ({ 1: servicios, 2: papeles, 3: estandares, 4: planMejora, 5: mejoraContinua })[k](); }
+  /* v304 · «Visita de habilitación» ya no abre los 5 cuadros: cierra la ventanita y lleva a la lista desplegable de la pantalla */
   function visita() {
-    DESDE = false; const V = cinco();
+    if (VISTA_VIEJA) return visitaVieja();
+    DESDE = false; if (!$('tpModal').classList.contains('oculto')) tpCerrar();
+    const c = $('haCaja'); if (c) setTimeout(() => c.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+  }
+  function visitaVieja() {
+    DESDE = false; const V = cincoViejo();
     modal('<h2 style="margin:0">🧾 Visita de habilitación</h2><p class="muted" style="margin:4px 0 10px">' + esc(S.cfg.institucion) + ' · código REPS ' + esc(S.cfg.codigo_reps || '1704202639') + (S.cfg.habilita_vence ? ' · habilitación hasta el ' + fmt(S.cfg.habilita_vence) : '') + '. Son 5 cuadros, en el orden en que pregunta el verificador. Toque uno para abrirlo.</p>' +
       '<div class="vi-tot ' + sem(V.g) + '"><b>' + (V.g == null ? '—' : V.g + ' %') + '</b><span>preparados para la visita<br><small>promedio de los 5 cuadros</small></span></div>' +
       '<div class="vi-g">' + V.C.map(cuadroV).join('') + '</div><p class="muted" style="font-size:12px;margin-top:10px">Verde: 85 % o más · amarillo: 60 a 84 % · rojo: menos de 60 %.</p>', 760);
@@ -707,6 +717,16 @@
     cambio.actualizado = new Date().toISOString(); cambio.actualizado_por = YO.nombre;
     const { error } = await sb.from('q_documentos').update(cambio).eq('id', id); if (error) { toast('No se guardó: ' + error.message); return false; }
     Object.assign((S.doc || []).find(x => x.id === id) || {}, cambio); toast('✓ Guardado'); pintar(); return true;
+  }
+  /* v304 · la subida de un documento sale a una función para usarla también desde la lista desplegable (mismo comportamiento) */
+  async function docSubir(d, file) {
+    const id = d.id; if (file.size > 15e6) { toast('El archivo pesa más de 15 MB.'); return false; }
+    const ruta = 'DOC/' + id + '/' + Date.now() + '_' + file.name.replace(/[^\w.-]/g, '_'); toast('Subiendo…');
+    const up = await sb.storage.from('calidad').upload(ruta, file, { contentType: file.type || 'application/octet-stream' }); if (up.error) { toast('No se pudo subir: ' + up.error.message); return false; }
+    await sb.from('q_evidencias').insert({ ref: 'DOC' + id, nombre: file.name, ruta, tipo: file.type, por: YO.nombre });
+    const c = { ruta }; if (d.estado === 'FALTA' || d.estado === 'PARCIAL') c.estado = 'VIGENTE';
+    if (await guardarDoc(id, c)) { toast('✓ Documento subido. Revise la fecha de vencimiento.'); return true; }
+    return false;
   }
   function papeles() {
     const L = S.doc || [], R = docRes(), grupos = [...new Set(L.map(d => d.grupo))];
@@ -725,12 +745,7 @@
     C.querySelectorAll('[data-doc]').forEach(it => { const id = +it.dataset.doc, d = L.find(x => x.id === id);
       const ab = it.querySelector('[data-ab]'); if (ab) ab.onclick = () => abrirDoc(d);
       it.querySelectorAll('[data-c]').forEach(inp => inp.onchange = async () => { if (await guardarDoc(id, { [inp.dataset.c]: inp.value.trim() || null })) papeles(); });
-      const f = it.querySelector('input[type=file]'); if (f) f.onchange = async () => { const file = f.files[0]; if (!file) return; if (file.size > 15e6) return toast('El archivo pesa más de 15 MB.');
-        const ruta = 'DOC/' + id + '/' + Date.now() + '_' + file.name.replace(/[^\w.-]/g, '_'); toast('Subiendo…');
-        const up = await sb.storage.from('calidad').upload(ruta, file, { contentType: file.type || 'application/octet-stream' }); if (up.error) return toast('No se pudo subir: ' + up.error.message);
-        await sb.from('q_evidencias').insert({ ref: 'DOC' + id, nombre: file.name, ruta, tipo: file.type, por: YO.nombre });
-        const c = { ruta }; if (d.estado === 'FALTA' || d.estado === 'PARCIAL') c.estado = 'VIGENTE';
-        if (await guardarDoc(id, c)) { toast('✓ Documento subido. Revise la fecha de vencimiento.'); papeles(); } };
+      const f = it.querySelector('input[type=file]'); if (f) f.onchange = async () => { const file = f.files[0]; if (!file) return; if (await docSubir(d, file)) papeles(); };
     });
     if ($('dcNuevo')) $('dcNuevo').onclick = async () => { const nombre = prompt('Nombre del documento:', ''); if (!nombre || !nombre.trim()) return; const grupo = prompt('Grupo (Legal, Financiero, Sanitario, Seguros, Residuos, Mantenimiento, Infraestructura, Interdependencia, REPS):', 'Legal'); if (grupo === null) return;
       const { data, error } = await sb.from('q_documentos').insert({ nombre: nombre.trim(), grupo: (grupo || 'Otros').trim() || 'Otros', sede: 'Todas', estado: 'FALTA', orden: ((L[L.length - 1] || {}).orden || 0) + 10, actualizado_por: YO.nombre }).select().single();
@@ -764,11 +779,169 @@
       F.map(x => '<button class="vi-c ' + sem(x.p) + '" data-mk="' + x.k + '" style="margin-bottom:8px"><span class="vi-n">' + x.n + '</span><span class="vi-t"><b>' + esc(x.t) + '</b><small>' + esc(x.sub) + '</small></span><span class="vi-p">' + (x.p == null ? '›' : x.p + '%') + '</span></button>').join(''), 720);
     $('tpModalC').querySelectorAll('[data-mk]').forEach(b => b.onclick = () => { DESDE = true; ({ pamec, comites, ind: indicadores, reportes })[b.dataset.mk](); });
   }
+  /* ---------- v304 · 🧾 VISITA DE HABILITACIÓN COMO UNA SOLA LISTA DESPLEGABLE (acordeón por niveles) ----------
+     1 Servicios habilitados en el REPS · 2 Papeles de la empresa · 3 Los 7 estándares · 4 Plan de mejora · 5 PAMEC · 6 Comités · 7 Indicadores.
+     Cada renglón: % de avance (verde ≥ 90, ámbar 60–89, rojo < 60) y pendientes. Toca y se despliega hacia abajo; en el último nivel
+     van las tareas con su botón, que usa los cajones de antes (subir evidencia, historias, certificado, criterios, actas, PAMEC…).
+     La vista de los 5 cuadros NO se borró: queda detrás de VISTA_VIEJA (visitaHTML, visitaVieja, cincoViejo, cuadroV, abrirCajon). */
+  const VISTA_VIEJA = false;
+  const semH = p => p == null ? 'gris' : p >= 90 ? 'verde' : p >= 60 ? 'amar' : 'rojo';
+  const HA_ABIERTO = new Set(); let HA_MAS = false;
+  const HA_CSS = `.ha{background:#fff;border:2px solid #0f6f5c33;border-radius:20px;padding:12px 12px 8px;margin-bottom:12px}
+.ha .ha-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}.ha .ha-top h3{margin:0;font-size:19px;color:#0f6f5c;flex:1;min-width:200px}.ha .ha-top p{margin:2px 0 0;font-size:12.5px;color:#5b6f6a}
+.ha .ha-tot{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.ha .ha-tot div{flex:1;min-width:130px;border-radius:14px;padding:10px 12px;color:#fff;background:var(--c)}.ha .ha-tot b{font-size:30px;display:block;line-height:1.05}.ha .ha-tot small{font-size:12.5px;opacity:.95}
+.ha .verde{--c:#13a37f}.ha .amar{--c:#e3a21a}.ha .rojo{--c:#d64545}.ha .gris{--c:#b8c6c2}.ha .azul{--c:#2e6fbd}
+.ha .ha-n{margin:5px 0}.ha .ha-h{width:100%;display:flex;align-items:center;gap:9px;background:#fff;border:1px solid #e3ecea;border-left:7px solid var(--c);border-radius:14px;padding:11px 12px;text-align:left;cursor:pointer;font:inherit;color:#18322c}
+.ha .ha-h:hover,.ha .ha-h:focus{box-shadow:0 4px 14px #0001;outline:none}.ha .ha-h[aria-expanded="true"]{background:#f4faf8}.ha .ha-fl{font-size:13px;color:#5b6f6a;width:14px;transition:transform .15s}.ha .ha-h[aria-expanded="true"] .ha-fl{transform:rotate(90deg)}
+.ha .ha-ic{font-size:20px;min-width:24px;text-align:center}.ha .ha-tx{flex:1;display:flex;flex-direction:column;gap:1px;min-width:0}.ha .ha-tx b{font-size:16px}.ha .ha-tx small{font-size:12.5px;color:#5b6f6a}
+.ha .ha-pe{font-size:12px;font-weight:700;color:#fff;background:#d64545;border-radius:20px;padding:2px 9px;white-space:nowrap}.ha .ha-pe.ok{background:#13a37f}.ha .ha-pe.pc{background:#8a9a96}.ha .ha-p{font-size:20px;font-weight:800;color:var(--c);min-width:54px;text-align:right}
+.ha .ha-k{margin:4px 0 8px 14px;padding-left:10px;border-left:2px dashed #cfe0db}.ha .ha-l1>.ha-h .ha-tx b{font-size:17px}.ha .ha-l2>.ha-h{padding:9px 10px}.ha .ha-l2>.ha-h .ha-tx b{font-size:15px}.ha .ha-l2>.ha-h .ha-p{font-size:17px}
+.ha .ha-tk{display:flex;gap:8px;align-items:flex-start;border:1px solid #e3ecea;border-left:5px solid var(--c);border-radius:12px;padding:8px 10px;margin:5px 0;background:#fff}.ha .ha-ck{font-size:17px;line-height:1.2}.ha .ha-tt{flex:1;font-size:14px;min-width:0}.ha .ha-tt small{display:block;font-size:12px;color:#5b6f6a;margin-top:2px}.ha .ha-tt a{font-size:12px}
+.ha .ha-ac{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}.ha .ha-ac button,.ha .ha-ac label{font-size:12.5px;padding:6px 10px;border-radius:9px;border:1px solid #13a37f;background:#effaf6;color:#0f6f5c;cursor:pointer;font-weight:600;white-space:nowrap}.ha .ha-ac button.pri{background:#0f6f5c;color:#fff}
+.ha .ha-ac .es{border-color:#d6e3df;background:#f7faf9;color:#3f5752;font-weight:500}.ha .ha-ac .es.on{color:#fff;background:var(--c);border-color:var(--c)}.ha .ha-vac{font-size:13px;color:#5b6f6a;padding:6px 4px}
+.sq details.ha-mas{background:#fff;border:1px solid #e3ecea;border-radius:16px;padding:8px 12px;margin-bottom:12px}.sq details.ha-mas>summary{cursor:pointer;font-weight:700;color:#0f6f5c;font-size:15px;padding:4px 0}
+@media(max-width:700px){.ha{padding:10px 8px 6px}.ha .ha-k{margin-left:6px;padding-left:7px}.ha .ha-h{padding:10px 9px;gap:7px}.ha .ha-tx b{font-size:15px}.ha .ha-p{font-size:17px;min-width:44px}.ha .ha-pe{font-size:11px;padding:2px 7px}.ha .ha-tk{flex-wrap:wrap}.ha .ha-tot b{font-size:26px}}`;
+  /* los 7 renglones de arriba, con su % y sus pendientes, calculados de lo que tienen abajo (misma lógica de antes) */
+  function siete() {
+    const sv = S.srv && S.srv.length ? srvRes() : null, d = docRes(), e = estRes(), m = mejRes(), c5 = cincoRes();
+    const critPend = S.crit.filter(c => c.tipo === 'ESTANDAR' && EST7.indexOf(c.grupo) >= 0 && c.estado !== 'CUMPLE' && c.estado !== 'NO APLICA').length;
+    const pamPend = S.pam.filter(x => (x.avance || 0) < 100).length, indPend = c5.ni - c5.med;
+    const C = [
+      { k: 'srv', n: '1', ico: '🏥', t: 'Servicios habilitados en el REPS', p: sv ? sv.p : 0, pend: sv ? sv.pend : 0, sub: sv ? sv.ins + ' inscritos · ' + sv.pend + ' pendientes' : 'por construir · sin servicios cargados' },
+      { k: 'doc', n: '2', ico: '📑', t: 'Papeles de la empresa', p: d.p == null ? 0 : d.p, pend: d.n - d.ok, sub: d.n ? d.ok + ' de ' + d.n + ' vigentes' + (d.rojo ? ' · ' + d.rojo + ' faltan o vencieron' : '') : 'por construir · sin documentos cargados' },
+      { k: 'est', n: '3', ico: '🏛', t: 'Los 7 estándares', p: e.p == null ? 0 : e.p, pend: critPend, sub: 'Talento humano, infraestructura, dotación, medicamentos, procesos, historia clínica e interdependencia' },
+      { k: 'mej', n: '4', ico: '🛠', t: 'Plan de mejora', p: m.p, pend: m.L.filter(i => i.k !== 'verde').length, sub: m.n ? m.n + ' por mejorar · ' + (m.venc ? m.venc + ' vencidos · ' : '') + (m.sin ? m.sin + ' sin responsable o fecha' : 'todo con dueño y fecha') : 'nada pendiente' },
+      { k: 'pam', n: '5', ico: '🔁', t: 'PAMEC', p: c5.pa == null ? 0 : c5.pa, pend: S.pam.length ? pamPend : 0, sub: S.pam.length ? (c5.paso ? 'va en el paso ' + c5.paso + ' de 9' : 'ruta completa') : 'por construir' },
+      { k: 'com', n: '6', ico: '👥', t: 'Comités', p: c5.co == null ? 0 : c5.co, pend: c5.atr, sub: c5.nc ? c5.nc + ' comités · ' + (c5.atr ? c5.atr + ' atrasados' : 'al día') : 'por construir' },
+      { k: 'ind', n: '7', ico: '📊', t: 'Indicadores', p: c5.io == null ? 0 : c5.io, pend: c5.ni ? indPend : 0, sub: c5.ni ? c5.med + ' de ' + c5.ni + ' con medición' : 'por construir' }];
+    return { C, g: Math.round(C.reduce((s, x) => s + (x.p || 0), 0) / C.length), pend: C.reduce((s, x) => s + (x.pend || 0), 0) };
+  }
+  /* renglón desplegable: id único, nivel 1 o 2, y una función que arma lo de abajo solo si está abierto */
+  function haNodo(id, nivel, ico, t, sub, p, pend, hijos) {
+    const ab = HA_ABIERTO.has(id);
+    return '<div class="ha-n ha-l' + nivel + '"><button class="ha-h ' + semH(p) + '" data-hat="' + esc(id) + '" aria-expanded="' + ab + '"><span class="ha-fl">▶</span><span class="ha-ic">' + ico + '</span><span class="ha-tx"><b>' + esc(t) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span>' +
+      (pend == null ? '' : '<span class="ha-pe' + (pend ? '' : p ? ' ok' : ' pc') + '">' + (pend ? pend + ' pend.' : p ? '✓ al día' : 'por construir') + '</span>') + '<span class="ha-p">' + (p == null ? '—' : p + '%') + '</span></button>' +
+      (ab ? '<div class="ha-k">' + (hijos() || '<p class="ha-vac">Nada por aquí todavía.</p>') + '</div>' : '') + '</div>';
+  }
+  /* tarea del último nivel: estado (✅ 🟡 ⬜), texto, nota y botones */
+  const haTarea = (v, txt, nota, botones) => '<div class="ha-tk ' + (v >= 1 ? 'verde' : v > 0 ? 'amar' : 'rojo') + '"><span class="ha-ck">' + (v >= 1 ? '✅' : v > 0 ? '🟡' : '⬜') + '</span><div class="ha-tt">' + txt + (nota ? '<small>' + nota + '</small>' : '') + (botones ? '<div class="ha-ac">' + botones + '</div>' : '') + '</div></div>';
+  const haB = (a, x, t, pri) => '<button data-haa="' + a + '" data-hax="' + esc(x) + '"' + (pri ? ' class="pri"' : '') + '>' + t + '</button>';
+  const haSub = (ref, t) => puede() ? '<label>' + (t || '📷 Subir evidencia') + '<input type="file" data-haup="' + esc(ref) + '" accept="image/*,application/pdf" capture="environment" hidden></label>' : '';
+  const haEv = ref => { const L = S.ev.filter(e => e.ref === ref); return L.length ? '<br>📎 ' + L.slice(0, 5).map(e => '<a href="#" data-haver="' + esc(e.ruta || e.url || '') + '">' + esc(e.nombre || 'evidencia') + '</a>').join(' · ') : ''; };
+  function haServicios() {
+    const L = (S.srv || []).filter(x => x.en_reps || x.se_presta), bajas = (S.srv || []).length - L.length;
+    const ord = x => srvChk(x).p;
+    return '<div class="ha-ac" style="margin:4px 0 6px">' + haB('svcertg', '', '📄 Certificado de habilitación (REPS)') + haB('srvtodo', '', '✏️ Ver y editar todos los servicios') + '<a class="btn sec peq" href="https://prestadores.minsalud.gov.co/habilitacion/consultas/serviciossedes_reps.aspx?tbhabi_codigo_habilitacion=' + esc(S.cfg.codigo_reps || '1704202639') + '" target="_blank" rel="noopener">🔎 Consulta pública REPS ↗</a></div>' +
+      L.slice().sort((a, b) => ord(a) - ord(b) || (a.orden || 0) - (b.orden || 0)).map(x => { const K = srvChk(x), e = SRV_EST[srvEst(x)] || SRV_EST['POR VERIFICAR'];
+        return haNodo('srv:' + x.id, 2, '🩺', (x.codigo_reps ? x.codigo_reps + ' · ' : '') + x.servicio, e[1] + (x.sede ? ' · ' + x.sede : '') + ' · ' + (x.atenciones_6m || 0) + ' atenciones en 6 meses', K.p, K.pend.length, () => {
+          const bt = { reps: haB('srvregla', x.id, '📊 Inscrito y se presta') + haB('srvedit', x.id, '✏️ Cambiar estado'), cert: haB('srvcert', x.id, '📄 Ver o subir certificado', !K.cs.length), presta: haB('srvregla', x.id, '📊 Ver atenciones por año'), muestras: haB('srvevid', x.id, '📂 Abrir historias y marcar ⭐', K.nm < MIN_MUESTRAS), prof: haB('srvedit', x.id, '✏️ Anotar profesional') };
+          const nota = { reps: x.distintivo ? 'Distintivo ' + esc(x.distintivo) : '', cert: K.cs.length ? K.cs.length + ' archivo(s) guardado(s)' + (K.I[1].tip ? ' · ' + esc(K.I[1].tip) : '') : '', presta: '', muestras: K.nm + ' de ' + MIN_MUESTRAS + ' historias de muestra', prof: K.prof.length ? '👩‍⚕️ ' + esc(K.prof.join(', ')) : '' };
+          return K.I.map(i => haTarea(i.v, '<b>' + esc(i.t) + '</b>' + (i.p ? '<br>' + esc(i.p) : ''), nota[i.k], bt[i.k])).join('') +
+            (x.pendiente ? haTarea(0, '<b>Pendiente anotado</b><br>' + esc(x.pendiente), '', haB('srvedit', x.id, '✏️ Editar')) : '') +
+            haTarea(S.ev.some(v => v.ref === 'SRV' + x.id) ? 1 : .5, '<b>Otras evidencias del servicio</b>' + haEv('SRV' + x.id), x.nota ? esc(x.nota) : '', haSub('SRV' + x.id));
+        }); }).join('') + (bajas > 0 ? '<p class="ha-vac">' + bajas + ' servicio(s) dados de baja: no cuentan. ' + haB('srvtodo', '', 'Ver') + '</p>' : '');
+  }
+  function haPapeles() {
+    const L = S.doc || [], grupos = [...new Set(L.map(d => d.grupo))];
+    return (puede() ? '<div class="ha-ac" style="margin:4px 0 6px">' + haB('doctodo', '', '✏️ Editar fechas, enlaces o agregar un documento') + '</div>' : '') +
+      grupos.map(g => { const D = L.filter(d => d.grupo === g), ok = D.filter(d => docSem(d).ok).length;
+        return haNodo('doc:' + g, 2, '🗂', g || 'Otros', D.length + ' documento(s)', Math.round(ok * 100 / D.length), D.length - ok, () => D.map(d => { const z = docSem(d);
+          return haTarea(z.k === 'verde' ? 1 : z.ok || z.k === 'amar' ? .5 : 0, '<b>' + esc(d.nombre) + '</b> <span class="sq-pill" style="--c:' + SEMC[z.k] + ';display:inline-block;border-radius:20px;padding:1px 8px;font-size:11px;color:#fff;background:' + SEMC[z.k] + '">' + z.t + '</span>',
+            (d.vence ? 'vence ' + fmt(d.vence) : d.expedido ? 'expedido ' + fmt(d.expedido) : 'sin fecha de vencimiento') + (d.sede && d.sede !== 'Todas' ? ' · ' + esc(d.sede) : '') + (d.nota ? ' · ' + esc(d.nota) : ''),
+            (d.url || d.ruta ? haB('docab', d.id, '📄 Abrir', true) : '') + (puede() ? '<label>' + (d.url || d.ruta ? '⬆️ Reemplazar' : '📷 Subir PDF o foto') + '<input type="file" data-hadoc="' + d.id + '" accept="application/pdf,image/*" hidden></label>' + haB('doctodo', '', '✏️ Fechas') : ''));
+        }).join('')); }).join('') || '';
+  }
+  function haEstandares() {
+    const ce = { CUMPLE: 'verde', PARCIAL: 'amar', 'NO CUMPLE': 'rojo' };
+    return EST7.map(g => { const L = grupo(g), P = L.filter(c => c.estado !== 'CUMPLE' && c.estado !== 'NO APLICA'), todos = HA_ABIERTO.has('est:' + g + ':todos');
+      return haNodo('est:' + g, 2, ICO[g] || '📌', g, (L.length ? L.length + ' criterios' : 'por construir · sin criterios cargados') + (L.filter(c => c.estado === 'NO CUMPLE').length ? ' · ' + L.filter(c => c.estado === 'NO CUMPLE').length + ' no cumplen' : ''), pct(L) == null ? 0 : pct(L), P.length, () =>
+        (todos ? L : P).map(c => haTarea(c.estado === 'CUMPLE' || c.estado === 'NO APLICA' ? 1 : c.estado === 'PARCIAL' ? .5 : 0, '<b>' + esc(c.id) + '</b> · ' + esc(c.criterio) + haEv(c.id),
+          [c.estado.toLowerCase(), c.responsable ? '👤 ' + esc(c.responsable) : '', c.fecha_limite ? '📅 ' + fmt(c.fecha_limite) : '', c.nota ? esc(c.nota) : ''].filter(Boolean).join(' · '),
+          (puede() ? ['CUMPLE', 'PARCIAL', 'NO CUMPLE', 'NO APLICA'].map(e => '<button class="es' + (c.estado === e ? ' on ' + (ce[e] || 'gris') : '') + '" data-haa="crit" data-hax="' + esc(c.id) + '" data-hae="' + e + '">' + e.toLowerCase() + '</button>').join('') + haSub(c.id) : '') + haB('critg', g, '✏️ Responsable y fecha'))).join('') +
+        (L.length > P.length ? '<p class="ha-ac">' + haB('esttodos', g, todos ? 'Ver solo los pendientes' : 'Ver también los que ya cumplen (' + (L.length - P.length) + ')') + '</p>' : '') || '<p class="ha-vac">Sin criterios cargados.</p>');
+    }).join('');
+  }
+  function haMejora() {
+    const M = mejRes(), N = 60;
+    return '<div class="ha-ac" style="margin:4px 0 6px">' + haB('mejtodo', '', '🖨️ Ver e imprimir el plan de mejora') + '</div>' +
+      M.L.slice(0, N).map(i => haTarea(i.k === 'verde' ? .5 : 0, '<b>' + esc(i.t) + '</b>' + (i.tipo === 'tar' ? haEv('TAR' + i.x.id) : ''), esc(i.sub) + ' · 👤 ' + (i.resp ? esc(i.resp) : 'sin responsable') + ' · 📅 ' + (i.f ? fmt(i.f) + (i.k === 'rojo' ? ' (vencido)' : '') : 'sin fecha'),
+        i.tipo === 'crit' ? haB('critg', i.c.grupo, '🏛 Ir al criterio') : (puede() ? haB('tarok', i.x.id, '✓ Marcar resuelta', true) + '<label>📷 Evidencia y resuelta<input type="file" data-hatar="' + i.x.id + '" accept="image/*,application/pdf" capture="environment" hidden></label>' : ''))).join('') +
+      (M.L.length > N ? '<p class="ha-vac">… y ' + (M.L.length - N) + ' más. ' + haB('mejtodo', '', 'Ver todos') + '</p>' : '') || '<p class="ha-vac">Nada pendiente. 🎉</p>';
+  }
+  function haPamec() {
+    if (!S.pam.length) return '<p class="ha-vac">Por construir: todavía no hay pasos del PAMEC cargados.</p>';
+    return '<div class="ha-ac" style="margin:4px 0 6px">' + haB('pam', '', '🔁 Mover el avance de los pasos') + '</div>' +
+      S.pam.map(p => haTarea((p.avance || 0) >= 100 ? 1 : (p.avance || 0) > 0 ? .5 : 0, '<b>Paso ' + p.paso + '. ' + esc(p.nombre) + '</b> · ' + (p.avance || 0) + '%' + haEv('PAMEC' + p.paso), esc(p.que || '') + (p.evidencia ? '<br>' + enl(p.evidencia) : ''), haB('pam', '', 'Avance') + haSub('PAMEC' + p.paso))).join('');
+  }
+  function haComites() {
+    const ca = S.com.filter(c => c.activo !== false);
+    if (!ca.length) return '<p class="ha-vac">Por construir: todavía no hay comités cargados.</p>';
+    return '<div class="ha-ac" style="margin:4px 0 6px">' + haB('com', '', '👥 Ver comités y actas') + '</div>' +
+      ca.map(c => { const e = comEstado(c), n = S.actas.filter(a => a.comite === c.nombre).length;
+        return haTarea(e.d == null ? .5 : e.d < 0 ? 0 : 1, '<b>' + esc(c.nombre) + '</b>', (c.norma ? esc(c.norma) + ' · ' : '') + 'cada ' + (c.periodicidad_meses || 1) + ' mes(es) · última ' + fmt(c.ultima) + ' · próxima ' + fmt(e.p) + (e.d != null && e.d < 0 ? ' (atrasado)' : '') + ' · ' + n + ' actas', puede() ? haB('acta', c.nombre, '📝 Levantar acta', e.d != null && e.d < 0) : ''); }).join('');
+  }
+  function haIndicadores() {
+    const I = S.cfg.indicadores || [];
+    if (!I.length) return '<p class="ha-vac">Por construir: todavía no hay indicadores configurados.</p>';
+    return '<div class="ha-ac" style="margin:4px 0 6px">' + haB('ind', '', '📊 Registrar mediciones') + '</div>' +
+      I.map(i => { const m = (i.ID === 'I3' && S.enc[0]) ? { periodo: S.enc[0].mes, resultado: S.enc[0].satisfaccion_global_pct } : S.med.find(x => x.indicador === i.ID), r = m && m.resultado != null ? Number(m.resultado) : null;
+        return haTarea(m ? 1 : 0, '<b>' + esc(i.ID) + '</b> ' + esc(i.Indicador || ''), 'meta ' + (i.Meta == null ? '—' : esc(i.Meta)) + ' · último ' + (r == null ? 'sin dato' : (Math.round(r * 100) / 100) + ' (' + esc(m.periodo) + ')') + (i.Periodicidad ? ' · ' + esc(i.Periodicidad) : ''), m || !puede() ? '' : haB('ind', '', 'Medir')); }).join('');
+  }
+  function haArbol() {
+    const V = siete(), H = { srv: haServicios, doc: haPapeles, est: haEstandares, mej: haMejora, pam: haPamec, com: haComites, ind: haIndicadores };
+    return V.C.map(x => haNodo(x.k, 1, x.ico, x.n + '. ' + x.t, x.sub, x.p, x.pend, H[x.k])).join('');
+  }
+  function haHTML() {
+    const V = siete(), v = S.cfg.habilita_vence;
+    return '<div class="ha" id="haCaja"><div class="ha-top"><div style="flex:1;min-width:200px"><h3>🧾 Visita de habilitación</h3><p>' + esc(S.cfg.institucion) + ' · código REPS ' + esc(S.cfg.codigo_reps || '1704202639') + (v ? ' · habilitación hasta el ' + fmt(v) : '') + '. Toque cada renglón para desplegar sus partes.</p></div><button class="btn sec peq" id="haCerrarT">Cerrar todo</button></div>' +
+      '<div class="ha-tot"><div class="' + semH(V.g) + '"><b>' + V.g + ' %</b><small>total de la visita (promedio de los 7)</small></div><div class="' + (V.pend ? 'rojo' : 'verde') + '"><b>' + V.pend + '</b><small>pendientes por resolver</small></div></div>' +
+      '<div id="haLista">' + haArbol() + '</div><p class="muted" style="font-size:12px;margin:8px 4px 2px">Verde: 90 % o más · ámbar: 60 a 89 % · rojo: menos de 60 %. «Por construir» cuenta 0 %.</p></div>';
+  }
+  function haPintar() { const c = $('haCaja'); if (!c) return; const y = window.scrollY; c.outerHTML = haHTML(); haEnlazar(); window.scrollTo(0, y); }
+  function haEnlazar() {
+    const c = $('haCaja'); if (!c) return;
+    if ($('haCerrarT')) $('haCerrarT').onclick = () => { HA_ABIERTO.clear(); haPintar(); };
+    const srv = id => (S.srv || []).find(s => String(s.id) === String(id)), desde = f => { DESDE = true; f(); };
+    c.onclick = async ev => {
+      const t = ev.target.closest('[data-hat]'); if (t) { const id = t.dataset.hat; HA_ABIERTO.has(id) ? HA_ABIERTO.delete(id) : HA_ABIERTO.add(id); return haPintar(); }
+      const ver = ev.target.closest('[data-haver]'); if (ver) { ev.preventDefault(); return verEvid(ver.dataset.haver); }
+      const b = ev.target.closest('[data-haa]'); if (!b) return; const a = b.dataset.haa, x = b.dataset.hax;
+      if (a === 'svcertg') return desde(() => srvCert(null));
+      if (a === 'srvtodo' || a === 'srvedit') return desde(servicios);
+      if (a === 'srvcert') return desde(() => srvCert(srv(x)));
+      if (a === 'srvregla') return desde(() => srvRegla(srv(x)));
+      if (a === 'srvevid') return desde(() => srvEvid(srv(x)));
+      if (a === 'docab') return abrirDoc((S.doc || []).find(d => String(d.id) === x));
+      if (a === 'doctodo') return desde(papeles);
+      if (a === 'crit') return guardarCrit(x, { estado: b.dataset.hae }, null);
+      if (a === 'critg') return desde(() => criterios(x));
+      if (a === 'esttodos') { const k = 'est:' + x + ':todos'; HA_ABIERTO.has(k) ? HA_ABIERTO.delete(k) : HA_ABIERTO.add(k); return haPintar(); }
+      if (a === 'mejtodo') return desde(planMejora);
+      if (a === 'tarok') return haTareaOk(x, null);
+      if (a === 'pam') return desde(pamec);
+      if (a === 'com') return desde(comites);
+      if (a === 'acta') return desde(() => acta(x));
+      if (a === 'ind') return desde(indicadores);
+    };
+    c.onchange = async ev => { const f = ev.target; if (!f.files || !f.files[0]) return; const file = f.files[0];
+      if (f.dataset.haup) { await subir(f.dataset.haup, file); return haPintar(); }
+      if (f.dataset.hadoc) { const d = (S.doc || []).find(z => String(z.id) === f.dataset.hadoc); if (d && await docSubir(d, file)) haPintar(); return; }
+      if (f.dataset.hatar) { const n = S.ev.length; await subir('TAR' + f.dataset.hatar, file); if (S.ev.length > n) return haTareaOk(f.dataset.hatar, 'Evidencia subida: ' + file.name); } };
+  }
+  async function haTareaOk(id, evid) {
+    if (!puede()) return toast('Solo gerencia y calidad cierran tareas.');
+    let ev = evid; if (ev == null) { ev = prompt('Evidencia (enlace o nota, opcional):', ''); if (ev === null) return; }
+    const c = { estado: 'CUMPLIDA', hecha_en: new Date().toISOString(), evidencia: ev || null };
+    const { error } = await sb.from('q_tareas').update(c).eq('id', id); if (error) return toast('No se guardó: ' + error.message);
+    Object.assign(S.tar.find(t => String(t.id) === String(id)) || {}, c); toast('✓ Tarea resuelta'); pintar();
+  }
+  /* al cerrar cualquier ventanita, la lista se vuelve a pintar con lo último (se queda desplegada donde iba) */
+  (function () { let ob = null; const ini = () => { const m = $('tpModal'); if (!m || ob) return; ob = new MutationObserver(() => { if (m.classList.contains('oculto') && !VISTA_VIEJA && $('haCaja')) haPintar(); }); ob.observe(m, { attributes: true, attributeFilter: ['class'] }); }; if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ini); else ini(); })();
   /* v292 · tablero del día para el rol CALIDAD (pantalla de inicio): solo calidad, nada de caja ni facturación */
   window.scResumen = async function () { await cargar(); return { G: global(), T: tiles(), M: mision(), W: estaSemana(), pend: colaRapida().length, cfg: S.cfg, V: cinco() }; };
   window.scAbrir = function (k) { const go = () => { try { DESDE = false; if (k === 'rapido') return rapido(true); if (k === 'plan') return plan(); if (k) abrir(k); } catch (e) {} }; if (typeof irA === 'function') irA('scal'); let n = 0; const t = setInterval(() => { n++; if (S.listo || n > 40) { clearInterval(t); go(); } }, 250); };
   window.scVisita = () => window.scAbrir('visita');
-  window.scVisitaBoton = () => '<button class="cz-m v" data-ico="🧾" data-czvisita="1" style="background:linear-gradient(135deg,#0d5e74,#13a37f)"><span class="ic">🧾</span><b>Visita de habilitación</b><small>Los 5 cuadros que revisa el verificador, con su porcentaje</small></button>';
+  window.scVisitaBoton = () => '<button class="cz-m v" data-ico="🧾" data-czvisita="1" style="background:linear-gradient(135deg,#0d5e74,#13a37f)"><span class="ic">🧾</span><b>Visita de habilitación</b><small>Servicios, papeles, estándares, plan de mejora, PAMEC, comités e indicadores</small></button>';
   window.scEntrar = async function () {
     const s = $('t-scal'); if (!s) return;
     if (!s.dataset.css) { document.head.insertAdjacentHTML('beforeend', '<style>' + CSS + '</style>'); s.dataset.css = '1'; }
