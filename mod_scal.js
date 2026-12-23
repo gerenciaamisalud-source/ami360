@@ -41,7 +41,9 @@
 .sq .sq-go{display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap}.sq .sq-go button{flex:1;min-width:200px;border:0;border-radius:16px;padding:14px 16px;font-size:16px;font-weight:700;cursor:pointer;color:#fff;text-align:left}.sq .sq-go button small{display:block;font-weight:400;font-size:12px;opacity:.92;margin-top:2px}
 .sqm .rq-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}.sqm .rq-b{border:2px solid var(--c);background:#fff;color:var(--c);border-radius:14px;padding:14px 8px;font-size:16px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}.sqm .rq-b:hover{background:var(--c);color:#fff}.sqm .rq-b span{font-size:20px}
 .sqm .pl-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}.sqm .pl-m{border:1px solid #e3ecea;border-radius:14px;padding:8px 10px;background:#fff}.sqm .pl-m h3{margin:0 0 6px;font-size:15px;color:#0f6f5c}.sqm .pl-m h3 small{color:#8a9a96;font-weight:400}.sqm .pl-e{display:flex;gap:8px;align-items:flex-start;padding:4px 6px;border-left:4px solid var(--c);margin:3px 0;border-radius:0;font-size:12.5px;cursor:pointer;background:#fafcfb}.sqm .pl-e b{min-width:20px;color:#18322c}.sqm .pl-e.pas{opacity:.55}
-@media(max-width:700px){.sq .sq-go button{min-width:100%}.sq .sq-hero{grid-template-columns:auto 1fr}.sq .sq-cd{grid-column:1/-1}.sq .sq-g{grid-template-columns:repeat(2,minmax(0,1fr))}.sqm .sq-row{grid-template-columns:1fr 1fr}}`;
+.sq .sq-ruta{background:#fff;border:1px solid #e3ecea;border-radius:18px;padding:10px 14px;margin-bottom:12px}.sq .sq-ruta h3{margin:0 0 8px;font-size:15px;color:#18322c}.sq .sq-rg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.sq .sq-rg button{border:1px solid #d8e6e2;border-radius:14px;background:#f7faf9;padding:9px 10px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:3px}.sq .sq-rg button.on{border:2px solid #0f6f5c;background:#effaf6}.sq .sq-rg button.off{opacity:.6}.sq .sq-rg b{font-size:14px;color:#18322c}.sq .sq-rg small{font-size:11.5px;color:#5b6f6a}.sq .sq-rg em{font-style:normal;font-size:11px;color:#fff;border-radius:10px;padding:2px 8px;align-self:flex-start}
+.sqm .sv-g{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}.sqm .sv-m{border:1px solid #e3ecea;border-top:4px solid var(--c);border-radius:12px;padding:8px;text-align:center;background:#fff}.sqm .sv-m b{display:block;font-size:22px;color:var(--c)}.sqm .sv-m small{font-size:11.5px;color:#5b6f6a}
+@media(max-width:700px){.sq .sq-rg{grid-template-columns:1fr 1fr}.sqm .sv-g{grid-template-columns:repeat(3,minmax(0,1fr))}.sq .sq-go button{min-width:100%}.sq .sq-hero{grid-template-columns:auto 1fr}.sq .sq-cd{grid-column:1/-1}.sq .sq-g{grid-template-columns:repeat(2,minmax(0,1fr))}.sqm .sq-row{grid-template-columns:1fr 1fr}}`;
 
   async function cargar() {
     const q = (t, f) => f(sb.from(t).select('*'));
@@ -59,6 +61,7 @@
     [S.crit, S.ev, S.com, S.actas, S.pam, S.tar, S.pun, S.ron, S.med, S.ob, S.obc, S.enc, S.pq, S.eventos, S.per] = R.slice(1).map(r => (r && r.data) || []);
     S.ob = S.ob.filter(o => o.empresa !== 'TATAMA');
     try { OBC = S.obc; } catch (e) {}
+    try { const r = await sb.from('q_servicios').select('*').order('orden'); S.srv = (r && r.data) || []; } catch (e) { S.srv = []; }
   }
 
   /* ---------- cálculos ---------- */
@@ -80,6 +83,7 @@
   }
   function tiles() {
     const T = [];
+    if (S.srv && S.srv.length) { const sv = srvRes(); T.push({ k: 'srv', sec: 'hab', n: '① Servicios habilitados (REPS)', ico: '🏥', v: sv.p + '%', p: sv.p, sub: sv.ins + ' inscritos · ' + (sv.falta ? sv.falta + ' sin inscribir' : 'nada sin inscribir') + (sv.sobra ? ' · ' + sv.sobra + ' sin prestar' : '') }); }
     EST7.forEach(g => { const L = grupo(g), p = pct(L), nc = L.filter(c => c.estado === 'NO CUMPLE').length; T.push({ k: 'crit:' + g, sec: 'hab', n: g, ico: ICO[g], v: p == null ? '—' : p + '%', p, sub: L.length + ' criterios' + (nc ? ' · ' + nc + ' no cumplen' : '') }); });
     [...new Set(S.crit.filter(c => c.tipo === 'PROGRAMA').map(c => c.grupo))].forEach(g => { const L = grupo(g), p = pct(L), sr = L.filter(c => c.estado === 'SIN REVISAR').length; T.push({ k: 'crit:' + g, sec: 'prog', n: g, ico: ICO[g] || '📌', v: p == null ? '—' : p + '%', p, sub: L.length + ' puntos' + (sr ? ' · ' + sr + ' sin revisar' : '') }); });
     const pa = S.pam.length ? Math.round(S.pam.reduce((s, x) => s + (x.avance || 0), 0) / S.pam.length) : null, paso = (S.pam.find(x => (x.avance || 0) < 100) || {}).paso;
@@ -107,7 +111,8 @@
     const ca = S.com.filter(c => c.activo !== false), com = ca.length ? (ca.length - ca.filter(c => { const e = comEstado(c); return e.d != null && e.d < 0; }).length) * 100 / ca.length : 0;
     const rp = S.ob.map(repEstado).filter(r => r.est !== 'info'), rep = rp.length ? rp.filter(r => r.est === 'ok' || r.est === 'pronto').length * 100 / rp.length : 0;
     const ind = (S.cfg.indicadores || []), im = ind.length ? ind.filter(i => S.med.some(m => m.indicador === i.ID) || i.ID === 'I3').length * 100 / ind.length : 0;
-    return { total: Math.round((hab || 0) * .4 + (prog || 0) * .2 + pa * .1 + com * .1 + rep * .1 + im * .1), hab, prog };
+    const sv = S.srv && S.srv.length ? srvRes().p : null;
+    return { total: Math.round((hab || 0) * (sv == null ? .4 : .3) + (sv || 0) * (sv == null ? 0 : .1) + (prog || 0) * .2 + pa * .1 + com * .1 + rep * .1 + im * .1), hab, prog, srv: sv };
   }
   function mision() {
     const M = [];
@@ -129,18 +134,18 @@
       '<div><h2>🏅 Sistema de calidad · ' + esc(S.cfg.institucion) + '</h2><p>Habilitación ' + (G.hab == null ? '—' : G.hab + '%') + ' · programas ' + (G.prog == null ? '—' : G.prog + '%') + '. Toque un cuadrito para llenarlo: estado, responsable, fecha y la foto o PDF de la evidencia.</p>' +
       '<div class="sq-btns"><button id="sqCarpeta">📂 Carpeta de visita (PDF)</button><button id="sqActa">📝 Nueva acta</button><button id="sqEnc">⭐ Encuesta por QR</button><button id="sqRon">📱 Rondas QR</button><button id="sqFuentes">📚 Normas</button></div></div>' +
       '<div class="sq-cd">' + (dv == null ? '<small>Ponga la fecha de vencimiento de la habilitación en la configuración</small>' : '<small>Renovar habilitación en</small><b>' + dv + '</b><small>días · ' + fmt(v) + '<br>autoevaluación en el REPS antes de esa fecha</small>') + '</div></div>' +
-      (puede() ? '<div class="sq-go"><button id="sqRap" style="background:#0f6f5c">⚡ Llenar rápido<small>Un punto a la vez con botones grandes: ' + colaRapida().length + ' por resolver</small></button><button id="sqPlan" style="background:#2e6fbd">🗓️ Plan del año<small>Reportes, comités y rutina, mes a mes</small></button></div>' : '') + (function () { const W = estaSemana(); return W.length ? '<div class="sq-sem"><h3>📌 Lo que vence en los próximos 7 días</h3>' + W.map(e => '<div data-k="' + esc(e.k) + '" tabindex="0" role="button"><b>' + fmt(e.f).slice(0, 5) + '</b><span>' + e.ico + ' ' + esc(e.t) + '</span></div>').join('') + '</div>' : ''; })() + '<div class="sq-mis"><h3>🎯 Misión de la semana</h3><div style="display:flex;gap:10px;align-items:center;margin-bottom:6px"><div class="sq-bar" style="flex:1"><i style="width:' + Math.min(100, avances * 20) + '%"></i></div><small style="color:#0f6f5c;font-weight:600">' + Math.min(avances, 5) + ' de 5 avances esta semana</small></div>' +
+      ruta() + (puede() ? '<div class="sq-go"><button id="sqRap" style="background:#0f6f5c">⚡ Llenar rápido<small>Un punto a la vez con botones grandes: ' + colaRapida().length + ' por resolver</small></button><button id="sqPlan" style="background:#2e6fbd">🗓️ Plan del año<small>Reportes, comités y rutina, mes a mes</small></button></div>' : '') + (function () { const W = estaSemana(); return W.length ? '<div class="sq-sem"><h3>📌 Lo que vence en los próximos 7 días</h3>' + W.map(e => '<div data-k="' + esc(e.k) + '" tabindex="0" role="button"><b>' + fmt(e.f).slice(0, 5) + '</b><span>' + e.ico + ' ' + esc(e.t) + '</span></div>').join('') + '</div>' : ''; })() + '<div class="sq-mis"><h3>🎯 Misión de la semana</h3><div style="display:flex;gap:10px;align-items:center;margin-bottom:6px"><div class="sq-bar" style="flex:1"><i style="width:' + Math.min(100, avances * 20) + '%"></i></div><small style="color:#0f6f5c;font-weight:600">' + Math.min(avances, 5) + ' de 5 avances esta semana</small></div>' +
       (M.length ? M.map((m, i) => '<div class="sq-mi" data-k="' + esc(m.k) + '" tabindex="0" role="button"><i>' + m.ico + '</i><span>' + esc(m.t) + '</span><small>' + esc(m.sub) + '</small></div>').join('') : '<p class="muted">¡Nada urgente! Revise los cuadritos amarillos.</p>') + '</div>' +
       '<h3 class="sq-t">Habilitación · Res. 3100 de 2019</h3><div class="sq-g">' + cuad('hab') + '</div>' +
       '<h3 class="sq-t">Programas de calidad</h3><div class="sq-g">' + cuad('prog') + '</div>' +
       '<h3 class="sq-t">Reportes, indicadores y usuarios</h3><div class="sq-g">' + cuad('rep') + '</div>' +
       '<p class="muted" style="text-align:center;font-size:12px;margin-top:14px">Verde: 85 % o más · amarillo: 60 a 84 % · rojo: menos de 60 % · gris: sin datos. Un criterio parcial cuenta la mitad.</p>';
     s.querySelectorAll('[data-k]').forEach(el => { const f = () => abrir(el.dataset.k); el.onclick = f; el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); f(); } }; });
-    if ($('sqRap')) $('sqRap').onclick = () => rapido(true); if ($('sqPlan')) $('sqPlan').onclick = () => plan(); $('sqCarpeta').onclick = carpeta; $('sqActa').onclick = () => acta(); $('sqEnc').onclick = encuestaQR; $('sqRon').onclick = () => abrir('rondas'); $('sqFuentes').onclick = fuentes;
+    if ($('sqRap')) $('sqRap').onclick = () => rapido(true); if ($('sqPlan')) $('sqPlan').onclick = () => plan(); s.querySelectorAll('[data-ruta]').forEach(b => b.onclick = () => { if (b.dataset.ruta === '1') servicios(); else toast('Este cajón viene en el siguiente paso.'); }); $('sqCarpeta').onclick = carpeta; $('sqActa').onclick = () => acta(); $('sqEnc').onclick = encuestaQR; $('sqRon').onclick = () => abrir('rondas'); $('sqFuentes').onclick = fuentes;
   }
   function abrir(k) {
     if (k.indexOf('crit:') === 0) return criterios(k.slice(5));
-    ({ pamec, comites, reportes, ind: indicadores, enc: encuestaQR, pqrs: () => { tpCerrar && tpCerrar(); irA('calidad'); }, rondas, tareas, liga })[k]();
+    ({ srv: servicios, pamec, comites, reportes, ind: indicadores, enc: encuestaQR, pqrs: () => { tpCerrar && tpCerrar(); irA('calidad'); }, rondas, tareas, liga })[k]();
   }
   const modal = (html, w) => { tpModal('<div class="sqm">' + html + '</div>', w || 760); };
   async function refrescar() { await cargar(); pintar(); }
@@ -469,6 +474,53 @@
   function estaSemana() {
     const hoy = hoyISO(), fin = iso(new Date(new Date(hoy + 'T12:00:00').getTime() + 7 * 864e5)), y = +hoy.slice(0, 4);
     return planAnio(y).concat(fin.slice(0, 4) > hoy.slice(0, 4) ? planAnio(y + 1) : []).filter(e => e.f >= hoy && e.f <= fin && e.tipo !== 'mes').slice(0, 6);
+  }
+
+  /* ---------- v293 · Ruta de calidad · cajón ① Servicios habilitados (REPS frente a lo que prestamos) ---------- */
+  const SRV_EST = { OK: ['#13a37f', 'Inscrito y se presta'], 'PRESTA SIN INSCRIBIR': ['#d64545', 'Se presta SIN estar inscrito'], 'INSCRITO SIN PRESTAR': ['#e3a21a', 'Inscrito pero no se presta'], 'POR VERIFICAR': ['#8a9a96', 'Por verificar'] };
+  function srvRes() {
+    const L = S.srv || [], ins = L.filter(x => x.en_reps).length, pre = L.filter(x => x.se_presta).length, ok = L.filter(x => x.estado === 'OK').length,
+      falta = L.filter(x => x.estado === 'PRESTA SIN INSCRIBIR').length, sobra = L.filter(x => x.estado === 'INSCRITO SIN PRESTAR').length, ver = L.filter(x => x.estado === 'POR VERIFICAR').length;
+    return { ins, pre, ok, falta, sobra, ver, p: L.length ? Math.round(ok * 100 / L.length) : 0 };
+  }
+  function ruta() {
+    const C = [['1', '①', 'Servicios habilitados', 'REPS frente a lo que prestamos', true], ['2', '②', 'Papeles de la empresa', 'Capacidad técnico-administrativa y financiera'], ['3', '③', 'Autoevaluación por servicio', 'Los 7 estándares en cada servicio'], ['4', '④', 'Plan de mejora', 'Lo que no cumple, con dueño y fecha'], ['5', '⑤', 'PAMEC, comités e indicadores', 'El mejoramiento continuo']];
+    const sv = S.srv && S.srv.length ? srvRes() : null;
+    return '<div class="sq-ruta"><h3>🧭 Ruta de calidad · paso a paso, como lo revisa el verificador</h3><div class="sq-rg">' + C.map(c => '<button data-ruta="' + c[0] + '" class="' + (c[4] ? 'on' : 'off') + '"><b>' + c[1] + ' ' + c[2] + '</b><small>' + c[3] + '</small>' + (c[4] && sv ? '<em style="background:' + (sv.falta ? '#d64545' : sv.sobra || sv.ver ? '#e3a21a' : '#13a37f') + '">' + sv.p + '% · ' + (sv.falta + sv.sobra + sv.ver) + ' por resolver</em>' : c[4] ? '' : '<em style="background:#b8c6c2">próximamente</em>') + '</button>').join('') + '</div></div>';
+  }
+  function servicios() {
+    const L = S.srv || [], R = srvRes(), ord = { 'PRESTA SIN INSCRIBIR': 0, 'INSCRITO SIN PRESTAR': 1, 'POR VERIFICAR': 2, OK: 3 };
+    const V = L.slice().sort((a, b) => (ord[a.estado] ?? 9) - (ord[b.estado] ?? 9) || (a.orden || 0) - (b.orden || 0));
+    const met = (n, t, c) => '<div class="sv-m" style="--c:' + c + '"><b>' + n + '</b><small>' + t + '</small></div>';
+    modal('<h2 style="margin:0">① Servicios habilitados · REPS frente a lo que prestamos</h2><p class="muted" style="margin:4px 0 10px">Es lo primero que revisa el verificador: que lo que la clínica presta esté inscrito en el REPS, y que lo inscrito se preste de verdad. Prestar un servicio sin inscribirlo puede costar una sanción o el cierre del servicio.</p>' +
+      '<div class="sv-g">' + met(R.ins, 'inscritos en el REPS', '#2e6fbd') + met(R.pre, 'se prestan hoy', '#5b6f6a') + met(R.ok, 'en regla', '#13a37f') + met(R.falta, 'se prestan sin inscribir', '#d64545') + met(R.sobra, 'inscritos sin prestar', '#e3a21a') + met(R.ver, 'por verificar', '#8a9a96') + '</div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"><a class="btn sec peq" href="https://prestadores.minsalud.gov.co/habilitacion/consultas/serviciossedes_reps.aspx" target="_blank" rel="noopener">📄 Ver o descargar certificado REPS ↗</a><span class="muted" style="font-size:12px;align-self:center">Código de prestador ' + esc(S.cfg.codigo_reps || '1704202639') + ' · busque y descargue el certificado; luego súbalo como evidencia.</span></div>' +
+      V.map(x => { const e = SRV_EST[x.estado] || SRV_EST['POR VERIFICAR'], ev = S.ev.filter(v => v.ref === 'SRV' + x.id);
+        return '<div class="sq-it" style="--c:' + e[0] + '" data-sv="' + x.id + '"><p><span class="sq-pill" style="--c:' + e[0] + '">' + esc(e[1]) + '</span> <b>' + esc(x.codigo_reps || '') + ' · ' + esc(x.servicio) + '</b> <span class="muted" style="font-size:12px">' + esc(x.sede || '') + (x.distintivo ? ' · ' + esc(x.distintivo) : '') + '</span></p>' +
+          '<div class="ev">' + (x.en_reps ? '✅ En el REPS' : '❌ No está en el REPS') + ' · ' + (x.se_presta ? '✅ Se presta' : '➖ No se presta') + ' · ' + (x.atenciones_6m || 0) + ' citas/atenciones en 6 meses' + (x.nota ? '<br>' + esc(x.nota) : '') + (x.accion ? '<br><b>Qué hacer:</b> ' + esc(x.accion) : '') + '</div>' +
+          (ev.length ? '<div class="ev">📎 ' + ev.map(v => '<a href="#" data-ver="' + esc(v.ruta || '') + '">' + esc(v.nombre || 'evidencia') + '</a>').join(' · ') + '</div>' : '') +
+          (puede() ? '<div class="sq-es" style="margin-top:6px">' + Object.keys(SRV_EST).map(k => '<button data-se="' + k + '" class="' + (x.estado === k ? 'on' : '') + '" style="' + (x.estado === k ? 'background:' + SRV_EST[k][0] + ';color:#fff' : '') + '">' + esc(SRV_EST[k][1]) + '</button>').join('') + '</div>' +
+            '<div class="sq-row" style="grid-template-columns:1fr 1fr 130px auto"><select data-c="accion" aria-label="Acción"><option value="">Acción…</option>' + ['Nada', 'Inscribir en el REPS', 'Dar de baja (novedad de cierre)', 'Justificar (se presta por jornadas)', 'Confirmar si se presta', 'Dejar de prestarlo'].map(a => '<option' + (a === x.accion ? ' selected' : '') + '>' + a + '</option>').join('') + (x.accion && ['Nada', 'Inscribir en el REPS', 'Dar de baja (novedad de cierre)', 'Justificar (se presta por jornadas)', 'Confirmar si se presta', 'Dejar de prestarlo'].indexOf(x.accion) < 0 ? '<option selected>' + esc(x.accion) + '</option>' : '') + '</select>' +
+            '<select data-c="responsable" aria-label="Responsable"><option value="">Responsable…</option>' + S.per.map(p => '<option' + (p.nombre === x.responsable ? ' selected' : '') + '>' + esc(p.nombre) + '</option>').join('') + '</select><input type="date" data-c="fecha_limite" value="' + esc(x.fecha_limite || '') + '" aria-label="Fecha límite"><label class="sq-up">📷 Evidencia<input type="file" accept="image/*,application/pdf" capture="environment" hidden></label></div>' : '') + '</div>'; }).join(''), 900);
+    const C = $('tpModalC');
+    C.querySelectorAll('[data-ver]').forEach(a => a.onclick = ev => { ev.preventDefault(); verEvid(a.dataset.ver); });
+    C.querySelectorAll('[data-sv]').forEach(it => { const id = +it.dataset.sv;
+      it.querySelectorAll('[data-se]').forEach(b => b.onclick = () => guardarSrv(id, { estado: b.dataset.se }, true));
+      it.querySelectorAll('[data-c]').forEach(inp => inp.onchange = () => guardarSrv(id, { [inp.dataset.c]: inp.value || null }, false));
+      const f = it.querySelector('input[type=file]'); if (f) f.onchange = async () => { if (f.files[0]) { await subir('SRV' + id, f.files[0]); servicios(); } };
+    });
+  }
+  async function guardarSrv(id, cambio, repintar) {
+    cambio.revisado_en = new Date().toISOString(); cambio.revisado_por = YO.nombre;
+    const x = S.srv.find(s => s.id === id) || {};
+    if (cambio.estado) { cambio.se_presta = cambio.estado === 'OK' || cambio.estado === 'PRESTA SIN INSCRIBIR' ? true : cambio.estado === 'INSCRITO SIN PRESTAR' ? false : x.se_presta; cambio.en_reps = cambio.estado === 'OK' || cambio.estado === 'INSCRITO SIN PRESTAR' ? true : cambio.estado === 'PRESTA SIN INSCRIBIR' ? false : x.en_reps; }
+    const { error } = await sb.from('q_servicios').update(cambio).eq('id', id); if (error) return toast('No se guardó: ' + error.message);
+    Object.assign(x, cambio);
+    const ref = 'SRV' + (x.codigo_reps || x.id), malo = ['PRESTA SIN INSCRIBIR', 'INSCRITO SIN PRESTAR', 'POR VERIFICAR'].indexOf(x.estado) >= 0, abierta = S.tar.find(t => t.ref === ref && t.estado !== 'CUMPLIDA');
+    if (malo && !abierta) { const r = await sb.from('q_tareas').insert({ titulo: 'Servicio ' + (x.codigo_reps || '') + ' ' + x.servicio + ': ' + (x.accion || SRV_EST[x.estado][1]), responsable: x.responsable || null, fecha_limite: x.fecha_limite || null, eje: 'Servicios habilitados (REPS)', origen: 'Cajón 1 · REPS', ref, por: YO.nombre }).select().single(); if (!r.error && r.data) S.tar.push(r.data); }
+    else if (abierta && (cambio.responsable !== undefined || cambio.fecha_limite !== undefined)) { const c2 = {}; if (cambio.responsable !== undefined) c2.responsable = cambio.responsable; if (cambio.fecha_limite !== undefined) c2.fecha_limite = cambio.fecha_limite; await sb.from('q_tareas').update(c2).eq('id', abierta.id); Object.assign(abierta, c2); }
+    else if (!malo && abierta) { await sb.from('q_tareas').update({ estado: 'CUMPLIDA', hecha_en: new Date().toISOString(), evidencia: 'Servicio en regla (' + YO.nombre + ')' }).eq('id', abierta.id); abierta.estado = 'CUMPLIDA'; }
+    toast('✓ Guardado'); if (repintar) servicios(); pintar();
   }
   /* v292 · tablero del día para el rol CALIDAD (pantalla de inicio): solo calidad, nada de caja ni facturación */
   window.scResumen = async function () { await cargar(); return { G: global(), T: tiles(), M: mision(), W: estaSemana(), pend: colaRapida().length, cfg: S.cfg }; };
