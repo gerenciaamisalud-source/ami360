@@ -62,6 +62,7 @@
     S.ob = S.ob.filter(o => o.empresa !== 'TATAMA');
     try { OBC = S.obc; } catch (e) {}
     try { const r = await sb.from('q_servicios').select('*').order('orden'); S.srv = (r && r.data) || []; } catch (e) { S.srv = []; }
+    try { const r = await sb.rpc('q_srv_resumen'); S.srvR = (r && !r.error && r.data) || null; } catch (e) { S.srvR = null; }
   }
 
   /* ---------- cálculos ---------- */
@@ -482,35 +483,146 @@
   function srvRes() {
     const L = (S.srv || []).filter(x => x.en_reps || x.se_presta), ins = L.filter(x => x.en_reps).length, pre = L.filter(x => x.se_presta).length, ok = L.filter(x => x.estado === 'OK').length,
       falta = L.filter(x => x.estado === 'PRESTA SIN INSCRIBIR').length, sobra = L.filter(x => x.estado === 'INSCRITO SIN PRESTAR').length, ver = L.filter(x => x.estado === 'POR VERIFICAR').length;
-    return { ins, pre, ok, falta, sobra, ver, p: L.length ? Math.round(ok * 100 / L.length) : 0 };
+    if (S.srvR && L.length) { const K = L.map(srvChk); return { ins, pre, ok, falta, sobra, ver, pend: K.reduce((n, k) => n + k.pend.length, 0), p: Math.round(K.reduce((n, k) => n + k.p, 0) / L.length) }; } /* v300 · lista de chequeo por servicio */
+    return { ins, pre, ok, falta, sobra, ver, pend: falta + sobra + ver, p: L.length ? Math.round(ok * 100 / L.length) : 0 };
   }
   function ruta() {
     const C = [['1', '①', 'Servicios habilitados', 'REPS frente a lo que prestamos', true], ['2', '②', 'Papeles de la empresa', 'Capacidad técnico-administrativa y financiera'], ['3', '③', 'Autoevaluación por servicio', 'Los 7 estándares en cada servicio'], ['4', '④', 'Plan de mejora', 'Lo que no cumple, con dueño y fecha'], ['5', '⑤', 'PAMEC, comités e indicadores', 'El mejoramiento continuo']];
     const sv = S.srv && S.srv.length ? srvRes() : null;
-    return '<div class="sq-ruta"><h3>🧭 Ruta de calidad · paso a paso, como lo revisa el verificador</h3><div class="sq-rg">' + C.map(c => '<button data-ruta="' + c[0] + '" class="' + (c[4] ? 'on' : 'off') + '"><b>' + c[1] + ' ' + c[2] + '</b><small>' + c[3] + '</small>' + (c[4] && sv ? '<em style="background:' + (sv.falta ? '#d64545' : sv.sobra || sv.ver ? '#e3a21a' : '#13a37f') + '">' + sv.p + '% · ' + (sv.falta + sv.sobra + sv.ver) + ' por resolver</em>' : c[4] ? '' : '<em style="background:#b8c6c2">próximamente</em>') + '</button>').join('') + '</div></div>';
+    return '<div class="sq-ruta"><h3>🧭 Ruta de calidad · paso a paso, como lo revisa el verificador</h3><div class="sq-rg">' + C.map(c => '<button data-ruta="' + c[0] + '" class="' + (c[4] ? 'on' : 'off') + '"><b>' + c[1] + ' ' + c[2] + '</b><small>' + c[3] + '</small>' + (c[4] && sv ? '<em style="background:' + (sv.falta ? '#d64545' : sv.sobra || sv.ver ? '#e3a21a' : '#13a37f') + '">' + sv.p + '% · ' + sv.pend + ' por resolver</em>' : c[4] ? '' : '<em style="background:#b8c6c2">próximamente</em>') + '</button>').join('') + '</div></div>';
+  }
+  /* v300 · Cajón ① por servicio: lista de chequeo (REPS, certificado, se presta, historias de muestra, profesional),
+     evidencia = historias del servicio (360 + Manager), «Inscrito y se presta» con atenciones por año y certificado REPS.
+     Base: rpc q_srv_resumen, q_srv_hc, q_srv_hc_abrir, q_srv_muestra, q_srv_regla (solo GERENCIA y CALIDAD). */
+  const PESOS = { reps: 25, cert: 20, presta: 25, muestras: 20, prof: 10 }, MIN_MUESTRAS = 3;
+  const sedeCod = x => String(x.sede || '').trim().slice(0, 2);
+  const certsDe = x => S.ev.filter(v => v.ref === 'REPS' || v.ref === 'REPS-' + sedeCod(x));
+  function srvChk(x) {
+    const r = (S.srvR || {})[x.id] || {}, cs = certsDe(x), nm = r.muestras || 0, prof = (r.prof360 || []).concat(x.profesional ? [x.profesional] : []);
+    const soloConst = cs.length && cs.every(v => /constancia/i.test(v.nombre || ''));
+    const I = [
+      { k: 'reps', t: 'En el REPS', v: x.en_reps ? (x.distintivo ? 1 : .5) : 0,
+        p: !x.en_reps ? 'Inscribir el servicio en el REPS (novedad ante la Dirección Territorial de Salud de Caldas).' : !x.distintivo ? 'Todavía no aparece en la consulta pública del REPS (sin distintivo): confirmar con la DTSC que la novedad quedó aprobada y anotar el distintivo.' : '' },
+      { k: 'cert', t: 'Certificado REPS', v: cs.length ? 1 : 0, p: cs.length ? '' : 'Subir el certificado o constancia del REPS de la sede ' + (sedeCod(x) || '') + '.' , tip: soloConst ? 'Hay constancia de la consulta pública; si tiene el certificado oficial (con usuario REPS), súbalo también.' : '' },
+      { k: 'presta', t: 'Se presta', v: x.se_presta && (x.atenciones_6m || 0) > 0 ? 1 : x.se_presta ? .5 : 0, p: !x.se_presta ? 'Confirmar que el servicio se presta (o tramitar la novedad de cierre).' : !(x.atenciones_6m > 0) ? 'No hay atenciones en los últimos 6 meses: dejar la justificación (jornadas) y la agenda de la próxima jornada.' : '' },
+      { k: 'muestras', t: 'Historias de muestra', v: Math.min(1, nm / MIN_MUESTRAS), p: nm >= MIN_MUESTRAS ? '' : 'Marcar ' + (MIN_MUESTRAS - nm) + ' historia(s) más como muestra para la visita (📂 Evidencia → ⭐).' },
+      { k: 'prof', t: 'Profesional registrado', v: prof.length ? 1 : 0, p: prof.length ? '' : 'Registrar en el 360 al profesional que presta el servicio (gerencia → Historias clínicas → 👨‍⚕️ Registrar médico) con su contrato y soportes.' }];
+    const p = Math.round(I.reduce((s, i) => s + i.v * PESOS[i.k], 0));
+    return { I, p, prof, nm, cs, pend: I.filter(i => i.p).map(i => i.p).concat(x.pendiente ? [x.pendiente] : []) };
   }
   function servicios() {
     const L = S.srv || [], R = srvRes(), ord = { 'PRESTA SIN INSCRIBIR': 0, 'INSCRITO SIN PRESTAR': 1, 'POR VERIFICAR': 2, OK: 3 };
     const V = L.slice().sort((a, b) => (ord[srvEst(a)] ?? 9) - (ord[srvEst(b)] ?? 9) || (a.orden || 0) - (b.orden || 0));
     const met = (n, t, c) => '<div class="sv-m" style="--c:' + c + '"><b>' + n + '</b><small>' + t + '</small></div>';
-    modal('<h2 style="margin:0">① Servicios habilitados · REPS frente a lo que prestamos</h2><p class="muted" style="margin:4px 0 10px">Es lo primero que revisa el verificador: que lo que la clínica presta esté inscrito en el REPS, y que lo inscrito se preste de verdad. Prestar un servicio sin inscribirlo puede costar una sanción o el cierre del servicio.</p>' +
-      '<div class="sv-g">' + met(R.ins, 'inscritos en el REPS', '#2e6fbd') + met(R.pre, 'se prestan hoy', '#5b6f6a') + met(R.ok, 'en regla', '#13a37f') + met(R.falta, 'se prestan sin inscribir', '#d64545') + met(R.sobra, 'inscritos sin prestar', '#e3a21a') + met(R.ver, 'por verificar', '#8a9a96') + '</div>' +
-      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"><a class="btn sec peq" href="https://prestadores.minsalud.gov.co/habilitacion/consultas/serviciossedes_reps.aspx" target="_blank" rel="noopener">📄 Ver o descargar certificado REPS ↗</a><span class="muted" style="font-size:12px;align-self:center">Código de prestador ' + esc(S.cfg.codigo_reps || '1704202639') + ' · busque y descargue el certificado; luego súbalo como evidencia.</span></div>' +
-      V.map(x => { const e = SRV_EST[srvEst(x)] || SRV_EST['POR VERIFICAR'], ev = S.ev.filter(v => v.ref === 'SRV' + x.id);
-        return '<div class="sq-it" style="--c:' + e[0] + '" data-sv="' + x.id + '"><p><span class="sq-pill" style="--c:' + e[0] + '">' + esc(e[1]) + '</span> <b>' + esc(x.codigo_reps || '') + ' · ' + esc(x.servicio) + '</b> <span class="muted" style="font-size:12px">' + esc(x.sede || '') + (x.distintivo ? ' · ' + esc(x.distintivo) : '') + '</span></p>' +
-          '<div class="ev">' + (x.en_reps ? '✅ En el REPS' : '❌ No está en el REPS') + ' · ' + (x.se_presta ? '✅ Se presta' : '➖ No se presta') + ' · ' + (x.atenciones_6m || 0) + ' citas/atenciones en 6 meses' + (x.nota ? '<br>' + esc(x.nota) : '') + (x.accion ? '<br><b>Qué hacer:</b> ' + esc(x.accion) : '') + '</div>' + (String(x.codigo_reps) === '749' && window.citCalidadHTML ? '<div class="ev" id="svCit">🔬 Cargando la evidencia de citologías…</div>' : '') +
-          (ev.length ? '<div class="ev">📎 ' + ev.map(v => '<a href="#" data-ver="' + esc(v.ruta || '') + '">' + esc(v.nombre || 'evidencia') + '</a>').join(' · ') + '</div>' : '') +
-          (puede() ? '<div class="sq-es" style="margin-top:6px">' + Object.keys(SRV_EST).filter(k => k !== 'BAJA').map(k => '<button data-se="' + k + '" class="' + (x.estado === k ? 'on' : '') + '" style="' + (x.estado === k ? 'background:' + SRV_EST[k][0] + ';color:#fff' : '') + '">' + esc(SRV_EST[k][1]) + '</button>').join('') + '</div>' +
-            '<div class="sq-row" style="grid-template-columns:1fr 1fr 130px auto"><select data-c="accion" aria-label="Acción"><option value="">Acción…</option>' + ['Nada', 'Inscribir en el REPS', 'Dar de baja (novedad de cierre)', 'Justificar (se presta por jornadas)', 'Confirmar si se presta', 'Dejar de prestarlo'].map(a => '<option' + (a === x.accion ? ' selected' : '') + '>' + a + '</option>').join('') + (x.accion && ['Nada', 'Inscribir en el REPS', 'Dar de baja (novedad de cierre)', 'Justificar (se presta por jornadas)', 'Confirmar si se presta', 'Dejar de prestarlo'].indexOf(x.accion) < 0 ? '<option selected>' + esc(x.accion) + '</option>' : '') + '</select>' +
-            '<select data-c="responsable" aria-label="Responsable"><option value="">Responsable…</option>' + S.per.map(p => '<option' + (p.nombre === x.responsable ? ' selected' : '') + '>' + esc(p.nombre) + '</option>').join('') + '</select><input type="date" data-c="fecha_limite" value="' + esc(x.fecha_limite || '') + '" aria-label="Fecha límite"><label class="sq-up">📷 Evidencia<input type="file" accept="image/*,application/pdf" capture="environment" hidden></label></div>' : '') + '</div>'; }).join(''), 900);
+    const acc = ['Nada', 'Inscribir en el REPS', 'Dar de baja (novedad de cierre)', 'Justificar (se presta por jornadas)', 'Confirmar si se presta', 'Dejar de prestarlo'];
+    modal('<h2 style="margin:0">① Servicios habilitados · REPS frente a lo que prestamos</h2><p class="muted" style="margin:4px 0 10px">Es lo primero que revisa el verificador: que lo que la clínica presta esté inscrito en el REPS, que lo inscrito se preste de verdad y que haya historias que lo demuestren. Cada servicio tiene su lista de chequeo y su porcentaje.</p>' +
+      '<div class="sv-g">' + met(R.ins, 'inscritos en el REPS', '#2e6fbd') + met(R.pre, 'se prestan hoy', '#5b6f6a') + met(R.p + '%', 'lista de chequeo', '#13a37f') + met(R.falta, 'se prestan sin inscribir', '#d64545') + met(R.sobra, 'inscritos sin prestar', '#e3a21a') + met(R.pend, 'pendientes', '#8a9a96') + '</div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;align-items:center"><button class="btn sec peq" id="svCertG">📄 Certificado de habilitación (REPS)</button><a class="btn sec peq" href="https://prestadores.minsalud.gov.co/habilitacion/consultas/serviciossedes_reps.aspx?tbhabi_codigo_habilitacion=' + esc(S.cfg.codigo_reps || '1704202639') + '" target="_blank" rel="noopener">🔎 Consulta pública REPS ↗</a><span class="muted" style="font-size:12px">Código de prestador ' + esc(S.cfg.codigo_reps || '1704202639') + '</span></div>' +
+      V.map(x => { const e = SRV_EST[srvEst(x)] || SRV_EST['POR VERIFICAR'], ev = S.ev.filter(v => v.ref === 'SRV' + x.id), K = srvChk(x), cs = K.cs, baja = srvEst(x) === 'BAJA', cc = K.p >= 85 ? '#13a37f' : K.p >= 60 ? '#e3a21a' : '#d64545';
+        return '<div class="sq-it" style="--c:' + e[0] + '" data-sv="' + x.id + '"><p><button class="sq-pill" data-regla style="--c:' + e[0] + ';border:0;cursor:pointer" title="Ver por qué está en regla">' + esc(e[1]) + ' ›</button> <b>' + esc(x.codigo_reps || '') + ' · ' + esc(x.servicio) + '</b> <span class="muted" style="font-size:12px">' + esc(x.sede || '') + (x.distintivo ? ' · ' + esc(x.distintivo) : '') + '</span></p>' +
+          (baja ? '' : '<div style="display:flex;gap:8px;align-items:center;margin:2px 0 4px"><div class="sq-bar" style="flex:1"><i style="width:' + K.p + '%;background:' + cc + '"></i></div><b style="color:' + cc + ';min-width:44px;text-align:right">' + K.p + '%</b></div>' +
+          '<div class="ev" style="max-height:none">' + K.I.map(i => (i.v >= 1 ? '✅' : i.v > 0 ? '🟡' : '⬜') + ' ' + esc(i.t)).join(' · ') + (K.prof.length ? '<br>👩‍⚕️ ' + esc(K.prof.join(', ')) : '') + ' · ' + (x.atenciones_6m || 0) + ' atenciones en 6 meses' +
+          (K.pend.length ? '<br><b>Pendiente:</b> ' + K.pend.map(esc).join(' · ') : '<br><b style="color:#0f6f5c">Listo para la visita.</b>') + (K.I[1].tip ? '<br><span class="muted">' + esc(K.I[1].tip) + '</span>' : '') + (x.nota ? '<br><span class="muted">' + esc(x.nota) + '</span>' : '') + (x.accion ? '<br><b>Qué hacer:</b> ' + esc(x.accion) : '') + '</div>') +
+          (String(x.codigo_reps) === '749' && window.citCalidadHTML ? '<div class="ev" id="svCit">🔬 Cargando la evidencia de citologías…</div>' : '') +
+          (ev.length ? '<div class="ev">📎 ' + ev.map(v => '<a href="#" data-ver="' + esc(v.ruta || v.url || '') + '">' + esc(v.nombre || 'evidencia') + '</a>').join(' · ') + '</div>' : '') +
+          (baja ? '' : '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="btn peq" data-evid>📂 Evidencia: historias de este servicio' + (K.nm ? ' · ⭐ ' + K.nm : '') + '</button><button class="btn sec peq" data-cert>📄 Certificado de habilitación' + (cs.length ? ' ✓' : '') + '</button><button class="btn sec peq" data-regla>📊 Inscrito y se presta</button></div>') +
+          (puede() ? '<details style="margin-top:6px"><summary class="muted" style="font-size:12px;cursor:pointer">✏️ Estado, acción, profesional y pendiente</summary><div class="sq-es" style="margin-top:6px">' + Object.keys(SRV_EST).filter(k => k !== 'BAJA').map(k => '<button data-se="' + k + '" class="' + (x.estado === k ? 'on' : '') + '" style="' + (x.estado === k ? 'background:' + SRV_EST[k][0] + ';color:#fff' : '') + '">' + esc(SRV_EST[k][1]) + '</button>').join('') + '</div>' +
+            '<div class="sq-row" style="grid-template-columns:1fr 1fr 130px auto"><select data-c="accion" aria-label="Acción"><option value="">Acción…</option>' + acc.map(a => '<option' + (a === x.accion ? ' selected' : '') + '>' + a + '</option>').join('') + (x.accion && acc.indexOf(x.accion) < 0 ? '<option selected>' + esc(x.accion) + '</option>' : '') + '</select>' +
+            '<select data-c="responsable" aria-label="Responsable"><option value="">Responsable…</option>' + S.per.map(p => '<option' + (p.nombre === x.responsable ? ' selected' : '') + '>' + esc(p.nombre) + '</option>').join('') + '</select><input type="date" data-c="fecha_limite" value="' + esc(x.fecha_limite || '') + '" aria-label="Fecha límite"><label class="sq-up">📷 Evidencia<input type="file" accept="image/*,application/pdf" capture="environment" hidden></label></div>' +
+            '<div class="sq-row" style="grid-template-columns:1fr 1fr 150px"><input data-c="profesional" value="' + esc(x.profesional || '') + '" placeholder="Profesional que lo presta (si no está en el 360)" aria-label="Profesional"><input data-c="pendiente" value="' + esc(x.pendiente || '') + '" placeholder="Pendiente concreto (p. ej. próxima jornada)" aria-label="Pendiente"><input type="date" data-c="fecha_inscripcion" value="' + esc(x.fecha_inscripcion || '') + '" title="Fecha de inscripción en el REPS" aria-label="Fecha de inscripción en el REPS"></div></details>' : '') + '</div>'; }).join(''), 900);
     const C = $('tpModalC'); /* v298 · servicio 749: evidencia de citologías del 360 (muestras, resultados, oportunidad, % inadecuadas) */
     if ($('svCit')) window.citCalidadHTML().then(h => { if ($('svCit')) $('svCit').innerHTML = h; });
+    if ($('svCertG')) $('svCertG').onclick = () => srvCert(null);
     C.querySelectorAll('[data-ver]').forEach(a => a.onclick = ev => { ev.preventDefault(); verEvid(a.dataset.ver); });
-    C.querySelectorAll('[data-sv]').forEach(it => { const id = +it.dataset.sv;
+    C.querySelectorAll('[data-sv]').forEach(it => { const id = +it.dataset.sv, x = S.srv.find(s => s.id === id);
       it.querySelectorAll('[data-se]').forEach(b => b.onclick = () => guardarSrv(id, { estado: b.dataset.se }, true));
-      it.querySelectorAll('[data-c]').forEach(inp => inp.onchange = () => guardarSrv(id, { [inp.dataset.c]: inp.value || null }, false));
+      it.querySelectorAll('[data-c]').forEach(inp => inp.onchange = () => guardarSrv(id, { [inp.dataset.c]: inp.value.trim() || null }, ['profesional', 'pendiente', 'fecha_inscripcion'].indexOf(inp.dataset.c) >= 0));
       const f = it.querySelector('input[type=file]'); if (f) f.onchange = async () => { if (f.files[0]) { await subir('SRV' + id, f.files[0]); servicios(); } };
+      it.querySelectorAll('[data-regla]').forEach(b => b.onclick = () => srvRegla(x));
+      const be = it.querySelector('[data-evid]'); if (be) be.onclick = () => srvEvid(x);
+      const bc = it.querySelector('[data-cert]'); if (bc) bc.onclick = () => srvCert(x);
     });
+  }
+  const volverSrv = '<button class="btn sec peq" id="svVolver">← Volver a servicios</button>';
+  const fmtN = n => Number(n || 0).toLocaleString('es-CO');
+  /* 📄 Certificado de habilitación: el del REPS se guarda una vez (ref REPS, o REPS-01 / REPS-02 por sede) y sale en todos los servicios */
+  function srvCert(x) {
+    const L = x ? certsDe(x) : S.ev.filter(v => /^REPS/.test(v.ref || ''));
+    modal('<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><h2 style="margin:0">📄 Certificado de habilitación · REPS</h2>' + volverSrv + '</div>' +
+      '<p class="muted">Prestador ' + esc(S.cfg.codigo_reps || '1704202639') + (x ? ' · sede ' + esc(x.sede || '') + ' · ' + esc(x.codigo_reps + ' ' + x.servicio) + (x.distintivo ? ' · distintivo ' + esc(x.distintivo) : '') + (x.fecha_inscripcion ? ' · inscrito el ' + fmt(x.fecha_inscripcion) : '') : '') + '. Se guarda una sola vez y aparece en todos los servicios de la sede.</p>' +
+      (L.length ? L.map(v => '<div class="sq-it" style="--c:#13a37f"><p style="margin:0">📄 <a href="#" data-ver="' + esc(v.ruta || v.url || '') + '"><b>' + esc(v.nombre || 'Certificado') + '</b></a> <span class="muted" style="font-size:12px">· ' + esc(v.ref) + ' · ' + fmt(v.creado) + (v.por ? ' · ' + esc(v.por) : '') + '</span></p></div>').join('') : '<div class="aviso nar">Todavía no hay certificado guardado.</div>') +
+      '<p class="muted" style="font-size:12px">El certificado oficial y los distintivos se descargan con el usuario del prestador en el REPS (prestadores.minsalud.gov.co → Ingresar). La consulta pública sirve como constancia.</p>' +
+      (puede() ? '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><label class="sq-up">⬆️ Subir certificado (todas las sedes)<input type="file" data-r="REPS" accept="application/pdf,image/*" hidden></label>' + (x && sedeCod(x) ? '<label class="sq-up">⬆️ Subir certificado solo de la sede ' + esc(sedeCod(x)) + '<input type="file" data-r="REPS-' + esc(sedeCod(x)) + '" accept="application/pdf,image/*" hidden></label>' : '') + '</div>' : ''), 720);
+    const C = $('tpModalC'); $('svVolver').onclick = servicios;
+    C.querySelectorAll('[data-ver]').forEach(a => a.onclick = ev => { ev.preventDefault(); verEvid(a.dataset.ver); });
+    C.querySelectorAll('input[type=file][data-r]').forEach(f => f.onchange = async () => { if (f.files[0]) { await subir(f.dataset.r, f.files[0]); srvCert(x); } });
+  }
+  /* 📊 Inscrito y se presta: por qué está en regla */
+  async function srvRegla(x) {
+    modal('<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><h2 style="margin:0">📊 ' + esc(x.codigo_reps + ' · ' + x.servicio) + '</h2>' + volverSrv + '</div><p class="muted" id="svRg">Contando atenciones en Manager y en el 360…</p>', 720);
+    $('svVolver').onclick = servicios;
+    const { data: d, error } = await sb.rpc('q_srv_regla', { p_srv: x.id }); if (!$('svRg')) return;
+    if (error) return $('svRg').outerHTML = '<div class="aviso nar">No se pudo consultar: ' + esc(error.message) + '</div>';
+    const K = srvChk(x), anios = [...new Set(Object.keys(d.manager || {}).concat(Object.keys(d.n360 || {})))].map(Number).filter(y => y >= 2019).sort((a, b) => b - a), cs = K.cs;
+    const tot = y => (d.manager[y] || 0) + (d.n360[y] || 0), mx = Math.max(1, ...anios.map(tot));
+    $('svRg').outerHTML = '<div class="sv-g" style="grid-template-columns:repeat(4,minmax(0,1fr))">' +
+      '<div class="sv-m" style="--c:' + (x.en_reps ? '#13a37f' : '#d64545') + '"><b>' + (x.en_reps ? '✓' : '✗') + '</b><small>' + (x.en_reps ? 'Inscrito en el REPS' : 'No inscrito') + (x.distintivo ? '<br>' + esc(x.distintivo) : x.en_reps ? '<br>sin distintivo aún' : '') + (x.fecha_inscripcion ? '<br>desde ' + fmt(x.fecha_inscripcion) : '') + '</small></div>' +
+      '<div class="sv-m" style="--c:#2e6fbd"><b>' + fmtN((d.m6 || 0) + (d.n6 || 0)) + '</b><small>atenciones en 6 meses<br>Manager ' + fmtN(d.m6) + ' · 360 ' + fmtN(d.n6) + '</small></div>' +
+      '<div class="sv-m" style="--c:#5b6f6a"><b style="font-size:16px">' + (d.ultima ? fmt(d.ultima) : '—') + '</b><small>última atención</small></div>' +
+      '<div class="sv-m" style="--c:' + (cs.length ? '#13a37f' : '#e3a21a') + '"><b>' + (cs.length ? '✓' : '—') + '</b><small>certificado REPS</small></div></div>' +
+      '<h3 style="margin:12px 0 4px;font-size:15px">Atenciones por año</h3>' + (anios.length ? '<table style="width:100%"><tr><th style="text-align:left">Año</th><th>Manager</th><th>360</th><th>Total</th><th style="width:40%"></th></tr>' + anios.map(y => '<tr><td>' + y + '</td><td style="text-align:center">' + fmtN(d.manager[y]) + '</td><td style="text-align:center">' + fmtN(d.n360[y]) + '</td><td style="text-align:center"><b>' + fmtN(tot(y)) + '</b></td><td><div class="sq-bar"><i style="width:' + Math.round(tot(y) * 100 / mx) + '%"></i></div></td></tr>').join('') + '</table>' : '<p class="muted">No hay atenciones registradas para este servicio.</p>') +
+      '<h3 style="margin:12px 0 4px;font-size:15px">Quién lo presta</h3><p style="margin:0">' + (K.prof.length ? '👩‍⚕️ <b>' + esc(K.prof.join(', ')) + '</b> (registrado en el 360)' : '<span style="color:#b03a2e">Nadie registrado en el 360 para este servicio.</span>') + ((d.profmgr || []).length ? '<br><span class="muted">En Manager (último año): ' + esc(d.profmgr.join(', ')) + '</span>' : '') + '</p>' +
+      '<p class="muted" style="font-size:12px;margin-top:10px">Manager: facturas de consulta del servicio (copia al 19 dic 2026). 360: citas atendidas y atenciones registradas. ' + esc(x.nota || '') + '</p>';
+  }
+  /* 📂 Evidencia: historias de este servicio (360 + Manager), de la más reciente a la más antigua */
+  const EV = {};
+  async function srvEvid(x, op) {
+    const o = EV[x.id] = Object.assign(EV[x.id] || { anio: '', mes: '', q: '', solo: false }, op || {});
+    const mes = ['', 'ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+    if (!$('svEvL') || $('svEvL').dataset.id !== String(x.id)) {
+      modal('<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><h2 style="margin:0">📂 Evidencia · ' + esc(x.codigo_reps + ' ' + x.servicio) + '</h2>' + volverSrv + '</div>' +
+        '<p class="muted" style="margin:4px 0 8px">Historias clínicas y registros del servicio, del 360 y de Manager. Toque una para abrirla en lectura y marque con ⭐ las que va a mostrar el día de la visita (mínimo ' + MIN_MUESTRAS + ').</p>' +
+        '<div class="sq-f" id="svEvF"></div><div style="display:grid;grid-template-columns:1fr 110px 100px;gap:6px;margin-bottom:8px"><input id="svEvQ" placeholder="Buscar paciente, documento o profesional" value="' + esc(o.q) + '"><select id="svEvA" aria-label="Año"></select><select id="svEvM" aria-label="Mes"><option value="">Mes</option>' + mes.slice(1).map((m, i) => '<option value="' + (i + 1) + '">' + m + '</option>').join('') + '</select></div><div id="svEvL" data-id="' + x.id + '"><p class="muted">Buscando historias…</p></div>', 900);
+      $('svVolver').onclick = () => sb.rpc('q_srv_resumen').then(r => { if (r && r.data) S.srvR = r.data; servicios(); pintar(); }, servicios);
+      let t; $('svEvQ').oninput = () => { clearTimeout(t); t = setTimeout(() => srvEvid(x, { q: $('svEvQ').value.trim() }), 400); };
+      $('svEvA').onchange = () => srvEvid(x, { anio: $('svEvA').value, mes: $('svEvA').value ? o.mes : '' }); $('svEvM').onchange = () => srvEvid(x, { mes: $('svEvM').value });
+    } else $('svEvL').innerHTML = '<p class="muted">Buscando…</p>';
+    $('svEvM').value = o.mes; $('svEvM').disabled = !o.anio;
+    const { data: d, error } = await sb.rpc('q_srv_hc', { p_srv: x.id, p_anio: o.anio ? +o.anio : null, p_mes: o.anio && o.mes ? +o.mes : null, p_q: o.q || null, p_lim: 300 });
+    const B = $('svEvL'); if (!B || B.dataset.id !== String(x.id)) return;
+    if (error) return B.innerHTML = '<div class="aviso nar">No se pudieron traer las historias: ' + esc(error.message) + '</div>';
+    const an = Object.keys(d.anios || {}).sort((a, b) => b - a);
+    $('svEvA').innerHTML = '<option value="">Todos los años</option>' + an.map(y => '<option value="' + y + '"' + (String(o.anio) === y ? ' selected' : '') + '>' + y + ' (' + fmtN(d.anios[y]) + ')</option>').join('');
+    $('svEvF').innerHTML = '<button class="' + (o.solo ? '' : 'on') + '" data-solo="0">Todas · ' + fmtN(d.total) + '</button><button class="' + (o.solo ? 'on' : '') + '" data-solo="1">⭐ Muestras para la visita · ' + (d.muestras || []).length + '</button>' + Object.keys(d.fuentes || {}).map(f => '<span class="muted" style="font-size:12px;align-self:center">' + esc(f) + ': ' + fmtN(d.fuentes[f]) + '</span>').join(' ');
+    $('svEvF').querySelectorAll('[data-solo]').forEach(b => b.onclick = () => srvEvid(x, { solo: b.dataset.solo === '1' }));
+    const L = o.solo ? (d.muestras || []).map(m => ({ f: m.fuente, id: m.ref_id, fecha: m.fecha, tipo: m.tipo, prof: m.profesional, ini: (m.paciente || '').split(/\s+/).filter(Boolean).map(w => w[0]).join('').toUpperCase(), doc: m.documento ? '•••' + String(m.documento).slice(-3) : '', muestra: true })) : d.items || [];
+    B.innerHTML = (L.length ? (o.solo ? '' : '<p class="muted" style="font-size:12px;margin:0 0 4px">' + (d.filtradas > L.length ? 'Las ' + L.length + ' más recientes de ' + fmtN(d.filtradas) + '. Use año, mes o búsqueda para afinar.' : fmtN(d.filtradas) + ' registro(s).') + '</p>') +
+      L.map((h, i) => '<div class="sq-it" style="--c:' + (h.f === '360' ? '#13a37f' : '#2e6fbd') + ';display:flex;gap:8px;align-items:center;padding:6px 10px"><div style="flex:1;cursor:pointer" data-ab="' + i + '"><b>' + fmt(h.fecha) + '</b> · ' + esc(h.ini || '—') + ' <span class="muted">' + esc(h.doc || '') + '</span> · ' + esc(h.tipo || '') + '<br><span class="muted" style="font-size:12px">' + esc(h.prof || '') + ' · <span class="sq-pill" style="--c:' + (h.f === '360' ? '#13a37f' : '#2e6fbd') + '">' + esc(h.f) + '</span></span></div>' +
+        (puede() ? '<button class="btn ' + (h.muestra ? '' : 'sec ') + 'peq" data-mu="' + i + '" title="' + (h.muestra ? 'Quitar de las muestras' : 'Marcar como muestra para la visita') + '">' + (h.muestra ? '⭐ Muestra' : '☆ Marcar') + '</button>' : '') + '</div>').join('') :
+      '<p class="muted">' + (o.solo ? 'Todavía no hay historias marcadas como muestra.' : 'No hay historias de este servicio con esos filtros.' + (d.total ? '' : ' A medida que se atienda en el 360, las historias firmadas aparecen aquí solas.')) + '</p>');
+    B.querySelectorAll('[data-ab]').forEach(el => el.onclick = () => srvAbrir(x, L[+el.dataset.ab]));
+    B.querySelectorAll('[data-mu]').forEach(b => b.onclick = async () => { const h = L[+b.dataset.mu]; b.disabled = true;
+      const { error: e2 } = await sb.rpc('q_srv_muestra', { p_srv: x.id, p_ref: h.id, p_marcar: !h.muestra }); if (e2) { b.disabled = false; return toast('No se guardó: ' + e2.message); }
+      const r = (S.srvR = S.srvR || {})[x.id] = (S.srvR || {})[x.id] || { muestras: 0, prof360: [] }; r.muestras = Math.max(0, (r.muestras || 0) + (h.muestra ? -1 : 1));
+      toast(h.muestra ? 'Quitada de las muestras' : '⭐ Marcada como muestra para la visita'); srvEvid(x); });
+  }
+  async function srvAbrir(x, h) {
+    const w = h.id.indexOf('HC') === 0 ? window.open('', '_blank') : null;
+    toast('Abriendo…');
+    const { data: d, error } = await sb.rpc('q_srv_hc_abrir', { p_srv: x.id, p_ref: h.id });
+    if (error) { if (w) w.close(); return toast('No se pudo abrir: ' + error.message, 6000); }
+    if (d.historia && window.hcImprimirEn && w) return window.hcImprimirEn(d.historia, 'hc', w);
+    if (w) w.close();
+    if (d.historia && !d.secciones) { const c = d.historia.contenido || {}; d.secciones = Object.keys(c).filter(k => typeof c[k] === 'string' && c[k].trim()).map(k => [k.replace(/_/g, ' '), c[k]]); }
+    let pdf = '';
+    if (d.ruta) { const r = await sb.storage.from(d.bucket || 'resultados').createSignedUrl(d.ruta, 3600).then(z => z, () => ({})); if (r && r.data) pdf = r.data.signedUrl; }
+    const par = t => esc(String(t || '')).replace(/\n/g, '<br>');
+    modal('<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><h2 style="margin:0">' + esc(d.tipo || 'Historia') + '</h2><span style="display:flex;gap:6px"><button class="btn sec peq" id="svImp">🖨️ Imprimir</button><button class="btn sec peq" id="svAtras">← Volver a la lista</button></span></div>' +
+      '<div id="svHoja"><p style="margin:6px 0"><b>' + esc(d.paciente || '') + '</b> · ' + esc(d.documento || '') + '<br><span class="muted">' + fmt(d.fecha) + ' · ' + esc(d.profesional || '') + ' · ' + esc(x.codigo_reps + ' ' + x.servicio) + ' · fuente: ' + esc(d.fuente) + (d.fuente === 'Manager' ? ' (sistema anterior, solo lectura)' : '') + '</span></p>' +
+      (pdf ? '<p><a class="btn peq" href="' + esc(pdf) + '" target="_blank" rel="noopener">📄 Ver el PDF del resultado</a></p>' : '') +
+      ((d.secciones || []).length ? d.secciones.map(s => '<div style="margin-top:8px"><b style="color:#0f6f5c">' + esc(s[0] || '') + '</b><br>' + par(s[1]) + '</div>').join('') : '<p class="muted">Este registro no tiene texto para mostrar.</p>') + '</div>', 820);
+    $('svAtras').onclick = () => srvEvid(x);
+    $('svImp').onclick = () => { const v = window.open('', '_blank'); if (!v) return toast('Permita las ventanas emergentes.'); v.document.write('<html><head><meta charset="utf-8"><title>' + esc(d.tipo || 'Historia') + '</title><style>body{font:13px Arial;margin:24px;color:#18322c}b{color:#0f6f5c}</style></head><body><h2>AMI SALUD I.P.S. S.A.S. · ' + esc(d.tipo || '') + '</h2>' + $('svHoja').innerHTML + '</body></html>'); v.document.close(); setTimeout(() => v.print(), 400); };
   }
   async function guardarSrv(id, cambio, repintar) {
     cambio.revisado_en = new Date().toISOString(); cambio.revisado_por = YO.nombre;
