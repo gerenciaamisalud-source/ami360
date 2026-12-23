@@ -47,7 +47,7 @@
     });
   }
 
-  const MODAL = [['', 'Seleccione'], ['TERMINO_FIJO', 'Contrato a término fijo'], ['TERMINO_INDEFINIDO', 'Contrato a término indefinido'], ['PRESTACION_SERVICIOS', 'Prestación de servicios']];
+  const MODAL = [['', 'Seleccione'], ['TERMINO_FIJO', 'Contrato a término fijo'], ['TERMINO_INDEFINIDO', 'Contrato a término indefinido'], ['PRESTACION_SERVICIOS', 'Contratista por evento (prestación de servicios)']];
   const MODAL_TXT = { TERMINO_FIJO: 'Término fijo', TERMINO_INDEFINIDO: 'Término indefinido', PRESTACION_SERVICIOS: 'Prestación de servicios' };
   let PLANILLA = null;
   const SANGRE = ['', 'O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-'];
@@ -133,8 +133,9 @@
       const { data: ya } = await sb.from('th_planillas').select('id').gte('subido', new Date(Date.now() - 45 * 864e5).toISOString()).limit(1);
       let pro = null; try { const r = await sb.from('meta').select('valor').eq('clave', 'planilla_prorroga').maybeSingle(); pro = r.data && r.data.valor && r.data.valor[String(YO.id)]; } catch (e) {}
       const hoyP = new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10);
-      if ((!ya || !ya.length) && !(pro && pro >= hoyP)) return m('Suba la planilla de seguridad social pagada del último mes.');
-      if ((!ya || !ya.length) && pro) toast('Gerencia le dio plazo para subir la planilla hasta el ' + pro + '. Recuerde subirla.', 6000);
+      /* v314 · la planilla ya NO impide guardar: si falta, queda como pendiente en «Mis documentos de habilitación» */
+      if ((!ya || !ya.length) && !(pro && pro >= hoyP)) toast('Datos guardados. Le falta subir la planilla de seguridad social pagada del último mes: quedó en sus pendientes.', 7000);
+      else if ((!ya || !ya.length) && pro) toast('Gerencia le dio plazo para subir la planilla hasta el ' + pro + '. Recuerde subirla.', 6000);
     }
     if (FOTO_NUEVA) d.foto = FOTO_NUEVA;
     const b = document.getElementById('pfGuardar'); b.disabled = true; b.textContent = 'Guardando…';
