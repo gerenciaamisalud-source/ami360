@@ -1070,7 +1070,7 @@
     window.scInicio = async function (host) {
       if (!host) return; simCss(); host.setAttribute('data-scsim', '1');
       if (!host.innerHTML.trim()) host.innerHTML = '<p class="muted" style="padding:10px">Cargando los pendientes de calidad…</p>';
-      try { if (!S.listo || Date.now() - simT > 30000) { await cargar(); simT = Date.now(); } if (host.isConnected) { host.innerHTML = simHTML(); haEnlazar(host.querySelector('.ha')); } }
+      try { if (!S.listo || Date.now() - simT > 30000) { await cargar(); simT = Date.now(); } if (host.isConnected) { host.innerHTML = simHTML() + (window.fefoBoton ? window.fefoBoton() : ''); haEnlazar(host.querySelector('.ha')); } } /* v310: + lista FEFO */
       catch (e) { host.innerHTML = '<div class="aviso nar">No se pudieron cargar los pendientes de calidad: ' + esc(e.message || e) + '</div>'; }
     };
   }

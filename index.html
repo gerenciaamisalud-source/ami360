@@ -1329,26 +1329,58 @@ async function tpPortal(doc){ const w = window.open('', '_blank'); try { const t
 function tpAtencion(doc, nombre){ irA('registrar'); limpiar(); $('rDoc').value = doc || ''; $('rNom').value = nombre || ''; if (doc) buscarDoc(); }
 
 /* --- Registrar pago --- */
-/* v277 · Bodega y lote al facturar medicamentos: sale de primero el lote con existencias más próximo a vencer; se puede escoger otro (o una bodega en 0) */
-const MED_BOD = { '010': 'Comercial', '009': 'Depósito', '011': 'Dispensación', '013': 'Tatamá' }, MED_LOT_C = {};
-window.medLotesCargar = async cod => { cod = String(cod || '').split('#')[0]; if (!cod) return []; if (MED_LOT_C[cod]) return MED_LOT_C[cod]; const r = await sb.rpc('med_lotes', { p_codigo: cod }); if (r.error) return []; return (MED_LOT_C[cod] = r.data || []); };
+/* v277 · Bodega y lote al facturar medicamentos: sale de primero el lote con existencias más próximo a vencer; se puede escoger otro (o una bodega en 0)
+   v310 (23 dic 2026, pedido por Edwin y las niñas de farmacia) · FEFO «primero en vencer, primero en salir», sin importar la bodega:
+   solo se ofrecen las bodegas que se venden en la clínica (Comercial 010, Depósito 009 —la base— y Dispensación 011); la 013 Tatamá NO se muestra.
+   Los lotes vencidos no salen. Cada lote con su semáforo (🔴 menos de 3 meses, 🟠 3 a 6, 🟢 más de 6) y la existencia por bodega.
+   Si no alcanza, se reparte solo entre lotes y bodegas en orden de vencimiento; lo que sale del Depósito 009 avisa «📦 Traer del depósito».
+   Escoger un lote que vence después pide una razón corta (lote_cambio_motivo), que va en el renglón y queda en farm_fefo_excepciones. */
+const MED_BOD = { '010': 'Comercial 010', '009': 'Depósito 009', '011': 'Dispensación 011' }, MED_BOD_ORD = { '010': 1, '011': 2, '009': 3 }, MED_LOT_C = {};
+const MED_MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+window.medVenceTxt = f => { const m = String(f || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? +m[3] + ' ' + MED_MES[+m[2] - 1] + ' ' + m[1] : ''; };
+window.medSemaforo = f => { if (!f) return ''; const d = new Date(hoyISO() + 'T12:00:00'), a = new Date(d), b = new Date(d); a.setMonth(a.getMonth() + 3); b.setMonth(b.getMonth() + 6); const v = String(f).slice(0, 10); return v < a.toISOString().slice(0, 10) ? '🔴' : v < b.toISOString().slice(0, 10) ? '🟠' : '🟢'; };
+const medFefoOrden = (x, y) => (Number(y.existen) > 0) - (Number(x.existen) > 0) || String(x.fvence || '9999').localeCompare(String(y.fvence || '9999')) || (MED_BOD_ORD[x.bodega] || 9) - (MED_BOD_ORD[y.bodega] || 9);
+window.medLotesCargar = async cod => { cod = String(cod || '').split('#')[0]; if (!cod) return []; const c = MED_LOT_C[cod]; if (c && Date.now() - c.t < 60000) return c.R; const r = await sb.rpc('med_lotes', { p_codigo: cod }); if (r.error) return c ? c.R : [];
+  const hoy = hoyISO(), R = (r.data || []).filter(x => MED_BOD[x.bodega] && !(x.fvence && String(x.fvence).slice(0, 10) < hoy)).sort(medFefoOrden); MED_LOT_C[cod] = { t: Date.now(), R }; return R; };
 window.medLotesOlvidar = () => { for (const k in MED_LOT_C) delete MED_LOT_C[k]; };
+/* Resumen de solo lectura (cotizaciones y «Cambiar producto»): «🟢 Lote A123 · vence 15 mar 2027 · Comercial 010: 12 · Depósito 009: 40» */
+window.medLotesGrupos = R => { const G = []; R.filter(x => Number(x.existen) > 0).forEach(x => { const k = (x.lote || '') + '|' + (x.fvence || ''); let g = G.find(z => z.k === k); if (!g) G.push(g = { k, lote: x.lote || '', fvence: x.fvence || null, B: [] }); g.B.push(x); }); return G; };
+window.medLotesTexto = (R, max) => { const G = window.medLotesGrupos(R); if (!G.length) return '⛔ Sin existencia en Comercial, Depósito ni Dispensación'; return G.slice(0, max || 3).map((g, j) => (j ? '' : '⭐ ') + window.medSemaforo(g.fvence) + ' ' + (g.lote ? 'Lote ' + esc(g.lote) : 'Sin lote') + (g.fvence ? ' · vence ' + window.medVenceTxt(g.fvence) : '') + ' · ' + g.B.map(x => esc(MED_BOD[x.bodega]) + ': ' + Math.floor(Number(x.existen))).join(' · ')).join('<br>') + (G.length > (max || 3) ? '<br>…y ' + (G.length - (max || 3)) + ' lote(s) más' : ''); };
+window.medLotesPintar = box => { if (!box) return; box.querySelectorAll('[data-lotres]').forEach(async s => { const R = await window.medLotesCargar(s.dataset.lotres); if (s.isConnected) s.innerHTML = window.medLotesTexto(R); }); };
+/* Razón corta al escoger un lote fuera de orden de vencimiento (ventana propia, encima de cualquier otra) */
+window.medLoteMotivo = texto => new Promise(ok => { const d = document.createElement('div'); d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.style.cssText = 'position:fixed;inset:0;background:#05221ccc;z-index:300;display:grid;place-items:center;padding:12px';
+  d.innerHTML = '<div class="card" style="max-width:460px;width:100%;margin:0"><h3 style="margin:0 0 6px;color:#b45309">⚠️ Lote fuera de orden de vencimiento</h3><p style="margin:0 0 8px;font-size:14.5px">' + texto + '</p><label for="mlmT">¿Por qué escoge este lote? (obligatorio)</label><input id="mlmT" maxlength="200" autocomplete="off" placeholder="Ej.: el paciente lo pidió"><div class="chips" style="margin-top:6px">' + ['El paciente lo pidió', 'Presentación distinta', 'Lote en mostrador'].map(t => '<button type="button" class="chip" data-mlm="' + t + '">' + t + '</button>').join('') + '</div><div id="mlmM" style="color:#b42318;font-size:13px;min-height:18px"></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button class="btn" id="mlmOk">Usar este lote</button><button class="btn sec" id="mlmNo">Dejar el que vence primero</button></div></div>';
+  document.body.appendChild(d); const t = d.querySelector('#mlmT'), fin = v => { d.remove(); ok(v); }; t.focus();
+  d.querySelectorAll('[data-mlm]').forEach(b => b.onclick = () => { t.value = b.dataset.mlm; t.focus(); });
+  d.querySelector('#mlmOk').onclick = () => { const v = t.value.trim(); if (v.length < 3) { d.querySelector('#mlmM').textContent = 'Escriba la razón (mínimo 3 letras).'; return t.focus(); } fin(v.slice(0, 200)); };
+  d.querySelector('#mlmNo').onclick = () => fin(null); t.onkeydown = e => { if (e.key === 'Enter') d.querySelector('#mlmOk').click(); if (e.key === 'Escape') fin(null); }; });
+/* Lo que va en el renglón de la factura cuando se cambió el lote a mano */
+window.medLoteExtra = l => l && l.lote_cambio_motivo ? { lote_cambio_motivo: l.lote_cambio_motivo, lote_tocaba: l.lote_tocaba || undefined, bodega_tocaba: l.bodega_tocaba || undefined, vence_tocaba: l.vence_tocaba || undefined } : {};
 window.medLoteCelda = (l, i) => l && l.m && l.m.codigo && !l.m.manual ? '<div style="margin-top:4px"><select data-lote="' + i + '" aria-label="Bodega y lote" style="font-size:13px;padding:4px 6px;max-width:100%"><option>Buscando lotes…</option></select></div>' : '';
-window.medLoteEnlazar = (box, L) => { if (!box) return; box.querySelectorAll('[data-lote]').forEach(async s => { const l = L[+s.dataset.lote]; if (!l || !l.m) return; const R = await window.medLotesCargar(l.m.codigo); if (!s.isConnected) return; if (!R.length) { s.innerHTML = '<option>Sin lotes en el sistema</option>'; s.disabled = true; return; }
-  if (!l.lote_k || !R.some(x => x.k === l.lote_k)) { const d = R.find(x => Number(x.existen) > 0) || R[0]; l.lote_k = d.k; }
-  const pri = R.find(x => Number(x.existen) > 0), fv = f => f ? String(f).slice(5, 7) + '/' + String(f).slice(0, 4) : '';
-  s.innerHTML = R.map(x => '<option value="' + esc(x.k) + '"' + (x.k === l.lote_k ? ' selected' : '') + '>' + (x === pri ? '⭐ ' : '') + esc(MED_BOD[x.bodega] || x.bodega) + (x.lote ? ' · lote ' + esc(x.lote) + (x.fvence ? ' · vence ' + fv(x.fvence) : '') : '') + ' · hay ' + Math.floor(Number(x.existen) || 0) + '</option>').join('');
-  /* v279: si el lote escogido no alcanza, completa con los siguientes que vencen primero (misma bodega primero) */
-  let rep = s.parentNode.querySelector('.med-rep'); if (!rep) { rep = document.createElement('div'); rep.className = 'med-rep'; rep.style.cssText = 'font-size:12px;margin-top:3px;color:#0b4f43'; s.parentNode.appendChild(rep); }
+window.medLoteEnlazar = (box, L) => { if (!box) return; box.querySelectorAll('[data-lote]').forEach(async s => { const l = L[+s.dataset.lote]; if (!l || !l.m) return; const R = await window.medLotesCargar(l.m.codigo); if (!s.isConnected) return; if (!R.length) { s.innerHTML = '<option>Sin lotes vendibles en el sistema</option>'; s.disabled = true; return; }
+  const pri = R.find(x => Number(x.existen) > 0), fv = window.medVenceTxt, BN = b => MED_BOD[b] || b;
+  if (!l.lote_k || !R.some(x => x.k === l.lote_k)) { l.lote_k = (pri || R[0]).k; l.lote_cambio_motivo = l.lote_tocaba = l.bodega_tocaba = l.vence_tocaba = null; }
+  const fuera = x => pri && x && Number(x.existen) > 0 && String(x.fvence || '9999') > String(pri.fvence || '9999');
+  /* Una lista por lote (del que vence primero al más lejano) y adentro cada bodega con su existencia */
+  const G = window.medLotesGrupos(R), cero = R.filter(x => !(Number(x.existen) > 0)), op = x => '<option value="' + esc(x.k) + '"' + (x.k === l.lote_k ? ' selected' : '') + '>' + (x === pri ? '⭐ ' : '') + esc(BN(x.bodega)) + ': ' + Math.floor(Number(x.existen) || 0) + (x.lote ? ' · lote ' + esc(x.lote) : '') + '</option>';
+  s.innerHTML = G.map(g => '<optgroup label="' + esc(window.medSemaforo(g.fvence) + ' ' + (g.lote ? 'Lote ' + g.lote : 'Sin lote') + (g.fvence ? ' · vence ' + fv(g.fvence) : '')) + '">' + g.B.map(op).join('') + '</optgroup>').join('') + (cero.length ? '<optgroup label="Sin existencia">' + cero.map(op).join('') + '</optgroup>' : '');
+  let rep = s.parentNode.querySelector('.med-rep'); if (!rep) { rep = document.createElement('div'); rep.className = 'med-rep'; rep.style.cssText = 'font-size:12.5px;margin-top:3px;color:#0b4f43;line-height:1.45'; s.parentNode.appendChild(rep); }
+  /* v279/v310: si el lote escogido no alcanza, completa con los siguientes en orden de vencimiento, de cualquier bodega vendible */
   const repartir = () => { const x = R.find(z => z.k === l.lote_k) || R[0], cant = Math.max(1, Number(l.cant) || 1); const out = []; let falta = cant;
     const toma = z => { if (falta <= 0) return; const h = Math.floor(Number(z.existen) || 0), n = Math.min(h, falta); if (n > 0 && !out.some(o => o.k === z.k)) { out.push({ k: z.k, bodega: z.bodega, lote: z.lote || null, vence: z.fvence || null, cant: n }); falta -= n; } };
-    toma(x); R.filter(z => z.bodega === x.bodega).forEach(toma); R.forEach(toma);
+    toma(x); R.forEach(toma);
     if (!out.length) out.push({ k: x.k, bodega: x.bodega, lote: x.lote || null, vence: x.fvence || null, cant });
     else if (falta > 0) out[0].cant += falta;
     l.lotes = out; l.lote = out[0].lote; l.vence = out[0].vence; l.m = Object.assign({}, l.m, { bodega: out[0].bodega });
-    rep.innerHTML = out.length > 1 || falta > 0 ? 'Sale: ' + out.map(o => '<b>' + o.cant + '</b> ' + (o.lote ? 'del lote ' + esc(o.lote) + (o.vence ? ' (vence ' + fv(o.vence) + ')' : '') : 'sin lote') + (o.bodega !== x.bodega ? ' · ' + esc(MED_BOD[o.bodega] || o.bodega) : '')).join(' + ') + (falta > 0 ? ' <span style="color:#b42318">· faltan ' + falta + ' en el sistema</span>' : '') : ''; };
+    const dep = out.filter(o => o.bodega === '009' && Number((R.find(z => z.k === o.k) || {}).existen) > 0);
+    rep.innerHTML = 'Sale: ' + out.map(o => '<b>' + o.cant + '</b> ' + (o.lote ? 'del lote ' + esc(o.lote) + (o.vence ? ' (vence ' + fv(o.vence) + ')' : '') : 'sin lote') + ' · ' + esc(BN(o.bodega))).join(' + ') + (falta > 0 ? ' <span style="color:#b42318">· faltan ' + falta + ' en el sistema</span>' : '') +
+      dep.map(o => '<div style="background:#fff4e0;border:1px solid #f3c77a;border-radius:8px;padding:3px 7px;margin-top:3px;color:#7a4b00">📦 Traer del depósito: lote ' + esc(o.lote || 'sin lote') + ', ' + o.cant + ' unidad' + (o.cant === 1 ? '' : 'es') + '</div>').join('') +
+      (l.lote_cambio_motivo ? '<div style="color:#b45309;margin-top:2px">✍️ Lote cambiado a mano (tocaba ' + esc(l.lote_tocaba || 'el que vence primero') + '): «' + esc(l.lote_cambio_motivo) + '»</div>' : ''); };
   repartir();
-  s.onchange = () => { const x = R.find(z => z.k === s.value); if (!x) return; l.lote_k = x.k; repartir(); if (x !== pri && Number(x.existen) > 0 && pri) toast('Ojo: hay un lote que vence antes (' + (pri.lote || '') + ').', 4000); if (!(Number(x.existen) > 0)) toast('Esa bodega o lote está en 0 en el sistema.', 4000); }; }); };
+  s.onchange = async () => { const x = R.find(z => z.k === s.value); if (!x) return; const antes = l.lote_k;
+    if (fuera(x)) { const m = await window.medLoteMotivo('Hay un lote que vence antes: <b>' + esc(pri.lote || 'sin lote') + '</b>' + (pri.fvence ? ' (vence ' + fv(pri.fvence) + ')' : '') + ' en ' + esc(BN(pri.bodega)) + '. Usted escogió el lote <b>' + esc(x.lote || 'sin lote') + '</b>' + (x.fvence ? ' (vence ' + fv(x.fvence) + ')' : '') + '.'); if (!s.isConnected) return; if (!m) { s.value = antes; return; }
+      l.lote_cambio_motivo = m; l.lote_tocaba = pri.lote || null; l.bodega_tocaba = pri.bodega; l.vence_tocaba = pri.fvence || null; } else { l.lote_cambio_motivo = l.lote_tocaba = l.bodega_tocaba = l.vence_tocaba = null; }
+    l.lote_k = x.k; repartir(); if (!(Number(x.existen) > 0)) toast('Esa bodega o lote está en 0 en el sistema: sale de los que vencen primero.', 4500); }; }); };
 /* Comprobante de pago TTP (transferencia, Nequi, mixto): se guarda en el bucket ttp_comprobantes y queda pegado al pago (v276) */
 const TP_CMP_MEDIOS = ['TRANSFERENCIA', 'NEQUI', 'MIXTO'];
 function tpCmpCampo(id){ return '<div id="' + id + 'B" class="tp-cmp"><label style="margin-top:12px">📎 Comprobante de la transferencia (foto o PDF)</label><input type="file" id="' + id + '" accept="image/*,application/pdf" capture="environment"><small class="muted">Tómele foto o súbalo. Queda guardado con el pago.</small></div>'; }
@@ -3027,15 +3059,15 @@ async function miManual(){
 <script src="mod_capacitacion.js?v=81"></script>
 <script src="mod_res256.js?v=45"></script>
 <script src="mod_tipo.js?v=262"></script>
-<script src="mod_farm2.js?v=279"></script>
+<script src="mod_farm2.js?v=310"></script>
 <script src="mod_inventario.js?v=281"></script>
 <script src="mod_compras.js?v=236"></script>
 <script src="mod_preciosjp.js?v=229"></script>
 <script src="mod_pagina.js?v=3001"></script>
 <script src="mod_prep.js?v=219"></script>
-<script src="mod_facenvio.js?v=309"></script>
+<script src="mod_facenvio.js?v=310"></script>
 <script src="mod_ttp_gestion.js?v=276"></script>
-<script src="mod_cuadros.js?v=307"></script>
+<script src="mod_cuadros.js?v=310"></script>
 <script src="mod_templab.js?v=89"></script><script src="mod_tempfarm.js?v=204"></script>
 <script src="mod_paciente.js?v=288"></script>
 <script src="mod_agendau.js?v=294"></script>
@@ -3058,11 +3090,11 @@ async function miManual(){
 <script src="mod_hc_formatos.js?v=288"></script><script src="mod_hc_espec.js?v=183"></script><script src="mod_otorrino.js?v=242"></script><script src="mod_vademecum.js?v=240"></script><script src="mod_eco.js?v=255"></script>
 <script src="mod_dictado.js?v=200"></script><script src="mod_orto.js?v=210"></script><script src="mod_ordenes.js?v=255"></script><script src="mod_corta.js?v=240"></script><script src="mod_acomp.js?v=205"></script><script src="mod_encuesta.js?v=208"></script><script src="mod_coctel.js?v=214"></script><script src="mod_thformatos.js?v=211"></script><script src="mod_agentes.js?v=277"></script><script src="mod_cotiza.js?v=250"></script><script src="mod_hc.js?v=299"></script>
 <script src="mod_hc_vence.js?v=297"></script>
-<script src="mod_hc_modulo.js?v=296"></script><script src="qr.js"></script><script src="mod_scal.js?v=308"></script><script src="mod_audhc.js?v=308"></script><script src="mod_topes.js?v=255"></script><script src="mod_mostrador.js?v=279"></script><script src="mod_programas.js?v=185"></script>
+<script src="mod_hc_modulo.js?v=296"></script><script src="qr.js"></script><script src="mod_scal.js?v=310"></script><script src="mod_audhc.js?v=308"></script><script src="mod_topes.js?v=255"></script><script src="mod_mostrador.js?v=310"></script><script src="mod_programas.js?v=185"></script>
 <script src="mod_hc_ia.js?v=254"></script><script src="mod_proxima.js?v=291"></script><script src="mod_citologia.js?v=298"></script><script src="mod_hc_control.js?v=299"></script>
 <script src="mod_version.js?v=140"></script>
 <script src="mod_fotos.js?v=269"></script><script src="mod_control.js?v=268"></script><script src="mod_consent.js?v=273"></script><script src="mod_estetica.js?v=296"></script>
-<script src="mod_psico.js?v=259"></script><script src="mod_cotboton.js?v=250"></script><script src="mod_quehace.js?v=251"></script><script src="mod_formula.js?v=253"></script><script src="mod_ayuda.js?v=257"></script>
+<script src="mod_psico.js?v=259"></script><script src="mod_cotboton.js?v=310"></script><script src="mod_quehace.js?v=251"></script><script src="mod_formula.js?v=253"></script><script src="mod_ayuda.js?v=257"></script>
 <script src="mod_labctl.js?v=305"></script>
 <script src="mod_equipos.js?v=307"></script>
 </body>
