@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Prueba de firma · Tableta · AMI SALUD</title>
+<style>body{font-family:Arial,sans-serif;margin:0;background:#eef5f3;color:#1f2d2a}header{background:#0f6f5c;color:#fff;padding:14px 24px;font-size:20px;font-weight:700}main{padding:20px 24px;max-width:960px}p,li{font-size:16px;line-height:1.5}#c{background:#fff;border:2px dashed #0f6f5c;border-radius:10px;touch-action:none;cursor:crosshair;display:block;max-width:100%}button{font-size:16px;padding:10px 18px;margin:12px 8px 0 0;border:0;border-radius:8px;background:#0f6f5c;color:#fff;cursor:pointer}button.g{background:#888}#info{margin-top:10px;font-size:14px;color:#555}</style></head>
+<body><header>AMI SALUD IPS · Prueba de firma con la tableta Huion</header><main>
+<ol><li>Escriba su nombre.</li><li>Firme con el lápiz dentro del recuadro blanco, apoyando la punta (sin oprimir el botón del lápiz).</li><li>Toque <b>Descargar firma</b> y envíe la imagen por WhatsApp a gerencia.</li></ol>
+<p>Nombre: <input id="n" style="font-size:16px;padding:6px;width:280px" placeholder="Nombre de quien firma"></p>
+<canvas id="c" width="900" height="300"></canvas>
+<button id="s">Descargar firma</button><button id="b" class="g">Borrar</button>
+<div id="info">Pase el lápiz sobre el recuadro…</div></main>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d'),info=document.getElementById('info');x.lineCap='round';x.lineJoin='round';x.strokeStyle='#0b2a5c';
+let d=false,lx,ly,maxP=0,tipo='';
+function pos(e){const r=c.getBoundingClientRect();return[(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]}
+c.addEventListener('pointerdown',e=>{d=true;try{c.setPointerCapture(e.pointerId)}catch(_){};[lx,ly]=pos(e)});
+c.addEventListener('pointermove',e=>{tipo=e.pointerType;maxP=Math.max(maxP,e.pressure||0);info.textContent='Dispositivo: '+(tipo==='pen'?'lápiz':tipo)+' · Presión: '+(e.pressure||0).toFixed(2)+' · Presión máxima: '+maxP.toFixed(2);if(!d)return;const[nx,ny]=pos(e);x.lineWidth=1.5+(tipo==='pen'?(e.pressure||0.5)*4:1.5);x.beginPath();x.moveTo(lx,ly);x.lineTo(nx,ny);x.stroke();lx=nx;ly=ny});
+['pointerup','pointercancel'].forEach(t=>c.addEventListener(t,()=>d=false));
+document.getElementById('b').onclick=()=>{x.clearRect(0,0,c.width,c.height);maxP=0};
+document.getElementById('s').onclick=()=>{const o=document.createElement('canvas');o.width=c.width;o.height=c.height+60;const y=o.getContext('2d');y.fillStyle='#fff';y.fillRect(0,0,o.width,o.height);y.drawImage(c,0,0);y.fillStyle='#333';y.font='16px Arial';const n=document.getElementById('n').value||'(sin nombre)';y.fillText('Prueba de firma · '+n+' · '+new Date().toLocaleString('es-CO')+' · dispositivo: '+tipo+' · presión máx: '+maxP.toFixed(2),10,c.height+35);const a=document.createElement('a');a.download='prueba-firma-'+n.replace(/[^a-zA-Z0-9]+/g,'_')+'.png';a.href=o.toDataURL('image/png');a.click()};
+</script></body></html>
