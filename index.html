@@ -715,9 +715,9 @@ try { if (!MODO_PANTALLA) Object.keys(localStorage).filter(k => /^sb-.*-auth-tok
 /* v161 · entrar con un enlace al correo (sin clave) y poner la clave después */
 const POR_ENLACE = /type=(magiclink|recovery)/.test(location.hash), ENLACE_MAL = /error_code=/.test(location.hash);
 const sb = supabase.createClient(SB_URL, SB_KEY, { db: { schema: 'ami360' }, global: { fetch: (u, o) => window.fetch(u, o) }, auth: { persistSession: true, autoRefreshToken: true, storage: MODO_PANTALLA ? window.localStorage : window.sessionStorage, storageKey: MODO_PANTALLA ? 'ami360-pantalla' : 'ami360-sesion' } });
-(function inactividad(){ if (MODO_PANTALLA) return; const MAX = 20 * 60 * 1000; let ult = Date.now();
+(function inactividad(){ if (MODO_PANTALLA) return; const MAX = () => (typeof YO !== 'undefined' && YO && YO.id === 1) ? 120 * 60 * 1000 : 20 * 60 * 1000; let ult = Date.now(); /* v300b · gerencia (Edwin, id 1): 2 horas */
   ['click','keydown','touchstart','scroll','mousemove'].forEach(ev => addEventListener(ev, () => { ult = Date.now(); }, { passive: true }));
-  setInterval(async () => { if (Date.now() - ult > MAX) { ult = Date.now(); try { const { data: { session } } = await sb.auth.getSession(); if (session) { await sb.auth.signOut({ scope: 'local' }); alertaSalida(); } } catch (e) {} } }, 30000);
+  setInterval(async () => { if (Date.now() - ult > MAX()) { ult = Date.now(); try { const { data: { session } } = await sb.auth.getSession(); if (session) { await sb.auth.signOut({ scope: 'local' }); alertaSalida(); } } catch (e) {} } }, 30000);
   function alertaSalida(){ try { sessionStorage.setItem('ami360-salida','1'); } catch (e) {} location.reload(); }
 })();
 
@@ -756,7 +756,7 @@ async function iniciar(){
   let t0 = 'mi'; try { t0 = localStorage.getItem('ami360_mi_v40') ? (localStorage.getItem('ami360_tab') || 'mi') : 'mi'; localStorage.setItem('ami360_mi_v40', '1'); } catch (e) {} if (!TITULOS[t0] || !puedeVer(t0) || (['personal', 'talento', 'cartera', 'th', 'conta', 'nomina'].indexOf(t0) >= 0 && p.rol !== 'GERENCIA')) t0 = puedeVer('inicio') ? 'inicio' : 'mi'; if (p.rol !== 'GERENCIA') t0 = 'cuadros'; else if (t0 === 'cuadros') t0 = 'inicio'; irA(t0);
   const qh = (location.hash || '').match(/^#ttpqr=([0-9A-Fa-f]{8,24})$/); if (qh) { try { history.replaceState(null, '', location.pathname); } catch (e) {} if (puedeVer('ttp')) { irA('ttp'); tpAbrirQr(qh[1].toUpperCase()); } else toast('Su cargo no tiene acceso a Usuarios TTP.'); }
 }
-function mostrarLogin(t){ $('app').classList.add('oculto'); $('login').classList.remove('oculto'); try { if (!t && sessionStorage.getItem('ami360-salida')) { sessionStorage.removeItem('ami360-salida'); t = 'Por seguridad se cerró la sesión tras 20 minutos sin uso. Vuelva a entrar.'; } } catch (e) {} if (t) msg('lMsg', t, 'mal'); }
+function mostrarLogin(t){ $('app').classList.add('oculto'); $('login').classList.remove('oculto'); try { if (!t && sessionStorage.getItem('ami360-salida')) { sessionStorage.removeItem('ami360-salida'); t = 'Por seguridad se cerró la sesión por estar sin uso. Vuelva a entrar.'; } } catch (e) {} if (t) msg('lMsg', t, 'mal'); }
 $('bEntrar').onclick = async () => {
   msg('lMsg', 'Entrando…'); const { error } = await sb.auth.signInWithPassword({ email: $('lCorreo').value.trim(), password: $('lClave').value });
   if (error) return msg('lMsg', 'Correo o clave incorrectos.', 'mal'); iniciar();
