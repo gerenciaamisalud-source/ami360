@@ -160,7 +160,7 @@
       if (q('[data-x]')) q('[data-x]').onclick = cerrar;
       if (q('[data-sig]')) q('[data-sig]').onclick = () => { leer(); const c = visibles()[i]; if (c.req && (v[c.k] == null || v[c.k] === '')) return T('Este dato es obligatorio.'); i++; pintar(); };
       if (q('[data-del]')) q('[data-del]').onclick = async () => { if (!confirm('¿Borrar este registro? No se puede deshacer.')) return; try { await extra.borrar(v); cerrar(); } catch (e) { T('No se pudo borrar: ' + e.message, 6000); } };
-      q('[data-ok]').onclick = async () => { leer(); const falta = visibles().find(c => c.req && (v[c.k] == null || v[c.k] === '')); if (falta) return T('Falta: ' + falta.l); const b = q('[data-ok]'); b.disabled = true; b.textContent = 'Guardando…';
+      if (q('[data-ok]')) q('[data-ok]').onclick = async () => { leer(); const falta = visibles().find(c => c.req && (v[c.k] == null || v[c.k] === '')); if (falta) return T('Falta: ' + falta.l); const b = q('[data-ok]'); b.disabled = true; b.textContent = 'Guardando…';
         try { await alGuardar(v); cerrar(); T('✓ Guardado'); } catch (e) { b.disabled = false; b.textContent = '✔ Guardar'; T('No se pudo guardar: ' + e.message, 7000); } };
       box.querySelectorAll('[data-abrir]').forEach(b => b.onclick = () => abrir(b.dataset.abrir));
       box.querySelectorAll('[data-subir]').forEach(b => b.onclick = async () => { leer(); const r = await subir(b.dataset.subir); if (r) { v[b.dataset.campo || 'evidencia_ruta'] = r; pintar(); } });
