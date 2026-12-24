@@ -256,7 +256,7 @@
   /* ───── Impresión: historia, fórmula y órdenes ───── */
   async function imprimir(tipo, h, w0) {
     const w = w0 || window.open('', '_blank'); if (!w) return toast('Permita las ventanas emergentes para imprimir.');
-    const pf = h.notas ? {} : h.demo ? h.prof || { cedula: '1053770384' } : await prof(h.profesional_id || (h.id ? null : quien().id)) || {};
+    const pf = h.notas ? {} : h.demo ? h.prof || { cedula: '0000000000' } : await prof(h.profesional_id || (h.id ? null : quien().id)) || {};
     if (h === H.h && !h.documento && H.pac) { h.documento = H.pac.documento; h.paciente = h.paciente || H.pac.nombre; }
     let P = H.pac && H.pac.documento === h.documento ? H.pac : null; if (!P) { const { data } = await sb.from('pacientes').select('*').eq('documento', h.documento).maybeSingle(); P = Object.assign({ nombre: h.paciente, documento: h.documento }, data || {}); P.sexo = { M: 'Femenino', H: 'Masculino', I: 'Indeterminado' }[P.sexo] || P.sexo || ''; P.eapb = P.eps || P.eapb || ''; }
     const c = Object.assign(vacio(), h.contenido || {});
