@@ -37,6 +37,7 @@
     ['informes', '📈', 'Informes', 'Cifras por fecha', 'n'],
     ['whatsapp', '💬', 'WhatsApp automático', 'Lo que la línea 311 envía sola', 'n'],
     ['scal', '✨', 'Sistema de calidad', 'Cuadritos por estándar, reportes y evidencias', 'm'],
+    ['sgsst', '🦺', 'SG-SST AMI SALUD', 'Seguridad y salud en el trabajo de la IPS', 'm'],
     ['calidad', '🏅', 'Calidad', 'Eventos, PQRS e indicadores', 'm'],
     ['tcal', '📊', 'Tablero de calidad', 'Cómo vamos en calidad', 'm'],
     ['cumple', '⚖️', 'Cumplimiento normativo', 'Reportes y obligaciones', 'm'],
