@@ -14,7 +14,7 @@
   const hoy = () => new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10);
   const yo = () => { try { return YO; } catch (e) { return window.YO; } };
   const ROLES = ['GERENCIA', 'CALIDAD', 'SST'];
-  const puede = () => { const u = yo(); return !!u && ROLES.indexOf(u.rol) >= 0; };
+  const puede = () => { const u = yo(); return !!u && (ROLES.indexOf(u.rol) >= 0 || (u.roles_extra || []).some(r => ROLES.indexOf(r) >= 0)); }; /* v323: también con rol adicional SST */
   const quien = () => { const u = yo() || {}; return (u.nombre || u.email || 'usuario') + ''; };
   const fch = d => d ? new Date(String(d).slice(0, 10) + 'T12:00:00').toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
   const dias = f => f ? Math.round((new Date(String(f).slice(0, 10) + 'T12:00:00') - new Date(hoy() + 'T12:00:00')) / 864e5) : null;
