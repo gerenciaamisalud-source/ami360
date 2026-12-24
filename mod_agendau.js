@@ -31,6 +31,10 @@
   const libreSab = J => !J; /* el sábado se corta a las 12 solo si ese día no tiene jornada registrada */
   async function esps() { if (A.esp.length) return A.esp; const { data } = await sb.from('especialidades').select('*').eq('activa', true).order('nombre'); A.esp = data || []; /* v213 · el cóctel lo atiende el médico general, en sus mismas horas */ const mg = A.esp.find(e => e.nombre === 'Medicina general'); if (mg && window.CV_NOMBRE && !A.esp.some(e => e.nombre === window.CV_NOMBRE)) { const i = A.esp.findIndex(e => e.nombre.localeCompare(window.CV_NOMBRE) > 0); A.esp.splice(i < 0 ? A.esp.length : i, 0, Object.assign({}, mg, { id: 'CV', nombre: window.CV_NOMBRE })); } return A.esp; }
   const nombres = () => [...new Set(A.esp.map(e => e.nombre))];
+  /* v321 · «Agendar» sin fecha (asignada al profesional, fecha por establecer) ya es una cita gestionada: sale de las tareas «Por gestionar» del Inicio.
+     Queda marcada gestion = 'ASIGNADA SIN FECHA' y se ve aparte en «📅 Asignadas sin fecha» para ponerle fecha cuando el especialista la dé. */
+  const GSF = 'ASIGNADA SIN FECHA';
+  window.AG_GSF = GSF; window.AG_PEND_OR = 'estado.eq.PENDIENTE,and(estado.eq."FECHA PENDIENTE",or(gestion.is.null,gestion.neq."' + GSF + '"))';
   async function cambiar(c, campos, cambio) {
     if (typeof cambiarCita === 'function') return cambiarCita(c, campos, cambio);
     const { error } = await sb.from('citas').update(Object.assign({}, campos, { hoja_estado: 'PENDIENTE', hoja_cambio: Object.assign({}, c.hoja_cambio || {}, cambio) })).eq('codigo', c.codigo);
@@ -72,7 +76,7 @@
     $('czVolver').onclick = () => irA('cuadros');
     $('agAnt').onclick = () => mover(-1); $('agSig').onclick = () => mover(1); $('agHoy').onclick = () => { A.fecha = hoyISO(); vista(); }; $('agF').onchange = e => { if (e.target.value) { A.fecha = e.target.value; vista(); } };
     $('agNueva').onclick = () => form(null); $('agPend').onclick = () => pendientes();
-    sb.from('citas').select('codigo', { count: 'exact', head: true }).in('estado', ['PENDIENTE', 'FECHA PENDIENTE']).then(r => { if ($('agPendN')) $('agPendN').textContent = r.count || 0; });
+    sb.from('citas').select('codigo', { count: 'exact', head: true }).or(window.AG_PEND_OR).then(r => { if ($('agPendN')) $('agPendN').textContent = r.count || 0; });
     if (modo === 'pend') return pendientes();
     proximas($('agProx'));
     const tok = ++A.tok;
@@ -210,6 +214,7 @@
       const pq = mov && $('anPq') ? $('anPq').value.trim() : ''; if (mov && pq.length < 4) return msg('anMsg', 'Escriba por qué se cambia la cita.', 'mal');
       if (!mov && !window._agYa && !$('anOtra')) { const R = (await yaTiene(doc, este)).filter(c => esReal(c) && juntos(e.nombre).includes(c.especialidad)); if (R.length) return msg('anMsg', '<b>Ya tiene cita de ' + esc(diceCita(R[0])).replace(/\.$/, '') + '.</b> No hay que agendarla otra vez.<label style="display:flex;gap:8px;align-items:center;margin-top:6px;text-transform:none;font-weight:400"><input type="checkbox" id="anOtraC" style="width:19px;height:19px"> Sí necesita otra cita además de esa</label>', 'nar'), $('anOtraC').onchange = x => { if (x.target.checked) { x.target.id = 'anOtra'; toast('Ahora toque «Agendar».'); } else x.target.id = 'anOtraC'; }; }
       const campos = { especialidad: e.nombre, profesional: e.profesional || null, fecha: sin ? null : $('anFecha').value, hora, celular: cel || null, tipo_usuario: ETQ2[$('anTipo').value], motivo: $('anMot').value.trim() || null, estado: sin ? 'FECHA PENDIENTE' : 'AGENDADA', seccion: (typeof ACI_MAPA !== 'undefined' && ACI_MAPA[e.nombre]) || (/PSICOL/i.test(e.nombre) ? 'CONSULTA' : 'PROCEDIMIENTOS'), asignada_por: YO.nombre, lab_via: esLab(e.nombre) ? via : null };
+      if (!mov) Object.assign(campos, { gestion: sin ? GSF : 'ASIGNADA', gestion_por: YO.nombre }); /* v321 · queda gestionada: sale de «Por gestionar» */
       if (mov) Object.assign(campos, { recordada_en: null, recordada_por: null }, anota(mov, 'Movida: ' + [mov.especialidad, mov.fecha, mov.hora].filter(Boolean).join(' ') + ' → ' + [e.nombre, campos.fecha || 'sin fecha', hora].join(' '), pq));
       if (window._agYa) { campos.asistencia = 'LLEGÓ'; window._agYa = false; }
       $('anGuardar').disabled = true; let error, codigo;
@@ -217,10 +222,10 @@
       else { const t = new Date(Date.now() - 5 * 3600e3).toISOString(); codigo = 'N' + t.slice(2, 4) + t.slice(5, 7) + t.slice(8, 10) + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();
         ({ error } = await sb.from('citas').insert(Object.assign(campos, { codigo, paciente: nom, documento: doc, origen: 'App Nube 360', hoja_estado: 'PENDIENTE' }))); }
       $('anGuardar').disabled = false; if (error) return msg('anMsg', 'No se guardó: ' + esc(error.message), 'mal');
-      if (!sin && !mov) { /* v294 · las solicitudes sin hora del mismo paciente y servicio se cierran solas como «Ya agendada» */
+      if (!mov) { /* v294 · las solicitudes sin hora del mismo paciente y servicio se cierran solas como «Ya agendada» · v321: también al agendar sin fecha */
         try { const { data: SS } = await sb.from('citas').select('*').eq('documento', doc).in('estado', ['PENDIENTE', 'FECHA PENDIENTE']).neq('codigo', codigo).limit(20);
           const cerrar = (SS || []).filter(c => juntos(e.nombre).includes(c.especialidad) && !esReal(c));
-          for (const c of cerrar) await cambiar(c, { estado: 'CANCELADA', archivada_en: new Date().toISOString(), archivada_por: YO.nombre, archivada_motivo: 'Ya agendada', archivada_estado: c.estado, gestion: 'YA AGENDADA', gestion_por: YO.nombre, gestion_nota: 'Se agendó ' + (campos.fecha || '') + ' ' + hora + ' (' + codigo + ')' }, { estado: 'CANCELADA', motivo: 'Archivado: Ya agendada (' + codigo + ')' });
+          for (const c of cerrar) await cambiar(c, { estado: 'CANCELADA', archivada_en: new Date().toISOString(), archivada_por: YO.nombre, archivada_motivo: 'Ya agendada', archivada_estado: c.estado, gestion: 'YA AGENDADA', gestion_por: YO.nombre, gestion_nota: (sin ? 'Se asignó sin fecha a ' + (e.profesional || e.nombre) : 'Se agendó ' + (campos.fecha || '') + ' ' + hora) + ' (' + codigo + ')' }, { estado: 'CANCELADA', motivo: 'Archivado: Ya agendada (' + codigo + ')' });
           if (cerrar.length) toast('📁 ' + cerrar.length + ' solicitud' + (cerrar.length === 1 ? '' : 'es') + ' sin hora cerrada' + (cerrar.length === 1 ? '' : 's') + ' como «Ya agendada»'); } catch (x) { console.warn('cerrar solicitudes', x); } }
       sb.from('pacientes').upsert({ documento: doc, nombre: nom, celular: cel || null, tipo_usuario: $('anTipo').value }, { onConflict: 'documento' }).then(() => {});
       toast('✔ ' + nom + ' · ' + e.nombre + (sin ? ' (fecha pendiente)' : ' · ' + campos.fecha.split('-').reverse().join('/') + ' ' + hora));
@@ -233,15 +238,19 @@
   /* Solicitudes por gestionar: página web, asistente del 311 y citas sin fecha */
   async function pendientes() {
     const box = $('agBox'); if (!box) return; $('agChips').innerHTML = '';
-    const { data } = await sb.from('citas').select('*').in('estado', ['PENDIENTE', 'FECHA PENDIENTE']).order('registrada', { ascending: true }).limit(200);
+    const [{ data }, { data: SF }] = await Promise.all([sb.from('citas').select('*').or(window.AG_PEND_OR).order('registrada', { ascending: true }).limit(200),
+      sb.from('citas').select('*').eq('estado', 'FECHA PENDIENTE').eq('gestion', GSF).order('registrada', { ascending: true }).limit(300)]); /* v321 · las ya asignadas sin fecha van aparte */
     /* v169 · primero los que se van a reubicar, en el orden de la hora que tenían */
     const L = (data || []).map((c, i) => [c, antes(c) ? minHora(antes(c)) : 99999, i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(x => x[0]);
     box.innerHTML = '<div class="card" style="border-left:6px solid #e0620c"><h3 style="margin:0 0 4px;color:#c46200">📞 Por gestionar (' + L.length + ')<button class="btn sec peq" id="agArchV" style="float:right">📁 Archivados <b id="agArchN"></b></button></h3><p class="muted" style="margin:0 0 8px">Llame al paciente, acuerde el día y toque «📅 Agendar». Las más antiguas van primero.</p>' +
       '<div class="aviso nar" style="margin:0 0 10px"><b>📌 Norma al confirmar citas de la página y de la asistente:</b><br>1️⃣ Pregunte: <b>«¿La cita es para Anserma, Caldas?»</b> Esta agenda es solo para Anserma. Si es de otra ciudad, toque <b>«🚫 No es de Anserma»</b> (sale de la lista y queda en «📁 Archivados»).<br>2️⃣ Pregunte: <b>«¿En qué horario prefiere la cita: mañana o tarde, y a qué hora?»</b> y agéndela en esa hora libre.</div>' +
       (L.length ? L.map(c => { const cel = String(c.celular || '').replace(/\D/g, '').slice(-10);
         return '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid #f3e6d6"><div style="flex:1;min-width:220px"><b>' + esc(c.paciente || '') + '</b> ' + chip(c.estado) + '<br><span class="muted" style="font-size:12.5px">' + ICO(c.especialidad || '') + ' ' + esc(c.especialidad || '') + ' · C.C. ' + esc(c.documento || '') + (cel ? ' · ' + cel : '') + (c.motivo ? ' · ' + esc(c.motivo) : '') + ' · ' + esc(c.origen || '') + (c.registrada ? ' · pidió el ' + new Date(c.registrada).toLocaleDateString('es-CO') : '') + (c.gestion ? ' · ' + esc(c.gestion) : '') + (antes(c) ? '<br><b style="color:#1c5d93">🕘 ' + esc(antes(c)) + '</b>' : '') + '</span></div>' +
-          '<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn peq" data-agp="' + c.codigo + '">📅 Agendar</button>' + (cel ? '<a class="btn sec peq" href="tel:' + cel + '">📞 Llamar</a><a class="btn sec peq" target="_blank" rel="noopener" href="https://wa.me/57' + cel + '">WhatsApp</a>' : '') + '<button class="btn sec peq" data-agn="' + c.codigo + '">📝 Nota</button><button class="btn sec peq" data-agx="' + c.codigo + '" style="color:#c0392b">🚫 No es de Anserma</button><button class="btn sec peq" data-agarch="' + c.codigo + '" style="color:#5a5f66">📁 Archivar</button></div></div>'; }).join('') : '<p class="muted" style="margin:0">No hay solicitudes pendientes. 🎉</p>') + '</div>';
+          '<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn peq" data-agp="' + c.codigo + '">📅 Agendar</button>' + (cel ? '<a class="btn sec peq" href="tel:' + cel + '">📞 Llamar</a><a class="btn sec peq" target="_blank" rel="noopener" href="https://wa.me/57' + cel + '">WhatsApp</a>' : '') + '<button class="btn sec peq" data-agn="' + c.codigo + '">📝 Nota</button><button class="btn sec peq" data-agx="' + c.codigo + '" style="color:#c0392b">🚫 No es de Anserma</button><button class="btn sec peq" data-agarch="' + c.codigo + '" style="color:#5a5f66">📁 Archivar</button></div></div>'; }).join('') : '<p class="muted" style="margin:0">No hay solicitudes pendientes. 🎉</p>') + '</div>' +
+      ((SF || []).length ? '<details class="card" style="border-left:6px solid #1c5d93"><summary style="cursor:pointer;font-weight:800;color:#1c5d93">📅 Asignadas sin fecha (' + SF.length + ') · ya gestionadas, esperan la fecha del especialista</summary><p class="muted" style="margin:6px 0">No son tareas pendientes. Cuando el especialista dé la fecha, toque «📅 Poner fecha».</p>' +
+        SF.map(c => '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid #e1ecf5"><div style="flex:1;min-width:220px"><b>' + esc(c.paciente || '') + '</b><br><span class="muted" style="font-size:12.5px">' + ICO(c.especialidad || '') + ' ' + esc(c.especialidad || '') + (c.profesional ? ' · ' + esc(c.profesional) : '') + ' · C.C. ' + esc(c.documento || '') + (c.gestion_por ? ' · asignó ' + esc(String(c.gestion_por).split(' ')[0]) : '') + '</span></div><button class="btn sec peq" data-agsf="' + c.codigo + '">📅 Poner fecha</button></div>').join('') + '</details>' : '');
     box.querySelectorAll('[data-agp]').forEach(b => b.onclick = () => form(L.find(x => x.codigo === b.dataset.agp)));
+    box.querySelectorAll('[data-agsf]').forEach(b => b.onclick = () => form((SF || []).find(x => x.codigo === b.dataset.agsf)));
     $('agArchV').onclick = () => archivados();
     sb.from('citas').select('codigo', { count: 'exact', head: true }).not('archivada_en', 'is', null).then(r => { if ($('agArchN')) $('agArchN').textContent = r.count || 0; });
     box.querySelectorAll('[data-agx]').forEach(b => b.onclick = async () => { const c = L.find(x => x.codigo === b.dataset.agx); if (!confirm('¿' + c.paciente + ' no es de Anserma? Sale de esta lista y queda guardado en «Archivados».')) return;

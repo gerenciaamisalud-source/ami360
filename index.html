@@ -1107,7 +1107,7 @@ $('bGuardarCita').onclick = async () => {
   $('bGuardarCita').disabled = true;
   const { error } = await sb.from('citas').insert({ codigo, especialidad: e.nombre, profesional: e.profesional, fecha: sin ? null : $('nFecha').value, hora: sin ? 'Por confirmar' : hora,
     paciente: pac, documento: doc, celular: cel || null, tipo_usuario: ETQ[$('nTipo').value], motivo: $('nMot').value.trim() || null,
-    estado: sin ? 'FECHA PENDIENTE' : 'AGENDADA', origen: 'App Nube 360', seccion: ACI_MAPA[e.nombre] || 'PROCEDIMIENTOS', asignada_por: YO.nombre, hoja_estado: 'PENDIENTE' });
+    estado: sin ? 'FECHA PENDIENTE' : 'AGENDADA', gestion: sin ? 'ASIGNADA SIN FECHA' : 'ASIGNADA', gestion_por: YO.nombre, origen: 'App Nube 360', seccion: ACI_MAPA[e.nombre] || 'PROCEDIMIENTOS', asignada_por: YO.nombre, hoja_estado: 'PENDIENTE' });
   $('bGuardarCita').disabled = false;
   if (error) return msg('nMsg', 'No se guardó: ' + esc(error.message), 'mal');
   sb.from('pacientes').upsert({ documento: doc, nombre: pac, celular: cel || null, tipo_usuario: $('nTipo').value }, { onConflict: 'documento' }).then(() => {});
@@ -3044,7 +3044,7 @@ async function miManual(){
 }
 </script>
 <script src="mod_logo.js?v=125"></script>
-<script src="mod_agenda.js?v=169c"></script>
+<script src="mod_agenda.js?v=321"></script>
 <script src="mod_calidad.js?v=41"></script>
 <script src="mod_nomina.js?v=198"></script>
 <script src="mod_farmacia.js?v=282"></script>
@@ -3077,10 +3077,10 @@ async function miManual(){
 <script src="mod_prep.js?v=219"></script>
 <script src="mod_facenvio.js?v=310"></script>
 <script src="mod_ttp_gestion.js?v=276"></script>
-<script src="mod_cuadros.js?v=320"></script>
+<script src="mod_cuadros.js?v=321"></script>
 <script src="mod_templab.js?v=89"></script><script src="mod_tempfarm.js?v=204"></script>
 <script src="mod_paciente.js?v=288"></script>
-<script src="mod_agendau.js?v=294"></script>
+<script src="mod_agendau.js?v=321"></script>
 <script src="mod_hc_general.js?v=264"></script>
 <script src="mod_fechas.js?v=157"></script><script src="mod_dsm.js?v=155"></script><script src="mod_hc_mas.js?v=259"></script>
 <script src="mod_rescons.js?v=206"></script>

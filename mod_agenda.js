@@ -221,7 +221,7 @@
     if (a === 'asignar') return dlgCita(c, {});
     if (a === 'llego') { try { if (typeof CITAS !== 'undefined' && !CITAS.some(x => x.codigo === c.codigo)) CITAS.push(c); asistio(c.codigo); } catch (e) { toast('Abra «Registrar paciente» y escriba el documento.'); } return; }
     let campos = null, cambio = null, t = '';
-    if (a === 'pend') { campos = { estado: 'FECHA PENDIENTE', fecha: null, hora: 'Por confirmar' }; cambio = { estado: 'FECHA PENDIENTE', fecha: null, hora: 'Por confirmar' }; t = 'Quedó en «fecha pendiente».'; }
+    if (a === 'pend') { campos = { estado: 'FECHA PENDIENTE', fecha: null, hora: 'Por confirmar', gestion: 'ASIGNADA SIN FECHA', gestion_por: YO.nombre }; cambio = { estado: 'FECHA PENDIENTE', fecha: null, hora: 'Por confirmar' }; t = 'Quedó en «fecha pendiente».'; }
     if (a === 'cancelar') { const m = prompt('¿Por qué se cancela la cita de ' + c.paciente + '? (opcional)', ''); if (m === null) return; campos = { estado: 'CANCELADA', gestion: 'CANCELADA', gestion_por: YO.nombre, gestion_nota: m || null }; cambio = { estado: 'CANCELADA' }; t = 'Cita cancelada.'; }
     if (a === 'atendida') { campos = { estado: 'ATENDIDA', asistencia: 'ASISTIÓ' }; cambio = { estado: 'ATENDIDA', asistencia: 'ASISTIÓ' }; t = 'Marcada como atendida.'; }
     if (a === 'noasis') { campos = { estado: 'NO ASISTIÓ', asistencia: 'NO ASISTIÓ' }; cambio = { estado: 'NO ASISTIÓ', asistencia: 'NO ASISTIÓ' }; t = 'Marcada: no vino.'; }
@@ -287,7 +287,7 @@
       const fila = AG.ESP.find(x => x.nombre === e) || {};
       $('dgOk').disabled = true;
       if (c) {
-        const campos = pend ? { especialidad: e, fecha: null, hora: 'Por confirmar', estado: 'FECHA PENDIENTE' } : { especialidad: e, profesional: fila.profesional || c.profesional || null, fecha: f, hora: horaSel, estado: 'AGENDADA', asignada_por: YO.nombre, gestion: 'ASIGNADA', gestion_por: YO.nombre };
+        const campos = pend ? { especialidad: e, fecha: null, hora: 'Por confirmar', estado: 'FECHA PENDIENTE', asignada_por: YO.nombre, gestion: 'ASIGNADA SIN FECHA', gestion_por: YO.nombre } : { especialidad: e, profesional: fila.profesional || c.profesional || null, fecha: f, hora: horaSel, estado: 'AGENDADA', asignada_por: YO.nombre, gestion: 'ASIGNADA', gestion_por: YO.nombre };
         const ok = await cambiarCita(c, campos, pend ? { estado: 'FECHA PENDIENTE', fecha: null, hora: 'Por confirmar' } : { estado: 'AGENDADA', fecha: f, hora: horaSel });
         $('dgOk').disabled = false; if (!ok) return;
         Object.assign(c, campos); $('agDlg').remove(); toast(pend ? '✔ Quedó con fecha pendiente.' : '✔ Cita asignada: ' + fechaLarga(f) + ' ' + hora12(horaSel) + '. Ahora confírmela con el paciente.', 6000);
@@ -299,7 +299,7 @@
       if (!cel && !doc) { $('dgOk').disabled = false; return msg('dgMsg', 'Escriba al menos el celular o el documento.', 'mal'); }
       const t = new Date(Date.now() - 5 * 3600e3).toISOString(), codigo = 'N' + t.slice(2, 4) + t.slice(5, 7) + t.slice(8, 10) + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();
       const nueva = { codigo, especialidad: e, profesional: fila.profesional || null, fecha: pend ? null : f, hora: pend ? 'Por confirmar' : horaSel, paciente: pac, documento: doc || null, celular: cel || null,
-        tipo_usuario: 'Particular', tipo_verificado: false, motivo: $('dgMot').value.trim() || null, estado: pend ? 'FECHA PENDIENTE' : 'AGENDADA', origen: 'App Nube 360',
+        tipo_usuario: 'Particular', tipo_verificado: false, motivo: $('dgMot').value.trim() || null, estado: pend ? 'FECHA PENDIENTE' : 'AGENDADA', gestion: pend ? 'ASIGNADA SIN FECHA' : 'ASIGNADA', gestion_por: YO.nombre, origen: 'App Nube 360',
         seccion: (typeof ACI_MAPA !== 'undefined' && ACI_MAPA[e]) || (/psicolog/i.test(e) ? 'PROCEDIMIENTOS' : 'PROCEDIMIENTOS'), asignada_por: YO.nombre, hoja_estado: 'PENDIENTE' };
       const { data, error } = await sb.from('citas').insert(nueva).select().single();
       $('dgOk').disabled = false;

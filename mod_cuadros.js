@@ -191,7 +191,7 @@
     /* v121: «Tareas de hoy» de primero: citas que llegaron por la página o la asistente y hay que llamar y dirigir al servicio */
     if (puedeVer('agenda') || puedeVer('citas')) {
       const man = window.PROX ? window.PROX.habil(new Date(Date.now() - 5 * 3600e3 + 86400e3).toISOString().slice(0, 10)) : new Date(Date.now() - 5 * 3600e3 + 86400e3).toISOString().slice(0, 10); /* v187: el sábado muestra las del lunes */
-      const [pg, cm] = await Promise.all([sb.from('citas').select('especialidad').in('estado', ['PENDIENTE', 'FECHA PENDIENTE']).limit(500).then(r => r, () => ({})),
+      const [pg, cm] = await Promise.all([sb.from('citas').select('especialidad').or(window.AG_PEND_OR || 'estado.eq.PENDIENTE,and(estado.eq."FECHA PENDIENTE",or(gestion.is.null,gestion.neq."ASIGNADA SIN FECHA"))').limit(500) /* v321 · las asignadas sin fecha ya están gestionadas */.then(r => r, () => ({})),
         sb.from('citas').select('codigo', { count: 'exact', head: true }).eq('fecha', man).eq('estado', 'AGENDADA').is('confirmada_en', null).is('recordada_en', null).then(r => r, () => ({}))]);
       const P = (pg && pg.data) || [], porEsp = {}; P.forEach(c => porEsp[c.especialidad || 'Sin servicio'] = (porEsp[c.especialidad || 'Sin servicio'] || 0) + 1);
       const nc = (cm && cm.count) || 0, tot = P.length; /* v207: solo lo que falta gestionar; la llamada de confirmación va en su propio cuadro */
