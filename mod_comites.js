@@ -1,4 +1,4 @@
-/* AMI SALUD 360 Nube · COMITÉS OBLIGATORIOS (v318 · 24 dic 2026)
+/* AMI SALUD 360 Nube · COMITÉS OBLIGATORIOS (v318 · 24 dic 2026; v326: botón «Actas para firma»)
    Res. 1995/1999 (historias clínicas), Decreto 780/2016 y Res. 1403/2007 (farmacia y terapéutica), programa de seguridad del paciente,
    Res. 13437/1991 (ética hospitalaria), prevención de infecciones (IAAS), calidad/PAMEC; COPASST y convivencia van en el SG-SST.
    NO duplica: usa los comités que ya están en ami360.q_comites y las actas de q_actas (las mismas del Sistema de calidad).
@@ -72,7 +72,7 @@
       s.innerHTML = OB.marco('🏛 Comités obligatorios',
         '<p class="muted" style="margin-top:0">Los mismos comités del Sistema de calidad, con integrantes, conformación, actas en PDF y compromisos que pasan a Tareas. COPASST y Convivencia se manejan en el SG-SST.</p>' +
         '<div class="ob-kpi"><div><b>' + D.c.length + '</b><small>Comités activos</small></div><div><b style="color:' + (faltan.length ? COL.rojo : COL.verde) + '">' + faltan.length + '</b><small>Obligatorios que faltan</small></div><div><b>' + ca.length + '</b><small>Compromisos abiertos</small></div><div><b style="color:' + (cv.length ? COL.rojo : COL.verde) + '">' + cv.length + '</b><small>Compromisos vencidos</small></div></div>' +
-        '<div class="ob-f"><button data-ir="comites:comp">✅ Seguimiento de compromisos</button></div>' +
+        '<div class="ob-f"><button data-ir="comites:comp">✅ Seguimiento de compromisos</button>' + (window.AF ? '<button data-ir="comites:firmas">✍️ Actas para firma de los integrantes</button>' : '') + '</div>' +
         (faltan.length ? faltan.map(o => '<div class="ob-al rojo" style="cursor:default">⛔ Falta: ' + E(o[1]) + ' — ' + E(o[2]) + (OB.escribe() ? ' <button class="btn peq" data-crear="' + E(o[1]) + '|' + E(o[2]) + '|' + o[3] + '">Crear</button>' : '') + '</div>').join('') : '') +
         D.c.map(tarjeta).join(''));
       s.querySelectorAll('[data-acta]').forEach(b => b.onclick = () => nuevaActa(D.c.find(c => c.id == b.dataset.acta)));
@@ -100,6 +100,7 @@
         OB.ficha('Cumplir compromiso', [{ k: 'evidencia', l: '¿Qué se hizo? (evidencia)', t: 'area', req: true }], {}, async v => { const r = await sb.from('q_tareas').update({ estado: 'CUMPLIDA', hecha_en: new Date().toISOString(), evidencia: v.archivo_ruta ? v.evidencia + ' · calidad/' + v.archivo_ruta : v.evidencia }).eq('id', t.id); if (r.error) throw new Error(r.error.message); OB.refrescar(); }, { pie: v => OB.archivoPie('COMITES/COMPROMISOS', 'archivo_ruta', v.archivo_ruta, 'Evidencia (opcional)') }); });
     };
 
+    V.firmas = async function (s) { s.innerHTML = OB.marco('✍️ Actas para firma', '<div id="afPanel"></div>'); if (window.AF) await window.AF.panel(s.querySelector('#afPanel')); }; /* v326: actas que firma cada integrante (mod_actafirma.js) */
     OB.mod({ id: 'comites', orden: 4, ico: '🏛', nom: 'Comités obligatorios', corto: 'Comités', desc: 'Integrantes, conformación, actas en PDF y compromisos', resumen, vistas: V });
   }
 })();
