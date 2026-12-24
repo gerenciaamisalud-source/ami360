@@ -147,10 +147,11 @@
       const hDia = hc.find(x => g === 'IMAGEN' ? /ecograf|radiolog/i.test(x.especialidad || '') : !/ecograf|radiolog/i.test(x.especialidad || ''));
       const dx = hDia && ((hDia.contenido || {}).diagnosticos || []).find(d => d && d.cie10);
       const prof = g === 'LABORATORIO' ? I.lab_cc : hDia && hDia.profesional_cedula;
-      Z('procedimientos').push(Object.assign({ codPrestador: cod, fechaInicioAtencion: fh(a.hora) || horaF, idMIPRES: null, numAutorizacion: null, codProcedimiento: cups,
+      /* un servicio del 360 puede agrupar varios CUPS («903815+903816…»): va un registro por código y el valor en el primero */
+      String(cups || '').split('+').map(x => x.trim()).filter((x, k, A) => x || A.length === 1).forEach((cu, k) => Z('procedimientos').push(Object.assign({ codPrestador: cod, fechaInicioAtencion: fh(a.hora) || horaF, idMIPRES: null, numAutorizacion: null, codProcedimiento: cu || null,
         viaIngresoServicioSalud: hDia ? '02' : '01', modalidadGrupoServicioTecSal: '01', grupoServicios: g === 'PROCEDIMIENTO' ? '01' : '02', codServicio: g === 'IMAGEN' ? 745 : g === 'LABORATORIO' ? 706 : 328,
         finalidadTecnologiaSalud: g === 'PROCEDIMIENTO' ? '16' : '15', tipoDocumentoIdentificacion: 'CC', numDocumentoIdentificacion: prof || null,
-        codDiagnosticoPrincipal: dx ? String(dx.cie10).toUpperCase().replace(/\./g, '') : (g === 'IMAGEN' ? 'Z016' : g === 'LABORATORIO' ? 'Z017' : null), codDiagnosticoRelacionado: null, codComplicacion: null, vrServicio: vr }, recaudo, { consecutivo: Z('procedimientos').length + 1, _nombre: n }));
+        codDiagnosticoPrincipal: dx ? String(dx.cie10).toUpperCase().replace(/\./g, '') : (g === 'IMAGEN' ? 'Z016' : g === 'LABORATORIO' ? 'Z017' : null), codDiagnosticoRelacionado: null, codComplicacion: null, vrServicio: k ? 0 : vr }, recaudo, { consecutivo: Z('procedimientos').length + 1, _nombre: n })));
       if (!cups) prob.push({ n: 'error', c: 'L-CUPS', campo: 'procedimientos', m: '«' + n.toLowerCase() + '» no tiene código CUPS.', a: ARREGLO.codProcedimiento });
     });
     if (ctx.nosalud.length) prob.push({ n: 'error', c: 'RVG08', campo: 'factura', m: 'La factura incluye cosas que no son servicios de salud (' + ctx.nosalud.map(x => x.n.toLowerCase()).join(', ') + ') y no van en el RIPS; por eso el valor no cuadra.', a: 'Facture esos conceptos en una factura aparte (o con nota crédito) para que el RIPS cuadre con la FEV.' });
