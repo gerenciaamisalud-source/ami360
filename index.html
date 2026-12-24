@@ -295,6 +295,7 @@ body:has(#login:not(.oculto)) #login.lg2{position:relative;z-index:2}
     <button data-t="sgsst"><span class="ico">🦺</span>SG-SST AMI SALUD</button>
     <button data-t="calidad"><span class="ico">🏅</span>Calidad <span class="badge oculto" id="calBadge">0</span></button>
     <button data-t="tcal"><span class="ico">📊</span>Tablero de calidad</button>
+    <button data-t="rips"><span class="ico">🧾</span>RIPS</button>
     <button data-t="missol"><span class="ico">📨</span>Mis solicitudes</button>
     <button data-t="whatsapp"><span class="ico">💬</span>WhatsApp automático</button>
     <div class="grupo">Caja</div>
@@ -625,6 +626,7 @@ body:has(#login:not(.oculto)) #login.lg2{position:relative;z-index:2}
   <section id="t-tcal" class="oculto"></section>
   <section id="t-scal" class="oculto"></section>
   <section id="t-sgsst" class="oculto"></section>
+  <section id="t-rips" class="oculto"></section>
   <section id="t-nomina" class="oculto"></section>
 
   <section id="t-agenda" class="oculto">
@@ -777,11 +779,11 @@ $('lClave').addEventListener('keydown', e => { if (e.key === 'Enter') $('bEntrar
 $('bSalir').onclick = async () => { await sb.auth.signOut({ scope: 'local' }); location.reload(); };
 
 /* ===== Pestañas ===== */
-const TITULOS = { cuadros: 'Mi pantalla', procs: 'Procedimientos propios y liquidación al especialista', tablero: 'Tablero de gerencia', mensajes: 'Mensajes', tareas: 'Tareas', citas: 'Agenda de citas', tcal: 'Tablero de calidad', scal: 'Sistema de calidad', sgsst: 'SG-SST AMI SALUD', nomina: 'Nómina', mi: 'Mi espacio', conta: 'Contabilidad gerencial', seguridad: 'Seguridad', inicio: 'Inicio', registrar: 'Registrar paciente', agenda: 'Agenda (lista del día)', pacientes: 'Pacientes', lab: 'Laboratorio', ttp: 'Usuarios TTP', sala: 'Sala de espera', seguimiento: 'Seguimiento posatención', afiliaciones: 'Afiliaciones a la Tarjeta TTP', pagosl: 'Pagos TTP en línea', whatsapp: 'WhatsApp automático', calidad: 'Calidad', ambiente: 'Temperatura y humedad', farmacia: 'Farmacia', liquida: 'Liquidación diaria', cumple: 'Cumplimiento normativo', tatama: 'Tatamá', th: 'Talento humano', missol: 'Mis solicitudes', dia: 'Atenciones del día', caja: 'Caja', cierre: 'Cierre del día', informes: 'Informes', especialistas: 'Especialistas', talento: 'Asistencia del personal', cartera: 'Cartera', personal: 'Personal con acceso' };
+const TITULOS = { cuadros: 'Mi pantalla', procs: 'Procedimientos propios y liquidación al especialista', tablero: 'Tablero de gerencia', mensajes: 'Mensajes', tareas: 'Tareas', citas: 'Agenda de citas', tcal: 'Tablero de calidad', scal: 'Sistema de calidad', sgsst: 'SG-SST AMI SALUD', rips: 'RIPS · soporte de la factura electrónica', nomina: 'Nómina', mi: 'Mi espacio', conta: 'Contabilidad gerencial', seguridad: 'Seguridad', inicio: 'Inicio', registrar: 'Registrar paciente', agenda: 'Agenda (lista del día)', pacientes: 'Pacientes', lab: 'Laboratorio', ttp: 'Usuarios TTP', sala: 'Sala de espera', seguimiento: 'Seguimiento posatención', afiliaciones: 'Afiliaciones a la Tarjeta TTP', pagosl: 'Pagos TTP en línea', whatsapp: 'WhatsApp automático', calidad: 'Calidad', ambiente: 'Temperatura y humedad', farmacia: 'Farmacia', liquida: 'Liquidación diaria', cumple: 'Cumplimiento normativo', tatama: 'Tatamá', th: 'Talento humano', missol: 'Mis solicitudes', dia: 'Atenciones del día', caja: 'Caja', cierre: 'Cierre del día', informes: 'Informes', especialistas: 'Especialistas', talento: 'Asistencia del personal', cartera: 'Cartera', personal: 'Personal con acceso' };
 const CON_DIA = ['registrar', 'lab', 'dia', 'caja', 'cierre'];
 /* Qué ve cada cargo (gerencia ve todo). Los datos igual están protegidos en la base. */
 const PERMISOS = {
-  ADMINISTRATIVO: ['inicio','registrar','citas','agenda','pacientes','ttp','pagosl','afiliaciones','sala','seguimiento','whatsapp','dia','caja','cierre','informes','especialistas','cumple','calidad','missol','seguridad','liquida'],
+  ADMINISTRATIVO: ['inicio','registrar','citas','agenda','pacientes','ttp','pagosl','afiliaciones','sala','seguimiento','whatsapp','dia','caja','cierre','informes','especialistas','cumple','calidad','missol','seguridad','liquida','rips'],
   RECEPCION: ['inicio','registrar','citas','agenda','pacientes','ttp','pagosl','afiliaciones','sala','seguimiento','dia','caja','cierre','especialistas','calidad','missol','seguridad','liquida'],
   /* Atención al usuario (regentes que facturan y atienden, auxiliar): pacientes, agenda y TTP (consulta y cobro, sin editar) */
   ATENCION: ['inicio','registrar','pacientes','citas','agenda','sala','dia','especialistas','ttp','pagosl','afiliaciones','missol','seguridad','farmacia','ambiente','liquida'],
@@ -793,7 +795,7 @@ const PERMISOS = {
   FARMACIA: ['inicio','registrar','pacientes','farmacia','ambiente','tatama','dia','caja','calidad','missol','seguridad','liquida'],
   MEDICO: ['inicio','citas','agenda','pacientes','sala','lab','seguimiento','calidad','missol','seguridad'],
   ESPECIALISTA: ['inicio','agenda','pacientes','sala','lab','calidad','missol','seguridad'],
-  CALIDAD: ['inicio','scal','sgsst','calidad','tcal','cumple','ambiente','seguimiento','missol','seguridad'],
+  CALIDAD: ['inicio','scal','sgsst','calidad','tcal','cumple','ambiente','seguimiento','missol','seguridad','rips'],
   SST: ['inicio','sgsst','missol','seguridad'], /* v317: responsable del SG-SST */
   'SERVICIOS GENERALES': ['inicio','calidad','missol','seguridad']
 };
@@ -803,9 +805,9 @@ const ROLES_DESC = {
   ADMINISTRATIVO_TTP: 'Atención al usuario + edita tarjetas TTP (núcleo, tarifa, retiro), aprueba solicitudes del portal e indicadores TTP.',
   ATENCION: 'Registra pacientes, agenda, sala, atenciones del día y especialistas; consulta TTP y registra pagos (sin editar); farmacia (inventario, alertas, incidencias), temperatura y su liquidación diaria. Sin caja, cierre ni informes.',
   RECEPCION: 'Recepción completa con caja y cierre del día.',
-  ADMINISTRATIVO: 'Recepción, caja, informes y cumplimiento.',
+  ADMINISTRATIVO: 'Recepción, caja, informes, cumplimiento y RIPS.',
   LABORATORIO: 'Solo laboratorio: comandas (tubos, remisión y firma), resultados, temperatura y humedad.',
-  CALIDAD: 'Calidad, cumplimiento normativo, SG-SST, temperatura y humedad, seguimiento posatención.',
+  CALIDAD: 'Calidad, cumplimiento normativo, SG-SST, RIPS (consulta), temperatura y humedad, seguimiento posatención.',
   SST: 'Responsable del SG-SST: solo el módulo SG-SST AMI SALUD (autoevaluación, matriz de peligros, accidentes, comités, emergencias).',
   ENFERMERIA: 'Registro, agenda, laboratorio, sala y seguimiento.',
   FARMACIA: 'Farmacia por lotes, ambiente y Tatamá.',
@@ -834,7 +836,7 @@ function irA(t){
   $('hTitulo').firstChild.textContent = TITULOS[t] + ' ';
   $('side').classList.remove('abierta'); window.scrollTo(0, 0);
   try { localStorage.setItem('ami360_tab', t); } catch (e) {}
-  if (t === 'cuadros' && window.cuadrosEntrar) window.cuadrosEntrar(); if (t === 'mi') cargarMi(); if (t === 'inicio') cargarInicio(); if (t === 'cierre') pintarCierre(); if (t === 'agenda') cargarAgenda(); if (t === 'lab') cargarLab(); if (t === 'ttp') tpEntrar(); if (t === 'personal') cargarPersonal(); if (t === 'pacientes') $('pBuscar').focus(); if (t === 'informes') prepInformes(); if (t === 'sala') cargarSala(); if (t === 'seguimiento') cargarSeguimiento(); if (t === 'afiliaciones') cargarAfiliaciones(); if (t === 'pagosl') cargarPagosLinea(); if (t === 'whatsapp') cargarWhatsapp(); if (t === 'calidad') cargarCalidad(); if (t === 'ambiente') cargarAmbiente(); if (t === 'farmacia') (window.farmEntrar || cargarFarmacia)(); if (t === 'liquida' && window.liqEntrar) liqEntrar(); if (t === 'cumple') cargarCumple(); if (t === 'tatama') cargarTatama(); if (t === 'th') cargarTH(); if (t === 'missol') cargarMisSol(); if (t === 'especialistas') cargarEspecialistas(); if (t === 'talento') cargarTalento(); if (t === 'cartera') cargarCartera(); if (t === 'conta') cargarConta(); if (t === 'seguridad') cargarSeguridad(); if (t === 'citas' && window.agCargar) agCargar(); if (t === 'tcal' && window.cqCargar) cqCargar(); if (t === 'scal' && window.scEntrar) scEntrar(); if (t === 'sgsst' && window.sgEntrar) sgEntrar(); /* v317 */ if (t === 'nomina' && window.nomCargar) nomCargar(); if (t === 'tablero' && window.tbCargar) tbCargar(); if (t === 'mensajes' && window.msgEntrar) msgEntrar(); if (t === 'tareas' && window.tarEntrar) tarEntrar(); if (t === 'procs' && window.procEntrar) procEntrar(); if (t === 'liquida' && window.liqEntrar) liqEntrar();
+  if (t === 'cuadros' && window.cuadrosEntrar) window.cuadrosEntrar(); if (t === 'mi') cargarMi(); if (t === 'inicio') cargarInicio(); if (t === 'cierre') pintarCierre(); if (t === 'agenda') cargarAgenda(); if (t === 'lab') cargarLab(); if (t === 'ttp') tpEntrar(); if (t === 'personal') cargarPersonal(); if (t === 'pacientes') $('pBuscar').focus(); if (t === 'informes') prepInformes(); if (t === 'sala') cargarSala(); if (t === 'seguimiento') cargarSeguimiento(); if (t === 'afiliaciones') cargarAfiliaciones(); if (t === 'pagosl') cargarPagosLinea(); if (t === 'whatsapp') cargarWhatsapp(); if (t === 'calidad') cargarCalidad(); if (t === 'ambiente') cargarAmbiente(); if (t === 'farmacia') (window.farmEntrar || cargarFarmacia)(); if (t === 'liquida' && window.liqEntrar) liqEntrar(); if (t === 'cumple') cargarCumple(); if (t === 'tatama') cargarTatama(); if (t === 'th') cargarTH(); if (t === 'missol') cargarMisSol(); if (t === 'especialistas') cargarEspecialistas(); if (t === 'talento') cargarTalento(); if (t === 'cartera') cargarCartera(); if (t === 'conta') cargarConta(); if (t === 'seguridad') cargarSeguridad(); if (t === 'citas' && window.agCargar) agCargar(); if (t === 'tcal' && window.cqCargar) cqCargar(); if (t === 'scal' && window.scEntrar) scEntrar(); if (t === 'sgsst' && window.sgEntrar) sgEntrar(); if (t === 'rips' && window.ripsEntrar) ripsEntrar(); /* v317 */ if (t === 'nomina' && window.nomCargar) nomCargar(); if (t === 'tablero' && window.tbCargar) tbCargar(); if (t === 'mensajes' && window.msgEntrar) msgEntrar(); if (t === 'tareas' && window.tarEntrar) tarEntrar(); if (t === 'procs' && window.procEntrar) procEntrar(); if (t === 'liquida' && window.liqEntrar) liqEntrar();
 }
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => irA(b.dataset.t));
 $('bMenu').onclick = () => $('side').classList.toggle('abierta');
@@ -3083,6 +3085,7 @@ async function miManual(){
 <script src="mod_factura.js?v=302"></script>
 <script src="mod_cobro.js?v=288"></script>
 <script src="mod_fe.js?v=302"></script>
+<script src="mod_rips.js?v=318"></script>
 <script src="mod_conta.js?v=156"></script>
 <script src="mod_firma.js?v=181"></script>
 <script src="mod_envios.js?v=260"></script>
