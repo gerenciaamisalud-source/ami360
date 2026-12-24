@@ -86,17 +86,19 @@
       G.map((g, i) => { const s = g.sel, disp = g.total - (Number(g.vendido) || 0);
         const optL = g.lotes.map((l, j) => '<option value="' + j + '"' + (l === s ? ' selected' : '') + '>' + esc(l.lote || 'sin lote') + ' (' + num(l.existen) + ')</option>').join('');
         const optV = g.lotes.map((l, j) => '<option value="' + j + '"' + (l === s ? ' selected' : '') + '>' + venceTxt(l) + '</option>').join('');
-        return '<tr data-g="' + i + '" class="' + clD(s.dias) + '"><td style="white-space:normal;min-width:240px"><span class="ftL">' + window.fotoMed(g.codigo) + '<span><b>' + esc(g.nombre) + '</b><br><span class="muted" style="font-size:12px">' + esc(g.codigo) + (g.cum ? ' · CUM ' + esc(g.cum) : '') + (g.barras ? ' · ' + esc(g.barras) : '') + (g.laboratorio ? ' · ' + esc(g.laboratorio) : '') + '</span></span></span></td><td>' + esc(BOD[g.bodega] || g.bodega) + '</td>' +
+        return '<tr data-g="' + i + '" class="' + clD(s.dias) + '"><td style="white-space:normal;min-width:240px"><span class="ftL">' + window.fotoMed(g.codigo) + '<span class="fmFi" title="Toque para ver la ficha completa" style="cursor:pointer"><b style="text-decoration:underline dotted #13a37f">' + esc(g.nombre) + '</b><br><span class="muted" style="font-size:12px">' + esc(g.codigo) + (g.cum ? ' · CUM ' + esc(g.cum) : '') + (g.barras ? ' · ' + esc(g.barras) : '') + (g.laboratorio ? ' · ' + esc(g.laboratorio) : '') + '</span></span></span></td><td>' + esc(BOD[g.bodega] || g.bodega) + '</td>' +
           '<td><select class="fmLote" style="min-width:120px">' + optL + '</select></td><td><select class="fmVen" style="min-width:120px">' + optV + '</select></td><td class="n fmEx"><b>' + num(s.existen) + '</b></td>' +
           '<td class="n"><b>' + num(g.total) + '</b>' + (g.vendido ? '<br><small style="color:#c46200">−' + num(g.vendido) + ' apartados (pedidos ML/página)</small><br><small>Disponible <b>' + num(disp) + '</b></small>' : '') + '</td>' +
           (ger() ? '<td class="n">' + (g.costo != null ? pesos(g.costo) : '') + '</td>' : '') + '<td class="n">' + (g.p1 != null ? pesos(g.p1) : '—') + '</td><td class="n">' + (g.p2 != null ? pesos(g.p2) : '—') + '</td><td class="n">' + (g.p3 != null ? pesos(g.p3) : '—') + '</td>' +
-          '<td style="white-space:nowrap"><button class="btn sec peq fmEd" title="Agregar o sacar cajas">✏️ Editar</button> <button class="btn sec peq fmKx" title="Ver entradas y salidas">📒 Kardex</button></td></tr>'; }).join('') + '</table></div>';
+          '<td style="white-space:nowrap"><button class="btn sec peq fmFc" title="Ver toda la ficha: códigos, lotes, CUM, INVIMA, ATC, fotos">📇 Ficha</button> <button class="btn sec peq fmEd" title="Agregar o sacar cajas">✏️ Editar</button> <button class="btn sec peq fmKx" title="Ver entradas y salidas">📒 Kardex</button></td></tr>'; }).join('') + '</table></div>';
     box.querySelectorAll('tr[data-g]').forEach(tr => {
       const g = G[+tr.dataset.g], sl = tr.querySelector('.fmLote'), sv = tr.querySelector('.fmVen');
       const cambia = j => { g.sel = g.lotes[j]; sl.value = j; sv.value = j; tr.querySelector('.fmEx').innerHTML = '<b>' + num(g.sel.existen) + '</b>'; tr.className = clD(g.sel.dias); };
       sl.onchange = () => cambia(+sl.value); sv.onchange = () => cambia(+sv.value);
       tr.querySelector('.fmEd').onclick = () => editarLote(g);
       tr.querySelector('.fmKx').onclick = () => verKardex(g.codigo, g.nombre);
+      const fi = () => window.farmFicha ? window.farmFicha(g.codigo, g.nombre) : toast('Recargue la página para ver la ficha'); /* v326 */
+      tr.querySelector('.fmFc').onclick = fi; tr.querySelector('.fmFi').onclick = fi;
     });
   }
 
@@ -138,9 +140,11 @@
       const lotes = (r.lotes || []).map(l => esc(BOD[l.bodega] || l.bodega) + ' · lote ' + esc(l.lote || '-') + ' · vence ' + fec(l.fvence) + ' · <b>' + num(l.existen) + '</b>').join('<br>');
       const clase = { VENTA: 'r', AJUSTE: 'a', CONTEO: 'g', ENTRADA: 'v', TRASLADO: 'g' };
       c.innerHTML = '<div style="display:flex;justify-content:space-between;gap:8px;align-items:start"><div><h3 style="margin:0;color:var(--v)">📒 Kardex</h3><p class="muted" style="margin:2px 0 0">' + esc(nombre || r.nombre || codigo) + ' · ' + esc(codigo) + '</p></div><div style="display:flex;gap:6px"><button class="btn sec peq" id="kxX">⬇ Excel</button><button class="btn sec peq" id="kxC">✕</button></div></div>' +
-        '<div class="aviso info" style="margin:10px 0;font-size:13px">' + (lotes || 'Sin lotes') +  + '</div>' +
+        (window.fichaCabecera ? window.fichaCabecera(codigo, nombre || r.nombre) : '') + /* v326: foto del producto en el Kardex */
+        '<div class="aviso info" style="margin:10px 0;font-size:13px">' + (lotes || 'Sin lotes') + '</div>' +
         '<div class="fm-t"><table><tr><th>Fecha y hora</th><th>Movimiento</th><th>Documento</th><th>Detalle / motivo</th><th>Bodega · lote</th><th class="n">Entra</th><th class="n">Sale</th><th>Quién</th></tr>' +
         (M.length ? M.map(m => '<tr><td>' + esc(new Date(m.en).toLocaleString('es-CO', { timeZone: 'America/Bogota', dateStyle: 'short', timeStyle: 'short' })) + '</td><td><span class="fm-pill ' + (clase[m.clase] || 'g') + '">' + esc(m.doc_tipo) + '</span></td><td>' + esc(m.doc || '') + '</td><td style="white-space:normal;min-width:160px">' + esc(m.detalle || '') + '</td><td>' + esc([m.bodega, m.lote].filter(Boolean).join(' · ')) + '</td><td class="n">' + (m.ent != null ? '<b style="color:#0f6f5c">+' + num(m.ent) + '</b>' : '') + '</td><td class="n">' + (m.sal != null ? '<b style="color:#c0392b">−' + num(m.sal) + '</b>' : '') + '</td><td style="font-size:12.5px">' + esc(m.por || '') + '</td></tr>').join('') : '<tr><td colspan="8" class="muted">Sin movimientos registrados.</td></tr>') + '</table></div>';
+      if (window.fotosCargar && !window.fotoDato(codigo)) window.fotosCargar().then(() => { const h = c.querySelector('.ft.g.sin'); const f = window.fotoDato(codigo); if (h && f && f.url && !f.duda) h.outerHTML = window.fotoMed(codigo, 'g'); });
       c.querySelector('#kxC').onclick = () => d.remove();
       c.querySelector('#kxX').onclick = () => excel('kardex_' + codigo + '_' + hoyISO(), [['en', 'Fecha'], ['doc_tipo', 'Movimiento'], ['doc', 'Documento'], ['detalle', 'Detalle'], ['bodega', 'Bodega'], ['lote', 'Lote'], ['ent', 'Entra'], ['sal', 'Sale'], ['por', 'Quién']], M);
     } catch (e) { d.firstChild.innerHTML = '<div class="aviso mal">' + esc(e.message) + '</div>'; }
