@@ -508,6 +508,7 @@ body:has(#login:not(.oculto)) #login.lg2{position:relative;z-index:2}
 
   <section id="t-th" class="oculto">
     <div class="card" style="background:linear-gradient(135deg,#0f6f5c,#13a37f);color:#fff;border:0"><h2 style="margin:0">👥 Talento humano</h2><p style="margin:4px 0 0;opacity:.9">El equipo de un vistazo: asistencia del mes, solicitudes por responder, alertas y datos de seguridad social. Nómina, créditos y constancias siguen en el 360 completo.</p></div>
+    <div class="card" style="border:2px solid #0f6f5c;cursor:pointer;display:flex;align-items:center;gap:12px" onclick="window.thpVista&&window.thpVista()" id="thPersonaBtn"><span style="font-size:30px">🧑‍⚕️</span><div style="flex:1"><b style="font-size:16px;color:#0f6f5c">Ver persona por persona</b><div class="muted">Nombre por nombre: hoja de vida, documentos, contrato, cursos y salud de cada trabajador · qué tiene y qué le falta</div></div><span style="font-size:22px;color:#0f6f5c">›</span></div>
     <div class="kpis" id="thKpis"></div>
     <div class="grid g2">
       <div class="card"><h3 style="margin:0 0 8px;color:var(--v)">📨 Solicitudes del personal</h3><div class="chips" id="thSolFil" style="margin-bottom:8px"></div><div id="thSol"></div></div>
