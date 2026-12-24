@@ -5,7 +5,7 @@
    Nuevo: mto_plan (otras actividades del plan: extintores, tanques, fumigación, eléctrico, aires…) y mto_ordenes (órdenes de trabajo
    con foto de antes y después; las puede abrir servicios generales). */
 (function () {
-  const go = () => { if (!window.OB) return setTimeout(go, 300); iniciar(window.OB); };
+  const go = () => { if (!window.AMIOB) return setTimeout(go, 300); iniciar(window.AMIOB); };
   go();
   function iniciar(OB) {
     const { E, T, hoy, fch, dias, sumaMeses, MESES, COL } = OB;

@@ -4,7 +4,7 @@
    Tabla nueva: int_servicios (precargada con el catálogo de servicios, todo «por verificar»). Enlaza con los documentos que ya están
    en Calidad (q_documentos: 11 gestor de residuos, 14 mantenimiento biomédico, 13 cronograma de infraestructura). */
 (function () {
-  const go = () => { if (!window.OB) return setTimeout(go, 300); iniciar(window.OB); };
+  const go = () => { if (!window.AMIOB) return setTimeout(go, 300); iniciar(window.AMIOB); };
   go();
   function iniciar(OB) {
     const { E, T, hoy, fch, dias, COL } = OB;

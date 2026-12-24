@@ -5,7 +5,7 @@
    Reutiliza: la autorización que ya se marca en la ficha del paciente (pacientes.autoriza_datos) y los festivos del SG-SST.
    Tablas nuevas: dp_documentos, dp_bases, dp_solicitudes, dp_incidentes (solicitudes e incidentes: solo gerencia y calidad). */
 (function () {
-  const go = () => { if (!window.OB) return setTimeout(go, 300); iniciar(window.OB); };
+  const go = () => { if (!window.AMIOB) return setTimeout(go, 300); iniciar(window.AMIOB); };
   go();
   function iniciar(OB) {
     const { E, T, hoy, fch, dias, sumaDias, COL } = OB;

@@ -5,7 +5,7 @@
    auditoría de historias (q_auditorias_hc_det). El plan de mejora queda como tarea de Calidad (q_tareas, ref GPC-<id>).
    Tablas nuevas: gpc_guias (3 guías en BORRADOR para que el comité las valide y adopte), gpc_auditorias, gpc_casos. */
 (function () {
-  const go = () => { if (!window.OB) return setTimeout(go, 300); iniciar(window.OB); };
+  const go = () => { if (!window.AMIOB) return setTimeout(go, 300); iniciar(window.AMIOB); };
   go();
   function iniciar(OB) {
     const { E, T, hoy, fch, dias, COL } = OB;

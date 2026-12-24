@@ -6,7 +6,7 @@
    COPASST y Convivencia se leen de sgsst_comites/sgsst_reuniones y se manejan en el módulo SG-SST.
    Nuevo: com_conformacion (resolución o acta de conformación) y com_actas_arch (PDF del acta firmada). */
 (function () {
-  const go = () => { if (!window.OB) return setTimeout(go, 300); iniciar(window.OB); };
+  const go = () => { if (!window.AMIOB) return setTimeout(go, 300); iniciar(window.AMIOB); };
   go();
   function iniciar(OB) {
     const { E, T, hoy, fch, dias, sumaMeses, COL } = OB;

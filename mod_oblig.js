@@ -6,7 +6,7 @@
    Usa de index.html: sb, YO, irA, TITULOS, PERMISOS, toast. Archivos: bucket privado «calidad», carpeta OBLIG/.
    Aquí NO hay datos personales: todo sale de la base (RLS: lee el personal; escriben gerencia y calidad). */
 (function () {
-  if (window.OB) return;
+  if (window.AMIOB) return;
   const $ = id => document.getElementById(id);
   const E = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const T = (t, ms) => (window.toast ? window.toast(t, ms) : alert(t));
@@ -247,7 +247,7 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', montar); else montar();
 
-  window.OB = {
+  window.AMIOB = {
     mod: def => { if (!MODS.find(m => m.id === def.id)) { MODS.push(def); MODS.sort((a, b) => (a.orden || 99) - (b.orden || 99)); } },
     $, E, T, hoy, yo, rol, quien, fch, dias, ymd, sumaDias, sumaMeses, MESES, COL, sem, escribe,
     tabla, tablaSuave, guardar, borrar, tarea, cerrarTarea, subir, abrir, btnArch, archivoPie, ventana, ficha, marco, enlazar, ir, hub, refrescar, estilos,

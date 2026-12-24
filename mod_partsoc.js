@@ -4,7 +4,7 @@
    y las encuestas. Tablas nuevas: au_grupos (asociación/alianza), au_reuniones (actas), au_plan (plan anual por ejes), au_socializacion
    (constancias: derechos y deberes, apertura del buzón, rendición de cuentas). */
 (function () {
-  const go = () => { if (!window.OB) return setTimeout(go, 300); iniciar(window.OB); };
+  const go = () => { if (!window.AMIOB) return setTimeout(go, 300); iniciar(window.AMIOB); };
   go();
   function iniciar(OB) {
     const { E, T, hoy, fch, dias, sumaMeses, COL } = OB;

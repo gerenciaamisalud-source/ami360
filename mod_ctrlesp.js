@@ -5,7 +5,7 @@
    SE ACTIVA SOLO SI la droguería dispensa control especial (ce_config.activo). Tablas: ce_config, ce_medicamentos, ce_movimientos,
    ce_informes. El informe enviado también marca la obligación CONTROL_ESPECIAL_FRE de la Mesa de reportes. */
 (function () {
-  const go = () => { if (!window.OB) return setTimeout(go, 300); iniciar(window.OB); };
+  const go = () => { if (!window.AMIOB) return setTimeout(go, 300); iniciar(window.AMIOB); };
   go();
   function iniciar(OB) {
     const { E, T, hoy, fch, dias, MESES, COL } = OB;

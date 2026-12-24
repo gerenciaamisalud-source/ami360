@@ -5,7 +5,7 @@
    Lo nuevo va en ami360.rep_soportes (radicado, archivo, responsable). Requerimientos de entes: q_cumplimientos (mod_cumpl).
    Tareas: q_tareas con ref REP-<obligación>-<periodo>. */
 (function () {
-  const go = () => { if (!window.OB) return setTimeout(go, 300); iniciar(window.OB); };
+  const go = () => { if (!window.AMIOB) return setTimeout(go, 300); iniciar(window.AMIOB); };
   go();
   function iniciar(OB) {
     const { E, T, hoy, fch, dias, ymd, MESES, COL, sem } = OB;
