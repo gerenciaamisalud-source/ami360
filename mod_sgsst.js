@@ -1,4 +1,4 @@
-/* AMI SALUD 360 Nube · SG-SST AMI SALUD (v317 · 23 dic 2026; v321 · 24 dic 2026: grupo de estándares configurable, 7 estándares y Vigía de SST)
+/* AMI SALUD 360 Nube · SG-SST AMI SALUD (v317 · 23 dic 2026; v321 · 24 dic 2026: grupo de estándares configurable, 7 estándares y Vigía de SST; v324: vista sencilla de los 7 estándares tipo Calidad)
    Sistema de Gestión de Seguridad y Salud en el Trabajo PROPIO de la IPS (no confundir con mod_sst.js = medicina laboral de empresas clientes).
    Norma: Decreto 1072/2015 (Libro 2, Parte 2, Título 4, Caps. 6 y 7), Res. 0312/2019 (21 estándares: 11 a 50 trabajadores, riesgo I-III),
    Res. 1401/2007, Res. 1843/2025 (evaluaciones médicas, derogó la 2346/2007), Res. 2764/2022, Res. 3461/2025 (convivencia, derogó 652/1356 de 2012),
@@ -252,7 +252,7 @@
     ['emerg', '🧯', 'Emergencias', 'Amenazas, vulnerabilidad, simulacros y extintores'], ['docs', '📁', 'Documentos', 'Política, reglamento, responsable, auditoría…']
   ];
   function marco(titulo, cuerpo, botones) {
-    return '<div class="sg"><div class="sg-top"><button class="btn sec peq" data-ir="inicio">⬅ Tablero</button><h2>' + titulo + '</h2>' + (botones || '') + '</div>' + cuerpo + '</div>';
+    return '<div class="sg"><div class="sg-top"><button class="btn sec peq" data-ir="inicio">⬅ Los 7 estándares</button><button class="btn sec peq" data-ir="avanzado">🔧 Avanzado</button><h2>' + titulo + '</h2>' + (botones || '') + '</div>' + cuerpo + '</div>';
   }
   function enlazar(sec) {
     sec.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => ir(b.dataset.ir));
@@ -267,15 +267,15 @@
   };
 
   const VISTAS = {};
-  /* ===== 1. TABLERO ===== */
-  VISTAS.inicio = async function () {
+  /* ===== 1. TABLERO (v324: ahora es «🔧 Detalle / avanzado»; la vista de entrada es la de los 7 estándares) ===== */
+  VISTAS.avanzado = async function () {
     await cargar(['cfg', 'est', 'auto', 'mej', 'plan', 'ev', 'aus', 'mes', 'per', 'th', 'com', 'reu', 'sim', 'eq', 'doc', 'fes', 'his', 'pel', 'nor']);
     const an = anioAuto(), P = puntajes(an), N = P.nivel, AL = alertas(), mesAnt = (() => { const d = new Date(hoy() + 'T12:00:00'); d.setDate(0); return d.toISOString().slice(0, 7); })(), I = indicadoresMes(mesAnt);
     const planA = (D.plan || []).filter(p => p.anio === Number(hoy().slice(0, 4)) || p.anio === Number(hoy().slice(0, 4)) + 1);
     const pelB = (D.pel || []).filter(p => p.estado === 'BORRADOR').length, resp = (D.cfg.responsable && D.cfg.responsable.nombre) || 'Edwin Rivera Pérez (Gerente)';
     const cont = { auto: P.cuenta['POR VERIFICAR'] + ' por verificar', plan: planA.length + ' actividades', peligros: (D.pel || []).length + ' peligros · ' + pelB + ' en borrador', legal: (D.nor || []).length + ' normas', eventos: (D.ev || []).length + ' registrados', indic: 'Mes anterior: ' + I.frec + ' frec.', personas: (D.th || []).length + ' personas', comites: (D.com || []).length + ' comités', emerg: (D.eq || []).length + ' equipos', docs: (D.doc || []).length + ' documentos' };
     const s = sec();
-    s.innerHTML = '<div class="sg"><div class="sg-hero"><div class="sg-ring" style="--p:' + P.ofi + '%;--c:' + N.c + '"><div><span><b>' + Math.round(P.ofi) + '%</b><small>Res. 0312</small></span></div></div>' +
+    s.innerHTML = '<div class="sg"><div class="sg-top"><button class="btn sec peq" data-ir="inicio">⬅ Los 7 estándares</button><h2>🔧 Detalle / avanzado</h2></div><div class="sg-hero"><div class="sg-ring" style="--p:' + P.ofi + '%;--c:' + N.c + '"><div><span><b>' + Math.round(P.ofi) + '%</b><small>Res. 0312</small></span></div></div>' +
       '<div><h2>🦺 SG-SST AMI SALUD</h2><p>Autoevaluación ' + an + ': <b>' + N.t + '</b> (calificación con la tabla de valores, art. 27). Sus ' + grupo() + ' estándares: <b>' + P.real + '%</b> cumplido.</p><div class="sg-bar" style="--c:' + (P.real >= 85 ? COL.verde : P.real >= 60 ? COL.amar : COL.rojo) + '"><i style="width:' + P.real + '%"></i></div>' +
       '<p style="font-size:12.5px">Responsable: ' + E(resp) + ' · ' + E(GTXT()) + ' · ARL ' + E((D.cfg.empresa && D.cfg.empresa.arl) || 'SURA') + '</p></div></div>' +
       '<div class="aviso info" style="font-size:13px"><b>¿Por qué dos cifras?</b> La Res. 0312 (art. 27) da el puntaje completo de los ítems que no se le exigen a su grupo; por eso la calificación oficial nunca baja de ' + P.piso + ' %. La barra muestra cuánto tiene de verdad de sus ' + grupo() + ' estándares. ' + (grupo() === '7' ? '<br><small>' + E(GRUPO_NOTA) + '</small> ' : '') + E(N.que) + '</div>' +
@@ -368,7 +368,7 @@
     let html = '<button class="btn peq" data-nh>+ Registrar un reporte</button>' + (D.his || []).map(h => '<div class="sg-r" style="--c:' + (h.nivel === 'ACEPTABLE' ? COL.verde : h.nivel === 'CRÍTICO' ? COL.rojo : COL.amar) + '" data-h="' + h.id + '"><span class="sg-pill">' + (h.puntaje != null ? h.puntaje + ' % · ' : '') + E(h.nivel || '') + '</span><b>Vigencia ' + h.vigencia + ' · ' + E(h.plataforma || '') + '</b><small>' + fch(h.fecha_reporte) + ' · ' + E(h.grupo || '') + ' · ' + E(h.estado || '') + '</small><small>' + E(h.nota || '') + '</small>' + btnArch(h.soporte_drive || h.soporte_ruta || h.soporte_url, 'Soporte') + '</div>').join('') +
       '<h3 style="margin:16px 0 4px">📅 Próximos reportes programados</h3>' + prog.map(p => '<div class="sg-r" style="--c:' + (dias(p.fecha_limite) < 0 ? COL.rojo : COL.azul) + '"><span class="sg-pill">' + E(p.estado) + '</span><b>' + E(p.actividad) + '</b><small>Límite ' + fch(p.fecha_limite) + ' · alertas desde ' + fch(p.alerta_desde) + ' · ' + E(p.responsable || '') + '</small><small>' + E(p.nota || '') + '</small></div>').join('');
     const s = sec(); s.innerHTML = marco('🗂 Historial de autoevaluaciones y reportes', html, '<button class="btn sec peq" data-ir="auto">Autoevaluación</button>'); enlazar(s);
-    const ed = h => ficha('Reporte de autoevaluación', [{ k: 'vigencia', l: 'Vigencia evaluada (año)', t: 'num', req: true }, { k: 'plataforma', l: 'Dónde se reportó', t: 'op', o: [['MinTrabajo (plataforma SGRL)', 'MinTrabajo (plataforma SGRL)'], ['ARL SURA (autoevaluación en línea)', 'ARL SURA']] }, { k: 'fecha_reporte', l: 'Fecha del reporte', t: 'fecha' }, { k: 'puntaje', l: 'Puntaje (%)', t: 'num' }, { k: 'nivel', l: 'Valoración', t: 'op', o: [['ACEPTABLE', 'Aceptable'], ['MODERADAMENTE ACEPTABLE', 'Moderadamente aceptable'], ['CRÍTICO', 'Crítico']] }, { k: 'grupo', l: 'Grupo de estándares usado', t: 'texto', def: GTXT() }, { k: 'estado', l: 'Estado', t: 'op', def: 'REPORTADO', o: [['REPORTADO', 'Reportado'], ['SOPORTE POR UBICAR', 'Reportado, soporte por ubicar'], ['PENDIENTE', 'Pendiente']] }, { k: 'nota', l: 'Nota', t: 'area' }], h || {}, async v => { await guardar('sgsst_historial', v, 'id'); VISTAS.hist(); }, { pie: v => archivoPie('REPORTES', 'soporte_ruta', v.soporte_ruta || v.soporte_drive) });
+    const ed = h => ficha('Reporte de autoevaluación', [{ k: 'vigencia', l: 'Vigencia evaluada (año)', t: 'num', req: true }, { k: 'plataforma', l: 'Dónde se reportó', t: 'op', o: [['MinTrabajo (plataforma SGRL)', 'MinTrabajo (plataforma SGRL)'], ['ARL SURA (autoevaluación en línea)', 'ARL SURA']] }, { k: 'fecha_reporte', l: 'Fecha del reporte', t: 'fecha' }, { k: 'radicado', l: 'Número de radicado', t: 'texto', ay: 'El que da la plataforma del Ministerio, p. ej. REME-SGSST-…' }, { k: 'responsable_sst', l: 'Responsable del SG-SST que figura en el reporte', t: 'texto' }, { k: 'trabajadores', l: 'Número de trabajadores reportados', t: 'num' }, { k: 'puntaje', l: 'Puntaje (%)', t: 'num' }, { k: 'nivel', l: 'Valoración', t: 'op', o: [['ACEPTABLE', 'Aceptable'], ['MODERADAMENTE ACEPTABLE', 'Moderadamente aceptable'], ['CRÍTICO', 'Crítico']] }, { k: 'grupo', l: 'Grupo de estándares usado', t: 'texto', def: GTXT() }, { k: 'estado', l: 'Estado', t: 'op', def: 'REPORTADO', o: [['REPORTADO', 'Reportado'], ['SOPORTE POR UBICAR', 'Reportado, soporte por ubicar'], ['PENDIENTE', 'Pendiente']] }, { k: 'nota', l: 'Nota', t: 'area' }], h || {}, async v => { await guardar('sgsst_historial', v, 'id'); VISTAS.hist(); }, { pie: v => archivoPie('REPORTES', 'soporte_ruta', v.soporte_ruta || v.soporte_drive) });
     s.querySelector('[data-nh]').onclick = () => ed(null);
     s.querySelectorAll('[data-h]').forEach(b => b.onclick = () => ed((D.his || []).find(h => h.id == b.dataset.h)));
   };
@@ -659,4 +659,146 @@
     s.querySelectorAll('[data-req]').forEach(b => b.onclick = e => { if (e.target.closest('[data-abrir]')) return; const x = ok.find(o => o.r[0] === b.dataset.req); edD(x.d || null, b.dataset.req); });
     s.querySelector('[data-resp]').onclick = () => ficha('Responsable del SG-SST', [{ k: 'nombre', l: 'Nombre y cargo', t: 'texto', req: true }, { k: 'nota', l: 'Nota (licencia SST, curso 50 h, actualización 20 h)', t: 'area' }], resp, async v => { await guardar('sgsst_config', { clave: 'responsable', valor: v }); await cargar(['cfg']); VISTAS.docs(); }, { todo: true });
   };
+  /* ===== v324 · VISTA SENCILLA «LOS 7 ESTÁNDARES» (gerencia, 24 dic 2026: que se vea y se use como el módulo de Calidad, para enseñarle a la responsable a llenarlo)
+     Una tarjeta por estándar con semáforo, qué pide la norma, «¿Qué debo subir aquí?», la evidencia cargada y botones grandes.
+     Evidencias y avances nuevos: tabla sgsst_evidencias (aditiva). También muestra la evidencia ya guardada en sgsst_autoeval y sgsst_documentos.
+     El tablero completo de antes quedó en «🔧 Detalle / avanzado» (VISTAS.avanzado). ===== */
+  const S7 = [
+    { n: 1, cod: '1.1.1', ico: '👩‍💼', t: 'Responsable del SG-SST', pide: 'Una persona encargada del SG-SST, con el curso virtual de 50 horas (y la actualización de 20 horas cada 3 años).',
+      subir: ['Carta de designación como responsable del SG-SST, firmada por el representante legal', 'Certificado del curso de 50 horas (SENA, ARL u otra entidad)', 'Certificado de la actualización de 20 horas, cuando le toque', 'Hoja de vida o licencia en SST, si la tiene'], docs: ['CERT_50H', 'CERT_20H', 'DESIGNACION', 'RESPONSABLE'] },
+    { n: 2, cod: '1.1.4', ico: '🧾', t: 'Afiliación a seguridad social', pide: 'Todos los trabajadores afiliados y al día en salud, pensión, riesgos laborales (ARL) y caja de compensación.',
+      subir: ['Planilla PILA pagada de cada mes (una por mes)', 'Certificado de afiliación a la ARL de cada trabajador nuevo', 'Si entra alguien nuevo: soporte de que se afilió antes de empezar a trabajar'], docs: ['PLANILLA', 'PILA', 'AFILIACION'] },
+    { n: 3, cod: '1.2.1', ico: '🎓', t: 'Capacitación en SST', pide: 'Un programa de capacitación del año en seguridad y salud en el trabajo para todos, con inducción a quien entra.',
+      subir: ['Programa o cronograma de capacitaciones del año', 'Listas de asistencia firmadas de cada capacitación', 'Fotos de la capacitación y la evaluación, si se hizo', 'Formato de inducción firmado por cada persona que entra'], docs: ['CAPACITACION', 'PROG_CAPACITACION', 'INDUCCION'] },
+    { n: 4, cod: '2.4.1', ico: '🗓️', t: 'Plan anual de trabajo', pide: 'Un plan del año con objetivos, metas, actividades, responsables, recursos y fechas, firmado por el empleador y el responsable.',
+      subir: ['Plan anual de trabajo del año, firmado', 'Seguimiento: qué actividades se hicieron cada mes (actas, fotos, listas)'], docs: ['PLAN_ANUAL', 'OBJETIVOS'] },
+    { n: 5, cod: '3.1.4', ico: '🩺', t: 'Evaluaciones médicas ocupacionales', pide: 'Exámenes médicos de ingreso, periódicos y de egreso, según los peligros de cada cargo.',
+      subir: ['Certificado de aptitud de cada trabajador (ingreso o periódico)', 'Profesiograma: qué exámenes necesita cada cargo', 'OJO: solo el certificado de aptitud, nunca la historia clínica (es reservada)'], docs: ['EVAL_MEDICA', 'EXAMEN', 'PROFESIOGRAMA'] },
+    { n: 6, cod: '4.1.2', ico: '⚠️', t: 'Peligros y valoración de riesgos', pide: 'Una matriz de peligros con la valoración de los riesgos, hecha con participación de los trabajadores y revisada cada año.',
+      subir: ['Matriz de peligros actualizada (de cada sede)', 'Lista de asistencia o acta de la reunión donde participaron los trabajadores', 'Soporte de la revisión anual'], docs: ['MATRIZ_PELIGROS'] },
+    { n: 7, cod: '4.2.1', ico: '🧯', t: 'Medidas de prevención y control', pide: 'Las medidas para controlar los peligros (elementos de protección, señalización, extintores, orden y aseo…) aplicadas y revisadas.',
+      subir: ['Entrega de elementos de protección personal (EPP) firmada', 'Inspecciones de seguridad (formato diligenciado)', 'Fotos de la señalización y de los extintores con su recarga vigente', 'Soporte de recarga de extintores'], docs: ['INSPECCION', 'MEDIDAS', 'EPP', 'EXTINTORES'] }
+  ];
+  const cod7 = e => { const m = est7(); return Object.keys(m).find(k => Number(m[k]) === e.n) || e.cod; }; /* el código sale de la configuración del grupo (p. ej. 4.1.1 o 4.1.2) */
+  CARGA.evi = async () => { D.evi = await tabla('sgsst_evidencias', 'fecha desc,id desc').catch(() => []); };
+  const anio7 = () => SUB.anio7 || (Number(hoy().slice(5, 7)) <= 3 ? Number(hoy().slice(0, 4)) - 1 : Number(hoy().slice(0, 4)));
+  function css7() {
+    if ($('sg7Css')) return; const st = document.createElement('style'); st.id = 'sg7Css';
+    st.textContent = `.s7{max-width:1100px;margin:0 auto}.s7-hero{background:linear-gradient(135deg,#0d5e74,#13a37f);color:#fff;border-radius:20px;padding:18px 20px;display:grid;grid-template-columns:auto 1fr auto;gap:18px;align-items:center;margin-bottom:12px}
+.s7-ring{width:108px;height:108px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#fff var(--p),#ffffff33 0)}.s7-ring div{width:84px;height:84px;border-radius:50%;background:#0f6f5c;display:grid;place-items:center;text-align:center;line-height:1.05}.s7-ring b{font-size:28px;display:block}.s7-ring small{font-size:11px;opacity:.9}
+.s7-hero h2{margin:0;font-size:21px}.s7-hero p{margin:4px 0 0;opacity:.93;font-size:14px}.s7-cd{background:#ffffff22;border:1px solid #fff6;border-radius:16px;padding:10px 14px;text-align:center}.s7-cd b{font-size:30px;display:block;line-height:1.1}.s7-cd small{font-size:12px}
+.s7-cuenta{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.s7-cuenta span{background:#ffffff26;border-radius:20px;padding:3px 10px;font-size:13px;font-weight:600}
+.s7-sem{background:#fff;border:1px solid #e3ecea;border-radius:18px;padding:10px 14px;margin-bottom:12px}.s7-sem h3{margin:0 0 4px;font-size:15px;color:#18322c}.s7-sem div{display:flex;gap:10px;padding:6px 0;border-bottom:1px dashed #e3ecea;font-size:14px;align-items:center}.s7-sem div:last-child{border:0}.s7-sem b{min-width:64px;color:var(--c,#0f6f5c);font-size:13px}
+.s7-go{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-bottom:12px}.s7-go button{border:0;border-radius:16px;padding:12px 14px;font-size:15px;font-weight:700;cursor:pointer;color:#fff;text-align:left;font-family:inherit}.s7-go button small{display:block;font-weight:400;font-size:12px;opacity:.92;margin-top:2px}
+.s7-c{background:#fff;border:1px solid #e3ecea;border-left:8px solid var(--c);border-radius:18px;padding:14px 16px;margin:10px 0;box-shadow:0 1px 4px #0001}
+.s7-h{display:flex;gap:12px;align-items:flex-start}.s7-n{font-size:26px;font-weight:800;color:#fff;background:var(--c);border-radius:14px;min-width:46px;height:46px;display:grid;place-items:center}.s7-tt{flex:1}.s7-tt b{font-size:18px;color:#18322c;display:block}.s7-tt small{font-size:12.5px;color:#5b6f6a}
+.s7-pill{border-radius:20px;padding:4px 12px;font-size:13px;font-weight:700;color:#fff;background:var(--c);white-space:nowrap}
+.s7-pide{margin:8px 0 6px;font-size:14.5px;color:#26413b}.s7-pide i{font-style:normal;color:#0f6f5c;font-weight:700}
+.s7-ay{background:#f3faf7;border:1px dashed #13a37f88;border-radius:12px;padding:6px 10px;margin:6px 0}.s7-ay summary{cursor:pointer;font-weight:700;color:#0f6f5c;font-size:14px}.s7-ay ul{margin:6px 0 2px 18px;padding:0;font-size:13.5px;color:#26413b}.s7-ay li{margin:2px 0}
+.s7-ev{margin:8px 0 4px}.s7-ev h4{margin:0 0 4px;font-size:13px;color:#5b6f6a;text-transform:uppercase;letter-spacing:.04em}.s7-e{display:flex;gap:8px;align-items:center;padding:6px 8px;border-radius:10px;background:#f7faf9;margin:4px 0;font-size:13.5px}.s7-e span{flex:1;min-width:0}.s7-e small{display:block;color:#5b6f6a;font-size:12px}
+.s7-e button{border:1px solid #cfe0db;background:#fff;border-radius:8px;padding:4px 9px;font-size:12.5px;cursor:pointer;white-space:nowrap}.s7-e.av{background:#fff8e6}.s7-nada{font-size:13.5px;color:#a0392b;font-weight:600;margin:4px 0}
+.s7-bt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}.s7-bt button{border:2px solid var(--b);background:#fff;color:var(--b);border-radius:14px;padding:12px 8px;font-size:15.5px;font-weight:700;cursor:pointer;font-family:inherit}.s7-bt button:hover{background:var(--b);color:#fff}
+.s7-bt button.ok{background:#13a37f;color:#fff;border-color:#13a37f}
+.s7-mas{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin:12px 0}.s7-mas button{background:#fff;border:1.5px solid #dfe9e6;border-radius:16px;padding:13px 12px;cursor:pointer;text-align:left;font:inherit;min-height:84px}.s7-mas button:hover{box-shadow:0 4px 14px #0001;border-color:#13a37f}.s7-mas b{display:block;font-size:15px;color:#123f37;margin-top:3px}.s7-mas small{color:#5d6f6b;font-size:12px}
+@media(max-width:700px){.s7-hero{grid-template-columns:auto 1fr}.s7-cd{grid-column:1/-1}.s7-bt{grid-template-columns:1fr}.s7-tt b{font-size:16.5px}}`;
+    document.head.appendChild(st);
+  }
+  function evid7(e, an) {
+    const L = [], a = (D.auto || []).find(x => x.anio === an && x.codigo === e.cod) || {};
+    if (a.evidencia_url || a.evidencia_ruta) L.push({ fuente: 'auto', titulo: 'Evidencia de la autoevaluación', abrir: a.evidencia_ruta || a.evidencia_url, fecha: a.fecha });
+    (D.evi || []).filter(x => x.codigo === e.cod && x.anio === an && x.tipo !== 'AVANCE').forEach(x => L.push({ fuente: 'evi', id: x.id, titulo: x.titulo || 'Evidencia', abrir: x.ruta || x.url, fecha: x.fecha, nota: x.nota, por: x.por }));
+    (D.doc || []).filter(d => e.docs.indexOf(d.tipo) >= 0 && d.estado !== 'REEMPLAZADO').forEach(d => L.push({ fuente: 'doc', titulo: d.nombre + (d.codigo ? ' (' + d.codigo + ')' : ''), abrir: d.ruta || d.url || d.drive_id, fecha: d.fecha, nota: d.nota }));
+    const av = (D.evi || []).filter(x => x.codigo === e.cod && x.anio === an && x.tipo === 'AVANCE');
+    return { L, av, a };
+  }
+  function estado7(e, an) {
+    const R = evid7(e, an), st = R.a.estado || 'POR VERIFICAR';
+    if (st === 'CUMPLE') return Object.assign(R, { k: 'ok', c: COL.verde, txt: '✅ Cumple' });
+    if (st === 'NO APLICA') return Object.assign(R, { k: 'na', c: COL.gris, txt: '— No aplica' });
+    if (R.L.length || R.av.length) return Object.assign(R, { k: 'proc', c: COL.amar, txt: '🟡 En proceso' });
+    return Object.assign(R, { k: 'falta', c: COL.rojo, txt: '🔴 Falta' });
+  }
+  function venc7() {
+    const an = Number(hoy().slice(0, 4)), sig = Number(hoy().slice(5, 7)) <= 3 ? an : an + 1, V = [];
+    V.push({ f: sig + '-03-31', t: 'Reportar la autoevaluación de estándares mínimos al Ministerio del Trabajo (y el plan de mejora)', v: 'auto' });
+    const ext = (D.eq || []).filter(q => q.tipo === 'EXTINTOR' && q.vence).map(q => String(q.vence).slice(0, 10)).sort()[0];
+    V.push({ f: ext || '2027-03-18', t: 'Recargar los extintores (antes de que se venza la carga)', v: 'emerg' });
+    V.push({ f: sig + '-01-31', t: 'Elegir el Vigía de SST (y su suplente) con votación de los trabajadores', v: 'comites' });
+    V.push({ f: sig + '-01-31', t: 'Tener firmado el plan anual de trabajo ' + sig, v: 'plan' });
+    return V.filter(x => dias(x.f) > -60).sort((a, b) => a.f.localeCompare(b.f));
+  }
+  VISTAS.inicio = async function () {
+    css7(); estilos();
+    await cargar(['cfg', 'est', 'auto', 'mej', 'doc', 'eq', 'com', 'evi', 'his']);
+    const an = anio7(), E7 = S7.map(e0 => { const e = Object.assign({}, e0, { cod: cod7(e0) }); return Object.assign(e, estado7(e, an)); });
+    const n = { ok: 0, proc: 0, falta: 0, na: 0 }; E7.forEach(e => n[e.k]++);
+    const tot = 7 - n.na, pct = tot ? Math.round(100 * n.ok / tot) : 0;
+    const V = venc7(), rep = V.find(x => x.v === 'auto'), dRep = rep ? dias(rep.f) : null;
+    const resp = (D.cfg.responsable && D.cfg.responsable.nombre) || 'por definir', mejAb = (D.mej || []).filter(m => m.estado !== 'CERRADA').length;
+    const vig = (D.com || []).find(c => c.tipo === 'VIGIA');
+    let h = '<div class="s7"><div class="s7-hero"><div class="s7-ring" style="--p:' + pct + '%"><div><span><b>' + pct + '%</b><small>cumplido</small></span></div></div>' +
+      '<div><h2>🦺 SG-SST AMI SALUD · Los 7 estándares</h2><p>Res. 0312 de 2019, art. 3 (empresas de 10 o menos trabajadores, riesgo I a III). Vigencia ' + an + '. Responsable: <b>' + E(resp) + '</b>' + (D.cfg.responsable && D.cfg.responsable.apoyo_interno ? ' · Apoyo interno: ' + E(D.cfg.responsable.apoyo_interno) : '') + '.</p>' +
+      '<div class="s7-cuenta"><span>✅ ' + n.ok + ' cumplen</span><span>🟡 ' + n.proc + ' en proceso</span><span>🔴 ' + n.falta + ' faltan</span></div></div>' +
+      '<div class="s7-cd"><b>' + (dRep == null ? '—' : dRep) + '</b><small>días para reportar<br>al Ministerio (' + (rep ? fch(rep.f) : '') + ')</small></div></div>';
+    h += '<div class="s7-sem"><h3>📅 Próximos vencimientos</h3>' + V.map(x => { const d = dias(x.f), c = d < 0 ? COL.rojo : d <= 30 ? COL.rojo : d <= 90 ? COL.amar : COL.verde; return '<div style="--c:' + c + ';cursor:pointer" data-ir="' + x.v + '"><b>' + (d < 0 ? 'Vencido' : d === 0 ? 'Hoy' : 'en ' + d + ' d') + '</b><span style="flex:1">' + E(x.t) + '</span><small class="muted">' + fch(x.f) + '</small></div>'; }).join('') + '</div>';
+    h += '<div class="s7-go"><button style="background:#0f6f5c" data-s7rap>⚡ Llenar uno por uno<small>Le muestro cada estándar que falta, en orden</small></button>' +
+      '<button style="background:#2e6fbd" data-ir="auto">📝 Autoevaluación y reporte<small>Calificación anual y PDF para el Ministerio</small></button>' +
+      '<button style="background:#e08a1e" data-ir="auto">🛠 Plan de mejora<small>' + mejAb + ' acción(es) abierta(s)</small></button>' +
+      '<button style="background:#5b6f6a" data-ir="avanzado">🔧 Detalle / avanzado<small>Matrices, accidentes, indicadores, emergencias…</small></button></div>';
+    h += '<p class="muted" style="font-size:13px;margin:0 0 4px">Toque <b>«¿Qué debo subir aquí?»</b> en cada tarjeta. Suba la evidencia (foto, PDF o enlace del Drive), anote lo que va avanzando y, cuando esté completo, márquelo como cumplido.</p>';
+    E7.forEach(e => {
+      h += '<div class="s7-c" style="--c:' + e.c + '" id="s7c' + e.n + '"><div class="s7-h"><div class="s7-n">' + e.n + '</div><div class="s7-tt"><b>' + e.ico + ' ' + E(e.t) + '</b><small>Estándar ' + e.n + ' de 7 · ítem ' + e.cod + (e.a.fecha && e.k === 'ok' ? ' · cumplido el ' + fch(e.a.fecha) : '') + '</small></div><span class="s7-pill">' + e.txt + '</span></div>' +
+        '<p class="s7-pide"><i>Lo que pide la norma:</i> ' + E(e.pide) + '</p>' +
+        '<details class="s7-ay"><summary>❓ ¿Qué debo subir aquí?</summary><ul>' + e.subir.map(x => '<li>' + E(x) + '</li>').join('') + '</ul></details>' +
+        (e.a.nota ? '<p style="font-size:13px;color:#4a5f5a;margin:6px 0">📌 ' + E(e.a.nota) + '</p>' : '') +
+        '<div class="s7-ev"><h4>Evidencia cargada (' + e.L.length + ')</h4>' + (e.L.length ? e.L.map(x => '<div class="s7-e"><span>📎 ' + E(x.titulo) + '<small>' + (x.fecha ? fch(x.fecha) : '') + (x.nota ? ' · ' + E(String(x.nota).slice(0, 140)) : '') + '</small></span>' + (x.abrir ? '<button data-abrir="' + E(x.abrir) + '">Abrir</button>' : '') + (x.fuente === 'evi' ? '<button data-s7del="' + x.id + '" title="Quitar esta evidencia">🗑</button>' : '') + '</div>').join('') : '<p class="s7-nada">Todavía no hay evidencia.</p>') +
+        (e.av.length ? '<h4 style="margin-top:8px">Avances anotados</h4>' + e.av.slice(0, 4).map(x => '<div class="s7-e av"><span>✏️ ' + E(x.nota || '') + '<small>' + fch(x.fecha) + (x.avance != null ? ' · ' + x.avance + ' %' : '') + (x.por ? ' · ' + E(x.por) : '') + '</small></span><button data-s7del="' + x.id + '" title="Quitar">🗑</button></div>').join('') : '') + '</div>' +
+        (puede() ? '<div class="s7-bt"><button style="--b:#0f6f5c" data-s7ev="' + e.n + '">➕ Agregar evidencia</button><button style="--b:#e08a1e" data-s7av="' + e.n + '">✏️ Anotar avance</button>' +
+          (e.k === 'ok' ? '<button class="ok" data-s7ok="' + e.n + '" data-v="0">✅ Cumplido · deshacer</button>' : '<button style="--b:#13a37f" data-s7ok="' + e.n + '" data-v="1">✔ Marcar cumplido</button>') + '</div>' : '') + '</div>';
+    });
+    const MIN = (D.his || []).filter(x => /mintrabajo|ministerio/i.test(x.plataforma || '')).sort((a, b) => b.vigencia - a.vigencia), perSig = rep ? Number(rep.f.slice(0, 4)) - 1 : an;
+    h += '<div class="s7-sem" style="margin-top:16px"><h3>🏛️ Reportes al Ministerio del Trabajo</h3>' +
+      (MIN.some(x => x.vigencia === perSig) ? '' : '<div style="--c:' + (dRep != null && dRep <= 30 ? COL.rojo : COL.amar) + '"><b>Pendiente</b><span style="flex:1">Periodo ' + perSig + ' · reportar la autoevaluación y el plan de mejora antes del ' + (rep ? fch(rep.f) : '31 de marzo') + '</span>' + (puede() ? '<button class="sg-mini" data-ir="hist">Registrar</button>' : '') + '</div>') +
+      MIN.map(x => '<div style="--c:' + COL.verde + '"><b>' + x.vigencia + '</b><span style="flex:1">' + (x.puntaje != null ? '<b style="min-width:0;color:#13a37f">' + x.puntaje + ' %</b> · ' : '') + E(x.nivel || '') + (x.radicado ? ' · Radicado <b style="min-width:0;color:#18322c">' + E(x.radicado) + '</b>' : '') + '<br><small class="muted">Reportado el ' + fch(x.fecha_reporte) + (x.responsable_sst ? ' · Responsable: ' + E(x.responsable_sst) : '') + (x.trabajadores ? ' · ' + x.trabajadores + ' trabajadores' : '') + '</small></span>' + ((x.soporte_drive || x.soporte_ruta || x.soporte_url) ? '<button class="sg-mini" data-abrir="' + E(x.soporte_drive || x.soporte_ruta || x.soporte_url) + '">📎 Ver</button>' : '') + '</div>').join('') +
+      (MIN.length ? '' : '<div><span class="muted">Todavía no hay reportes registrados.</span></div>') + '<div style="border:0"><button class="sg-mini" data-ir="hist">🗂 Ver todo el historial (también ARL)</button></div></div>';
+    h += '<h3 style="margin:18px 0 4px">Además de los 7 estándares</h3><div class="s7-mas">' +
+      '<button data-ir="auto"><span style="font-size:24px">📝</span><b>Autoevaluación anual</b><small>Se califica cada año y se reporta al Ministerio del Trabajo antes del 31 de marzo.</small></button>' +
+      '<button data-ir="hist"><span style="font-size:24px">🗂</span><b>Reportes enviados</b><small>Historial de lo reportado cada año, con su soporte.</small></button>' +
+      '<button data-ir="comites"><span style="font-size:24px">🤝</span><b>Vigía de SST</b><small>' + (vig ? E(vig.estado || '') + (vig.hasta ? ' · periodo hasta ' + fch(vig.hasta) : '') : 'Elegirlo en enero con votación de los trabajadores (periodo de 2 años).') + '</small></button>' +
+      '<button data-ir="docs"><span style="font-size:24px">📁</span><b>Documentos</b><small>Política, reglamento, manual y demás documentos del SG-SST.</small></button></div>' +
+      '<p class="muted" style="font-size:12px">El semáforo: ✅ cumple = marcado como cumplido · 🟡 en proceso = ya tiene evidencia o avances pero falta completar · 🔴 falta = no hay nada. Nada se da por cumplido hasta que alguien lo marque.</p></div>';
+    const s = sec(); s.innerHTML = h; enlazar(s);
+    const est = k => E7.find(x => x.n === Number(k));
+    s.querySelectorAll('[data-s7ev]').forEach(b => b.onclick = () => evidencia7(est(b.dataset.s7ev), an));
+    s.querySelectorAll('[data-s7av]').forEach(b => b.onclick = () => avance7(est(b.dataset.s7av), an));
+    s.querySelectorAll('[data-s7ok]').forEach(b => b.onclick = () => cumplido7(est(b.dataset.s7ok), an, b.dataset.v === '1'));
+    s.querySelectorAll('[data-s7del]').forEach(b => b.onclick = async () => { if (!confirm('¿Quitar este registro? (no borra el archivo del Drive)')) return; try { await borrar('sgsst_evidencias', Number(b.dataset.s7del)); T('✓ Quitado'); VISTAS.inicio(); } catch (z) { T('No se pudo: ' + z.message, 6000); } });
+    const rap = s.querySelector('[data-s7rap]'); if (rap) rap.onclick = () => { const f = E7.find(x => x.k === 'falta') || E7.find(x => x.k === 'proc'); if (!f) return T('¡Los 7 estándares están cumplidos!'); const c = $('s7c' + f.n); c.scrollIntoView({ behavior: 'smooth', block: 'start' }); const d = c.querySelector('details'); if (d) d.open = true; T('Empiece por el estándar ' + f.n + ': ' + f.t); };
+  };
+  function evidencia7(e, an) {
+    ficha('➕ Evidencia · ' + e.n + '. ' + e.t, [
+      { k: 'tipo', l: '¿Cómo la va a cargar?', t: 'op', req: true, ay: 'Lo que pide aquí: ' + e.subir.join(' · '), o: [['ARCHIVO', '📷 Subir foto o PDF', 'Desde el celular o el computador'], ['ENLACE', '🔗 Pegar el enlace del Drive', 'Si el documento ya está en el Drive']] },
+      { k: 'titulo', l: '¿Qué documento es?', t: 'texto', req: true, ay: 'Ej.: «Planilla PILA de noviembre 2026», «Lista de asistencia capacitación de extintores».' },
+      { k: 'url', l: 'Pegue aquí el enlace del Drive', t: 'texto', req: true, si: v => v.tipo === 'ENLACE', ay: 'En el Drive: clic derecho al archivo → Compartir → Copiar enlace.' },
+      { k: 'fecha', l: 'Fecha del documento', t: 'fecha', def: hoy() },
+      { k: 'nota', l: 'Nota (opcional)', t: 'area', ay: 'Algo que deba saber quien lo revise.' }
+    ], { anio: an, codigo: e.cod }, async v => {
+      if (v.tipo === 'ARCHIVO' && !v.ruta) throw new Error('Falta subir el archivo (botón «Subir foto o PDF»).');
+      await guardar('sgsst_evidencias', { anio: an, codigo: e.cod, tipo: v.tipo, titulo: v.titulo, url: v.tipo === 'ENLACE' ? v.url : null, ruta: v.tipo === 'ARCHIVO' ? v.ruta : null, fecha: v.fecha, nota: v.nota });
+      VISTAS.inicio();
+    }, { pie: v => v.tipo === 'ARCHIVO' ? archivoPie('EST7/' + e.cod, 'ruta', v.ruta) : '' });
+  }
+  function avance7(e, an) {
+    ficha('✏️ Avance · ' + e.n + '. ' + e.t, [
+      { k: 'nota', l: '¿Qué se hizo o qué falta?', t: 'area', req: true, ay: 'Escriba en palabras sencillas. Ej.: «Pedí a la ARL la capacitación de extintores para el 15 de enero».' },
+      { k: 'avance', l: '¿Cuánto lleva este estándar?', t: 'op', o: [[25, '25 % · Apenas empezando'], [50, '50 % · La mitad'], [75, '75 % · Casi listo'], [90, '90 % · Solo falta revisar']] },
+      { k: 'fecha', l: 'Fecha', t: 'fecha', def: hoy() }
+    ], {}, async v => { await guardar('sgsst_evidencias', { anio: an, codigo: e.cod, tipo: 'AVANCE', titulo: 'Avance', nota: v.nota, avance: v.avance, fecha: v.fecha }); VISTAS.inicio(); }, { todo: true });
+  }
+  async function cumplido7(e, an, si) {
+    if (si && !e.L.length && !confirm('Este estándar no tiene evidencia cargada.\n\nPara la auditoría hay que tener el soporte. ¿Marcarlo cumplido de todas formas?')) return;
+    if (!confirm(si ? '¿Marcar «' + e.t + '» como CUMPLIDO para ' + an + '?' : '¿Quitarle el «cumplido» a «' + e.t + '»? (queda por verificar; no se borra la evidencia)')) return;
+    try { await guardar('sgsst_autoeval', { anio: an, codigo: e.cod, estado: si ? 'CUMPLE' : 'POR VERIFICAR', fecha: hoy(), responsable: quien() }); T(si ? '✅ Marcado como cumplido' : 'Listo: quedó por verificar'); VISTAS.inicio(); }
+    catch (z) { T('No se pudo guardar: ' + z.message, 7000); }
+  }
 })();
