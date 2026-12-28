@@ -251,6 +251,17 @@ Deno.serve(async (req) => {
     }
     if (acc === 'sincronizar') return R(await sincronizar(!!b.seco));
     if (acc === 'explorar') return R(await explorar(b.orden ? String(b.orden).replace(/\D/g, '') : undefined));
+    if (acc === 'guardar_etiqueta') { /* gerencia o cron: baja y guarda la etiqueta de una venta que ya está lista para despachar (también reimpresión) */
+      const p = ((await db('pagina_pedidos?select=id,nota,estado,envio&canal=eq.ML&id=eq.' + Number(b.id))) || [])[0];
+      if (!p || !p.envio?.guia_ml) return R({ ok: false, error: 'No está esa venta de Mercado Libre o no tiene envío' });
+      if (RUTA.test(p.nota || '')) return R({ ok: true, ya: RUTA.exec(p.nota)![1] });
+      const { tok } = await token(); const sh = await envio(tok, p.envio.guia_ml);
+      if (sh.status !== 'ready_to_ship' || enEspera(sh)) return R({ ok: false, error: 'Mercado Libre todavía no deja imprimir esa etiqueta (' + sh.status + '/' + sh.substatus + ')' });
+      const pdf = await bajarEtiqueta(tok, p.envio.guia_ml); const nombre = sello(new Date()) + '_' + p.envio.guia_ml + '.pdf';
+      await subirPDF(nombre, pdf);
+      await db('pagina_pedidos?id=eq.' + p.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ nota: corta(((p.nota || '').trim() + ` · Etiqueta descargada ${horaBog(new Date())} (${BUCKET}/${nombre})`).replace(/^ · /, ''), 2000) }) });
+      return R({ ok: true, archivo: nombre, bytes: pdf.length });
+    }
     if (acc === 'etiqueta') {
       if (cron) return R({ ok: false, error: 'Acción no permitida por cron' }, 403);
       const p = ((await db('pagina_pedidos?select=id,nota,canal&id=eq.' + Number(b.id))) || [])[0];
