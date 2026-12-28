@@ -1,4 +1,4 @@
-/* AMI SALUD 360 Nube · CENTRO DE MANDO DE GERENCIA (v330 · 28 dic 2026; v334 rediseño visual ejecutivo; v335 cuadro de satisfacción del usuario) · solo rol GERENCIA
+/* AMI SALUD 360 Nube · CENTRO DE MANDO DE GERENCIA (v330 · 28 dic 2026; v334 rediseño visual ejecutivo; v335 cuadro de satisfacción del usuario; v344 cuadro de reportes obligatorios) · solo rol GERENCIA
    Una sola pantalla para manejar la clínica: 6 botones de semáforo (pacientes, caja, cartera, calidad, farmacia, ventas en línea y TTP),
    calendario de obligaciones (ger_obligaciones), pendientes de gerencia (ger_pendientes), tareas del personal, firmas de actas
    y el manual de gerencia (rutina diaria, semanal y mensual).
@@ -317,6 +317,13 @@
       enlazar(box);
     } catch (x) { box.innerHTML = '<h3>' + hd('⭐', 'Satisfacción del usuario') + '</h3><p class="muted">No se pudo leer la encuesta: ' + e(err(x)) + '</p>'; }
   }
+  /* v344 · reportes obligatorios: vencidos sin soporte y los que vencen en 15, 10 y 3 días (mod_repobl.js) */
+  async function repCargar() {
+    const box = $('cmRep'); if (!box) return;
+    if (!window.roHtmlMando) { box.innerHTML = '<h3>' + hd('📑', 'Reportes obligatorios') + '</h3><p class="muted">El módulo de reportes no cargó.</p>'; return; }
+    try { const r = await window.roHtmlMando(); box.innerHTML = '<h3>' + hd('📑', 'Reportes obligatorios', r.n ? (r.rojo ? r.rojo + ' en rojo · ' : '') + r.n + ' con aviso' : 'al día') + '<button class="btn peq" id="cmRepAb">Abrir reportes</button></h3>' + r.html; $('cmRepAb').onclick = () => window.roAbrir(); if (window.roEnlazar) window.roEnlazar(box); }
+    catch (x) { box.innerHTML = '<h3>' + hd('📑', 'Reportes obligatorios') + '</h3><p class="muted">No se pudieron leer: ' + e(err(x)) + '</p>'; }
+  }
   window.cmInvalidar = () => { S.t = 0; }; /* v336 · la cartera por proveedor avisa cuando registra o anula un abono */
   window.cmAbrir = async function (forzar) {
     if (!esGer()) return T('El Centro de mando es solo para gerencia.');
@@ -338,6 +345,7 @@
       return '<button class="cm-b s-' + b.s + '" data-cmb="' + b.k + '" style="--s:' + COL[b.s] + '"><span class="cm-bh"><span class="cm-ic" aria-hidden="true">' + ic + '</span><span class="cm-bn">' + nm + '</span><span class="sem"><i></i>' + SEMT[b.s] + '</span></span><b class="big">' + big(b.v) + '</b><span class="det" style="display:block">' + b.det + '</span><span class="cm-ver">' + (b.ver || 'Ver detalle') + '</span></button>'; }).join('') + '</div>' +
       '<div class="cm-c" id="cmDet" style="display:none"></div>' +
       '<div class="cm-sec">' +
+      '<div class="cm-c cm-full" id="cmRep"><p class="muted">Cargando reportes obligatorios…</p></div>' + /* v344 · agente de reportes (mod_repobl.js) */
       '<div class="cm-c" id="cmObl"><p class="muted">Cargando obligaciones…</p></div>' +
       '<div class="cm-c" id="cmPen"><p class="muted">Cargando pendientes…</p></div>' +
       '<div class="cm-c" id="cmFir">' + firHead() + firmasPersonas((d.calidad || {}).firmas_personas) + '<h4 style="margin:16px 0 4px">Por acta</h4>' + actasHtml((d.calidad || {}).actas) + '</div>' +
@@ -355,7 +363,7 @@
       det.innerHTML = detalle(k, d); det.style.display = ''; enlazar(det); if (det.scrollIntoView) det.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     });
     S.abierto = null;
-    satCargar();
+    satCargar(); repCargar();
     try { await recargarListas(); } catch (x) { if ($('cmObl')) $('cmObl').innerHTML = '<div class="aviso mal">No se pudieron leer las obligaciones y pendientes: ' + e(err(x)) + '</div>'; }
   };
 
