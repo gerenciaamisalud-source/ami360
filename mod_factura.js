@@ -34,10 +34,11 @@
   /* ═════════ NUEVA ═════════ */
   function nueva(docIni) {
     S = { doc: '', nom: '', p: null, ttp: null, usu: 'PARTICULAR', tope: '', L: [], pago: 'EFECTIVO', clave: crypto.randomUUID() };
-    $('fcC').innerHTML = '<div class="fcG"><div><div class="card"><h3 class="fcH"><i>1</i> Paciente</h3><label for="fcDoc">Cédula</label><input id="fcDoc" inputmode="numeric" autocomplete="off" placeholder="Solo números" style="font-size:19px"><div id="fcPac" style="margin-top:8px"></div></div>' +
+    $('fcC').innerHTML = '<div class="fcG"><div><div class="card"><h3 class="fcH"><i>1</i> Paciente</h3><label for="fcDoc">Cédula</label><input id="fcDoc" inputmode="numeric" autocomplete="off" placeholder="Solo números" style="font-size:19px"><label for="fcNomB" style="margin-top:8px;display:block">¿No sabe la cédula? Busque por nombre</label><input id="fcNomB" autocomplete="off" placeholder="Nombre y apellido"><div id="fcPac" style="margin-top:8px"></div></div>' +
       '<div class="card" id="fcN" hidden><h3 class="fcH"><i>2</i> Nota a facturar</h3><div id="fcHoy"></div><label>Tarifa</label><div class="chips" id="fcUsu"></div><label for="fcBus" style="margin-top:10px">Agregar servicio, examen o medicamento</label><input id="fcBus" autocomplete="off" placeholder="Ej.: consulta, hemograma, losartán…"><div id="fcRes"></div><div id="fcLb"></div><div id="fcLin" style="margin-top:10px"></div></div></div>' +
       '<div class="card fcPg" id="fcPg" hidden></div></div>';
     let tk; $('fcDoc').oninput = () => { clearTimeout(tk); tk = setTimeout(() => paciente($('fcDoc').value.replace(/\D/g, '')), 450); }; $('fcDoc').onkeydown = e => { if (e.key === 'Enter') { clearTimeout(tk); paciente($('fcDoc').value.replace(/\D/g, '')); } };
+    if (window.pacPorNombre) window.pacPorNombre($('fcNomB'), (d, nom) => { $('fcDoc').value = d; $('fcNomB').value = nom; clearTimeout(tk); paciente(d); });
     if (docIni) { $('fcDoc').value = docIni; paciente(docIni); } else $('fcDoc').focus();
   }
   let tp = 0;

@@ -12,13 +12,33 @@
   window.cobFunc = async doc => { const d = String(doc || '').replace(/\D/g, ''); if (d.length < 5) return null; const { data, error } = await sb.rpc('func_de', { p_doc: d }).then(x => x, e => ({ error: e })); return error ? null : data; };
   window.cobFuncAviso = (fn, med) => '<div class="aviso ok">👩‍⚕️ <b>Es funcionario(a) de la clínica</b>: ' + (med && fn.reservado ? 'sus medicamentos tienen precio reservado: <b>que los facturen Danelly o Jessica</b>' : med && Number(fn.desc_conv) ? 'en medicamentos se le aplica su precio acordado' : med && !fn.ttp_med ? 'en medicamentos paga precio particular' : 'se cobra precio TTP') + '. Puede pagar ahora o escoger <b>«Descontar de nómina»</b> en el pago.</div>';
 
+
+  /* ── v28dic · Buscar al paciente por NOMBRE cuando no se sabe la cédula (pedido de recepción). Busca en pacientes y en TTP ── */
+  window.pacPorNombre = function (inp, alElegir) {
+    if (!inp || inp.dataset.pnb) return; inp.dataset.pnb = '1';
+    const box = document.createElement('div'); box.className = 'pnb'; box.style.cssText = 'position:relative;z-index:30'; inp.insertAdjacentElement('afterend', box);
+    let n = 0, tk = null;
+    const cerrar = () => { box.innerHTML = ''; };
+    const buscar = async () => {
+      const q = inp.value.trim(), t = ++n; if (inp.readOnly || q.length < 3 || /^\d+$/.test(q)) return cerrar();
+      const pat = '%' + q.replace(/[%,()*_]/g, ' ').trim().split(/\s+/).join('%') + '%';
+      const [a, b] = await Promise.all([sb.from('pacientes').select('documento,nombre').ilike('nombre', pat).limit(10).then(r => r.data || [], () => []), sb.from('ttp').select('documento,nombre').ilike('nombre', pat).limit(10).then(r => r.data || [], () => [])]);
+      if (t !== n || inp.readOnly) return; const vis = new Set(), L = [];
+      a.concat(b).forEach(x => { const d = String(x.documento || '').replace(/\D/g, ''); if (d.length >= 5 && !vis.has(d)) { vis.add(d); L.push({ d, nom: x.nombre || '' }); } });
+      box.innerHTML = '<div style="position:absolute;left:0;right:0;top:2px;background:#fff;border:1px solid #c9d8d4;border-radius:10px;box-shadow:0 8px 24px #0002;max-height:260px;overflow:auto">' + (L.length ? L.slice(0, 12).map((x, i) => '<button type="button" data-pn="' + i + '" style="display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #eef3f1;background:#fff;padding:9px 12px;cursor:pointer;font-size:14.5px"><b>' + esc(x.nom) + '</b> <span class="muted">· C.C. ' + esc(x.d) + '</span></button>').join('') : '<p class="muted" style="margin:0;padding:9px 12px">No encontré pacientes con ese nombre. Escriba la cédula.</p>') + '</div>';
+      box.querySelectorAll('[data-pn]').forEach(bt => bt.onclick = () => { const x = L[+bt.dataset.pn]; cerrar(); alElegir(x.d, x.nom); });
+    };
+    inp.addEventListener('input', e => { if (!e.isTrusted) return; clearTimeout(tk); tk = setTimeout(buscar, 400); });
+    inp.addEventListener('blur', () => setTimeout(cerrar, 250));
+  };
   /* ── Paso 1: el paciente. Mientras la ficha no esté completa, lo demás no aparece ── */
   window.cobPaciente = function (px, F, ponUsu, listo) {
     const el = s => $(px + s); let n = 0, tk = null, auto = '';
     const ver = ok => { F.listo = ok; el('Resto').hidden = !ok; el('Guardar').hidden = !ok; if (ok && F.verPago) F.verPago(); };
-    ver(false); el('Nom').readOnly = true; F.recarga = () => ponUsu(F.usu);
+    ver(false); el('Nom').readOnly = false; if (!el('Nom').placeholder || /Nombre del paciente/i.test(el('Nom').placeholder)) el('Nom').placeholder = 'O escriba el nombre para buscarlo'; F.recarga = () => ponUsu(F.usu);
+    window.pacPorNombre(el('Nom'), (d, nom) => { el('Doc').value = d; el('Nom').value = nom; clearTimeout(tk); revisar(); });
     async function revisar(ya) {
-      const doc = el('Doc').value.replace(/\D/g, ''), nomCita = el('Nom').value, t = ++n; ver(false); F.ttp = null; F.pac = null; F.US = null; F.func = null; F.ponPagos && F.ponPagos(); if (doc.length < 5) { el('Info').innerHTML = ''; el('Nom').value = ''; return; }
+      const doc = el('Doc').value.replace(/\D/g, ''), nomCita = el('Nom').value, t = ++n; ver(false); F.ttp = null; F.pac = null; F.US = null; F.func = null; F.ponPagos && F.ponPagos(); if (doc.length < 5) { el('Info').innerHTML = ''; el('Nom').readOnly = false; if (doc.length) el('Nom').value = ''; return; } el('Nom').readOnly = true;
       el('Info').innerHTML = '<p class="muted" style="margin:8px 0 0">Buscando al paciente…</p>';
       let r; try { r = await window.facPac(doc); } catch (e) { if (t !== n || !el('Info')) return; /* sin internet no se frena la atención */
         el('Nom').readOnly = false; el('Info').innerHTML = '<div class="aviso nar">📴 No pude consultar la ficha. Escriba el nombre y registre; la factura se hace cuando vuelva el internet.</div>'; ver(true); return; }
@@ -36,7 +56,7 @@
       el('Info').innerHTML = r.u ? window.usuAviso(r.u) : r.bloq ? '<div class="aviso mal">🔒 ' + esc(r.bloq) + '</div>' : r.alerta ? '<div class="aviso nar">⚠ ' + esc(r.alerta) + '</div>' : '<div class="aviso ok">✔ Ficha completa · ' + (r.tt ? '<b>TTP activo y al día</b>' : 'no es TTP') + '</div>';
       ponUsu(r.usu); ver(true); if (listo) listo();
     }
-    el('Doc').oninput = e => { clearTimeout(tk); n++; if (e.isTrusted) el('Nom').value = ''; ver(false); tk = setTimeout(revisar, 700); };
+    el('Doc').oninput = e => { clearTimeout(tk); n++; if (e.isTrusted) { el('Nom').value = ''; el('Nom').readOnly = false; } ver(false); tk = setTimeout(revisar, 700); };
     el('Doc').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(tk); revisar(); } };
   };
 

@@ -1310,7 +1310,7 @@ function tpPintarFicha(){
   if ($('tpBBen')) $('tpBBen').onclick = tpBenAgregar;
   if ($('tpBTarifa')) $('tpBTarifa').onclick = tpTarifa;
   if ($('tpBEstado')) $('tpBEstado').onclick = tpEstado;
-  if ($('tpBLinea')) $('tpBLinea').onclick = async () => { for (const l of linP) { try { const rr = await tpRpc('ttp_aplicar_pago_linea', { p_id: l.id }); toast('✓ Pago en línea aplicado: ' + rr.recibo); tpPagoWa311(rr); } catch (e) { toast('No se aplicó: ' + e.message, 6000); } } tpAbrir(c.documento); };
+  if ($('tpBLinea')) $('tpBLinea').onclick = async () => { for (const l of linP) { try { const rr = await tpRpc('ttp_aplicar_pago_linea', { p_id: l.id }); if (rr.ya_aplicado) { toast('✓ Ese pago en línea ya estaba registrado (recibo ' + rr.recibo + '). Quedó marcado como aplicado, sin cobrar otro mes.', 7000); continue; } toast('✓ Pago en línea aplicado: ' + rr.recibo); tpPagoWa311(rr); } catch (e) { toast('No se aplicó: ' + e.message, 6000); } } tpAbrir(c.documento); };
   if ($('tpBSolF')) $('tpBSolF').onclick = tpSolicitudes;
   $('tpVista').querySelectorAll('[data-tprec]').forEach(b => b.onclick = async () => { try { tpRecibo(await tpRpc('ttp_recibo', { p_id: +b.dataset.tprec })); } catch (e) { toast(e.message); } });
   $('tpVista').querySelectorAll('[data-tpanul]').forEach(b => b.onclick = async () => { const m = prompt('¿Por qué se anula este pago? (queda en la auditoría)'); if (m === null) return; try { await tpRpc('ttp_anular_pago', { p_id: +b.dataset.tpanul, p_motivo: m }); toast('Pago anulado y meses devueltos.'); tpAbrir(c.documento); } catch (e) { toast(e.message, 6000); } });
@@ -1471,6 +1471,7 @@ function tpPagar(){
     try {
       const rec = await tpRpc('ttp_registrar_pago', { p_doc: c.documento, p_valor: P.valor, p_medio: P.medio, p_meses: P.manual ? [...P.sel] : null, p_nota: $('tpNota').value || null, p_efectivo: ef, p_pago_linea: null });
       sb.from('bitacora').insert({ usuario: YO.nombre, accion: 'PAGO TTP ' + rec.recibo, tabla: 'ttp_pagos', registro: String(rec.id) });
+      if (P.medio === 'EN_LINEA') { try { const { data: pl } = await sb.from('ttp_pagos_linea').select('id').eq('documento', c.documento).eq('estado', 'approved').eq('aplicado', false).eq('valor', P.valor).limit(1); if (pl && pl[0]) await tpRpc('ttp_aplicar_pago_linea', { p_id: pl[0].id }); } catch (x) { } }
       if (cmpF) { try { await tpCmpSubir(rec.id, c.documento, cmpF); toast('📎 Comprobante guardado con el pago'); } catch (x) { toast(x.message + ' · El pago sí quedó registrado: suba el comprobante desde la ficha.', 8000); } }
       tpRecibo(rec); tpAbrir(c.documento); tpContadores();
       if (TP_WA.recibo_ttp && tpCel(rec.celular)) { msg('tpRMsg', '📲 Enviando el recibo en PDF por WhatsApp (línea 311)…'); tpPagoWa311(rec, true).then(ok => { if ($('tpRMsg')) msg('tpRMsg', ok ? '✓ Recibo enviado automáticamente por WhatsApp desde la línea 311.' : 'No salió por la 311: use el botón verde.', ok ? 'ok' : 'mal'); }); }
@@ -2343,7 +2344,7 @@ async function cargarPagosLinea(){
   $('plLista').innerHTML = L.length ? '<table><tr><th>Fecha</th><th>Titular</th><th>Meses</th><th>Medio</th><th class="der">Valor</th><th>Estado</th><th>Aplicado a los meses</th></tr>' + L.map(x => { const e = PL_EST[x.estado] || [x.estado, 'ANULADA'];
     return '<tr><td style="white-space:nowrap">' + new Date(x.pagado_en || x.creado).toLocaleString('es-CO', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) + '</td><td>' + esc(x.nombre || '') + ' <span class="muted">' + esc(x.documento) + '</span></td><td>' + esc((x.meses || []).join(', ') || (x.tipo === 'SUSCRIPCION' ? 'Débito automático' : '')) + '</td><td>' + esc(x.metodo || '') + '</td><td class="der">' + pesos(x.valor) + '</td><td><span class="est ' + e[1] + '">' + e[0] + '</span></td><td>' +
       (x.estado !== 'approved' ? '' : x.aplicado ? '<span class="est COPIADA">Aplicado</span>' + (x.recibo ? ' <span class="muted">' + esc(x.recibo) + '</span>' : '') : (x.aplicado_error ? '<span class="est ERROR" title="' + esc(x.aplicado_error) + '">Revisar</span> ' : '') + (tpCobra() ? '<button class="btn peq" data-plap="' + x.id + '">Aplicar a los meses</button>' : '<span class="est PENDIENTE">Por aplicar</span>')) + '</td></tr>'; }).join('') + '</table>' : '<p class="muted">Aún no hay pagos en línea.</p>';
-  $('plLista').querySelectorAll('[data-plap]').forEach(b => b.onclick = async () => { b.disabled = true; try { const r = await tpRpc('ttp_aplicar_pago_linea', { p_id: +b.dataset.plap }); toast('✓ Aplicado: recibo ' + r.recibo); tpRecibo(r); tpPagoWa311(r); cargarPagosLinea(); } catch (e) { b.disabled = false; toast('No se aplicó: ' + e.message, 7000); } });
+  $('plLista').querySelectorAll('[data-plap]').forEach(b => b.onclick = async () => { b.disabled = true; try { const r = await tpRpc('ttp_aplicar_pago_linea', { p_id: +b.dataset.plap }); if (r.ya_aplicado) { toast('✓ Ese pago ya estaba registrado a mano (recibo ' + r.recibo + (r.registrado_por ? ', ' + r.registrado_por : '') + '). Quedó marcado como aplicado, sin cobrar otro mes.', 8000); cargarPagosLinea(); return; } toast('✓ Aplicado: recibo ' + r.recibo); tpRecibo(r); tpPagoWa311(r); cargarPagosLinea(); } catch (e) { b.disabled = false; toast('No se aplicó: ' + e.message, 7000); } });
 }
 
 /* ===== Afiliaciones a la Tarjeta TTP (formulario en línea) ===== */
@@ -3103,15 +3104,15 @@ async function miManual(){
 <script src="mod_prep.js?v=219"></script>
 <script src="mod_facenvio.js?v=349"></script>
 <script src="mod_ttp_gestion.js?v=276"></script>
-<script src="mod_cuadros.js?v=349"></script>
+<script src="mod_cuadros.js?v=350"></script>
 <script src="mod_templab.js?v=89"></script><script src="mod_tempfarm.js?v=204"></script>
 <script src="mod_paciente.js?v=288"></script>
 <script src="mod_agendau.js?v=321"></script>
 <script src="mod_hc_general.js?v=264"></script>
 <script src="mod_fechas.js?v=157"></script><script src="mod_dsm.js?v=155"></script><script src="mod_hc_mas.js?v=259"></script>
 <script src="mod_rescons.js?v=206"></script>
-<script src="mod_factura.js?v=302"></script>
-<script src="mod_cobro.js?v=288"></script>
+<script src="mod_factura.js?v=303"></script>
+<script src="mod_cobro.js?v=289"></script>
 <script src="mod_fe.js?v=338"></script>
 <script src="mod_rips.js?v=351"></script>
 <!-- v319 (agente A): Obligatorios de la IPS -->
