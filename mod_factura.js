@@ -77,7 +77,7 @@
   }
   const tarifa = () => Object.assign(S, regla(S.ttp));
   function tarifas() {
-    const op = [['PARTICULAR', 'Particular'], ['PARTICULAR_10', 'Particular 10%'], ['TTP', 'TTP'], ['CONVENIO', 'Convenio']].filter(o => o[0] !== 'TTP' || (S.ttp && !S.bloq));
+    const op = [['PARTICULAR', 'Particular'], ['PARTICULAR_10', 'Particular 10%'], ['TTP', 'TTP'], ['CONVENIO', 'Convenio']].filter(o => !(window.SIN_P10 && o[0] === 'PARTICULAR_10')).filter(o => o[0] !== 'TTP' || (S.ttp && !S.bloq));
     const pon = async k => { S.usu = k; chips('fcUsu', op, k, pon); for (const l of S.L) if (!l.at && !l.manual) l.precio = l.m ? pMed(l.m) : await pServ(l.nombre); lineas(); }; chips('fcUsu', op, S.usu, pon);
   }
   const pMed = m => { const v = Number(S.usu === 'TTP' ? m.ttp : S.usu === 'CONVENIO' ? m.convenio : m.particular); return v > 0 ? v : null; };

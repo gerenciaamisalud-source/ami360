@@ -9,7 +9,7 @@
   const A = { esp: [], filtro: null, fecha: null, tok: 0 };
   const hm = m => ('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + (m % 60)).slice(-2);
   const mn = t => { const x = String(t || '').toLowerCase(), m = x.match(/(\d{1,2}):(\d{2})/); if (!m) return -1; let h = +m[1]; if (/p\.?\s*m/.test(x) && h < 12) h += 12; if (/a\.?\s*m/.test(x) && h === 12) h = 0; return h * 60 + (+m[2]); };
-  const TIPOS = [['PARTICULAR', 'Particular'], ['PARTICULAR_10', 'Particular 10%'], ['TTP', 'TTP'], ['CONVENIO', 'Convenio']];
+  const TIPOS = [['PARTICULAR', 'Particular'], ['PARTICULAR_10', 'Particular 10%'], ['TTP', 'TTP'], ['CONVENIO', 'Convenio']].filter(t => !(window.SIN_P10 && t[0] === 'PARTICULAR_10'));
   const ETQ2 = { TTP: 'TTP', PARTICULAR: 'Particular', PARTICULAR_10: 'Particular 10%', CONVENIO: 'Convenio' };
   const EST = { AGENDADA: ['⏳ Agendada', '#1c5d93'], CONFIRMADA: ['✅ Confirmó', '#0f8a63'], LLEGO: ['🚪 Llegó', '#6a3fb0'], ATENDIDA: ['💵 Atendida', '#0f6f5c'], 'NO ASISTIÓ': ['✖ No asistió', '#c0392b'], CANCELADA: ['🗑 Cancelada', '#7a7a7a'], PENDIENTE: ['📞 Por llamar', '#c46200'], 'FECHA PENDIENTE': ['📅 Fecha pendiente', '#c46200'] };
   const ICO = n => /CTEL DE VITAM/i.test(n) ? '💧' : /GENERAL/i.test(n) ? '🩺' : /PSICOL/i.test(n) ? '🧠' : /UROL/i.test(n) ? '🩺' : /RADIO|ECOGR/i.test(n) ? '🩻' : /OTORR/i.test(n) ? '👂' : /DERMA/i.test(n) ? '🧴' : /GINEC/i.test(n) ? '🌸' : /INTERNA/i.test(n) ? '🫀' : /LABORAL/i.test(n) ? '👷' : /LABORAT/i.test(n) ? '🧪' : /ORTOP/i.test(n) ? '🦴' : /PSIQUI/i.test(n) ? '💭' : /ESTÉT|ESTET/i.test(n) ? '✨' : '👩‍⚕️';
