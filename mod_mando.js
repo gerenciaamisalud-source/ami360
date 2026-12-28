@@ -1,4 +1,4 @@
-/* AMI SALUD 360 Nube · CENTRO DE MANDO DE GERENCIA (v330 · 28 dic 2026; v334 rediseño visual ejecutivo) · solo rol GERENCIA
+/* AMI SALUD 360 Nube · CENTRO DE MANDO DE GERENCIA (v330 · 28 dic 2026; v334 rediseño visual ejecutivo; v335 cuadro de satisfacción del usuario) · solo rol GERENCIA
    Una sola pantalla para manejar la clínica: 6 botones de semáforo (pacientes, caja, cartera, calidad, farmacia, ventas en línea y TTP),
    calendario de obligaciones (ger_obligaciones), pendientes de gerencia (ger_pendientes), tareas del personal, firmas de actas
    y el manual de gerencia (rutina diaria, semanal y mensual).
@@ -300,6 +300,23 @@
     const pn = r.querySelector('#cmPenN'); if (pn) pn.onclick = () => penEditar(null);
   }
 
+  /* v335 · satisfacción del usuario (Res. 256/2016): satisfacción global (p2 ≥ 4) y recomendaría (p3 ≥ 4) del mes, más la encuesta posatención de hoy */
+  async function satCargar() {
+    const box = $('cmSat'); if (!box) return;
+    try {
+      const [ind, env, conf] = await Promise.all([sb.rpc('encuesta_indicadores'), sb.from('encuesta_envios').select('estado,documento').eq('fecha', hoyISO()), sb.from('encuesta_conf').select('activo').eq('id', 1).maybeSingle()]);
+      if (ind.error) throw ind.error;
+      const E = (ind.data || []).slice().sort((x, y) => String(y.mes).localeCompare(String(x.mes))), m = E[0] || null, pct = v => v == null || v === '' ? '—' : String(Math.round(Number(v) * 10) / 10).replace('.', ',') + ' %';
+      const H = ((env && env.data) || []).filter(x => !/^PRUEBA/.test(String(x.documento || '')) && x.estado !== 'NO_ENVIAR'), resp = H.filter(x => x.estado === 'RESPONDIDA').length, env2 = H.filter(x => ['ENVIADO', 'RESPONDIDA'].includes(x.estado)).length;
+      const auto = !!(conf && conf.data && conf.data.activo), col = v => v == null ? 'g' : Number(v) >= 90 ? 'v' : Number(v) >= 80 ? 'a' : 'r';
+      const kp = (t, v, s) => '<div class="cm-c" style="margin:0;box-shadow:none;background:#f8faf9"><small class="muted">' + t + '</small><b style="display:block;font-size:26px;color:' + COL[col(v)] + '">' + pct(v) + '</b><small class="muted">' + s + '</small></div>';
+      box.innerHTML = '<h3>' + hd('⭐', 'Satisfacción del usuario') + '<button class="btn peq" data-cmir="scal">Ver en Calidad</button></h3>' +
+        (m ? '<div class="cm-g" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:10px">' + kp('Satisfacción global · ' + e(m.mes), m.satisfaccion_global_pct, (m.encuestas || 0) + ' encuestas · meta 90 %') + kp('Recomendaría la IPS · ' + e(m.mes), m.recomendaria_pct, 'Res. 256/2016') + '</div>' : '<p class="muted">Todavía no hay encuestas en el periodo.</p>') +
+        '<p style="margin:0">Encuesta posatención de hoy: <b>' + H.length + '</b> paciente(s) · ' + env2 + ' enviada(s) · ' + resp + ' respondida(s)</p>' +
+        '<p class="muted" style="margin:6px 0 0">' + (auto ? 'Envío automático por WhatsApp (311) encendido: sale sola 30 minutos después de firmar la historia.' : '⚠ Envío automático apagado: solo sale si recepción la manda con un toque. Gerencia la enciende cuando apruebe la prueba.') + '</p>';
+      enlazar(box);
+    } catch (x) { box.innerHTML = '<h3>' + hd('⭐', 'Satisfacción del usuario') + '</h3><p class="muted">No se pudo leer la encuesta: ' + e(err(x)) + '</p>'; }
+  }
   window.cmAbrir = async function (forzar) {
     if (!esGer()) return T('El Centro de mando es solo para gerencia.');
     css(); let D = $('cmDlg');
@@ -324,6 +341,7 @@
       '<div class="cm-c" id="cmPen"><p class="muted">Cargando pendientes…</p></div>' +
       '<div class="cm-c" id="cmFir">' + firHead() + firmasPersonas((d.calidad || {}).firmas_personas) + '<h4 style="margin:16px 0 4px">Por acta</h4>' + actasHtml((d.calidad || {}).actas) + '</div>' +
       '<div class="cm-c" id="cmTar">' + tareasHtml(d.tareas) + '</div>' +
+      '<div class="cm-c" id="cmSat"><p class="muted">Cargando satisfacción del usuario…</p></div>' +
       '<div class="cm-c cm-full" id="cmMan">' + MANUAL + '</div>' +
       '</div>' +
       '<p class="cm-pie">Datos calculados a las ' + e(new Date(d.calculado).toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' })) + ' · Verde: bien · Amarillo: revisar · Rojo: actuar hoy</p>';
@@ -336,6 +354,7 @@
       det.innerHTML = detalle(k, d); det.style.display = ''; enlazar(det); if (det.scrollIntoView) det.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     });
     S.abierto = null;
+    satCargar();
     try { await recargarListas(); } catch (x) { if ($('cmObl')) $('cmObl').innerHTML = '<div class="aviso mal">No se pudieron leer las obligaciones y pendientes: ' + e(err(x)) + '</div>'; }
   };
 

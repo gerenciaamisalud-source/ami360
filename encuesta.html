@@ -53,14 +53,17 @@ textarea,input{width:100%;padding:12px;border:1px solid #c9d8d4;border-radius:12
 const sb = supabase.createClient('https://mxhhkiwnybbdwnabmkbu.supabase.co', 'sb_publishable_g7SF6xNUpJfZgw70BcJ77A_WjcOnylc', { db: { schema: 'ami360' } });
 const P = [
   ['p1','¿Fue atendido a la hora de su cita?'],
-  ['p2','¿Cómo calificaría su experiencia global respecto a los servicios de salud que ha recibido?'],
-  ['p3','¿Recomendaría AMI SALUD IPS a sus familiares y amigos?'],
+  ['p2','¿Cómo calificaría su experiencia global respecto a los servicios de salud que ha recibido a través de AMI SALUD IPS?'],
+  ['p3','¿Recomendaría a sus familiares y amigos AMI SALUD IPS?'],
   ['p4','¿Cómo califica la calidad en la atención y la información recibida?'],
   ['p5','¿Cómo califica el trato del personal?'],
   ['p6','¿Cómo califica la atención del médico especialista?']
 ];
 const NA = { p1: 'si no tenía cita, déjela en blanco', p6: 'si no lo atendió un médico, déjela en blanco' };
 const CAR = [['😞','Muy malo'],['🙁','Malo'],['😐','Regular'],['🙂','Bueno'],['😃','Excelente']];
+/* v335 · Res. 256/2016: opciones oficiales para experiencia global (p2) y recomendación (p3). Los valores siguen en 1–5 (indicador = 4 o 5). */
+const OPC = { p2: [[5,'😃','Muy buena'],[4,'🙂','Buena'],[3,'😐','Regular'],[2,'🙁','Mala'],[1,'😞','Muy mala']].reverse(),
+  p3: [[1,'👎','Definitivamente no'],[2,'🤔','Probablemente no'],[4,'👍','Probablemente sí'],[5,'💯','Definitivamente sí']] };
 const h = new URLSearchParams(location.hash.slice(1) || location.search.slice(1));
 const tok = (new URLSearchParams(location.search).get('e') || '').replace(/[^a-z0-9]/g, '').slice(0, 14).replace(/^web$/, '');
 const ref = tok ? 'ENC-' + tok : h.get('r') || ('WEB-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7));
@@ -74,7 +77,10 @@ if (tok) sb.rpc('encuesta_abrir', { p_t: tok }).then(({ data, error }) => {
   if (data.nombre) document.getElementById('saludo').textContent = data.nombre + ', ¿cómo le fue con nosotros? Son 6 preguntas rápidas y su opinión nos ayuda a mejorar.';
 });
 if (h.get('p2')) resp.p2 = Number(h.get('p2'));
-document.getElementById('preguntas').innerHTML = P.map(([k, t], i) => '<div class="q"><b>' + (i + 1) + '. ' + t + '</b><small>1 = muy malo · 5 = excelente' + (NA[k] ? ' · ' + NA[k] : '') + '</small><div class="esc" data-k="' + k + '">' +
+document.getElementById('preguntas').innerHTML = P.map(([k, t], i) => OPC[k] ?
+  '<div class="q"><b>' + (i + 1) + '. ' + t + '</b><small>Escoja una opción</small><div class="esc" data-k="' + k + '" style="grid-template-columns:repeat(' + OPC[k].length + ',1fr)">' +
+  OPC[k].map(c => '<button type="button" data-v="' + c[0] + '"' + (resp[k] === c[0] ? ' class="on"' : '') + '><span>' + c[1] + '</span><i>' + c[2] + '</i></button>').join('') + '</div></div>' :
+  '<div class="q"><b>' + (i + 1) + '. ' + t + '</b><small>1 = muy malo · 5 = excelente' + (NA[k] ? ' · ' + NA[k] : '') + '</small><div class="esc" data-k="' + k + '">' +
   CAR.map((c, j) => '<button type="button" data-v="' + (j + 1) + '"' + (resp[k] === j + 1 ? ' class="on"' : '') + '><span>' + c[0] + '</span>' + (j + 1) + '<i>' + c[1] + '</i></button>').join('') + '</div></div>').join('');
 document.querySelectorAll('.esc').forEach(e => e.addEventListener('click', ev => {
   const b = ev.target.closest('button'); if (!b) return;
