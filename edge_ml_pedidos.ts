@@ -242,8 +242,8 @@ Deno.serve(async (req) => {
       const auth = req.headers.get('Authorization') || '', apikey = req.headers.get('apikey') || PUB;
       if (!auth.startsWith('Bearer ')) return R({ ok: false, error: 'Entre de nuevo al 360.' }, 401);
       if (acc === 'etiqueta') {
-        const yo = await rpcUser('ayuda_quien', {}, auth, apikey).catch(() => null);
-        if (!yo) return R({ ok: false, error: 'Entre de nuevo al 360.' }, 401);
+        const u = await fetch(BASE + '/auth/v1/user', { headers: { apikey: PUB || apikey, Authorization: auth } }).catch(() => null);
+        if (!u || !u.ok) return R({ ok: false, error: 'Entre de nuevo al 360.' }, 401);
       } else {
         geren = !!(await rpcUser('es_gerencia', {}, auth, apikey));
         if (!geren) return R({ ok: false, error: 'Solo gerencia.' }, 403);
