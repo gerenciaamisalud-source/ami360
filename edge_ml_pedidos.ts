@@ -1,0 +1,253 @@
+// AMI SALUD 360 · Pedidos y etiquetas de Mercado Libre por API (Droguería AMI SALUD · cuenta FARMACIAAMISALUD) · v348
+// Acciones (POST JSON):
+//   sincronizar {seco?}  (cron con x-cron-token, o gerencia)  trae las ventas pagadas de los últimos 3 días (todas las páginas),
+//                        carga en ami360.pagina_pedidos las que falten (on conflict do nothing), actualiza ml_desde de las que ya están,
+//                        descarga la etiqueta (PDF) de los envíos listos para imprimir y la guarda en Storage «ml-etiquetas».
+//                        seco=true: solo cuenta, no escribe nada ni descarga etiquetas.
+//   etiqueta {id}        (cualquier usuario del 360)  devuelve un enlace firmado (10 min) del PDF guardado de ese pedido.
+//   explorar {orden?}    (gerencia o cron)  muestra la estructura (sin datos de pago) de una venta y su envío, para revisar el formato.
+// Reutiliza la conexión OAuth de ml-preguntas (tabla ami360.ml_conexion). No despacha, no cancela, no escribe a compradores,
+// no cambia publicaciones ni precios. Claves: ML_CLIENT_SECRET (Secrets). Ninguna clave va en el código.
+
+// deno-lint-ignore-file no-explicit-any
+const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-cron-token', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
+const BASE = Deno.env.get('SUPABASE_URL')!;
+const SR = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
+const PUB = Deno.env.get('SUPABASE_ANON_KEY') || '';
+const ML_ID = Deno.env.get('ML_CLIENT_ID') || '6017806057197425';
+const ML_SECRET = Deno.env.get('ML_CLIENT_SECRET') || '';
+const ML = 'https://api.mercadolibre.com';
+const BUCKET = 'ml-etiquetas';
+const QUIEN = 'API pedidos ML';
+
+const R = (x: unknown, s = 200) => new Response(JSON.stringify(x), { status: s, headers: { ...CORS, 'Content-Type': 'application/json' } });
+const corta = (s: any, n: number) => String(s ?? '').slice(0, n);
+
+// ---------- Hora de Bogotá ----------
+const partes = (d: Date) => Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d).map((p) => [p.type, p.value]));
+const diaBog = (d: Date) => { const p = partes(d); return `${p.year}-${p.month}-${p.day}`; };
+const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const horaBog = (d: Date) => { const p = partes(d); const h = Number(p.hour); return `${Number(p.day)} ${MES[Number(p.month) - 1]} ${(h % 12) || 12}:${p.minute} ${h < 12 ? 'a. m.' : 'p. m.'}`; };
+const sello = (d: Date) => { const p = partes(d); return `${p.year}-${p.month}-${p.day}_${p.hour}${p.minute}`; };
+
+// ---------- Base de datos (service role) ----------
+async function db(path: string, init: RequestInit = {}, perfil = 'ami360') {
+  const h = await fetch(BASE + '/rest/v1/' + path, { ...init, headers: { 'Content-Type': 'application/json', apikey: SR, Authorization: 'Bearer ' + SR, 'Accept-Profile': perfil, 'Content-Profile': perfil, Prefer: 'return=representation', ...(init.headers || {}) } });
+  const t = await h.text(); let j: any = null; try { j = t ? JSON.parse(t) : null; } catch { /* */ }
+  if (!h.ok) throw new Error('BD ' + h.status + ': ' + corta(j?.message || t, 200));
+  return j;
+}
+const rpcSR = (f: string, b: unknown) => db('rpc/' + f, { method: 'POST', body: JSON.stringify(b) });
+async function rpcUser(f: string, b: unknown, auth: string, apikey: string) {
+  const h = await fetch(BASE + '/rest/v1/rpc/' + f, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Content-Profile': 'ami360', apikey, Authorization: auth }, body: JSON.stringify(b) });
+  const t = await h.text(); let j: any = null; try { j = t ? JSON.parse(t) : null; } catch { /* */ }
+  if (!h.ok) throw new Error(j?.message || 'El 360 no respondió (' + h.status + ')'); return j;
+}
+const conexion = async () => ((await db('ml_conexion?id=eq.1&select=*')) || [])[0] || null;
+
+// ---------- Mercado Libre (misma lógica de ml-preguntas) ----------
+async function token(): Promise<{ tok: string; seller: number }> {
+  const k = await conexion();
+  if (!k || !k.refresh_token) throw new Error('Mercado Libre todavía no está conectado. Gerencia debe tocar «🔗 Conectar Mercado Libre».');
+  if (k.access_token && k.expira && new Date(k.expira).getTime() - Date.now() > 5 * 60 * 1000) return { tok: k.access_token, seller: Number(k.seller_id) };
+  if (!ML_SECRET) throw new Error('Falta la clave ML_CLIENT_SECRET en Supabase › Edge Functions › Secrets.');
+  const h = await fetch(ML + '/oauth/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' }, body: new URLSearchParams({ grant_type: 'refresh_token', client_id: ML_ID, client_secret: ML_SECRET, refresh_token: k.refresh_token }) });
+  const j: any = await h.json().catch(() => ({}));
+  if (!h.ok || !j.access_token) throw new Error('Mercado Libre no renovó el permiso (' + h.status + ' ' + corta(j.message || j.error, 120) + '). Vuelva a conectar la cuenta.');
+  await db('ml_conexion?id=eq.1', { method: 'PATCH', body: JSON.stringify({ access_token: j.access_token, refresh_token: j.refresh_token || k.refresh_token, expira: new Date(Date.now() + (Number(j.expires_in) || 21600) * 1000).toISOString(), actualizado: new Date().toISOString() }) });
+  return { tok: j.access_token, seller: Number(k.seller_id) };
+}
+class MLError extends Error { status: number; constructor(m: string, s: number) { super(m); this.status = s; } }
+async function mlGet(path: string, tok: string, extra: Record<string, string> = {}) {
+  const h = await fetch(ML + path, { headers: { Authorization: 'Bearer ' + tok, Accept: 'application/json', ...extra } });
+  const j: any = await h.json().catch(() => ({}));
+  if (!h.ok) throw new MLError('Mercado Libre ' + h.status + ' en ' + path.split('?')[0] + ': ' + corta(j.message || j.error, 120), h.status);
+  return j;
+}
+
+// ---------- Lectura de ventas ----------
+async function buscarOrdenes(tok: string, seller: number, estado: string, desde: Date) {
+  const L: any[] = []; let off = 0, total = 0;
+  do {
+    const r = await mlGet(`/orders/search?seller=${seller}&order.status=${estado}&order.date_created.from=${encodeURIComponent(desde.toISOString().replace('Z', '-00:00'))}&sort=date_desc&limit=50&offset=${off}`, tok);
+    const res = r.results || []; L.push(...res); total = Number(r.paging?.total || 0); off += 50;
+    if (!res.length) break;
+  } while (off < total && off < 1000);
+  return L;
+}
+const envio = (tok: string, id: any) => mlGet('/shipments/' + id, tok, { 'x-format-new': 'true' });
+async function facturacion(tok: string, orden: any) {
+  try {
+    const j = await mlGet('/orders/' + orden + '/billing_info', tok);
+    const b = j.billing_info || j || {};
+    const ad: Record<string, string> = {}; for (const a of b.additional_info || []) ad[a.type] = a.value;
+    return { tipo_doc: b.doc_type || ad.DOC_TYPE || '', documento: b.doc_number || ad.DOC_NUMBER || '', nombre: [ad.FIRST_NAME, ad.LAST_NAME].filter(Boolean).join(' ') || ad.BUSINESS_NAME || '' };
+  } catch { return { tipo_doc: '', documento: '', nombre: '' }; }
+}
+// Fecha desde la que ML deja imprimir la etiqueta (null si ya se puede o no se sabe)
+function desdeEtiqueta(s: any, hoy: string): string | null {
+  if (!s) return null;
+  if (s.status === 'ready_to_ship' && ['ready_to_print', 'printed'].includes(s.substatus)) return null;
+  const f = s.lead_time?.buffering?.date || (s.substatus === 'buffered' ? s.lead_time?.estimated_handling_limit?.date : null);
+  if (!f) return null;
+  const d = diaBog(new Date(f));
+  return d > hoy ? d : null;
+}
+const listaImprimir = (s: any) => s && s.status === 'ready_to_ship' && s.substatus === 'ready_to_print';
+
+// ---------- Storage ----------
+async function subirPDF(nombre: string, bytes: Uint8Array<ArrayBuffer>) {
+  const h = await fetch(BASE + '/storage/v1/object/' + BUCKET + '/' + nombre, { method: 'POST', headers: { apikey: SR, Authorization: 'Bearer ' + SR, 'Content-Type': 'application/pdf', 'x-upsert': 'true' }, body: bytes });
+  if (!h.ok) throw new Error('Storage ' + h.status + ': ' + corta(await h.text(), 150));
+}
+async function firmar(nombre: string) {
+  const h = await fetch(BASE + '/storage/v1/object/sign/' + BUCKET + '/' + nombre, { method: 'POST', headers: { apikey: SR, Authorization: 'Bearer ' + SR, 'Content-Type': 'application/json' }, body: JSON.stringify({ expiresIn: 600 }) });
+  const j: any = await h.json().catch(() => ({}));
+  if (!h.ok || !j.signedURL) throw new Error('No se pudo abrir la etiqueta (' + h.status + ')');
+  return BASE + '/storage/v1' + j.signedURL;
+}
+async function bajarEtiqueta(tok: string, ship: any) {
+  const h = await fetch(ML + '/shipment_labels?shipment_ids=' + ship + '&response_type=pdf', { headers: { Authorization: 'Bearer ' + tok, Accept: 'application/pdf' } });
+  if (!h.ok) { const t = await h.text(); throw new MLError('etiqueta ' + h.status + ' ' + corta(t, 120), h.status); }
+  const b: Uint8Array<ArrayBuffer> = new Uint8Array(await h.arrayBuffer());
+  if (b.length < 500 || String.fromCharCode(...b.slice(0, 4)) !== '%PDF') throw new MLError('etiqueta: Mercado Libre no devolvió un PDF', 0);
+  return b;
+}
+const RUTA = /ml-etiquetas\/([0-9_-]+\d\.pdf)/;
+
+// ---------- Sincronizar ----------
+async function sincronizar(seco: boolean) {
+  const ahora = new Date(), hoy = diaBog(ahora), hora = horaBog(ahora);
+  const { tok, seller } = await token();
+  const desde = new Date(ahora.getTime() - 3 * 24 * 3600 * 1000);
+  const pagadas = await buscarOrdenes(tok, seller, 'paid', desde);
+  let canceladasML: any[] = []; try { canceladasML = await buscarOrdenes(tok, seller, 'cancelled', desde); } catch { /* solo es para avisar */ }
+
+  // Agrupa por N.º de venta (pack si es carrito; si no, la orden), que es el número que usa el 360
+  const G = new Map<string, any[]>();
+  for (const o of pagadas) { const k = String(o.pack_id || o.id); if (!G.has(k)) G.set(k, []); G.get(k)!.push(o); }
+  const ids = [...G.keys()];
+  const ya: any[] = ids.length ? await db('pagina_pedidos?select=id,numero,estado,nota,ml_desde,envio&id=in.(' + ids.join(',') + ')') : [];
+  const porId = new Map(ya.map((p) => [String(p.id), p]));
+  // También por número de orden suelta o guía (por si alguna se cargó con otro identificador)
+  const ordenes = pagadas.map((o) => String(o.id)).filter((x) => !porId.has(x));
+  const extra: any[] = ordenes.length ? await db('pagina_pedidos?select=id,numero,estado,nota,ml_desde,envio&canal=eq.ML&id=in.(' + ordenes.join(',') + ')') : [];
+  const porOrden = new Map(extra.map((p) => [String(p.id), p]));
+
+  let cargadas = 0, porDesp = 0, enProc = 0, etiq = 0, actualizadas = 0, sinEnvio = 0;
+  const errores: string[] = [], bajadas: string[] = [], nuevas: string[] = []; let etiqNoDeja = '';
+  for (const [num, os] of G) {
+    try {
+      const o0 = os[0];
+      let p = porId.get(num) || os.map((o) => porOrden.get(String(o.id))).find(Boolean) || null;
+      const shipId = o0.shipping?.id || null;
+      let s: any = null;
+      if (shipId) { try { s = await envio(tok, shipId); } catch (e) { errores.push(num + ' envío: ' + (e as Error).message); } } else sinEnvio++;
+      if (s?.logistic?.type === 'fulfillment' || s?.logistic_type === 'fulfillment') continue; // lo despacha ML desde su bodega
+      if (s && ['cancelled'].includes(s.status)) continue;
+      const mlDesde = desdeEtiqueta(s, hoy);
+      if (s && s.status === 'ready_to_ship') porDesp++; else if (s && ['pending', 'handling'].includes(s.status)) enProc++;
+
+      if (!p) {
+        if (seco) { cargadas++; nuevas.push(num); continue; }
+        const fac = await facturacion(tok, o0.id);
+        const ra = s?.destination?.shipping_address || s?.receiver_address || {};
+        const items = os.flatMap((o) => (o.order_items || []).map((x: any) => ({ sku: x.item?.seller_sku || x.item?.seller_custom_field || x.item?.id || '', cantidad: Number(x.quantity) || 1, total: Math.round(Number(x.unit_price || 0) * Number(x.quantity || 1)), nombre: x.item?.title || '' })));
+        const total = items.reduce((a, x) => a + x.total, 0);
+        const nombre = fac.nombre || s?.destination?.receiver_name || ra.receiver_name || [o0.buyer?.first_name, o0.buyer?.last_name].filter(Boolean).join(' ') || o0.buyer?.nickname || 'Comprador ML';
+        const dir = [ra.address_line || [ra.street_name, ra.street_number].filter(Boolean).join(' '), ra.comment].filter(Boolean).join(', ');
+        const est = !s ? 'sin envío de Mercado Envíos' : listaImprimir(s) || s.substatus === 'printed' ? 'etiqueta lista' : mlDesde ? 'etiqueta desde ' + mlDesde.split('-').reverse().join('/') : s.status + (s.substatus ? '/' + s.substatus : '');
+        const fila = { id: Number(num), numero: num, estado: 'processing', fecha: o0.date_created, total, pago: 'ml', pago_titulo: 'Mercado Pago', pagado: true,
+          cliente: { nombre: corta(nombre, 120), tipo_doc: fac.tipo_doc || '', documento: fac.documento || '', celular: '' },
+          envio: { total: 0, metodo: 'Mercado Envíos', direccion: corta(dir, 300), ciudad: ra.city?.name || '', depto: ra.state?.name || '', guia_ml: shipId ? String(shipId) : null },
+          items, nota: `Cargado por ${QUIEN} ${hora}. ${est[0].toUpperCase() + est.slice(1)}.`, canal: 'ML', ml_desde: mlDesde };
+        const r = await db('pagina_pedidos?on_conflict=id', { method: 'POST', headers: { Prefer: 'return=representation,resolution=ignore-duplicates' }, body: JSON.stringify(fila) });
+        if (Array.isArray(r) && r.length) { cargadas++; nuevas.push(num); p = r[0]; } else { p = ((await db('pagina_pedidos?select=id,numero,estado,nota,ml_desde,envio&id=eq.' + num)) || [])[0]; }
+      } else if (!seco && p.estado !== 'completed' && p.estado !== 'cancelled' && (p.ml_desde || null) !== mlDesde) {
+        await db('pagina_pedidos?id=eq.' + p.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ ml_desde: mlDesde }) });
+        p.ml_desde = mlDesde; actualizadas++;
+      }
+
+      // Etiqueta: solo la que ya deja imprimir, una vez por pedido, y nunca de pedidos cerrados o cancelados
+      if (!seco && p && shipId && listaImprimir(s) && !etiqNoDeja && !['completed', 'cancelled'].includes(p.estado) && !RUTA.test(p.nota || '') && etiq < 40) {
+        try {
+          const pdf = await bajarEtiqueta(tok, shipId);
+          const nombre = sello(new Date()) + '_' + shipId + '.pdf';
+          await subirPDF(nombre, pdf);
+          const nota = corta(((p.nota || '').trim() + ` · Etiqueta descargada ${horaBog(new Date())} (${BUCKET}/${nombre})`).replace(/^ · /, ''), 2000);
+          await db('pagina_pedidos?id=eq.' + p.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ nota }) });
+          etiq++; bajadas.push(num);
+        } catch (e) {
+          const st = (e as MLError).status;
+          if (st === 401 || st === 403) etiqNoDeja = 'La API no dejó bajar etiquetas (' + st + '): permiso insuficiente; el agente del navegador sigue descargándolas.';
+          else errores.push(num + ' ' + (e as Error).message);
+        }
+      }
+    } catch (e) { errores.push(num + ': ' + (e as Error).message); }
+  }
+
+  // Canceladas en ML: solo se avisan
+  const cG = [...new Set(canceladasML.map((o) => String(o.pack_id || o.id)))].filter((k) => !G.has(k));
+  let avisoC = '';
+  if (cG.length) {
+    const en: any[] = await db('pagina_pedidos?select=id,estado&id=in.(' + cG.join(',') + ')').catch(() => []);
+    const vivas = en.filter((p) => !['cancelled', 'refunded', 'failed'].includes(p.estado));
+    if (vivas.length) avisoC = ' ⚠️ Canceladas en ML que en el 360 siguen activas (no despachar, revisar): ' + vivas.map((p) => '#' + p.id + ' (' + p.estado + ')').join(', ') + '.';
+  }
+  const nota = corta(`${hora}: ${G.size} venta(s) pagada(s) en 3 días · ${cargadas} nueva(s) cargada(s)${nuevas.length ? ' (' + nuevas.map((x) => '#' + x).join(', ') + ')' : ''} · ${porDesp} lista(s) para despachar · ${enProc} en espera de etiqueta · ${actualizadas} con fecha de etiqueta actualizada · ${etiq} etiqueta(s) descargada(s)${bajadas.length ? ' (' + bajadas.map((x) => '#' + x).join(', ') + ')' : ''} en Storage «${BUCKET}» · ${cG.length} cancelada(s) en ML.${avisoC}${etiqNoDeja ? ' ' + etiqNoDeja : ''}${errores.length ? ' Errores: ' + errores.join(' | ') : ''}${seco ? ' (PRUEBA EN SECO: no se escribió nada)' : ''}`, 1900);
+  if (!seco) {
+    await db('ml_revisiones', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ tipo: 'COMPARADO', quien: QUIEN, nota, por_despachar: porDesp, en_proceso: enProc, canceladas: cG.length, cargadas }) });
+    await db('meta?on_conflict=clave', { method: 'POST', headers: { Prefer: 'return=minimal,resolution=merge-duplicates' }, body: JSON.stringify({ clave: 'ml_revisado', valor: new Date().toISOString(), actualizado: new Date().toISOString() }) });
+  }
+  return { ok: true, seco, ventas: G.size, cargadas, nuevas, por_despachar: porDesp, en_proceso: enProc, actualizadas, etiquetas: etiq, bajadas, canceladas: cG.length, sin_envio: sinEnvio, etiq_no_deja: etiqNoDeja || null, errores, nota };
+}
+
+// ---------- Explorar (estructura, sin datos personales completos) ----------
+async function explorar(orden?: string) {
+  const { tok, seller } = await token();
+  const L = await buscarOrdenes(tok, seller, 'paid', new Date(Date.now() - 3 * 24 * 3600 * 1000));
+  const o = orden ? (await mlGet('/orders/' + orden, tok)) : L[0];
+  if (!o) return { ok: true, nada: true, total: L.length };
+  let s: any = null; try { if (o.shipping?.id) s = await envio(tok, o.shipping.id); } catch (e) { s = { error: (e as Error).message }; }
+  return { ok: true, total: L.length, ids: L.slice(0, 30).map((x) => [x.id, x.pack_id, x.shipping?.id]), orden: { id: o.id, pack_id: o.pack_id, status: o.status, date_created: o.date_created, total_amount: o.total_amount, items: (o.order_items || []).map((x: any) => ({ sku: x.item?.seller_sku, title: corta(x.item?.title, 40), q: x.quantity, p: x.unit_price })) },
+    envio: s && { status: s.status, substatus: s.substatus, logistic: s.logistic, lead_time: s.lead_time, claves: Object.keys(s), destino: s.destination ? Object.keys(s.destination.shipping_address || {}) : null } };
+}
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
+  if (req.method !== 'POST') return R({ ok: true, info: 'Pedidos y etiquetas de Mercado Libre del 360' });
+  let acc = '';
+  try {
+    const b: any = await req.json().catch(() => ({}));
+    const cron = req.headers.get('x-cron-token') || '';
+    let geren = false;
+    acc = String(b.accion || '');
+    if (cron) {
+      if (!(await rpcSR('cron_token_ok', { p: cron }))) return R({ ok: false, error: 'No autorizado' }, 401);
+    } else {
+      const auth = req.headers.get('Authorization') || '', apikey = req.headers.get('apikey') || PUB;
+      if (!auth.startsWith('Bearer ')) return R({ ok: false, error: 'Entre de nuevo al 360.' }, 401);
+      if (acc === 'etiqueta') {
+        const yo = await rpcUser('ayuda_quien', {}, auth, apikey).catch(() => null);
+        if (!yo) return R({ ok: false, error: 'Entre de nuevo al 360.' }, 401);
+      } else {
+        geren = !!(await rpcUser('es_gerencia', {}, auth, apikey));
+        if (!geren) return R({ ok: false, error: 'Solo gerencia.' }, 403);
+      }
+    }
+    if (acc === 'sincronizar') return R(await sincronizar(!!b.seco));
+    if (acc === 'explorar') return R(await explorar(b.orden ? String(b.orden).replace(/\D/g, '') : undefined));
+    if (acc === 'etiqueta') {
+      if (cron) return R({ ok: false, error: 'Acción no permitida por cron' }, 403);
+      const p = ((await db('pagina_pedidos?select=id,nota,canal&id=eq.' + Number(b.id))) || [])[0];
+      const m = p && RUTA.exec(p.nota || '');
+      if (!m) return R({ ok: false, error: 'Esa venta todavía no tiene la etiqueta descargada. Ábrala en Mercado Libre.' });
+      return R({ ok: true, url: await firmar(m[1]), archivo: m[1] });
+    }
+    return R({ ok: false, error: 'Acción desconocida' }, 400);
+  } catch (e) {
+    const m = (e as Error).message || String(e);
+    try { if (acc === 'sincronizar') await db('ml_revisiones', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ tipo: 'COMPARADO', quien: QUIEN, nota: corta(horaBog(new Date()) + ': Error de la API de pedidos: ' + m, 1000), por_despachar: null, en_proceso: null, canceladas: null, cargadas: null }) }); } catch { /* */ }
+    return R({ ok: false, error: m });
+  }
+});
