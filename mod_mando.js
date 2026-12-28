@@ -1,4 +1,4 @@
-/* AMI SALUD 360 Nube · CENTRO DE MANDO DE GERENCIA (v330 · 28 dic 2026) · solo rol GERENCIA
+/* AMI SALUD 360 Nube · CENTRO DE MANDO DE GERENCIA (v330 · 28 dic 2026; v334 rediseño visual ejecutivo) · solo rol GERENCIA
    Una sola pantalla para manejar la clínica: 6 botones de semáforo (pacientes, caja, cartera, calidad, farmacia, ventas en línea y TTP),
    calendario de obligaciones (ger_obligaciones), pendientes de gerencia (ger_pendientes), tareas del personal, firmas de actas
    y el manual de gerencia (rutina diaria, semanal y mensual).
@@ -17,29 +17,93 @@
   const horaBog = () => new Date(Date.now() - 5 * 3600e3).getUTCHours();
   const ymd = d => d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0');
   const sumar = (f, frec) => { const d = new Date(String(f).slice(0, 10) + 'T12:00:00Z'); if (frec === 'diaria') d.setUTCDate(d.getUTCDate() + 1); else if (frec === 'mensual') d.setUTCMonth(d.getUTCMonth() + 1); else if (frec === 'trimestral') d.setUTCMonth(d.getUTCMonth() + 3); else if (frec === 'anual') d.setUTCFullYear(d.getUTCFullYear() + 1); return ymd(d); };
-  const COL = { v: '#13a37f', a: '#e3a21a', r: '#d64545', g: '#8a9a96' };
-  const SEMT = { v: '🟢 Bien', a: '🟡 Revisar', r: '🔴 Actuar hoy', g: '⚪ Sin datos' };
+  const COL = { v: '#12936f', a: '#d39a12', r: '#cf4a43', g: '#a3aca8' };
+  const SEMT = { v: 'Bien', a: 'Revisar', r: 'Actuar hoy', g: 'Sin datos' };
+  /* v334 · encabezado de sección: icono en recuadro + título (+ contador) y, a la derecha, los mismos botones de siempre */
+  const hd = (ic, tit, n) => '<span class="cm-h"><i class="cm-hi" aria-hidden="true">' + ic + '</i><span>' + tit + '</span>' + (n != null ? '<em class="cm-n">' + n + '</em>' : '') + '</span>';
+  const tw = h => '<div class="cm-tw">' + h + '</div>';
   const FRECS = ['mensual', 'trimestral', 'anual', 'única', 'diaria'];
   const S = { d: null, t: 0, abierto: null, obl: [], pen: [], fPen: 'ABIERTOS', fResp: '' };
   const err = x => String((x && x.message) || x || '').replace(/^.*?ERROR:\s*/, '');
 
   function css() {
     if ($('cmCss')) return; const s = document.createElement('style'); s.id = 'cmCss';
-    s.textContent = '#cmDlg{position:fixed;inset:0;background:#05221ccc;z-index:95;overflow:auto;padding:10px}#cmDlg .cm-w{max-width:1100px;margin:0 auto;background:#f6fbf9;border-radius:18px;padding:14px 14px 30px;min-height:calc(100vh - 20px)}' +
-      '.cm-top{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap;background:linear-gradient(135deg,#123c33,#0f6f5c 60%,#13a37f);color:#fff;border-radius:16px;padding:14px 16px;margin-bottom:12px}.cm-top h2{margin:0;font-size:22px}.cm-top small{display:block;opacity:.9}.cm-top button{border:1px solid #ffffff80;background:#ffffff1f;color:#fff;border-radius:12px;padding:8px 14px;font-weight:800;cursor:pointer}' +
-      '.cm-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-bottom:12px}' +
-      '.cm-b{background:#fff;border:0;border-top:7px solid var(--s);border-radius:16px;padding:12px 14px;box-shadow:0 1px 5px #0001;cursor:pointer;text-align:left;font:inherit;color:inherit;transition:transform .12s,box-shadow .12s}.cm-b:hover{transform:translateY(-2px);box-shadow:0 6px 16px #0002}.cm-b.on{outline:3px solid var(--s)}' +
-      '.cm-b h4{margin:0 0 4px;font-size:15px;color:#36504a;display:flex;justify-content:space-between;gap:6px}.cm-b .sem{font-size:12px;font-weight:800;color:var(--s);white-space:nowrap}.cm-b b.big{display:block;font-size:28px;line-height:1.15;color:var(--s)}.cm-b .det{font-size:13px;color:#46615a;margin-top:4px;line-height:1.45}' +
-      '.cm-c{background:#fff;border:1px solid #dde7e4;border-radius:16px;padding:12px 14px;margin-bottom:12px}.cm-c h3{margin:0 0 8px;color:#0f6f5c;font-size:17px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}' +
-      '.cm-f{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #eef2f1;padding:8px 0;align-items:center;font-size:14px}.cm-f:last-child{border-bottom:0}.cm-f small{color:#5b6f6a}' +
-      '.cm-dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--s);margin-right:8px;flex:0 0 12px}' +
-      '.cm-p{display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:800;background:#eef6f3;color:#0f6f5c;margin:2px 3px 2px 0}.cm-p.r{background:#fdecea;color:#b42318}.cm-p.a{background:#fef5e7;color:#9a6200}' +
-      '.cm-t{width:100%;border-collapse:collapse;font-size:13.5px}.cm-t th,.cm-t td{padding:6px;border-bottom:1px solid #eef2f1;text-align:left}.cm-t td.n{text-align:right}' +
-      '.cm-frm{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}.cm-frm label{font-size:12.5px;font-weight:700;color:#46615a;display:block}.cm-frm input,.cm-frm select,.cm-frm textarea{width:100%;box-sizing:border-box}' +
-      '.cm-man{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}.cm-man div{background:#f1f8f5;border-radius:12px;padding:10px 12px}.cm-man b{color:#0f6f5c}.cm-man ul{margin:6px 0 0;padding-left:18px;font-size:14px;line-height:1.5}' +
-      '#cmIni{width:100%;border:0;border-radius:20px;padding:16px 18px;margin:0 0 12px;cursor:pointer;color:#fff;text-align:left;font:inherit;background:linear-gradient(135deg,#123c33,#0f6f5c 55%,#13a37f);box-shadow:0 10px 26px #0f6f5c33;display:flex;gap:14px;align-items:center;flex-wrap:wrap}#cmIni .i{font-size:40px}#cmIni b{font-size:20px;display:block}#cmIni small{opacity:.92;font-size:13.5px}#cmIni .sm{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}#cmIni .sm span{background:#ffffff26;border-radius:20px;padding:4px 10px;font-weight:800;font-size:13px}' +
-      '#cmNav{display:flex;align-items:center;gap:8px;width:calc(100% - 16px);margin:6px 8px 8px;border:0;border-radius:12px;padding:10px 12px;background:linear-gradient(135deg,#0f6f5c,#13a37f);color:#fff;font-weight:800;cursor:pointer;font-size:14.5px;text-align:left}' +
-      '@media(max-width:640px){#cmDlg{padding:0}#cmDlg .cm-w{border-radius:0;min-height:100vh;padding:10px 8px 30px}.cm-g{grid-template-columns:1fr 1fr}.cm-b b.big{font-size:22px}.cm-b .det{font-size:12px}.cm-f{flex-wrap:wrap}}';
+    s.textContent =
+      /* v334 · rediseño visual ejecutivo: tokens propios del Centro de mando (no tocan el resto del 360) */
+      '#cmDlg{--ink:#16302a;--mut:#5d6a65;--line:#e5e7e3;--bg:#f2f4f2;--acc:#0f6f5c;--acc2:#13a37f;--tv:#0b6b52;--ta:#875800;--tr:#b42318;--bv:#e5f3ee;--ba:#fcf1d8;--br:#fbe8e6;' +
+      'position:fixed;inset:0;background:rgba(8,28,23,.72);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);z-index:95;overflow:auto;padding:14px;color:var(--ink)}' +
+      '#cmDlg .cm-w{max-width:1280px;margin:0 auto;background:var(--bg);border-radius:22px;padding:0 0 28px;min-height:calc(100vh - 28px);box-shadow:0 30px 80px rgba(0,0,0,.35);overflow:hidden;animation:cmIn .35s ease-out both}' +
+      '@keyframes cmIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}' +
+      '#cmDlg :focus-visible{outline:3px solid #7fd3ba;outline-offset:2px}' +
+      /* encabezado tipo panel ejecutivo */
+      '.cm-top{position:relative;color:#fff;padding:22px 28px 20px;background:radial-gradient(700px 260px at 92% -40%,rgba(255,255,255,.16),transparent 65%),linear-gradient(118deg,#0a3a31 0%,#0d5a4b 48%,#0f6f5c 100%)}' +
+      '.cm-top::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.25),transparent)}' +
+      '.cm-hd{display:flex;align-items:center;gap:18px;justify-content:space-between;flex-wrap:wrap}' +
+      '.cm-id{display:flex;align-items:center;gap:16px;min-width:0}' +
+      '.cm-logo{flex:0 0 auto;width:62px;height:62px;border-radius:16px;background:#fff;display:grid;place-items:center;box-shadow:0 6px 18px rgba(0,0,0,.18)}.cm-logo img{width:50px;height:auto;display:block}' +
+      '.cm-top .cm-org{display:block;font-size:12.5px;font-weight:600;letter-spacing:.4px;color:#bfe6da}' +
+      '.cm-top h2{margin:2px 0 3px;font-size:26px;line-height:1.15;font-weight:750;letter-spacing:-.4px}' +
+      '.cm-top .cm-sal{display:block;font-size:14px;color:#e2f3ee}' +
+      '.cm-acc{display:flex;gap:8px;flex-wrap:wrap;align-items:center}' +
+      '.cm-top .cm-bt{display:inline-flex;align-items:center;gap:7px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.1);color:#fff;border-radius:999px;padding:9px 16px;font:inherit;font-size:14px;font-weight:650;cursor:pointer;text-decoration:none;transition:background .15s,border-color .15s}' +
+      '.cm-top .cm-bt:hover{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.6)}' +
+      '.cm-top .cm-bt.pri{background:#fff;color:#0d5a4b;border-color:#fff}.cm-top .cm-bt.pri:hover{background:#e9f6f2}' +
+      /* pulso: reparto de los 6 semáforos */
+      '.cm-pulso{margin-top:18px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}' +
+      '.cm-barra{flex:1 1 260px;display:flex;gap:4px;height:8px;min-width:200px}.cm-barra i{display:block;border-radius:99px;transition:flex-grow .6s ease}' +
+      '.cm-ley{display:flex;gap:16px;flex-wrap:wrap;font-size:13.5px;color:#e2f3ee}.cm-ley span{display:inline-flex;align-items:center;gap:7px}.cm-ley b{color:#fff;font-size:15px}.cm-ley i{width:9px;height:9px;border-radius:50%;display:inline-block}' +
+      '#cmCuerpo{padding:22px 28px 0}' +
+      /* tarjetas KPI (los 6 semáforos) */
+      '.cm-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:18px}' +
+      '.cm-b{position:relative;display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px 20px 16px 22px;box-shadow:0 1px 2px rgba(22,48,42,.04),0 4px 14px rgba(22,48,42,.05);cursor:pointer;text-align:left;font:inherit;color:inherit;overflow:hidden;transition:transform .18s ease,box-shadow .18s ease,border-color .18s}' +
+      '.cm-b::before{content:"";position:absolute;left:0;top:16px;bottom:16px;width:4px;border-radius:0 4px 4px 0;background:var(--s)}' +
+      '.cm-b:hover{transform:translateY(-3px);box-shadow:0 2px 4px rgba(22,48,42,.05),0 14px 30px rgba(22,48,42,.1);border-color:#d3dbd7}' +
+      '.cm-b.on{border-color:var(--acc);box-shadow:0 0 0 3px rgba(15,111,92,.16),0 14px 30px rgba(22,48,42,.1)}' +
+      '.cm-bh{display:flex;align-items:center;gap:10px;margin-bottom:12px}' +
+      '.cm-ic{flex:0 0 36px;width:36px;height:36px;border-radius:11px;background:#eef3f1;display:grid;place-items:center;font-size:18px}' +
+      '.cm-bn{flex:1;font-size:14.5px;font-weight:650;color:var(--ink);line-height:1.25}' +
+      '.cm-b .sem,.cm-sm{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;white-space:nowrap;border-radius:999px;padding:4px 10px 4px 8px;background:#eef1ef;color:#55615c}' +
+      '.cm-b .sem i,.cm-sm i{width:8px;height:8px;border-radius:50%;background:var(--s)}' +
+      '.s-v .sem{background:var(--bv);color:var(--tv)}.s-a .sem{background:var(--ba);color:var(--ta)}.s-r .sem{background:var(--br);color:var(--tr)}' +
+      '.cm-b .big{display:flex;align-items:baseline;gap:8px;font-size:34px;line-height:1.05;font-weight:750;letter-spacing:-.8px;color:var(--ink);font-variant-numeric:tabular-nums}' +
+      '.cm-b .big small{font-size:15px;font-weight:600;letter-spacing:0;color:var(--mut)}' +
+      '.cm-b .det{font-size:13px;color:var(--mut);margin-top:12px;padding-top:12px;border-top:1px solid #eef0ee;line-height:1.6}.cm-b .det b{color:var(--ink)}' +
+      '.cm-b .cm-ver{margin-top:auto;padding-top:10px;font-size:12.5px;font-weight:700;color:var(--acc)}' +
+      /* secciones */
+      '.cm-sec{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}.cm-sec .cm-full{grid-column:1/-1}' +
+      '.cm-c{background:#fff;border:1px solid var(--line,#e5e7e3);border-radius:18px;padding:18px 20px;margin-bottom:18px;box-shadow:0 1px 2px rgba(22,48,42,.04),0 4px 14px rgba(22,48,42,.04)}.cm-sec .cm-c{margin-bottom:0}' +
+      '#cmDet{border-color:#cfe0da;animation:cmIn .25s ease-out both}' +
+      '.cm-c h3{margin:0 0 12px;color:var(--ink,#16302a);font-size:16.5px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:8px 10px;flex-wrap:wrap;letter-spacing:-.15px}' +
+      '.cm-h{flex:1 1 auto;display:inline-flex;align-items:center;gap:10px;min-width:0}' +
+      '.cm-hi{flex:0 0 34px;width:34px;height:34px;border-radius:10px;background:#e8f3ef;display:grid;place-items:center;font-size:17px;font-style:normal}' +
+      '.cm-n{font-style:normal;font-size:12px;font-weight:700;color:var(--tv,#0b6b52);background:#e5f3ee;border-radius:999px;padding:3px 9px;white-space:nowrap}' +
+      '.cm-c h4{font-size:13.5px;font-weight:700;color:var(--mut,#5d6a65)}' +
+      '.cm-f{display:flex;justify-content:space-between;gap:10px 14px;border-top:1px solid #eef0ee;padding:12px 4px;align-items:center;font-size:14px;line-height:1.45}.cm-f:first-of-type{border-top:0}' +
+      '.cm-f small{color:var(--mut,#5d6a65);font-size:12.5px}.cm-sec .cm-f{flex-wrap:wrap}.cm-sec .cm-f>span:first-child{flex:1 1 250px;min-width:0}.cm-sec .cm-f>span:last-child:not(:first-child){margin-left:auto}.cm-f b{font-weight:650}' +
+      '.cm-dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--s);margin-right:12px;flex:0 0 10px;box-shadow:0 0 0 4px #f1f3f1}' +
+      '.cm-p{display:inline-block;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;background:#e5f3ee;color:#0b6b52;margin:2px 4px 2px 0;white-space:nowrap}.cm-p.r{background:#fbe8e6;color:#b42318}.cm-p.a{background:#fcf1d8;color:#875800}' +
+      '.cm-tw{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -4px}' +
+      '.cm-t{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}.cm-t th{font-size:12.5px;font-weight:650;text-transform:none;color:var(--mut,#5d6a65);background:#f6f7f6;padding:9px 10px;border-bottom:1px solid #e9ece9}.cm-t th:first-child{border-radius:10px 0 0 10px}.cm-t th:last-child{border-radius:0 10px 10px 0}' +
+      '.cm-t td{padding:10px;border-bottom:1px solid #f0f2f0;text-align:left;vertical-align:middle}.cm-t tr:last-child td{border-bottom:0}.cm-t td.n,.cm-t th.n{text-align:right}' +
+      /* botones dentro del Centro de mando */
+      '#cmDlg .cm-c .btn.peq,#cmFrm .btn.peq{background:#fff;color:#0d5a4b;border:1px solid #cfe0da;border-radius:999px;padding:6px 13px;font-size:13px;font-weight:650;transition:background .15s,border-color .15s}' +
+      '#cmDlg .cm-c .btn.peq:hover{background:#eef6f3;border-color:#9fc9bb}' +
+      '#cmDlg .cm-c .btn.peq[data-cmoh],#cmDlg .cm-c .btn.peq[data-cmph],#cmDlg #cmOblN,#cmDlg #cmPenN{background:#0f6f5c;color:#fff;border-color:#0f6f5c}#cmDlg .cm-c .btn.peq[data-cmoh]:hover,#cmDlg .cm-c .btn.peq[data-cmph]:hover,#cmDlg #cmOblN:hover,#cmDlg #cmPenN:hover{background:#0b5a4a}' +
+      '#cmDlg .cm-c a.btn.peq.cm-wa{background:#1f8f4f;color:#fff;border-color:#1f8f4f;text-decoration:none;white-space:nowrap}#cmDlg .cm-c a.btn.peq.cm-wa:hover{background:#18763f}' +
+      '#cmDlg .chips{align-items:center;gap:6px}#cmDlg .chip{border-radius:999px;padding:6px 13px;font-size:13px;color:var(--ink)}#cmDlg .chip.on{background:#0f6f5c;color:#fff;border-color:#0f6f5c}' +
+      '#cmDlg .aviso{border-radius:12px}' +
+      '.cm-frm{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}.cm-frm label{font-size:12.5px;font-weight:700;color:#5d6a65;display:block}.cm-frm input,.cm-frm select,.cm-frm textarea{width:100%;box-sizing:border-box}' +
+      '.cm-man{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.cm-man div{background:#f6f8f7;border:1px solid #eaeeec;border-radius:14px;padding:14px 16px}.cm-man b{color:#0d5a4b;font-size:14.5px}.cm-man ul{margin:8px 0 0;padding-left:18px;font-size:14px;line-height:1.6;color:#33473f}' +
+      '.cm-pie{text-align:center;font-size:12.5px;color:var(--mut);margin:22px 0 0}' +
+      '#cmIni{width:100%;border:0;border-radius:20px;padding:16px 18px;margin:0 0 12px;cursor:pointer;color:#fff;text-align:left;font:inherit;background:linear-gradient(118deg,#0a3a31,#0d5a4b 48%,#0f6f5c);box-shadow:0 10px 26px #0f6f5c33;display:flex;gap:14px;align-items:center;flex-wrap:wrap}#cmIni .i{font-size:40px}#cmIni b{font-size:20px;display:block}#cmIni small{opacity:.92;font-size:13.5px}#cmIni .sm{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}#cmIni .sm span{background:#ffffff26;border-radius:20px;padding:4px 10px;font-weight:800;font-size:13px}' +
+      '#cmNav{display:flex;align-items:center;gap:8px;width:calc(100% - 16px);margin:6px 8px 8px;border:0;border-radius:12px;padding:10px 12px;background:linear-gradient(135deg,#0d5a4b,#0f6f5c);color:#fff;font-weight:800;cursor:pointer;font-size:14.5px;text-align:left}' +
+      '@media(max-width:1020px){.cm-g{grid-template-columns:repeat(2,minmax(0,1fr))}.cm-sec{grid-template-columns:1fr}.cm-man{grid-template-columns:1fr 1fr}}' +
+      '@media(max-width:640px){#cmDlg{padding:0}#cmDlg .cm-w{border-radius:0;min-height:100vh;box-shadow:none}' +
+      '.cm-top{padding:18px 16px 16px}.cm-logo{width:50px;height:50px;border-radius:13px}.cm-logo img{width:40px}.cm-top h2{font-size:21px}.cm-id{gap:12px}.cm-acc{width:100%}.cm-top .cm-bt{padding:8px 12px;font-size:13px}.cm-top .cm-bt.pri{flex:1 1 100%;justify-content:center}' +
+      '.cm-pulso{margin-top:14px;gap:10px}.cm-ley{gap:12px;font-size:12.5px}' +
+      '#cmCuerpo{padding:16px 12px 0}.cm-g{grid-template-columns:1fr;gap:12px;margin-bottom:14px}.cm-sec{gap:14px}.cm-c{padding:16px 14px;margin-bottom:14px}.cm-b{padding:16px 16px 14px 20px}.cm-b .big{font-size:30px}' +
+      '.cm-f{flex-wrap:wrap}.cm-f>span:last-child{justify-content:flex-start!important;padding-left:22px;margin-left:0!important}.cm-f>span:last-child>small{flex:1 1 100%;order:-1}.cm-man{grid-template-columns:1fr}}' +
+      '@media(prefers-reduced-motion:reduce){#cmDlg .cm-w,#cmDet{animation:none}.cm-b,.cm-barra i{transition:none}.cm-b:hover{transform:none}}';
     document.head.appendChild(s);
   }
   const escK = ev => { if (ev.key === 'Escape' && !$('cmFrm')) cerrar(); };
@@ -80,20 +144,20 @@
   function detalle(k, d) {
     const p = d.pacientes || {}, c = d.caja || {}, ca = d.cartera || {}, q = d.calidad || {}, f = d.farmacia || {}, t = d.ttp || {};
     const bt = (t2, ir2) => '<button class="btn peq" data-cmir="' + ir2 + '">' + t2 + '</button>';
-    if (k === 'pac') return '<h3>🧑‍⚕️ Citas por gestionar ' + bt('Ir a la agenda de citas', 'citas') + '</h3>' + ((p.lista || []).length ? '<table class="cm-t"><tr><th>Paciente</th><th>Servicio</th><th>Llegó por</th><th>Esperando</th></tr>' + p.lista.map(x => '<tr><td>' + e(x.paciente) + '</td><td>' + e(x.especialidad) + '</td><td>' + e(x.origen) + '</td><td><span class="cm-p ' + (x.horas > 2 ? 'r' : '') + '">' + e(x.horas > 48 ? Math.round(x.horas / 24) + ' días' : String(x.horas).replace('.', ',') + ' h') + '</span></td></tr>').join('') + '</table>' : '<p class="muted">No hay citas por gestionar. 👏</p>') +
+    if (k === 'pac') return '<h3>' + hd('🧑‍⚕️', 'Citas por gestionar') + bt('Ir a la agenda de citas', 'citas') + '</h3>' + ((p.lista || []).length ? tw('<table class="cm-t"><tr><th>Paciente</th><th>Servicio</th><th>Llegó por</th><th>Esperando</th></tr>' + p.lista.map(x => '<tr><td>' + e(x.paciente) + '</td><td>' + e(x.especialidad) + '</td><td>' + e(x.origen) + '</td><td><span class="cm-p ' + (x.horas > 2 ? 'r' : '') + '">' + e(x.horas > 48 ? Math.round(x.horas / 24) + ' días' : String(x.horas).replace('.', ',') + ' h') + '</span></td></tr>').join('') + '</table>') : '<p class="muted">No hay citas por gestionar. 👏</p>') +
       '<p class="muted" style="margin:8px 0 0">Atenciones: hoy ' + (p.hoy || 0) + ' · ayer ' + (p.ayer || 0) + '. La meta es 15 o más atenciones por día.</p>';
-    if (k === 'caja') return '<h3>💵 Caja · cuadre y bases ' + bt('Ir a la liquidación diaria', 'liquida') + '</h3>' +
+    if (k === 'caja') return '<h3>' + hd('💵', 'Caja: cuadre y bases') + bt('Ir a la liquidación diaria', 'liquida') + '</h3>' +
       ((c.dias || []).length ? '<div class="aviso mal"><b>Días sin cuadrar:</b> ' + c.dias.map(x => fd(x.fecha) + ' (' + x.personas.map(n => e(String(n).split(' ')[0])).join(', ') + ')').join(' · ') + '</div>' : '<div class="aviso ok">No hay días sin cuadrar.</div>') +
-      '<table class="cm-t"><tr><th>Persona</th><th>Última base</th><th class="n">Base</th><th class="n">+ Efectivo</th><th class="n">− Gastos</th><th class="n">= Debe tener</th></tr>' + (c.personas || []).map(x => '<tr><td>' + e(x.nombre) + '</td><td>' + fd(x.desde) + '</td><td class="n">' + pesos(x.base) + '</td><td class="n">' + pesos(x.efectivo) + '</td><td class="n">' + pesos(x.gastos) + '</td><td class="n"><b>' + pesos(Number(x.base || 0) + Number(x.efectivo || 0) - Number(x.gastos || 0)) + '</b></td></tr>').join('') + '</table>' +
+      tw('<table class="cm-t"><tr><th>Persona</th><th>Última base</th><th class="n">Base</th><th class="n">+ Efectivo</th><th class="n">− Gastos</th><th class="n">= Debe tener</th></tr>' + (c.personas || []).map(x => '<tr><td>' + e(x.nombre) + '</td><td>' + fd(x.desde) + '</td><td class="n">' + pesos(x.base) + '</td><td class="n">' + pesos(x.efectivo) + '</td><td class="n">' + pesos(x.gastos) + '</td><td class="n"><b>' + pesos(Number(x.base || 0) + Number(x.efectivo || 0) - Number(x.gastos || 0)) + '</b></td></tr>').join('') + '</table>') +
       '<p class="muted" style="margin:8px 0 0">Efectivo = facturas emitidas del 360 + pagos TTP en efectivo de cada persona desde su última base.</p>';
-    if (k === 'car') return ca.hay ? '<h3>💳 Pagos vencidos y de los próximos 7 días ' + bt('Ir a cartera', 'cartera') + '</h3><table class="cm-t"><tr><th>Proveedor</th><th>Factura</th><th>Vence</th><th class="n">Saldo</th></tr>' + (ca.lista || []).map(x => '<tr><td>' + e(x.acreedor) + '</td><td>' + e(x.factura) + '</td><td><span class="cm-p ' + (dias(x.vence) < 0 ? 'r' : 'a') + '">' + fd(x.vence) + '</span></td><td class="n">' + pesos(x.saldo) + '</td></tr>').join('') + '</table><p class="muted" style="margin:8px 0 0">Datos actualizados el ' + fd(ca.actualizado) + '. Cada abono que se haga debe quedar registrado de inmediato.</p>'
-      : '<h3>💳 Cartera</h3><p>No hay cuentas por pagar cargadas en el 360. ' + bt('Cargar la cartera', 'cartera') + '</p>';
-    if (k === 'cal') return '<h3>🏅 Calidad ' + bt('Ir a Sistema de calidad', 'scal') + ' ' + bt('Actas de comités', 'oblig') + '</h3>' + actasHtml(q.actas) +
+    if (k === 'car') return ca.hay ? '<h3>' + hd('💳', 'Pagos vencidos y de los próximos 7 días') + bt('Ir a cartera', 'cartera') + '</h3>' + tw('<table class="cm-t"><tr><th>Proveedor</th><th>Factura</th><th>Vence</th><th class="n">Saldo</th></tr>' + (ca.lista || []).map(x => '<tr><td>' + e(x.acreedor) + '</td><td>' + e(x.factura) + '</td><td><span class="cm-p ' + (dias(x.vence) < 0 ? 'r' : 'a') + '">' + fd(x.vence) + '</span></td><td class="n">' + pesos(x.saldo) + '</td></tr>').join('') + '</table>') + '<p class="muted" style="margin:8px 0 0">Datos actualizados el ' + fd(ca.actualizado) + '. Cada abono que se haga debe quedar registrado de inmediato.</p>'
+      : '<h3>' + hd('💳', 'Cartera') + '</h3><p>No hay cuentas por pagar cargadas en el 360. ' + bt('Cargar la cartera', 'cartera') + '</p>';
+    if (k === 'cal') return '<h3>' + hd('🏅', 'Calidad') + bt('Ir a Sistema de calidad', 'scal') + ' ' + bt('Actas de comités', 'oblig') + '</h3>' + actasHtml(q.actas) +
       '<h4 style="margin:12px 0 4px">Tareas de Calidad vencidas (' + (q.tareas_vencidas || 0) + ')</h4>' + ((q.tareas_lista || []).length ? q.tareas_lista.map(x => '<div class="cm-f"><span>' + e(x.titulo) + '<br><small>' + e(x.responsable || 'Sin responsable') + '</small></span><span class="cm-p r">' + fd(x.vence) + '</span></div>').join('') + ((q.tareas_vencidas || 0) > q.tareas_lista.length ? '<p class="muted">… y ' + (q.tareas_vencidas - q.tareas_lista.length) + ' más en Sistema de calidad.</p>' : '') : '<p class="muted">Ninguna vencida.</p>');
-    if (k === 'far') return '<h3>💊 Farmacia ' + bt('Ir a farmacia', 'farmacia') + '</h3><h4 style="margin:4px 0">Vencidos y por vencer (60 días)</h4>' + ((f.lista_venc || []).length ? '<table class="cm-t"><tr><th>Producto</th><th>Lote</th><th>Vence</th><th class="n">Existencia</th></tr>' + f.lista_venc.map(x => '<tr><td>' + e(x.nombre) + '</td><td>' + e(x.lote) + '</td><td><span class="cm-p ' + (dias(x.vence) < 0 ? 'r' : 'a') + '">' + fd(x.vence) + '</span></td><td class="n">' + e(x.existen) + '</td></tr>').join('') + '</table>' : '<p class="muted">Nada vencido ni por vencer.</p>') +
+    if (k === 'far') return '<h3>' + hd('💊', 'Farmacia') + bt('Ir a farmacia', 'farmacia') + '</h3><h4 style="margin:4px 0 8px">Vencidos y por vencer (60 días)</h4>' + ((f.lista_venc || []).length ? tw('<table class="cm-t"><tr><th>Producto</th><th>Lote</th><th>Vence</th><th class="n">Existencia</th></tr>' + f.lista_venc.map(x => '<tr><td>' + e(x.nombre) + '</td><td>' + e(x.lote) + '</td><td><span class="cm-p ' + (dias(x.vence) < 0 ? 'r' : 'a') + '">' + fd(x.vence) + '</span></td><td class="n">' + e(x.existen) + '</td></tr>').join('') + '</table>') : '<p class="muted">Nada vencido ni por vencer.</p>') +
       '<h4 style="margin:12px 0 4px">Agotados (' + (f.agotados || 0) + ')</h4><p style="margin:0">' + ((f.lista_agot || []).map(n => '<span class="cm-p a">' + e(n) + '</span>').join('') || '<span class="muted">Ninguno.</span>') + '</p>' +
       '<h4 style="margin:12px 0 4px">Pedidos de la página y Mercado Libre sin despachar (+24 h)</h4>' + ((f.pedidos_lista || []).length ? f.pedidos_lista.map(x => '<div class="cm-f"><span>Pedido ' + e(x.numero) + ' · ' + (x.canal === 'ML' ? 'Mercado Libre' : 'Página') + '</span><span>' + fd(x.fecha) + ' · ' + pesos(x.total) + '</span></div>').join('') : '<p class="muted">Ninguno.</p>');
-    if (k === 'ttp') return '<h3>🛒 Ventas en línea y TTP ' + bt('Ir a usuarios TTP', 'ttp') + ' ' + bt('Pagos TTP en línea', 'pagosl') + '</h3><div class="cm-g">' + [['Cotizantes activos', t.activos], ['En mora', t.mora], ['Bloqueados', t.bloqueados], ['Nuevos este mes', t.nuevos_mes], ['Retirados este mes', t.retirados_mes], ['Pedidos en línea sin despachar', f.pedidos24]].map(x => '<div class="cm-c" style="margin:0"><small class="muted">' + x[0] + '</small><b style="display:block;font-size:24px;color:#0f6f5c">' + (x[1] || 0) + '</b></div>').join('') + '</div>';
+    if (k === 'ttp') return '<h3>' + hd('🛒', 'Ventas en línea y TTP') + bt('Ir a usuarios TTP', 'ttp') + ' ' + bt('Pagos TTP en línea', 'pagosl') + '</h3><div class="cm-g">' + [['Cotizantes activos', t.activos], ['En mora', t.mora], ['Bloqueados', t.bloqueados], ['Nuevos este mes', t.nuevos_mes], ['Retirados este mes', t.retirados_mes], ['Pedidos en línea sin despachar', f.pedidos24]].map(x => '<div class="cm-c" style="margin:0;box-shadow:none;background:#f8faf9"><small class="muted">' + x[0] + '</small><b style="display:block;font-size:26px;color:#16302a;font-variant-numeric:tabular-nums;letter-spacing:-.5px">' + (x[1] || 0) + '</b></div>').join('') + '</div>';
     return '';
   }
   function actasHtml(L) {
@@ -109,12 +173,13 @@
     L = L || [];
     if (!L.length) return '<p class="muted">Nadie tiene firmas pendientes. 👏</p>';
     return L.map(p => '<div class="cm-f"><span><b>' + e(p.nombre) + '</b><br><small>' + p.n + (p.n === 1 ? ' acta por firmar' : ' actas por firmar') + (p.recordado ? ' · recordado el ' + e(new Date(p.recordado).toLocaleString('es-CO', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'America/Bogota' })) : '') + (waNum(p.celular) ? '' : ' · sin celular registrado') + '</small></span>' +
-      '<a class="btn peq" style="text-decoration:none;background:#25a35a" target="_blank" rel="noopener" data-cmwa="' + p.personal_id + '" href="https://wa.me/' + waNum(p.celular) + '?text=' + encodeURIComponent(waTxt(p.nombre, p.n)) + '">📲 Recordar por WhatsApp</a></div>').join('');
+      '<a class="btn peq cm-wa" target="_blank" rel="noopener" data-cmwa="' + p.personal_id + '" href="https://wa.me/' + waNum(p.celular) + '?text=' + encodeURIComponent(waTxt(p.nombre, p.n)) + '">📲 Recordar por WhatsApp</a></div>').join('');
   }
+  const firHead = () => '<h3>' + hd('✍️', 'Firmas pendientes de actas') + '<button class="btn peq" data-cmir="oblig">Ir a actas de comités</button></h3>';
   async function recordado(id) {
     const r = await sb.rpc('acta_recordar', { p_personal: id }); if (r.error) return T('No se pudo anotar el recordatorio: ' + err(r.error));
     const L = ((S.d || {}).calidad || {}).firmas_personas || [], p = L.find(x => x.personal_id === id); if (p) p.recordado = new Date().toISOString();
-    T('📲 Recordatorio anotado (' + r.data + ' acta' + (r.data === 1 ? '' : 's') + ')'); if ($('cmFir')) { const h = $('cmFir'); h.innerHTML = '<h3>✍️ Firmas pendientes de actas <button class="btn peq" data-cmir="oblig">Ir a actas de comités</button></h3>' + firmasPersonas(L) + '<h4 style="margin:12px 0 4px">Por acta</h4>' + actasHtml(((S.d || {}).calidad || {}).actas); enlazar(h); }
+    T('📲 Recordatorio anotado (' + r.data + ' acta' + (r.data === 1 ? '' : 's') + ')'); if ($('cmFir')) { const h = $('cmFir'); h.innerHTML = firHead() + firmasPersonas(L) + '<h4 style="margin:16px 0 4px">Por acta</h4>' + actasHtml(((S.d || {}).calidad || {}).actas); enlazar(h); }
   }
 
   /* ── calendario de obligaciones ── */
@@ -129,7 +194,7 @@
   }
   function oblHtml() {
     const L = S.obl.slice().sort((a, b) => (a.estado === 'HECHO') - (b.estado === 'HECHO') || String(a.proximo_vence || '9999').localeCompare(String(b.proximo_vence || '9999')));
-    return '<h3>📅 Calendario de obligaciones <button class="btn peq" id="cmOblN">＋ Agregar</button></h3>' + (L.length ? L.map(o => { const s = semObl(o);
+    return '<h3>' + hd('📅', 'Calendario de obligaciones', L.filter(o => o.estado !== 'HECHO').length + ' por hacer') + '<button class="btn peq" id="cmOblN">＋ Agregar</button></h3>' + (L.length ? L.map(o => { const s = semObl(o);
       return '<div class="cm-f" style="--s:' + COL[s[0]] + '"><span style="display:flex;align-items:flex-start"><i class="cm-dot" style="margin-top:4px"></i><span><b>' + e(o.nombre) + '</b><br><small>' + e([o.entidad, o.frecuencia, o.responsable].filter(Boolean).join(' · ')) + (o.ultima_vez ? ' · última vez ' + fd(o.ultima_vez) : '') + '</small>' + (o.nota ? '<br><small>📝 ' + e(o.nota) + '</small>' : '') + (o.enlace && /^https:\/\//.test(o.enlace) ? '<br><small><a href="' + e(o.enlace) + '" target="_blank" rel="noopener">Abrir enlace</a></small>' : '') + '</span></span>' +
         '<span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end"><span class="cm-p ' + (s[0] === 'r' ? 'r' : s[0] === 'a' ? 'a' : '') + '">' + e(s[1]) + '</span><small>' + (o.proximo_vence ? fl(o.proximo_vence) : '') + '</small>' + (o.estado !== 'HECHO' ? '<button class="btn peq" data-cmoh="' + o.id + '">✔ Hecho</button>' : '') + '<button class="btn sec peq" data-cmoe="' + o.id + '">✏️</button></span></div>'; }).join('') : '<p class="muted">No hay obligaciones registradas.</p>');
   }
@@ -179,9 +244,9 @@
     if (S.fResp) L = L.filter(x => (x.responsable || 'Sin responsable') === S.fResp);
     L.sort((a, b) => (a.estado === 'HECHO') - (b.estado === 'HECHO') || (a.prioridad || 9) - (b.prioridad || 9) || String(a.vence || '9999').localeCompare(String(b.vence || '9999')) || a.id - b.id);
     const abiertos = S.pen.filter(x => x.estado !== 'HECHO').length;
-    return '<h3>📌 Pendientes de gerencia (' + abiertos + ' abiertos) <button class="btn peq" id="cmPenN">＋ Agregar</button></h3>' +
-      '<div class="chips" style="margin-bottom:8px">' + [['ABIERTOS', 'Abiertos'], ['HECHOS', 'Hechos'], ['TODOS', 'Todos']].map(x => '<button class="chip"' + (S.fPen === x[0] ? ' style="background:#0f6f5c;color:#fff;border-color:#0f6f5c"' : '') + ' data-cmpf="' + x[0] + '">' + x[1] + '</button>').join('') +
-      '<select id="cmPenR" style="width:auto;padding:6px 10px;border-radius:20px"><option value="">Todos los responsables</option>' + resp.map(r => '<option' + (S.fResp === r ? ' selected' : '') + '>' + e(r) + '</option>').join('') + '</select></div>' +
+    return '<h3>' + hd('📌', 'Pendientes de gerencia', abiertos + (abiertos === 1 ? ' abierto' : ' abiertos')) + '<button class="btn peq" id="cmPenN">＋ Agregar</button></h3>' +
+      '<div class="chips" style="margin-bottom:10px">' + [['ABIERTOS', 'Abiertos'], ['HECHOS', 'Hechos'], ['TODOS', 'Todos']].map(x => '<button class="chip' + (S.fPen === x[0] ? ' on' : '') + '" data-cmpf="' + x[0] + '">' + x[1] + '</button>').join('') +
+      '<select id="cmPenR" style="width:auto;padding:6px 12px;border-radius:999px;font-size:13px"><option value="">Todos los responsables</option>' + resp.map(r => '<option' + (S.fResp === r ? ' selected' : '') + '>' + e(r) + '</option>').join('') + '</select></div>' +
       (L.length ? L.map(x => { const n = dias(x.vence), cl = x.estado === 'HECHO' ? 'v' : (n != null && n < 0) || x.prioridad === 1 ? 'r' : x.estado === 'EN CURSO' || (n != null && n <= 3) ? 'a' : 'v';
         return '<div class="cm-f" style="--s:' + COL[cl] + '"><span style="display:flex;align-items:flex-start"><i class="cm-dot" style="margin-top:4px"></i><span><b' + (x.estado === 'HECHO' ? ' style="text-decoration:line-through;color:#6b7f7a"' : '') + '>' + e(x.titulo) + '</b><br><small>' + e(x.responsable || 'Sin responsable') + ' · prioridad ' + (x.prioridad || '—') + (x.vence ? ' · vence ' + fd(x.vence) : '') + (x.hecho_en ? ' · hecho el ' + fd(x.hecho_en) : '') + '</small>' + (x.detalle ? '<br><small>📝 ' + e(x.detalle) + '</small>' : '') + '</span></span>' +
           '<span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end"><span class="cm-p ' + (x.estado === 'EN CURSO' ? 'a' : '') + '">' + e(x.estado) + '</span>' + (x.estado === 'PENDIENTE' ? '<button class="btn sec peq" data-cmpc="' + x.id + '">▶ En curso</button>' : '') + (x.estado !== 'HECHO' ? '<button class="btn peq" data-cmph="' + x.id + '">✔ Hecho</button>' : '') + '<button class="btn sec peq" data-cmpe="' + x.id + '">✏️</button></span></div>'; }).join('') : '<p class="muted">Nada en esta lista.</p>');
@@ -207,9 +272,9 @@
   /* ── tareas del personal ── */
   function tareasHtml(L) {
     L = L || [];
-    return '<h3>✅ Tareas del personal <button class="btn peq" data-cmir="tareas">Ir a tareas</button></h3>' + (L.length ? '<table class="cm-t"><tr><th>Responsable</th><th class="n">Abiertas</th><th class="n">Vencidas</th><th class="n">Para hoy</th></tr>' + L.map(x => '<tr><td>' + e(x.responsable) + '</td><td class="n">' + x.abiertas + '</td><td class="n">' + (x.vencidas ? '<span class="cm-p r">' + x.vencidas + '</span>' : '0') + '</td><td class="n">' + (x.hoy ? '<span class="cm-p a">' + x.hoy + '</span>' : '0') + '</td></tr>').join('') + '</table>' : '<p class="muted">El personal no tiene tareas abiertas.</p>');
+    return '<h3>' + hd('✅', 'Tareas del personal') + '<button class="btn peq" data-cmir="tareas">Ir a tareas</button></h3>' + (L.length ? tw('<table class="cm-t"><tr><th>Responsable</th><th class="n">Abiertas</th><th class="n">Vencidas</th><th class="n">Para hoy</th></tr>' + L.map(x => '<tr><td>' + e(x.responsable) + '</td><td class="n">' + x.abiertas + '</td><td class="n">' + (x.vencidas ? '<span class="cm-p r">' + x.vencidas + '</span>' : '0') + '</td><td class="n">' + (x.hoy ? '<span class="cm-p a">' + x.hoy + '</span>' : '0') + '</td></tr>').join('') + '</table>') : '<p class="muted">El personal no tiene tareas abiertas.</p>');
   }
-  const MANUAL = '<h3>📘 Manual de gerencia · la clínica se maneja con estos botones</h3><div class="cm-man">' +
+  const MANUAL = '<h3>' + hd('📘', 'Manual de gerencia: la clínica se maneja con estos botones') + '</h3><div class="cm-man">' +
     '<div><b>☀️ Todos los días (15 minutos)</b><ul><li>Leer el auditor y el resumen del día.</li><li>Aprobar el cuadre de ayer y entregar las bases.</li><li>Asignar las citas por gestionar.</li><li>Resolver solo lo que está en rojo.</li></ul></div>' +
     '<div><b>📅 Cada semana (lunes)</b><ul><li>Pagos de la semana.</li><li>Captación de pacientes por canal y publicidad.</li><li>Tareas del personal.</li><li>Mercado Libre y la página.</li></ul></div>' +
     '<div><b>🗓️ Cada mes (primer lunes)</b><ul><li>Resultados por negocio.</li><li>Nómina, PILA e impuestos.</li><li>Informe de Calidad y comités.</li><li>Usuarios TTP.</li><li>Máximo tres decisiones.</li></ul></div></div>';
@@ -239,19 +304,29 @@
     if (!esGer()) return T('El Centro de mando es solo para gerencia.');
     css(); let D = $('cmDlg');
     if (!D) { D = document.createElement('div'); D.id = 'cmDlg'; D.setAttribute('role', 'dialog'); D.setAttribute('aria-label', 'Centro de mando de gerencia'); document.body.appendChild(D); document.addEventListener('keydown', escK); }
-    D.innerHTML = '<div class="cm-w"><div class="cm-top"><div><h2>🧭 Centro de mando de gerencia</h2><small>' + e(new Date().toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })) + ' · verde bien, amarillo revisar, rojo actuar hoy</small></div><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn peq" style="text-decoration:none;background:#1d4ed8" target="_blank" rel="noopener" href="https://web.sispro.gov.co/" title="Portal SISPRO / PISIS del Ministerio de Salud (la clave la escribe gerencia)">🏛️ Ingresar a SISPRO</a><button id="cmAct">↻ Actualizar</button><button id="cmX">✖ Cerrar</button></div></div><div id="cmCuerpo"><p class="muted">Cargando…</p></div></div>';
+    const hb = horaBog(), nom = String((YO && YO.nombre) || '').trim().split(/\s+/)[0], nomC = nom ? ', ' + nom.toLowerCase().replace(/^./, c => c.toUpperCase()) : '';
+    D.innerHTML = '<div class="cm-w"><div class="cm-top"><div class="cm-hd"><div class="cm-id"><span class="cm-logo"><img src="logo_ami.png" alt="AMI SALUD IPS"></span><div><span class="cm-org">AMI SALUD 360 · Gerencia</span><h2>🧭 Centro de mando de gerencia</h2><span class="cm-sal">' + (hb < 12 ? 'Buenos días' : hb < 19 ? 'Buenas tardes' : 'Buenas noches') + e(nomC) + ' · ' + e(new Date().toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Bogota' })) + '</span></div></div>' +
+      '<div class="cm-acc"><a class="cm-bt pri" target="_blank" rel="noopener" href="https://web.sispro.gov.co/" title="Portal SISPRO / PISIS del Ministerio de Salud (la clave la escribe gerencia)">🏛️ Ingresar a SISPRO</a><button class="cm-bt" id="cmAct">↻ Actualizar</button><button class="cm-bt" id="cmX" aria-label="Cerrar el Centro de mando">✖ Cerrar</button></div></div>' +
+      '<div class="cm-pulso" id="cmPulso" aria-live="polite"><div class="cm-barra"><i style="flex:1;background:rgba(255,255,255,.18)"></i></div><div class="cm-ley"><span>Leyendo los semáforos…</span></div></div></div><div id="cmCuerpo"><p class="muted">Cargando…</p></div></div>';
     $('cmX').onclick = cerrar; $('cmAct').onclick = () => window.cmAbrir(true);
     let d; try { d = await datos(forzar); } catch (x) { $('cmCuerpo').innerHTML = '<div class="aviso mal">No se pudieron leer los datos: ' + e(err(x)) + '</div>'; return; }
     if (!$('cmCuerpo')) return;
     const B = botones(d);
-    $('cmCuerpo').innerHTML = '<div class="cm-g">' + B.map(b => '<button class="cm-b" data-cmb="' + b.k + '" style="--s:' + COL[b.s] + '"><h4><span>' + b.t + '</span><span class="sem">' + SEMT[b.s] + '</span></h4><b class="big">' + e(b.v) + '</b><div class="det">' + b.det + '</div></button>').join('') + '</div>' +
+    const cnt = k => B.filter(x => x.s === k).length, PL = $('cmPulso');
+    if (PL) PL.innerHTML = '<div class="cm-barra" role="img" aria-label="' + cnt('r') + ' para actuar hoy, ' + cnt('a') + ' por revisar, ' + cnt('v') + ' bien">' + ['r', 'a', 'v', 'g'].filter(k => cnt(k)).map(k => '<i style="flex:' + cnt(k) + ';background:' + COL[k] + '"></i>').join('') + '</div>' +
+      '<div class="cm-ley"><span><i style="background:' + COL.r + '"></i><b>' + cnt('r') + '</b> para actuar hoy</span><span><i style="background:' + COL.a + '"></i><b>' + cnt('a') + '</b> por revisar</span><span><i style="background:' + COL.v + '"></i><b>' + cnt('v') + '</b> bien</span>' + (cnt('g') ? '<span><i style="background:' + COL.g + '"></i><b>' + cnt('g') + '</b> sin datos</span>' : '') + '</div>';
+    const big = v => { const m = String(v).match(/^(\$?[\d.,]+)\s*(.*)$/); return m ? e(m[1]) + (m[2] ? '<small>' + e(m[2]) + '</small>' : '') : e(v); };
+    $('cmCuerpo').innerHTML = '<div class="cm-g">' + B.map(b => { const i = b.t.indexOf(' '), ic = b.t.slice(0, i), nm = b.t.slice(i + 1);
+      return '<button class="cm-b s-' + b.s + '" data-cmb="' + b.k + '" style="--s:' + COL[b.s] + '"><span class="cm-bh"><span class="cm-ic" aria-hidden="true">' + ic + '</span><span class="cm-bn">' + nm + '</span><span class="sem"><i></i>' + SEMT[b.s] + '</span></span><b class="big">' + big(b.v) + '</b><span class="det" style="display:block">' + b.det + '</span><span class="cm-ver">Ver detalle</span></button>'; }).join('') + '</div>' +
       '<div class="cm-c" id="cmDet" style="display:none"></div>' +
+      '<div class="cm-sec">' +
       '<div class="cm-c" id="cmObl"><p class="muted">Cargando obligaciones…</p></div>' +
       '<div class="cm-c" id="cmPen"><p class="muted">Cargando pendientes…</p></div>' +
+      '<div class="cm-c" id="cmFir">' + firHead() + firmasPersonas((d.calidad || {}).firmas_personas) + '<h4 style="margin:16px 0 4px">Por acta</h4>' + actasHtml((d.calidad || {}).actas) + '</div>' +
       '<div class="cm-c" id="cmTar">' + tareasHtml(d.tareas) + '</div>' +
-      '<div class="cm-c" id="cmFir"><h3>✍️ Firmas pendientes de actas <button class="btn peq" data-cmir="oblig">Ir a actas de comités</button></h3>' + firmasPersonas((d.calidad || {}).firmas_personas) + '<h4 style="margin:12px 0 4px">Por acta</h4>' + actasHtml((d.calidad || {}).actas) + '</div>' +
-      '<div class="cm-c" id="cmMan">' + MANUAL + '</div>' +
-      '<p class="muted" style="text-align:center;font-size:12px">Datos calculados ' + e(new Date(d.calculado).toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' })) + '</p>';
+      '<div class="cm-c cm-full" id="cmMan">' + MANUAL + '</div>' +
+      '</div>' +
+      '<p class="cm-pie">Datos calculados a las ' + e(new Date(d.calculado).toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' })) + ' · Verde: bien · Amarillo: revisar · Rojo: actuar hoy</p>';
     enlazar($('cmCuerpo'));
     $('cmCuerpo').querySelectorAll('[data-cmb]').forEach(b => b.onclick = () => {
       const k = b.dataset.cmb, det = $('cmDet');
