@@ -818,13 +818,15 @@
       { k: 'pam', n: '5', ico: '🔁', t: 'PAMEC', p: c5.pa == null ? 0 : c5.pa, pend: S.pam.length ? pamPend : 0, sub: S.pam.length ? (c5.paso ? 'va en el paso ' + c5.paso + ' de 9' : 'ruta completa') : 'por construir' },
       { k: 'com', n: '6', ico: '👥', t: 'Comités', p: c5.co == null ? 0 : c5.co, pend: c5.atr, sub: c5.nc ? c5.nc + ' comités · ' + (c5.atr ? c5.atr + ' atrasados' : 'al día') : 'por construir' },
       { k: 'ind', n: '7', ico: '📊', t: 'Indicadores', p: c5.io == null ? 0 : c5.io, pend: c5.ni ? indPend : 0, sub: c5.ni ? c5.med + ' de ' + c5.ni + ' con medición' : 'por construir' }];
-    return { C, g: Math.round(C.reduce((s, x) => s + (x.p || 0), 0) / C.length), pend: C.reduce((s, x) => s + (x.pend || 0), 0) };
+    /* v340 · UN solo porcentaje de Calidad, igual al del Centro de mando (ger_mando_calc): criterios de la Res. 3100 (estándares + programas) en CUMPLE ÷ criterios que aplican (todos menos NO APLICA), con un decimal. PARCIAL no suma: el verificador califica cumple / no cumple. */
+    const ap = S.crit.filter(c => c.estado !== 'NO APLICA'), cu = ap.filter(c => c.estado === 'CUMPLE').length, gu = ap.length ? Math.round(cu * 1000 / ap.length) / 10 : 0;
+    return { C, g: gu, cu, ap: ap.length, g7: Math.round(C.reduce((s, x) => s + (x.p || 0), 0) / C.length), pend: C.reduce((s, x) => s + (x.pend || 0), 0) };
   }
   /* renglón desplegable: id único, nivel 1 o 2, y una función que arma lo de abajo solo si está abierto */
   function haNodo(id, nivel, ico, t, sub, p, pend, hijos, sinP) { /* v306 · sinP: no muestra el % (tareas programadas) */
     const ab = HA_ABIERTO.has(id);
     return '<div class="ha-n ha-l' + nivel + '"><button class="ha-h ' + semH(p) + '" data-hat="' + esc(id) + '" aria-expanded="' + ab + '"><span class="ha-fl">▶</span><span class="ha-ic">' + ico + '</span><span class="ha-tx"><b>' + esc(t) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span>' +
-      (pend == null ? '' : '<span class="ha-pe' + (pend ? '' : p ? ' ok' : ' pc') + '">' + (pend ? pend + ' pend.' : p ? '✓ al día' : 'por construir') + '</span>') + (sinP ? '' : '<span class="ha-p">' + (p == null ? '—' : p + '%') + '</span>') + '</button>' +
+      (pend == null ? '' : '<span class="ha-pe' + (pend ? '' : p ? ' ok' : ' pc') + '">' + (pend ? pend + ' pend.' : p ? '✓ al día' : 'por construir') + '</span>') + (sinP ? '' : '<span class="ha-p">' + (p == null ? '—' : String(p).replace('.', ',') + '%') + '</span>') + '</button>' +
       (ab ? '<div class="ha-k">' + (hijos() || '<p class="ha-vac">Nada por aquí todavía.</p>') + '</div>' : '') + '</div>';
   }
   /* tarea del último nivel: estado (✅ 🟡 ⬜), texto, nota y botones */
@@ -946,7 +948,7 @@
   function haHTML() {
     const V = siete(), v = S.cfg.habilita_vence;
     return '<div class="ha" id="haCaja"><div class="ha-top"><div style="flex:1;min-width:200px"><h3>🧾 Visita de habilitación</h3><p>' + esc(S.cfg.institucion) + ' · código REPS ' + esc(S.cfg.codigo_reps || '1704202639') + (v ? ' · habilitación hasta el ' + fmt(v) : '') + '. Toque cada renglón para desplegar sus partes.</p></div><button class="btn sec peq" id="haCerrarT">Cerrar todo</button></div>' +
-      '<div class="ha-tot"><div class="' + semH(V.g) + '"><b>' + V.g + ' %</b><small>total de la visita (promedio de los 7)</small></div><div class="' + (V.pend ? 'rojo' : 'verde') + '"><b>' + V.pend + '</b><small>pendientes por resolver</small></div></div>' +
+      '<div class="ha-tot"><div class="' + semH(V.g) + '"><b>' + String(V.g).replace('.', ',') + ' %</b><small>' + V.cu + ' de ' + V.ap + ' criterios de la Res. 3100 cumplen (mismo dato del Centro de mando)</small></div><div class="' + (V.pend ? 'rojo' : 'verde') + '"><b>' + V.pend + '</b><small>pendientes por resolver</small></div></div>' +
       '<div id="haLista">' + haArbol() + '</div><p class="muted" style="font-size:12px;margin:8px 4px 2px">Verde: 90 % o más · ámbar: 60 a 89 % · rojo: menos de 60 %. «Por construir» cuenta 0 %.</p></div>';
   }
   function haPintar() { if (INICIO_SIMPLE) { const y = window.scrollY; simPintarTodo(); window.scrollTo(0, y); return; } const c = $('haCaja'); if (!c) return; const y = window.scrollY; c.outerHTML = haHTML(); haEnlazar(); window.scrollTo(0, y); }
@@ -1057,7 +1059,7 @@
   function simHTML() {
     const V = siete(), v = S.cfg.habilita_vence;
     return '<div class="ha sim" id="haCaja" data-ha="1">' +
-      haNodo('__pend', 1, '✅', 'Pendientes de Calidad', 'Visita de habilitación · REPS ' + (S.cfg.codigo_reps || '1704202639') + (v ? ' · habilitación hasta el ' + fmt(v) : ''), V.g, V.pend, () =>
+      haNodo('__pend', 1, '✅', 'Pendientes de Calidad', V.cu + ' de ' + V.ap + ' criterios de la Res. 3100 cumplen (mismo % del Centro de mando) · REPS ' + (S.cfg.codigo_reps || '1704202639') + (v ? ' · habilitación hasta el ' + fmt(v) : ''), V.g, V.pend, () =>
         haArbol() + '<div class="ha-ac" style="justify-content:space-between;align-items:center;margin:6px 2px 2px"><span class="muted" style="font-size:12px">Verde: 90 % o más · ámbar: 60 a 89 % · rojo: menos de 60 %. «Por construir» cuenta 0 %.</span><button type="button" data-hacerrar="__pend" class="es">Cerrar todo</button></div>') +
       tpHTML() + '</div>';
   }
