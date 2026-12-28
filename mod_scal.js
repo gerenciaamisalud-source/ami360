@@ -818,7 +818,7 @@
       { k: 'pam', n: '5', ico: '🔁', t: 'PAMEC', p: c5.pa == null ? 0 : c5.pa, pend: S.pam.length ? pamPend : 0, sub: S.pam.length ? (c5.paso ? 'va en el paso ' + c5.paso + ' de 9' : 'ruta completa') : 'por construir' },
       { k: 'com', n: '6', ico: '👥', t: 'Comités', p: c5.co == null ? 0 : c5.co, pend: c5.atr, sub: c5.nc ? c5.nc + ' comités · ' + (c5.atr ? c5.atr + ' atrasados' : 'al día') : 'por construir' },
       { k: 'ind', n: '7', ico: '📊', t: 'Indicadores', p: c5.io == null ? 0 : c5.io, pend: c5.ni ? indPend : 0, sub: c5.ni ? c5.med + ' de ' + c5.ni + ' con medición' : 'por construir' }];
-    /* v340 · UN solo porcentaje de Calidad, igual al del Centro de mando (ger_mando_calc): criterios de la Res. 3100 (estándares + programas) en CUMPLE ÷ criterios que aplican (todos menos NO APLICA), con un decimal. PARCIAL no suma: el verificador califica cumple / no cumple. */
+    /* v341 · UN solo porcentaje de Calidad, igual al del Centro de mando (ger_mando_calc): criterios de la Res. 3100 (estándares + programas) en CUMPLE ÷ criterios que aplican (todos menos NO APLICA), con un decimal. PARCIAL no suma: el verificador califica cumple / no cumple. */
     const ap = S.crit.filter(c => c.estado !== 'NO APLICA'), cu = ap.filter(c => c.estado === 'CUMPLE').length, gu = ap.length ? Math.round(cu * 1000 / ap.length) / 10 : 0;
     return { C, g: gu, cu, ap: ap.length, g7: Math.round(C.reduce((s, x) => s + (x.p || 0), 0) / C.length), pend: C.reduce((s, x) => s + (x.pend || 0), 0) };
   }
