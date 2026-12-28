@@ -11,7 +11,12 @@
 // v347 (28 dic 2026): + SOPORTE_FACTURACION SIN_CONTRATO, FACTURA_SIN_CONTRATO 05 y ANTICIPO 0.00 (Afacturar los exige); errores anidados [[...]] se leen.
 // v338: acción 'rips' = valida el RIPS (JSON) de una FEV aceptada en el MUV del Ministerio a través de Afacturar (api/rips/cargar_fe_rips) y guarda el CUV.
 //   Interruptor ami360.rips_config clave 'muv_afacturar' = {"pruebas":..,"produccion":..}. Requiere la suscripción FEV-RIPS de Afacturar.
-const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
+// v350 (28 dic 2026): acción 'rips_pendientes' = REVISIÓN AUTOMÁTICA EN EL SERVIDOR (cron cada 10 min, 6 a. m.–10 p. m.; encabezado x-cron-token, rpc cron_token_ok).
+//   Toma las FEV de salud de producción ACEPTADAS por la DIAN, sin CUV y con más de 10 minutos, y les aplica la misma validarRips() de la acción 'rips'
+//   con el RIPS que el 360 ya generó y validó (rips_facturas.rips en estado LISTO). Reglas: máximo 3 intentos por factura (eventos AUTO_MUV);
+//   CON_ERRORES o rechazo del MUV por datos = no se reintenta, queda para revisión humana (evento AUTO_REVISION); sin RIPS generado = evento AUTO_SIN_RIPS.
+//   Nunca toca las VALIDADO ni las ENVIADO (manual). {seco:true} = prueba en seco: solo lista qué haría, no envía ni escribe nada.
+const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-cron-token', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
 const URL_ = Deno.env.get('SUPABASE_URL')!;
 const SR = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
 const NIT = '901164275';
@@ -179,12 +184,83 @@ async function validarRips(b: any, tk: string, yo: any, cfg: Record<string, any>
   }
   return { ok, accion: 'rips', ambiente: d.ambiente, factura: numero, estado, cuv, http, codigo: j?.codigo_error, descripcion: j?.descripcion_error || j?.error_red, errores };
 }
+// v350 · Revisión automática del RIPS en el servidor (cron). Reutiliza validarRips() tal cual.
+const MAX_INTENTOS = 3;
+const POR_AUTO = 'Revisión automática (servidor)';
+const transitorio = (x: any) => !x || !x.http || x.http >= 500 || x.http === 429 || x.codigo === undefined || x.codigo === null;
+async function ripsPendientes(b: any, tk: string, cfg: Record<string, any>) {
+  if (!SR) throw new Mal('Falta la llave de servicio en la función.');
+  const seco = b.seco === true, ahoraIso = new Date().toISOString();
+  const corte = new Date(Date.now() - 10 * 60e3).toISOString();
+  if (!cfg.muv_afacturar?.produccion) return { ok: true, accion: 'rips_pendientes', seco, apagado: true, nota: 'rips_config · muv_afacturar.produccion está apagado: no se envía nada.' };
+  const L: any[] = (await tabla('fe_documentos?select=id,fac_id,prefijo,numero,creado,cufe,cuv,muv_estado&ambiente=eq.produccion&estado=eq.ACEPTADA&fev_salud=is.true&cuv=is.null&cufe=not.is.null&creado=lt.' + encodeURIComponent(corte) + '&order=id.asc&limit=40')) || [];
+  const ids = [...new Set(L.map(d => Number(d.fac_id)).filter(Boolean))];
+  const RF: any[] = ids.length ? (await tabla('rips_facturas?select=fac_id,estado,rips,cuv,n_errores,errores,muv_respuesta,generado_en&fac_id=in.(' + ids.join(',') + ')')) || [] : [];
+  const EV: any[] = ids.length ? (await tabla('rips_eventos?select=id,fac_id,accion,detalle,en&accion=like.AUTO_*&fac_id=in.(' + ids.join(',') + ')&order=id.asc')) || [] : [];
+  const out: any[] = [];
+  for (const d of L) {
+    const numero = d.prefijo + d.numero, fac = Number(d.fac_id) || null;
+    const rf = RF.find(x => Number(x.fac_id) === fac), ev = EV.filter(x => Number(x.fac_id) === fac);
+    const intentos = ev.filter(x => x.accion === 'AUTO_MUV').length, ult = ev.filter(x => x.accion === 'AUTO_MUV').pop();
+    const yaAviso = (acc: string, marca: string) => ev.some(x => x.accion === acc && (x.detalle?.marca || '') === marca);
+    const fila: any = { fe_id: d.id, fac_id: fac, factura: numero, estado_rips: rf?.estado || 'SIN_RIPS', intentos };
+    const evento = async (accion: string, detalle: any) => { if (!seco && fac) await tabla('rips_eventos', 'POST', { fac_id: fac, por: POR_AUTO, accion, detalle }, { Prefer: 'return=minimal' }); };
+    if (!fac) { fila.decision = 'OMITIR'; fila.motivo = 'La FEV no está ligada a una venta del 360.'; out.push(fila); continue; }
+    if (rf && (rf.cuv || rf.estado === 'VALIDADO')) { fila.decision = 'OMITIR'; fila.motivo = 'Ya está validado con CUV.'; out.push(fila); continue; }
+    if (rf && /^(ENVIADO|NO_APLICA)$/.test(rf.estado)) { fila.decision = 'OMITIR'; fila.motivo = rf.estado === 'ENVIADO' ? 'Enviado manualmente: se espera el resultado del MUV.' : 'El RIPS no aplica para esta venta.'; out.push(fila); continue; }
+    if (!rf || !rf.rips || rf.estado === 'PENDIENTE') {
+      fila.decision = 'SIN_RIPS'; fila.motivo = 'El 360 todavía no ha generado el RIPS de esta factura (se genera en el navegador con la historia firmada). Se envía apenas quede LISTO.';
+      if (!yaAviso('AUTO_SIN_RIPS', 'sin_rips')) await evento('AUTO_SIN_RIPS', { marca: 'sin_rips', factura: numero, fe_id: d.id });
+      out.push(fila); continue;
+    }
+    if (rf.estado === 'CON_ERRORES') {
+      const marca = 'gen:' + (rf.generado_en || '');
+      fila.decision = 'REVISION'; fila.motivo = 'El RIPS tiene ' + (rf.n_errores || 0) + ' error(es) de datos: no se envía ni se reintenta. Revisión humana en el módulo RIPS.';
+      fila.errores = (rf.errores || []).filter((e: any) => e.n === 'error').slice(0, 8).map((e: any) => e.m);
+      if (!yaAviso('AUTO_REVISION', marca)) await evento('AUTO_REVISION', { marca, factura: numero, motivo: 'CON_ERRORES', n_errores: rf.n_errores || 0, errores: fila.errores });
+      out.push(fila); continue;
+    }
+    if (rf.estado === 'RECHAZADO' && !(ult ? ult.detalle?.transitorio : transitorio({ http: rf.muv_respuesta?.http, codigo: rf.muv_respuesta?.codigo_error }))) {
+      const marca = 'rech:' + (rf.muv_respuesta?.transaccion || rf.generado_en || '');
+      fila.decision = 'REVISION'; fila.motivo = 'El MUV rechazó el RIPS por datos: no se reintenta. Corrija en el módulo RIPS y vuelva a «Revisar».';
+      if (!yaAviso('AUTO_REVISION', marca)) await evento('AUTO_REVISION', { marca, factura: numero, motivo: 'RECHAZADO_MUV', descripcion: rf.muv_respuesta?.descripcion_error || null });
+      out.push(fila); continue;
+    }
+    if (intentos >= MAX_INTENTOS) {
+      fila.decision = 'REVISION'; fila.motivo = 'Ya se hicieron ' + intentos + ' intentos automáticos sin CUV. Queda para revisión humana.';
+      if (!yaAviso('AUTO_REVISION', 'max_intentos')) await evento('AUTO_REVISION', { marca: 'max_intentos', factura: numero, motivo: 'MAX_INTENTOS', intentos });
+      out.push(fila); continue;
+    }
+    fila.decision = 'ENVIAR'; fila.intento = intentos + 1;
+    if (seco) { out.push(fila); continue; }
+    let res: any;
+    try { res = await validarRips({ fe_id: d.id, rips: rf.rips }, tk, { nombre: POR_AUTO }, cfg); } catch (e) { res = { ok: false, estado: 'ERROR', descripcion: e instanceof Mal ? e.message : String(e), http: 0 }; }
+    const tr = !res.ok && (res.estado === 'SIN_SUSCRIPCION' || transitorio(res));
+    await evento('AUTO_MUV', { intento: intentos + 1, factura: numero, estado: res.estado, ok: !!res.ok, cuv: !!res.cuv, http: res.http || 0, codigo: res.codigo ?? null, transitorio: tr, descripcion: res.descripcion || null, errores: (res.errores || []).slice(0, 8) });
+    if (!res.ok && !tr) await evento('AUTO_REVISION', { marca: 'muv:' + ahoraIso, factura: numero, motivo: 'RECHAZADO_MUV', descripcion: res.descripcion || null, errores: (res.errores || []).slice(0, 8) });
+    Object.assign(fila, { resultado: res.estado, cuv: res.cuv || null, http: res.http, transitorio: tr, descripcion: res.descripcion || null, errores: res.errores || [] });
+    out.push(fila);
+  }
+  const cuenta = (k: string) => out.filter(x => x.decision === k).length;
+  return { ok: true, accion: 'rips_pendientes', seco, en: ahoraIso, revisadas: out.length, enviar: cuenta('ENVIAR'), revision: cuenta('REVISION'), sin_rips: cuenta('SIN_RIPS'), omitidas: cuenta('OMITIR'),
+    validadas: out.filter(x => x.resultado === 'VALIDADO').length, facturas: out };
+}
+async function cronOk(t: string) {
+  if (!SR || !t) return false;
+  const h = await fetch(URL_ + '/rest/v1/rpc/cron_token_ok', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Content-Profile': 'ami360', apikey: SR, Authorization: 'Bearer ' + SR }, body: JSON.stringify({ p: t }) }).catch(() => null);
+  if (!h || !h.ok) return false; return (await h.json().catch(() => false)) === true;
+}
 Deno.serve(async req => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   try {
     const auth = req.headers.get('Authorization') || '', key = req.headers.get('apikey') || Deno.env.get('SUPABASE_ANON_KEY') || '', b = await req.json().catch(() => ({}));
     const tk = (Deno.env.get('AFACTURAR_TOKEN') || '').trim();
     if (!tk) return r({ ok: false, sin_llave: true, error: 'Falta guardar el token de Afacturar (secreto AFACTURAR_TOKEN).' });
+    // v350: modo servidor (cron). Solo con el token del cron; no pasa por fe_yo ni toca la emisión de facturas.
+    if (b.accion === 'rips_pendientes') {
+      if (!(await cronOk(req.headers.get('x-cron-token') || ''))) return new Response(JSON.stringify({ ok: false, error: 'No autorizado' }), { status: 401, headers: { ...CORS, 'Content-Type': 'application/json' } });
+      return r(await ripsPendientes(b, tk, await interruptores()));
+    }
     const ambiente = b.ambiente === 'produccion' ? 'produccion' : 'pruebas';
     const yo = await rpc('fe_yo', {}, auth, key);
     if (!yo?.puede) throw new Mal('Su usuario no tiene permiso para facturar.');
