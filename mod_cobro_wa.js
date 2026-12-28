@@ -6,7 +6,10 @@
   const E = s => (typeof esc === 'function' ? esc(s) : String(s == null ? '' : s));
   const $$ = v => (typeof pesos === 'function' ? pesos(v) : '$' + Math.round(+v || 0).toLocaleString('es-CO'));
   const ger = () => typeof YO !== 'undefined' && YO && YO.rol === 'GERENCIA';
-  const msj = x => 'Hola ' + (String(x.nombre || '').split(' ')[0] || '') + ', le saludamos de AMI SALUD IPS. Su Tarjeta TTP (Tarjeta de Tarifa Preferencial) tiene un valor a pagar de ' + $$(x.valor) + ' por ' + (x.concepto || 'su cuota') + '. Puede pagar en la clínica o en línea con su documento en amisaludips.com, opción Acceso, Usuarios TTP. Si ya pagó, por favor ignore este mensaje.';
+  const msjFac = x => 'Hola ' + (String(x.nombre || '').split(' ')[0] || '') + ', le saludamos de AMI SALUD IPS. Su Tarjeta TTP (Tarjeta de Tarifa Preferencial) tiene un valor a pagar de ' + $$(x.valor) + ' por ' + (x.concepto || 'su cuota') + '. Puede pagar en la clínica o en línea con su documento en amisaludips.com, opción Acceso, Usuarios TTP. Si ya pagó, por favor ignore este mensaje.';
+  /* 28 dic 2026: recordatorio de fin de año aprobado por gerencia (plantilla de Meta recordatorio_ttp_fiestas, en avisos-wa) */
+  const msjRec = x => 'Hola ' + (String(x.nombre || '').split(' ')[0] || '') + ' 🎄, le saludamos con cariño de AMI SALUD de Anserma, Caldas.\n\nEn estas fechas tan especiales queremos agradecerle por hacer parte de la familia de la Tarjeta TTP. Gracias a cada usuario que está al día, podemos seguir ofreciendo consultas, laboratorio y medicamentos con descuento a todos los del pueblo.\n\nLe recordamos con aprecio que tiene un saldo pendiente de ' + $$(x.valor) + '. Ponerse al día le permite seguir disfrutando, junto con su familia, de los beneficios de su tarjeta.\n\nPuede pagar en la clínica o en línea con su cédula en amisaludips.com › Acceso › Usuarios TTP.\nSi ya pagó, por favor ignore este mensaje.\n\n¡Feliz Navidad y próspero 2027! 💚';
+  const msj = x => (x.tipo === 'RECORDATORIO' ? msjRec(x) : msjFac(x));
 
   function tarjeta() { const sec = document.getElementById('t-mi'); if (!sec) return null; let c = document.getElementById('cwCard'); if (!c) { c = document.createElement('div'); c.id = 'cwCard'; c.className = 'card'; sec.appendChild(c); } return c; }
 
@@ -36,9 +39,9 @@
 
   async function detalle(lote) {
     const d = document.getElementById('cwDet');
-    const { data: F, error } = await sb.from('ttp_envios').select('id,nombre,cotizante,celular,valor,concepto,estado,error,enviado_en').eq('lote', lote).order('nombre');
+    const { data: F, error } = await sb.from('ttp_envios').select('id,tipo,nombre,cotizante,celular,valor,concepto,estado,error,enviado_en').eq('lote', lote).order('nombre');
     if (error) return toast(error.message);
-    d.innerHTML = '<h4 style="margin:14px 0 4px">' + E(lote) + '</h4>' + (F[0] ? '<div class="aviso info" style="font-size:12.5px"><b>Así le llega a ' + E(F[0].nombre) + ':</b><br>' + E(msj(F[0])) + '<br><i>Dudas: nuestra asistente 311 362 0668</i></div>' : '') +
+    d.innerHTML = '<h4 style="margin:14px 0 4px">' + E(lote) + '</h4>' + (F[0] ? '<div class="aviso info" style="font-size:12.5px"><b>Así le llega a ' + E(F[0].nombre) + ':</b><br>' + E(msj(F[0])).replace(/\n/g, '<br>') + (F[0].tipo === 'RECORDATORIO' ? '' : '<br><i>Dudas: nuestra asistente 311 362 0668</i>') + '</div>' : '') +
       '<div style="overflow:auto"><table><tr><th>Usuario</th><th>Celular</th><th class="der">Valor</th><th>Concepto</th><th>Estado</th><th></th></tr>' +
       F.map(x => '<tr' + (x.estado === 'QUITADO' ? ' style="opacity:.45"' : '') + '><td>' + E(x.nombre) + '<br><small class="muted">' + E(x.cotizante) + '</small></td><td>' + E(x.celular) + '</td><td class="der">' + $$(x.valor) + '</td><td style="font-size:12px">' + E(x.concepto) + '</td><td style="font-size:12px">' + E(x.estado) + (x.error ? '<br><small style="color:var(--r)">' + E(String(x.error).slice(0, 80)) + '</small>' : '') + '</td><td>' + (['PREPARADO', 'APROBADO', 'ERROR'].indexOf(x.estado) >= 0 ? '<button class="btn sec peq" data-cwq="' + x.id + '">Quitar</button>' : '') + '</td></tr>').join('') + '</table></div>';
     d.querySelectorAll('[data-cwq]').forEach(b => b.onclick = async () => { const { error: e } = await sb.rpc('ttp_envio_quitar', { p_id: +b.dataset.cwq }); if (e) return toast(e.message); detalle(lote); pintar(); });
