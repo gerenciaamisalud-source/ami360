@@ -1,0 +1,224 @@
+// Facturación electrónica del 360 con Afacturar (Teleinte). La llave vive en el secreto AFACTURAR_TOKEN.
+// v289 (22 dic 2026): factura una venta del 360 (fac_id). El prefijo lo decide el 360 (fe_previa): AMI si hay servicios, FAR si todo es de farmacia. TAT no se usa.
+// Ambiente 'pruebas' = SETT (habilitación DIAN, no vale); 'produccion' = real ante la DIAN.
+// v335 (28 dic 2026): FEV DEL SECTOR SALUD (Res. 948/2026 art. 11 y 12; Documento Técnico 2 v001 de MinSalud) detrás de un interruptor:
+//   ami360.rips_config clave 'fev_salud' = {"pruebas":true|false,"produccion":true|false}. Solo aplica al prefijo AMI (servicios de salud).
+//   FAR (droguería a particulares, sin paciente identificado) sigue como FEV convencional (Guía MinSalud FEVRG02, nota del núm. 6.2).
+//   Con el interruptor apagado la solicitud sale EXACTAMENTE igual que antes.
+//   Campos: sector SALUD, tipo_operacion SS-SinAporte, colección «usuario» con CODIGO_PRESTADOR (10 dígitos REPS), MODALIDAD_PAGO 04 (evento),
+//   COBERTURA_PLAN_BENEFICIOS 15 (particular), NUMERO_CONTRATO/NUMERO_POLIZA vacíos, COPAGO/CUOTA_MODERADORA/CUOTA_RECUPERACION/PAGOS_COMPARTIDOS 0.00,
+//   periodo_facturacion (fecha de la atención) y por renglón IDENTIFICACION_USUARIO y CODIGO_PRESTADOR_SERVICIO.
+// v335: acción 'rips' = valida el RIPS (JSON) de una FEV aceptada en el MUV del Ministerio a través de Afacturar (api/rips/cargar_fe_rips) y guarda el CUV.
+//   Interruptor ami360.rips_config clave 'muv_afacturar' = {"pruebas":..,"produccion":..}. Requiere la suscripción FEV-RIPS de Afacturar.
+const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
+const URL_ = Deno.env.get('SUPABASE_URL')!;
+const SR = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
+const NIT = '901164275';
+type Amb = { url: string; prefijo: string; resolucion: string; inicio: number; tipo: number; rips: string };
+const PRUEBAS: Amb = { url: 'https://servicios-pruebas.afacturar.com/api/vp/factura_nacional', prefijo: 'SETT', resolucion: '18760000001', inicio: 900001, tipo: 2, rips: 'https://servicios-pruebas.afacturar.com/api/rips/cargar_fe_rips' };
+const PROD = 'https://servicios.afacturar.com/api/vp/factura_nacional';
+const PROD_RIPS = 'https://servicios.afacturar.com/api/rips/cargar_fe_rips';
+const AMB: Record<string, Record<string, Amb>> = {
+  pruebas: { AMI: PRUEBAS, FAR: PRUEBAS },
+  produccion: {
+    AMI: { url: PROD, prefijo: 'AMI', resolucion: '18764120762012', inicio: 1, tipo: 1, rips: PROD_RIPS },
+    FAR: { url: PROD, prefijo: 'FAR', resolucion: '18764120762012', inicio: 1, tipo: 1, rips: PROD_RIPS },
+  },
+};
+const TIPO_DOC: Record<string, number> = { RC: 11, TI: 12, CC: 13, TE: 21, CE: 22, NIT: 31, PA: 41, PP: 41, DE: 42, PEP: 47, PPT: 48, NUIP: 91 };
+class Mal extends Error {}
+const r = (x: unknown) => new Response(JSON.stringify(x), { headers: { ...CORS, 'Content-Type': 'application/json' } });
+const txt = (v: unknown, n: number) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
+const m2 = (n: number) => (Math.round(n * 100) / 100).toFixed(2);
+async function rpc(f: string, b: unknown, auth: string, key: string) {
+  const h = await fetch(URL_ + '/rest/v1/rpc/' + f, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Content-Profile': 'ami360', apikey: key, Authorization: auth }, body: JSON.stringify(b) }), t = await h.text();
+  let j: any = null; try { j = t ? JSON.parse(t) : null; } catch { /* vacío */ }
+  if (!h.ok) throw new Mal(j?.message || 'No se pudo consultar el 360'); return j;
+}
+// Lectura y escritura directa de tablas con la llave de servicio (solo si existe)
+async function tabla(path: string, metodo = 'GET', body?: unknown, extra: Record<string, string> = {}) {
+  if (!SR) return null;
+  const h = await fetch(URL_ + '/rest/v1/' + path, { method: metodo, headers: { 'Content-Type': 'application/json', 'Accept-Profile': 'ami360', 'Content-Profile': 'ami360', apikey: SR, Authorization: 'Bearer ' + SR, ...extra }, body: body === undefined ? undefined : JSON.stringify(body) });
+  const t = await h.text(); let j: any = null; try { j = t ? JSON.parse(t) : null; } catch { /* vacío */ }
+  return h.ok ? j : null;
+}
+// Interruptores en ami360.rips_config (si no se pueden leer, quedan apagados)
+async function interruptores() {
+  const o: Record<string, any> = { fev_salud: {}, muv_afacturar: {}, cod_prestador: '170420263901' };
+  try { const L = await tabla('rips_config?select=clave,valor&clave=in.(fev_salud,muv_afacturar,cod_prestador)'); (L || []).forEach((x: any) => { o[x.clave] = x.valor; }); } catch { /* apagados */ }
+  return o;
+}
+function ahora() {
+  const d = new Date(Date.now() - 5 * 3600e3).toISOString();
+  return { fecha: d.slice(0, 10), hora: d.slice(11, 19) };
+}
+type Salud = { prestador: string; usuario: string; desde: string; hasta: string };
+// items: [{ descripcion, cantidad, valor_unitario (precio final cobrado), iva (porcentaje, 0 si excluido) }]
+function armar(numero: number, A: Amb, cli: any, items: any[], pago: { medio: number; metodo: number; vence: string }, idt: string, salud?: Salud | null) {
+  const { fecha, hora } = ahora();
+  let base = 0, imp = 0; const ivas: Record<string, { b: number; v: number }> = {};
+  const det = items.map((it, i) => {
+    const cant = Math.max(0.01, Number(it.cantidad) || 1), p = Math.max(0, Number(it.iva) || 0), vu = Math.max(0, Number(it.valor_unitario) || 0) / (1 + p / 100);
+    const tot = Math.round(cant * vu * 100) / 100, vi = Math.round(tot * p) / 100; base += tot; imp += vi;
+    const k = m2(p); ivas[k] = ivas[k] || { b: 0, v: 0 }; ivas[k].b += tot; ivas[k].v += vi;
+    const linea: any = { numero_linea: i + 1, cantidad: cant, unidad_de_cantidad: '94', valor_unitario: m2(vu), descripcion: txt(it.descripcion, 300) || 'Servicio',
+      regalo: { es_regalo: false, cod_precio_referencia: 0, precio_referencia: '0.00' },
+      cargo_descuento: { es_descuento: false, porcentaje_cargo_descuento: '0.00', valor_base_cargo_descuento: '0.00', valor_cargo_descuento: '0.00' },
+      impuestos_detalle: { codigo_impuesto: 1, porcentaje_impuesto: m2(p), valor_base_impuesto: m2(tot), valor_impuesto: m2(vi) },
+      retenciones_detalle: [{ codigo: 0, porcentaje: '0.00', valor_base: '0.00', valor_retenido: '0.00' }],
+      valor_total_detalle_con_cargo_descuento: m2(tot), valor_total_detalle: m2(tot) };
+    if (salud) linea.informacion_adicional = [
+      { variable: 'DESCRIPCION', valor: txt(it.descripcion, 300) || 'Servicio' },
+      { variable: 'IDENTIFICACION_USUARIO', valor: salud.usuario },
+      { variable: 'CODIGO_PRESTADOR_SERVICIO', valor: salud.prestador },
+    ];
+    return linea;
+  });
+  base = Math.round(base * 100) / 100; imp = Math.round(imp * 100) / 100;
+  const total = Math.round((base + imp) * 100) / 100;
+  const doc = String(cli.identificacion || '222222222222').replace(/\D/g, '') || '222222222222';
+  const cf = doc === '222222222222';
+  const tid = cf ? 13 : Number(cli.tipo_identificacion) || 13;
+  const nit = tid === 31;
+  const nombre = cf ? 'consumidor final' : (txt(cli.nombre, 120) || 'consumidor final');
+  const partes = nombre.split(' ');
+  let dir = txt(cli.direccion, 120) || 'Anserma, Caldas'; if (dir.length < 10) dir = (dir + ', Anserma, Caldas').slice(0, 120);
+  const fac: any = {
+    encabezado: { id_factura: String(numero), fecha, hora, nota: [], moneda: 'COP', tipo_factura: 10, metodo_de_pago: pago.metodo, tipo_de_pago: pago.medio || 10,
+      identificador_de_pago: '', numero_resolucion_facturacion: A.resolucion, fecha_vencimiento: pago.metodo === 2 ? pago.vence : '', numero_orden: '', prefijo: A.prefijo },
+    informacion_adquiriente: { tipo_contribuyente: nit ? 1 : 2, tipo_regimen: 2, tipo_identificacion: tid, identificacion: doc,
+      correo_electronico: txt(cli.correo, 100) || 'gerencia.amisalud@gmail.com', numero_movil: String(cli.celular || '').replace(/\D/g, '').slice(-10),
+      nombre: nit ? { razon_social: nombre, primer_nombre: '', segundo_nombre: '', apellido: '' } : { razon_social: '', primer_nombre: partes[0] || 'CONSUMIDOR', segundo_nombre: '', apellido: partes.slice(1).join(' ') || 'FINAL' },
+      pais: 'CO', departamento: '17', ciudad: '17042', zona: '', direccion: dir, RUT: { resp_calidades_atributos: ['R-99-PN'], usuario_aduanero: [''] } },
+    detalle_factura: det,
+    impuestos: Object.entries(ivas).map(([p, x]) => ({ codigo_impuesto: 1, porcentaje_impuesto: p, valor_base_calculo_impuesto: m2(x.b), valor_total_impuesto: m2(x.v) })),
+    retenciones: [{ codigo: 0, porcentaje: '0.00', valor_base: '0.00', valor_retenido: '0.00' }],
+    recargos: [{ nombre_recargo: '', porcentaje_recargo: '0.00', valor_base_calculo_recargo: '0.00', valor_total_recargo: '0.00' }],
+    descuentos: [{ codigo_descuento: 99, porcentaje_descuento: '0.00', valor_base_calculo_descuento: '0.00', valor_total_descuento: '0.00' }],
+    valor_factura: { valor_base: m2(base), valor_base_calculo_impuestos: m2(base), valor_base_mas_impuestos: m2(total), valor_anticipo: '0.00', valor_descuento_total: '0.00',
+      valor_total_recargos: '0.00', valor_total_impuesto_1: m2(imp), valor_total_impuesto_2: '0.00', valor_total_impuesto_3: '0.00', valor_total_impuesto_4: '0.00',
+      valor_total_reteiva: '0.00', valor_total_retefuente: '0.00', valor_total_reteica: '0.00', total_factura: m2(total), valor_total_a_pagar: m2(total) },
+  };
+  if (salud) {
+    // Res. 948/2026 art. 11 (num. 1-6) y art. 12; Documento Técnico 2 v001 (1 jul 2026). Particular / tarjeta de descuentos TTP: cobertura 15, evento 04, sin contrato ni póliza, sin pagos moderadores.
+    fac.sector = { tipo: 'SALUD', tipo_operacion: 'SS-SinAporte', coleccion: [{ nombre: 'usuario', informacion_adicional: [
+      { variable: 'CODIGO_PRESTADOR', valor: salud.prestador },
+      { variable: 'MODALIDAD_PAGO', valor: '04' },
+      { variable: 'COBERTURA_PLAN_BENEFICIOS', valor: '15' },
+      { variable: 'NUMERO_CONTRATO', valor: '' },
+      { variable: 'NUMERO_POLIZA', valor: '' },
+      { variable: 'COPAGO', valor: '0.00' },
+      { variable: 'CUOTA_MODERADORA', valor: '0.00' },
+      { variable: 'CUOTA_RECUPERACION', valor: '0.00' },
+      { variable: 'PAGOS_COMPARTIDOS', valor: '0.00' },
+    ] }] };
+    fac.periodo_facturacion = { fecha_inicio: salud.desde || fecha, fecha_fin: salud.hasta || fecha };
+  }
+  const data = { facturas: [fac], generalidades: { tipo_ambiente_dian: A.tipo, version: 2, identificador_transmision: idt, integrador: { nombre: 'AMI SALUD 360', tipo: 'WEB' } } };
+  return { data, total, doc, nombre };
+}
+// De la venta del 360 (fe_previa) a cliente, renglones y forma de pago
+function deVenta(v: any) {
+  const d = v.datos || {}, docu = String(v.documento || '').replace(/\D/g, '');
+  const td = String(d.tipo_doc || 'CC').toUpperCase().replace(/[^A-Z]/g, '');
+  const cli = docu.length >= 5 && TIPO_DOC[td]
+    ? { tipo_identificacion: TIPO_DOC[td], identificacion: docu, nombre: v.paciente, correo: d.correo, celular: d.celular, direccion: [d.direccion, d.municipio].filter(Boolean).join(', ') }
+    : { identificacion: '222222222222' };
+  const items = (v.items || []).filter((i: any) => Number(i.precio) > 0 && Number(i.cantidad) > 0)
+    .map((i: any) => ({ descripcion: (i.codigo ? i.codigo + ' · ' : '') + i.nombre, cantidad: Number(i.cantidad), valor_unitario: Number(i.precio), iva: Number(i.iva) || 0 }));
+  const suma = items.reduce((a: number, i: any) => a + i.cantidad * i.valor_unitario, 0);
+  if (!items.length) throw new Mal('La venta no tiene renglones con valor.');
+  if (Math.abs(suma - Number(v.total)) > 1) throw new Mal('Los renglones (' + suma + ') no cuadran con el total de la venta (' + v.total + '). Revísela con gerencia.');
+  const ef = Number(v.efectivo) || 0, tr = Number(v.transferencia) || 0, cr = Number(v.credito) || 0;
+  const datafono = /^Datáfono/i.test(String(v.transf_ref || ''));
+  const medio = cr > 0 ? 1 : tr > ef ? (datafono ? 48 : 47) : 10;
+  return { cli, items, pago: { medio, metodo: cr > 0 ? 2 : 1, vence: cr > 0 ? String(v.vence || '').slice(0, 10) : '' } };
+}
+// Acción 'rips': valida en el MUV (por Afacturar) el RIPS de una FEV ya aceptada y guarda el CUV
+async function validarRips(b: any, tk: string, yo: any, cfg: Record<string, any>) {
+  if (!SR) throw new Mal('Falta la llave de servicio en la función.');
+  const L = await tabla('fe_documentos?select=id,ambiente,prefijo,numero,cufe,creado,fac_id,estado&id=eq.' + Number(b.fe_id));
+  const d = (L || [])[0]; if (!d) throw new Mal('No encontré la factura electrónica ' + b.fe_id + '.');
+  if (d.estado !== 'ACEPTADA' || !d.cufe) throw new Mal('La factura electrónica todavía no está aceptada por la DIAN.');
+  if (!cfg.muv_afacturar?.[d.ambiente]) throw new Mal('La validación automática del RIPS está apagada para ' + d.ambiente + ' (rips_config · muv_afacturar).');
+  if (!b.rips || typeof b.rips !== 'object') throw new Mal('Falta el RIPS (JSON).');
+  const A = d.ambiente === 'produccion' ? AMB.produccion[d.prefijo] : PRUEBAS;
+  if (!A) throw new Mal('Prefijo sin ambiente.');
+  const numero = d.prefijo + d.numero;
+  const rips = { ...b.rips, numDocumentoIdObligado: NIT, numFactura: numero };
+  const fecha = new Date(new Date(d.creado).getTime() - 5 * 3600e3).toISOString().slice(0, 10);
+  const data = { informacion_documento: { cufe_cude: d.cufe, fecha_documento: fecha, numero_documento: numero },
+    generalidades: { tipo_ambiente_dian: A.tipo, identificador_transmision: 'RIPS360-' + numero + '-' + Date.now().toString(36), integrador: { nombre: 'AMI SALUD 360', tipo: 'WEB' } } };
+  const fd = new FormData(); fd.append('documento_obligado', NIT); fd.append('data', JSON.stringify(data)); fd.append('json_rips', JSON.stringify(rips));
+  let j: any = null, http = 0;
+  try {
+    const h = await fetch(A.rips, { method: 'POST', headers: { Accept: 'application/json', Authorization: 'Bearer ' + tk }, body: fd, signal: AbortSignal.timeout(90000) });
+    http = h.status; const t = await h.text(); try { j = JSON.parse(t); } catch { j = { texto: t.slice(0, 2000) }; }
+  } catch (e) { j = { error_red: String(e) }; }
+  const cuv = j?.resultado?.cuv || j?.resultado?.CodigoUnicoValidacion || null;
+  const ok = Number(j?.codigo_error) === 0 && !!cuv;
+  const estado = ok ? 'VALIDADO' : (http === 403 ? 'SIN_SUSCRIPCION' : 'RECHAZADO');
+  const errores = Array.isArray(j?.resultado) ? j.resultado.slice(0, 20).map((x: any) => txt((x.propiedad ? x.propiedad + ': ' : '') + (x.descripcion || x.Descripcion || JSON.stringify(x)), 300)) : [];
+  const en = new Date().toISOString();
+  await tabla('fe_documentos?id=eq.' + d.id, 'PATCH', { cuv, muv_estado: estado, muv_respuesta: { http, ...j, por: yo?.nombre || null }, muv_en: en });
+  if (d.ambiente === 'produccion' && d.fac_id) {
+    const fila: any = { fac_id: d.fac_id, fe_numero: numero, prefijo: d.prefijo, rips, enviado_en: en, enviado_por: yo?.nombre || null, muv_modo: 'AFACTURAR', muv_respuesta: { http, ...j }, actualizado: en };
+    if (ok) Object.assign(fila, { estado: 'VALIDADO', cuv, validado_en: en }); else if (estado === 'RECHAZADO') fila.estado = 'RECHAZADO';
+    await tabla('rips_facturas?on_conflict=fac_id', 'POST', fila, { Prefer: 'resolution=merge-duplicates,return=minimal' });
+    await tabla('rips_eventos', 'POST', { fac_id: d.fac_id, por: yo?.nombre || 'afacturar', accion: 'MUV_AFACTURAR', detalle: { estado, cuv: !!cuv, http } }, { Prefer: 'return=minimal' });
+  }
+  return { ok, accion: 'rips', ambiente: d.ambiente, factura: numero, estado, cuv, http, codigo: j?.codigo_error, descripcion: j?.descripcion_error || j?.error_red, errores };
+}
+Deno.serve(async req => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
+  try {
+    const auth = req.headers.get('Authorization') || '', key = req.headers.get('apikey') || Deno.env.get('SUPABASE_ANON_KEY') || '', b = await req.json().catch(() => ({}));
+    const tk = (Deno.env.get('AFACTURAR_TOKEN') || '').trim();
+    if (!tk) return r({ ok: false, sin_llave: true, error: 'Falta guardar el token de Afacturar (secreto AFACTURAR_TOKEN).' });
+    const ambiente = b.ambiente === 'produccion' ? 'produccion' : 'pruebas';
+    const yo = await rpc('fe_yo', {}, auth, key);
+    if (!yo?.puede) throw new Mal('Su usuario no tiene permiso para facturar.');
+    const cfg = await interruptores();
+    if (b.accion === 'rips') return r(await validarRips(b, tk, yo, cfg));
+    const srv = SR ? { auth: 'Bearer ' + SR, key: SR } : { auth, key };
+    let cli: any, items: any[], pago = { medio: Number(b.medio_pago) || 10, metodo: 1, vence: '' }, pre: string, facId: number | null = null, fechaAt = '';
+    if (b.fac_id) {
+      const v = await rpc('fe_previa', { p_fac_id: Number(b.fac_id) }, auth, key);
+      if (!v.aplica) throw new Mal(v.motivo || 'Esta venta no lleva factura electrónica.');
+      if (ambiente === 'produccion' && v.fe_cufe) throw new Mal('Esta venta ya tiene factura electrónica ' + v.fe_numero + '.');
+      if (ambiente === 'produccion' && v.enviando) throw new Mal('Esta venta ya se envió y quedó sin respuesta clara. Avise a gerencia para revisarla en Afacturar antes de repetir.');
+      ({ cli, items, pago } = deVenta(v)); pre = v.prefijo; facId = v.id; fechaAt = String(v.fecha || v.creado || '').slice(0, 10);
+    } else {
+      // Envío suelto (sin venta): solo gerencia y solo en pruebas
+      if (!yo.gerencia || ambiente !== 'pruebas') throw new Mal('Para facturar escoja una venta del 360.');
+      items = Array.isArray(b.items) && b.items.length ? b.items : [{ descripcion: 'Consulta de medicina general (prueba 360)', cantidad: 1, valor_unitario: 50000, iva: 0 }];
+      cli = b.cliente || {}; pre = b.prefijo === 'FAR' ? 'FAR' : 'AMI';
+    }
+    const A = AMB[ambiente][pre]; if (!A) throw new Mal('Prefijo no habilitado.');
+    // FEV del sector salud: solo prefijo AMI y solo si gerencia encendió el interruptor para este ambiente
+    let salud: Salud | null = null;
+    if (pre === 'AMI' && cfg.fev_salud?.[ambiente] === true) {
+      const usuario = String(cli.identificacion || '').replace(/\D/g, '');
+      const hoy = ahora().fecha, f0 = /^\d{4}-\d{2}-\d{2}$/.test(fechaAt) && fechaAt <= hoy ? fechaAt : hoy;
+      salud = { prestador: String(cfg.cod_prestador || '170420263901').replace(/\D/g, '').slice(0, 10), usuario: usuario && usuario !== '222222222222' ? usuario : '222222222222', desde: f0, hasta: hoy };
+    }
+    const p0 = armar(0, A, cli, items, pago, '', salud);
+    const res = await rpc('fe_reservar', { p_ambiente: ambiente, p_prefijo: A.prefijo, p_inicio: A.inicio, p_cliente_doc: p0.doc, p_cliente_nombre: p0.nombre, p_total: p0.total, p_solicitud: null, p_fac_id: facId, p_por: yo.nombre || null }, srv.auth, srv.key);
+    const { data } = armar(Number(res.numero), A, cli, items, pago, 'AMI360-' + A.prefijo + res.numero + '-' + res.id, salud);
+    const fd = new FormData(); fd.append('documento_obligado', NIT); fd.append('data', JSON.stringify(data));
+    let j: any = null, estado = 'ERROR', cufe: string | null = null, http = 0;
+    try {
+      const h = await fetch(A.url, { method: 'POST', headers: { Accept: 'application/json', Authorization: 'Bearer ' + tk }, body: fd, signal: AbortSignal.timeout(60000) });
+      http = h.status; const t = await h.text(); try { j = JSON.parse(t); } catch { j = { texto: t.slice(0, 2000) }; }
+      cufe = j?.resultado?.cufe || j?.resultado?.[0]?.cufe || null;
+      estado = Number(j?.codigo_error) === 0 && cufe ? 'ACEPTADA' : (http && j && j.codigo_error !== undefined ? 'RECHAZADA' : 'ERROR');
+    } catch (e) { j = { error_red: String(e) }; }
+    const pdf = j?.resultado?.url_representacion_grafica || j?.resultado?.[0]?.url_representacion_grafica || null, xml = j?.resultado?.url_representacion_xml || j?.resultado?.[0]?.url_representacion_xml || null;
+    await rpc('fe_resultado', { p_id: res.id, p_estado: estado, p_cufe: cufe, p_respuesta: { http, ...j }, p_solicitud: data, p_pdf: pdf, p_xml: xml }, srv.auth, srv.key);
+    if (salud) await tabla('fe_documentos?id=eq.' + res.id, 'PATCH', { fev_salud: true }, { Prefer: 'return=minimal' });
+    const dian = j?.ErrorMessage_DIAN || j?.resultado?.ErrorMessage_DIAN;
+    const errores = Array.isArray(j?.resultado) ? j.resultado.filter((x: any) => x && x.descripcion).slice(0, 6).map((x: any) => txt((x.propiedad ? String(x.propiedad).split('.').pop() + ': ' : '') + x.descripcion, 200)) : [];
+    return r({ ok: estado === 'ACEPTADA', id: res.id, ambiente, prefijo: pre, factura: A.prefijo + res.numero, estado, cufe, http, codigo: j?.codigo_error, descripcion: j?.descripcion_error || j?.error_red, dian, errores, pdf, xml,
+      fev_salud: !!salud, muv_auto: !!salud && cfg.muv_afacturar?.[ambiente] === true });
+  } catch (e) { return r({ ok: false, error: e instanceof Mal ? e.message : String(e) }); }
+});
