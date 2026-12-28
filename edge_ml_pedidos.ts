@@ -158,11 +158,12 @@ async function sincronizar(seco: boolean) {
         const items = os.flatMap((o) => (o.order_items || []).map((x: any) => ({ sku: x.item?.seller_sku || x.item?.seller_custom_field || x.item?.id || '', cantidad: Number(x.quantity) || 1, total: Math.round(Number(x.unit_price || 0) * Number(x.quantity || 1)), nombre: x.item?.title || '' })));
         const total = items.reduce((a, x) => a + x.total, 0);
         const nombre = fac.nombre || s?.destination?.receiver_name || ra.receiver_name || [o0.buyer?.first_name, o0.buyer?.last_name].filter(Boolean).join(' ') || o0.buyer?.nickname || 'Comprador ML';
-        const dir = [ra.address_line || [ra.street_name, ra.street_number].filter(Boolean).join(' '), ra.comment].filter(Boolean).join(', ');
+        const bta = /bogot/i.test(ra.state?.name || '');
+        const dir = [ra.address_line || [ra.street_name, ra.street_number].filter(Boolean).join(' '), ra.comment, bta ? [ra.neighborhood?.name, ra.city?.name].filter(Boolean).join(', ') : ''].filter(Boolean).join(', ');
         const est = !s ? 'sin envío de Mercado Envíos' : listaImprimir(s) || porDespachar(s) ? 'etiqueta lista' : mlDesde ? 'etiqueta desde ' + mlDesde.split('-').reverse().join('/') : s.status + (s.substatus ? '/' + s.substatus : '');
         const fila = { id: Number(num), numero: num, estado: 'processing', fecha: o0.date_created, total, pago: 'ml', pago_titulo: 'Mercado Pago', pagado: true,
           cliente: { nombre: corta(nombre, 120), tipo_doc: fac.tipo_doc || '', documento: fac.documento || '', celular: '' },
-          envio: { total: 0, metodo: 'Mercado Envíos', direccion: corta(dir, 300), ciudad: ra.city?.name || '', depto: ra.state?.name || '', guia_ml: shipId ? String(shipId) : null },
+          envio: { total: 0, metodo: 'Mercado Envíos', direccion: corta(dir, 300), ciudad: bta ? 'Bogotá' : ra.city?.name || '', depto: ra.state?.name || '', guia_ml: shipId ? String(shipId) : null },
           items, nota: `Cargado por ${QUIEN} ${hora} · ${est[0].toUpperCase() + est.slice(1)}.`, canal: 'ML', ml_desde: mlDesde };
         const r = await db('pagina_pedidos?on_conflict=id', { method: 'POST', headers: { Prefer: 'return=representation,resolution=ignore-duplicates' }, body: JSON.stringify(fila) });
         if (Array.isArray(r) && r.length) { cargadas++; nuevas.push(num); p = r[0]; } else { p = ((await db('pagina_pedidos?select=id,numero,estado,nota,ml_desde,envio&id=eq.' + num)) || [])[0]; }
@@ -219,8 +220,10 @@ async function explorar(orden?: string) {
     if (!path) { bi[k] = 'sin id'; continue; }
     try { const j = await mlGet(path, tok, hd); bi[k] = { claves: Object.keys(j), bi: Object.keys(j.billing_info || j.buyer?.billing_info || {}), ident: j.buyer?.billing_info?.identification ? Object.keys(j.buyer.billing_info.identification) : null, tipo: j.billing_info?.doc_type || j.buyer?.billing_info?.identification?.type || null, adicional: (j.billing_info?.additional_info || []).map((a: any) => a.type) }; } catch (e) { bi[k] = (e as Error).message; }
   }
+  let etq: any = null;
+  if (o.shipping?.id && s && s.status === 'ready_to_ship' && s.substatus !== 'ready_to_print') { try { etq = { ok: true, bytes: (await bajarEtiqueta(tok, o.shipping.id)).length }; } catch (e) { etq = { ok: false, error: (e as Error).message, status: (e as MLError).status }; } } /* solo prueba con una ya impresa: no cambia su estado y no se guarda */
   const da = s?.destination?.shipping_address || {};
-  return { ok: true, total: L.length, buyer: Object.keys(o.buyer || {}), billing: bi, destino_ej: { city: da.city?.name, municipality: da.municipality?.name || da.municipality, neighborhood: da.neighborhood?.name, state: da.state?.name, receiver: s?.destination ? Object.keys(s.destination) : null }, ids: L.slice(0, 30).map((x) => [x.id, x.pack_id, x.shipping?.id]), orden: { id: o.id, pack_id: o.pack_id, status: o.status, date_created: o.date_created, total_amount: o.total_amount, items: (o.order_items || []).map((x: any) => ({ sku: x.item?.seller_sku, title: corta(x.item?.title, 40), q: x.quantity, p: x.unit_price })) },
+  return { ok: true, prueba_etiqueta: etq, total: L.length, buyer: Object.keys(o.buyer || {}), billing: bi, destino_ej: { city: da.city?.name, municipality: da.municipality?.name || da.municipality, neighborhood: da.neighborhood?.name, state: da.state?.name, receiver: s?.destination ? Object.keys(s.destination) : null }, ids: L.slice(0, 30).map((x) => [x.id, x.pack_id, x.shipping?.id]), orden: { id: o.id, pack_id: o.pack_id, status: o.status, date_created: o.date_created, total_amount: o.total_amount, items: (o.order_items || []).map((x: any) => ({ sku: x.item?.seller_sku, title: corta(x.item?.title, 40), q: x.quantity, p: x.unit_price })) },
     envio: s && { status: s.status, substatus: s.substatus, logistic: s.logistic, lead_time: s.lead_time, claves: Object.keys(s), destino: s.destination ? Object.keys(s.destination.shipping_address || {}) : null } };
 }
 
