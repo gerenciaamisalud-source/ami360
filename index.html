@@ -1352,7 +1352,7 @@ const MED_MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 
 window.medVenceTxt = f => { const m = String(f || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? +m[3] + ' ' + MED_MES[+m[2] - 1] + ' ' + m[1] : ''; };
 window.medSemaforo = f => { if (!f) return ''; const d = new Date(hoyISO() + 'T12:00:00'), a = new Date(d), b = new Date(d); a.setMonth(a.getMonth() + 3); b.setMonth(b.getMonth() + 6); const v = String(f).slice(0, 10); return v < a.toISOString().slice(0, 10) ? '🔴' : v < b.toISOString().slice(0, 10) ? '🟠' : '🟢'; };
 const medFefoOrden = (x, y) => (Number(y.existen) > 0) - (Number(x.existen) > 0) || String(x.fvence || '9999').localeCompare(String(y.fvence || '9999')) || (MED_BOD_ORD[x.bodega] || 9) - (MED_BOD_ORD[y.bodega] || 9);
-window.medLotesCargar = async cod => { cod = String(cod || '').split('#')[0]; if (!cod) return []; const c = MED_LOT_C[cod]; if (c && Date.now() - c.t < 60000) return c.R; const r = await sb.rpc('med_lotes', { p_codigo: cod }); if (r.error) return c ? c.R : [];
+window.medLotesCargar = async cod => { cod = String(cod || '').split('#')[0]; if (!cod) return []; const c = MED_LOT_C[cod]; if (c && Date.now() - c.t < 60000) return c.R; let r = await sb.rpc('med_lotes_p', { p_codigo: cod }); if (r.error) r = await sb.rpc('med_lotes', { p_codigo: cod }); /* v349: med_lotes_p trae nombre y precios de cada fila (Depósito 009 por unidad) */ if (r.error) return c ? c.R : [];
   const hoy = hoyISO(), R = (r.data || []).filter(x => MED_BOD[x.bodega] && !(x.fvence && String(x.fvence).slice(0, 10) < hoy)).sort(medFefoOrden); MED_LOT_C[cod] = { t: Date.now(), R }; return R; };
 window.medLotesOlvidar = () => { for (const k in MED_LOT_C) delete MED_LOT_C[k]; };
 /* Resumen de solo lectura (cotizaciones y «Cambiar producto»): «🟢 Lote A123 · vence 15 mar 2027 · Comercial 010: 12 · Depósito 009: 40» */
@@ -1369,10 +1369,30 @@ window.medLoteMotivo = texto => new Promise(ok => { const d = document.createEle
 /* Lo que va en el renglón de la factura cuando se cambió el lote a mano */
 window.medLoteExtra = l => l && l.lote_cambio_motivo ? { lote_cambio_motivo: l.lote_cambio_motivo, lote_tocaba: l.lote_tocaba || undefined, bodega_tocaba: l.bodega_tocaba || undefined, vence_tocaba: l.vence_tocaba || undefined } : {};
 window.medLoteCelda = (l, i) => l && l.m && l.m.codigo && !l.m.manual ? '<div style="margin-top:4px"><select data-lote="' + i + '" aria-label="Bodega y lote" style="font-size:13px;padding:4px 6px;max-width:100%"><option>Buscando lotes…</option></select></div>' : '';
-window.medLoteEnlazar = (box, L) => { if (!box) return; box.querySelectorAll('[data-lote]').forEach(async s => { const l = L[+s.dataset.lote]; if (!l || !l.m) return; const R = await window.medLotesCargar(l.m.codigo); if (!s.isConnected) return; if (!R.length) { s.innerHTML = '<option>Sin lotes vendibles en el sistema</option>'; s.disabled = true; return; }
+/* v349 (28 dic 2026, pedido por Edwin: «no está haciendo la diferenciación de depósito a farmacia»)
+   El Depósito 009 se maneja por UNIDAD (tableta) y la Comercial 010 / Dispensación 011 por CAJA. Al escoger un lote del 009 el renglón pasa a venderse
+   por unidad: nombre de la fila del 009, precio por unidad del depósito (farm_stock p1 particular, p2 TTP, p3 convenio) y cantidad en unidades; el
+   inventario sale del 009 en unidades. Al volver a un lote de caja se restablece el precio de caja. Si el depósito no tiene precio para una tarifa,
+   NO se inventa: el renglón queda «sin tarifa del depósito» y no deja facturar. Lo de caja y lo de unidad nunca se mezclan al repartir entre lotes. */
+const MED_DEP = x => x && x.bodega === '009', medPaq = t => { const m = String(t || '').match(/(?:\bC|CAJA|CAJ|X|\bCJ)\s*[*X]?\s*(\d{1,3})\s*(?:TAB|CAP|COMP|GRAG|SOBRE|OVUL)/i); return m ? +m[1] : 1; };
+/* ¿El Depósito tiene este producto por unidad? Sí cuando la caja (010/011) dice «C*10…» y el precio del 009 es mucho menor que el de la caja. Si el 009 está por caja (mismo precio), se vende igual que una caja. */
+window.medDepUnidad = R => { const d = R.find(z => MED_DEP(z) && Number(z.p1) > 0), c = R.find(z => !MED_DEP(z) && z.nombre && Number(z.p1) > 0); return !!(d && c && medPaq(c.nombre) > 1 && Number(d.p1) < Number(c.p1) * 0.6); };
+const medGrupo = (z, R) => MED_DEP(z) && window.medDepUnidad(R);
+window.medDepAplicar = (l, R) => { const x = R.find(z => z.k === l.lote_k); if (!x || !l.m) return false; const num = v => v == null || !(Number(v) > 0) ? null : Number(v);
+  if (MED_DEP(x)) { const un = window.medDepUnidad(R), ex = R.filter(MED_DEP).reduce((a, z) => a + (Number(z.existen) || 0), 0), cj = R.find(z => !MED_DEP(z) && z.nombre), u = un ? Math.max(1, medPaq(cj ? cj.nombre : (l.m0 || l.m).nombre)) : 1, nuevo = !l.dep;
+    const d = { k: x.k, nombre: x.nombre || l.m.nombre, particular: num(x.p1), ttp: num(x.p2), convenio: num(x.p3), u, un };
+    if (!nuevo && l.dep.k === d.k && l.dep.particular === d.particular && l.dep.ttp === d.ttp && l.dep.convenio === d.convenio) return false;
+    if (nuevo) { l.m0 = l.m; l.cant = l.pidio || Math.max(1, (Number(l.cant) || 1) * u); }
+    l.dep = d; l.m = Object.assign({}, l.m0, { nombre: d.nombre, particular: d.particular, ttp: d.ttp, convenio: d.convenio, existen: ex, bodega: '009', dep: true }); return true; }
+  if (l.dep) { const u = l.dep.u || 1; l.m = Object.assign({}, l.m0 || l.m, { bodega: x.bodega }); l.cant = Math.max(1, Math.ceil((Number(l.cant) || 1) / u)); l.dep = l.m0 = null; return true; }
+  return false; };
+window.medLoteEnlazar = (box, L, redibujar) => { if (!box) return; box.querySelectorAll('[data-lote]').forEach(async s => { const l = L[+s.dataset.lote]; if (!l || !l.m) return; const R = await window.medLotesCargar((l.m0 || l.m).codigo); if (!s.isConnected) return; if (!R.length) { s.innerHTML = '<option>Sin lotes vendibles en el sistema</option>'; s.disabled = true; return; }
   const pri = R.find(x => Number(x.existen) > 0), fv = window.medVenceTxt, BN = b => MED_BOD[b] || b;
-  if (!l.lote_k || !R.some(x => x.k === l.lote_k)) { l.lote_k = (pri || R[0]).k; l.lote_cambio_motivo = l.lote_tocaba = l.bodega_tocaba = l.vence_tocaba = null; }
-  const fuera = x => pri && x && Number(x.existen) > 0 && String(x.fvence || '9999') > String(pri.fvence || '9999');
+  if (!l.lote_k || !R.some(x => x.k === l.lote_k)) { if (l.dep) { if (l.m0 && l.m0.codigo === l.m.codigo) l.m = Object.assign({}, l.m0); l.dep = l.m0 = null; } l.lote_k = (pri || R[0]).k; l.lote_cambio_motivo = l.lote_tocaba = l.bodega_tocaba = l.vence_tocaba = null; }
+  /* v349: el que vence primero se mira dentro de la misma forma de venta (unidad del depósito o caja) */
+  const priDe = x => R.find(z => Number(z.existen) > 0 && medGrupo(z, R) === medGrupo(x, R)) || pri;
+  const otra = () => { if (redibujar) return redibujar(); const t = s.closest('tr, [data-fila]'), n = t && t.querySelector('input[type=number]'); if (n) { n.value = l.cant; n.dispatchEvent(new Event('change', { bubbles: true })); } };
+  const fuera = x => { const p = priDe(x); return p && x && Number(x.existen) > 0 && String(x.fvence || '9999') > String(p.fvence || '9999'); };
   /* Una lista por lote (del que vence primero al más lejano) y adentro cada bodega con su existencia */
   const G = window.medLotesGrupos(R), cero = R.filter(x => !(Number(x.existen) > 0)), op = x => '<option value="' + esc(x.k) + '"' + (x.k === l.lote_k ? ' selected' : '') + '>' + (x === pri ? '⭐ ' : '') + esc(BN(x.bodega)) + ': ' + Math.floor(Number(x.existen) || 0) + (x.lote ? ' · lote ' + esc(x.lote) : '') + '</option>';
   s.innerHTML = G.map(g => '<optgroup label="' + esc(window.medSemaforo(g.fvence) + ' ' + (g.lote ? 'Lote ' + g.lote : 'Sin lote') + (g.fvence ? ' · vence ' + fv(g.fvence) : '')) + '">' + g.B.map(op).join('') + '</optgroup>').join('') + (cero.length ? '<optgroup label="Sin existencia">' + cero.map(op).join('') + '</optgroup>' : '');
@@ -1380,19 +1400,20 @@ window.medLoteEnlazar = (box, L) => { if (!box) return; box.querySelectorAll('[d
   /* v279/v310: si el lote escogido no alcanza, completa con los siguientes en orden de vencimiento, de cualquier bodega vendible */
   const repartir = () => { const x = R.find(z => z.k === l.lote_k) || R[0], cant = Math.max(1, Number(l.cant) || 1); const out = []; let falta = cant;
     const toma = z => { if (falta <= 0) return; const h = Math.floor(Number(z.existen) || 0), n = Math.min(h, falta); if (n > 0 && !out.some(o => o.k === z.k)) { out.push({ k: z.k, bodega: z.bodega, lote: z.lote || null, vence: z.fvence || null, cant: n }); falta -= n; } };
-    toma(x); R.forEach(toma);
+    toma(x); R.filter(z => medGrupo(z, R) === medGrupo(x, R)).forEach(toma); /* v349: caja con caja, unidad con unidad */
     if (!out.length) out.push({ k: x.k, bodega: x.bodega, lote: x.lote || null, vence: x.fvence || null, cant });
     else if (falta > 0) out[0].cant += falta;
     l.lotes = out; l.lote = out[0].lote; l.vence = out[0].vence; l.m = Object.assign({}, l.m, { bodega: out[0].bodega });
+    const dp = l.dep ? '<div style="background:#eef6ff;border:1px solid #b9d4f3;border-radius:8px;padding:3px 7px;margin-top:3px;color:#0b3d6e">' + (l.dep.un ? '📦 Se vende <b>por unidad del Depósito</b> (cantidad en unidades) · ' : '📦 Precio del Depósito · ') + [['Particular', l.dep.particular], ['TTP', l.dep.ttp], ['Convenio', l.dep.convenio]].map(p => p[0] + ' ' + (p[1] ? pesos(p[1]) : '<b style="color:#b42318">sin tarifa del depósito</b>')).join(' · ') + '</div>' : '';
     const dep = out.filter(o => o.bodega === '009' && Number((R.find(z => z.k === o.k) || {}).existen) > 0);
     rep.innerHTML = 'Sale: ' + out.map(o => '<b>' + o.cant + '</b> ' + (o.lote ? 'del lote ' + esc(o.lote) + (o.vence ? ' (vence ' + fv(o.vence) + ')' : '') : 'sin lote') + ' · ' + esc(BN(o.bodega))).join(' + ') + (falta > 0 ? ' <span style="color:#b42318">· faltan ' + falta + ' en el sistema</span>' : '') +
       dep.map(o => '<div style="background:#fff4e0;border:1px solid #f3c77a;border-radius:8px;padding:3px 7px;margin-top:3px;color:#7a4b00">📦 Traer del depósito: lote ' + esc(o.lote || 'sin lote') + ', ' + o.cant + ' unidad' + (o.cant === 1 ? '' : 'es') + '</div>').join('') +
-      (l.lote_cambio_motivo ? '<div style="color:#b45309;margin-top:2px">✍️ Lote cambiado a mano (tocaba ' + esc(l.lote_tocaba || 'el que vence primero') + '): «' + esc(l.lote_cambio_motivo) + '»</div>' : ''); };
-  repartir();
+      (l.lote_cambio_motivo ? '<div style="color:#b45309;margin-top:2px">✍️ Lote cambiado a mano (tocaba ' + esc(l.lote_tocaba || 'el que vence primero') + '): «' + esc(l.lote_cambio_motivo) + '»</div>' : '') + dp; };
+  if (window.medDepAplicar(l, R)) { repartir(); return otra(); } repartir();
   s.onchange = async () => { const x = R.find(z => z.k === s.value); if (!x) return; const antes = l.lote_k;
-    if (fuera(x)) { const m = await window.medLoteMotivo('Hay un lote que vence antes: <b>' + esc(pri.lote || 'sin lote') + '</b>' + (pri.fvence ? ' (vence ' + fv(pri.fvence) + ')' : '') + ' en ' + esc(BN(pri.bodega)) + '. Usted escogió el lote <b>' + esc(x.lote || 'sin lote') + '</b>' + (x.fvence ? ' (vence ' + fv(x.fvence) + ')' : '') + '.'); if (!s.isConnected) return; if (!m) { s.value = antes; return; }
-      l.lote_cambio_motivo = m; l.lote_tocaba = pri.lote || null; l.bodega_tocaba = pri.bodega; l.vence_tocaba = pri.fvence || null; } else { l.lote_cambio_motivo = l.lote_tocaba = l.bodega_tocaba = l.vence_tocaba = null; }
-    l.lote_k = x.k; repartir(); if (!(Number(x.existen) > 0)) toast('Esa bodega o lote está en 0 en el sistema: sale de los que vencen primero.', 4500); }; }); };
+    if (fuera(x)) { const p = priDe(x), m = await window.medLoteMotivo('Hay un lote que vence antes: <b>' + esc(p.lote || 'sin lote') + '</b>' + (p.fvence ? ' (vence ' + fv(p.fvence) + ')' : '') + ' en ' + esc(BN(p.bodega)) + '. Usted escogió el lote <b>' + esc(x.lote || 'sin lote') + '</b>' + (x.fvence ? ' (vence ' + fv(x.fvence) + ')' : '') + '.'); if (!s.isConnected) return; if (!m) { s.value = antes; return; }
+      l.lote_cambio_motivo = m; l.lote_tocaba = p.lote || null; l.bodega_tocaba = p.bodega; l.vence_tocaba = p.fvence || null; } else { l.lote_cambio_motivo = l.lote_tocaba = l.bodega_tocaba = l.vence_tocaba = null; }
+    l.lote_k = x.k; if (window.medDepAplicar(l, R)) { repartir(); return otra(); } repartir(); if (!(Number(x.existen) > 0)) toast('Esa bodega o lote está en 0 en el sistema: sale de los que vencen primero.', 4500); }; }); };
 /* Comprobante de pago TTP (transferencia, Nequi, mixto): se guarda en el bucket ttp_comprobantes y queda pegado al pago (v276) */
 const TP_CMP_MEDIOS = ['TRANSFERENCIA', 'NEQUI', 'MIXTO'];
 function tpCmpCampo(id){ return '<div id="' + id + 'B" class="tp-cmp"><label style="margin-top:12px">📎 Comprobante de la transferencia (foto o PDF)</label><input type="file" id="' + id + '" accept="image/*,application/pdf" capture="environment"><small class="muted">Tómele foto o súbalo. Queda guardado con el pago.</small></div>'; }
@@ -3074,15 +3095,15 @@ async function miManual(){
 <script src="mod_res256.js?v=45"></script>
 <script src="mod_portafolio.js?v=346"></script>
 <script src="mod_tipo.js?v=262"></script>
-<script src="mod_farm2.js?v=310"></script>
+<script src="mod_farm2.js?v=349"></script>
 <script src="mod_inventario.js?v=312"></script>
 <script src="mod_compras.js?v=236"></script>
 <script src="mod_preciosjp.js?v=229"></script>
 <script src="mod_pagina.js?v=3002"></script>
 <script src="mod_prep.js?v=219"></script>
-<script src="mod_facenvio.js?v=310"></script>
+<script src="mod_facenvio.js?v=349"></script>
 <script src="mod_ttp_gestion.js?v=276"></script>
-<script src="mod_cuadros.js?v=329"></script>
+<script src="mod_cuadros.js?v=349"></script>
 <script src="mod_templab.js?v=89"></script><script src="mod_tempfarm.js?v=204"></script>
 <script src="mod_paciente.js?v=288"></script>
 <script src="mod_agendau.js?v=321"></script>
@@ -3108,7 +3129,7 @@ async function miManual(){
 <script src="mod_hc_formatos.js?v=288"></script><script src="mod_hc_espec.js?v=183"></script><script src="mod_otorrino.js?v=242"></script><script src="mod_vademecum.js?v=240"></script><script src="mod_eco.js?v=255"></script>
 <script src="mod_dictado.js?v=200"></script><script src="mod_orto.js?v=210"></script><script src="mod_ordenes.js?v=255"></script><script src="mod_corta.js?v=240"></script><script src="mod_acomp.js?v=205"></script><script src="mod_encuesta.js?v=208"></script><script src="mod_satisf.js?v=342"></script><script src="mod_coctel.js?v=214"></script><script src="mod_thformatos.js?v=211"></script><script src="mod_agentes.js?v=277"></script><script src="mod_cotiza.js?v=250"></script><script src="mod_hc.js?v=316"></script>
 <script src="mod_hc_vence.js?v=297"></script>
-<script src="mod_hc_modulo.js?v=296"></script><script src="qr.js"></script><script src="mod_scal.js?v=341"></script><script src="mod_thper.js?v=314"></script><script src="mod_thnom.js?v=328"></script><script src="mod_cumpl.js?v=315"></script><script src="mod_sgsst.js?v=324"></script><script src="mod_audhc.js?v=308"></script><script src="mod_topes.js?v=255"></script><script src="mod_mostrador.js?v=310"></script><script src="mod_programas.js?v=185"></script>
+<script src="mod_hc_modulo.js?v=296"></script><script src="qr.js"></script><script src="mod_scal.js?v=341"></script><script src="mod_thper.js?v=314"></script><script src="mod_thnom.js?v=328"></script><script src="mod_cumpl.js?v=315"></script><script src="mod_sgsst.js?v=324"></script><script src="mod_audhc.js?v=308"></script><script src="mod_topes.js?v=255"></script><script src="mod_mostrador.js?v=349"></script><script src="mod_programas.js?v=185"></script>
 <!-- v319 (agente B): seguridad del paciente, listado maestro de documentos, inducción y capacitación, PAMEC de punta a punta (cuadros arriba de Sistema de calidad) -->
 <script src="mod_calbase.js?v=319"></script><script src="mod_segpac.js?v=319"></script><script src="mod_docmaestro.js?v=319"></script><script src="mod_capind.js?v=319"></script><script src="mod_pamec.js?v=319"></script>
 <script src="mod_hc_ia.js?v=254"></script><script src="mod_proxima.js?v=291"></script><script src="mod_citologia.js?v=298"></script><script src="mod_hc_control.js?v=299"></script>
