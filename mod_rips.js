@@ -1,4 +1,5 @@
-/* AMI SALUD 360 Nube · RIPS (v332 · 28 dic 2026: estructura del Documento Técnico 1 versión 003 del 15 jul 2026 · CIE-11, codigoVIDA, registroSIRAS,
+/* AMI SALUD 360 Nube · RIPS (v350 · 28 dic 2026: concentración, unidad, forma farmacéutica y unidad mínima de dispensación salen del catálogo med_codigos.rips_*; generación automática de las FEV de salud sin RIPS para que el servidor las envíe al MUV)
+   Antes: v332 · 28 dic 2026: estructura del Documento Técnico 1 versión 003 del 15 jul 2026 · CIE-11, codigoVIDA, registroSIRAS,
    vrDispensacion en otros servicios; todos los campos salen en el JSON (null o 0 si no hay dato, num. 1.7); aviso de ventas sin factura electrónica)
    Antes: v318 · 24 dic 2026
    RIPS como soporte de la factura electrónica de venta (FEV) en salud · Resolución 948 de 2026 (derogó la 2275 de 2023, la 558 y la 1884 de 2024).
@@ -127,7 +128,7 @@
       if (it.codigo) { /* medicamento o insumo */
         const m = (I.cum || {})[it.codigo] || {}, a = fAt('MEDICAMENTOS');
         Z('medicamentos').push(Object.assign({ codPrestador: cod, numAutorizacion: null, idMIPRES: null, fechaDispensAdmon: fh(a.hora) || horaF, codDiagnosticoPrincipal: null, codDiagnosticoRelacionado: null, tipoMedicamento: '01',
-          codTecnologiaSalud: m.cum || null, nomTecnologiaSalud: String(it.nombre || '').trim() || null, concentracionMedicamento: null, unidadMedida: null, formaFarmaceutica: null, unidadMinDispensa: null,
+          codTecnologiaSalud: m.cum || null, nomTecnologiaSalud: String(it.nombre || '').trim() || null, /* v350: del catálogo (med_codigos.rips_*, cruce INVIMA + IUM SISPRO) */ concentracionMedicamento: m.conc != null ? Number(m.conc) : null, unidadMedida: m.umm ? Number(m.umm) : null, formaFarmaceutica: m.ffm || null, unidadMinDispensa: m.upr ? Number(m.upr) : null,
           cantidadMedicamento: cant, diasTratamiento: null, tipoDocumentoIdentificacion: null, numDocumentoIdentificacion: null, vrUnitMedicamento: Math.round(Number(it.precio) || 0), vrServicio: vr }, recaudo, { consecutivo: Z('medicamentos').length + 1, vrDispensacion: null }));
         if (m.duda) prob.push({ n: 'aviso', c: 'L-CUM', campo: 'medicamentos', m: '«' + n.toLowerCase() + '»: el código CUM quedó con duda (' + m.duda + ').', a: 'Revise el CUM del producto en Farmacia.' });
         return;
@@ -270,6 +271,17 @@
     return out;
   }
   window.ripsProcesar = procesar;
+  /* v350 · Genera solo (sin enviar) el RIPS de las FEV de salud que quedaron sin generar; el servidor lo manda al MUV cada 10 min (afacturar · rips_pendientes).
+     Lo hace cualquier sesión abierta de gerencia o administrativo, máximo una vez cada 9 minutos por navegador. No toca las ENVIADO ni VALIDADO. */
+  async function barrer() {
+    try {
+      if (!puedeEsc() || typeof sb === 'undefined') return;
+      const k = 'rips_barrido_v350', t = +localStorage.getItem(k) || 0; if (Date.now() - t < 9 * 60e3) return; localStorage.setItem(k, String(Date.now()));
+      const L = await rpc('rips_sin_generar');
+      for (const id of (L || [])) { try { await procesar(Number(id), true); } catch (e) { console.warn('RIPS automático', id, e); } }
+    } catch (e) { /* sin conexión: se intenta en la próxima vuelta */ }
+  }
+  setTimeout(barrer, 90e3); setInterval(barrer, 10 * 60e3);
   /* Prueba en modo lectura: no guarda nada, devuelve solo conteos */
   window.ripsProbar = async ids => { const R = { facturas: 0, listas: 0, con_errores: 0, no_aplica: 0, por_codigo: {} }; for (const id of ids) { const o = await procesar(id, false); R.facturas++; if (o.estado === 'NO_APLICA') R.no_aplica++; else if (o.n_errores) R.con_errores++; else R.listas++; (o.errores || []).forEach(x => { const k = x.n + ' ' + x.c + ' · ' + (x.campo || ''); R.por_codigo[k] = (R.por_codigo[k] || 0) + 1; }); } return R; };
 
