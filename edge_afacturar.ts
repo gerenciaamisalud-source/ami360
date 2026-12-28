@@ -8,6 +8,7 @@
 //   Campos: sector SALUD, tipo_operacion SS-SinAporte, colección «usuario» con CODIGO_PRESTADOR (10 dígitos REPS), MODALIDAD_PAGO 04 (evento),
 //   COBERTURA_PLAN_BENEFICIOS 15 (particular), NUMERO_CONTRATO/NUMERO_POLIZA vacíos, COPAGO/CUOTA_MODERADORA/CUOTA_RECUPERACION/PAGOS_COMPARTIDOS 0.00,
 //   periodo_facturacion (fecha de la atención) y por renglón IDENTIFICACION_USUARIO y CODIGO_PRESTADOR_SERVICIO.
+// v347 (28 dic 2026): + SOPORTE_FACTURACION SIN_CONTRATO, FACTURA_SIN_CONTRATO 05 y ANTICIPO 0.00 (Afacturar los exige); errores anidados [[...]] se leen.
 // v338: acción 'rips' = valida el RIPS (JSON) de una FEV aceptada en el MUV del Ministerio a través de Afacturar (api/rips/cargar_fe_rips) y guarda el CUV.
 //   Interruptor ami360.rips_config clave 'muv_afacturar' = {"pruebas":..,"produccion":..}. Requiere la suscripción FEV-RIPS de Afacturar.
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
@@ -30,6 +31,8 @@ class Mal extends Error {}
 const r = (x: unknown) => new Response(JSON.stringify(x), { headers: { ...CORS, 'Content-Type': 'application/json' } });
 const txt = (v: unknown, n: number) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 const m2 = (n: number) => (Math.round(n * 100) / 100).toFixed(2);
+// v347: Afacturar a veces devuelve los errores anidados (resultado = [[{propiedad, descripcion}]]): se aplanan antes de leerlos
+const plano = (v: unknown): any[] => Array.isArray(v) ? (v as any[]).flat(Infinity as 1).filter((x: any) => x && typeof x === 'object') : [];
 async function rpc(f: string, b: unknown, auth: string, key: string) {
   const h = await fetch(URL_ + '/rest/v1/rpc/' + f, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Content-Profile': 'ami360', apikey: key, Authorization: auth }, body: JSON.stringify(b) }), t = await h.text();
   let j: any = null; try { j = t ? JSON.parse(t) : null; } catch { /* vacío */ }
@@ -103,14 +106,19 @@ function armar(numero: number, A: Amb, cli: any, items: any[], pago: { medio: nu
     // Res. 948/2026 art. 11 (num. 1-6) y art. 12; Documento Técnico 2 v001 (1 jul 2026). Particular / tarjeta de descuentos TTP: cobertura 15, evento 04, sin contrato ni póliza, sin pagos moderadores.
     fac.sector = { tipo: 'SALUD', tipo_operacion: 'SS-SinAporte', coleccion: [{ nombre: 'usuario', informacion_adicional: [
       { variable: 'CODIGO_PRESTADOR', valor: salud.prestador },
-      { variable: 'MODALIDAD_PAGO', valor: '04' },
       { variable: 'COBERTURA_PLAN_BENEFICIOS', valor: '15' },
+      { variable: 'MODALIDAD_PAGO', valor: '04' },
+      // v347: SOPORTE_FACTURACION es obligatoria en Afacturar (Res. 948/2026). Particular sin contrato: SIN_CONTRATO + FACTURA_SIN_CONTRATO 05
+      // (tabla facturaSinContrato de SISPRO; mismo valor del ejemplo 35 de Afacturar para cobertura 15 particular).
+      { variable: 'SOPORTE_FACTURACION', valor: 'SIN_CONTRATO' },
       { variable: 'NUMERO_CONTRATO', valor: '' },
+      { variable: 'FACTURA_SIN_CONTRATO', valor: '05' },
       { variable: 'NUMERO_POLIZA', valor: '' },
       { variable: 'COPAGO', valor: '0.00' },
       { variable: 'CUOTA_MODERADORA', valor: '0.00' },
       { variable: 'CUOTA_RECUPERACION', valor: '0.00' },
       { variable: 'PAGOS_COMPARTIDOS', valor: '0.00' },
+      { variable: 'ANTICIPO', valor: '0.00' },
     ] }] };
     fac.periodo_facturacion = { fecha_inicio: salud.desde || fecha, fecha_fin: salud.hasta || fecha };
   }
@@ -160,7 +168,7 @@ async function validarRips(b: any, tk: string, yo: any, cfg: Record<string, any>
   const cuv = j?.resultado?.cuv || j?.resultado?.CodigoUnicoValidacion || null;
   const ok = Number(j?.codigo_error) === 0 && !!cuv;
   const estado = ok ? 'VALIDADO' : (http === 403 ? 'SIN_SUSCRIPCION' : 'RECHAZADO');
-  const errores = Array.isArray(j?.resultado) ? j.resultado.slice(0, 20).map((x: any) => txt((x.propiedad ? x.propiedad + ': ' : '') + (x.descripcion || x.Descripcion || JSON.stringify(x)), 300)) : [];
+  const errores = plano(j?.resultado).slice(0, 20).map((x: any) => txt((x.propiedad ? x.propiedad + ': ' : '') + (x.descripcion || x.Descripcion || JSON.stringify(x)), 300));
   const en = new Date().toISOString();
   await tabla('fe_documentos?id=eq.' + d.id, 'PATCH', { cuv, muv_estado: estado, muv_respuesta: { http, ...j, por: yo?.nombre || null }, muv_en: en });
   if (d.ambiente === 'produccion' && d.fac_id) {
@@ -212,14 +220,14 @@ Deno.serve(async req => {
     try {
       const h = await fetch(A.url, { method: 'POST', headers: { Accept: 'application/json', Authorization: 'Bearer ' + tk }, body: fd, signal: AbortSignal.timeout(60000) });
       http = h.status; const t = await h.text(); try { j = JSON.parse(t); } catch { j = { texto: t.slice(0, 2000) }; }
-      cufe = j?.resultado?.cufe || j?.resultado?.[0]?.cufe || null;
+      cufe = j?.resultado?.cufe || j?.resultado?.[0]?.cufe || plano(j?.resultado).find((x: any) => x.cufe)?.cufe || null;
       estado = Number(j?.codigo_error) === 0 && cufe ? 'ACEPTADA' : (http && j && j.codigo_error !== undefined ? 'RECHAZADA' : 'ERROR');
     } catch (e) { j = { error_red: String(e) }; }
     const pdf = j?.resultado?.url_representacion_grafica || j?.resultado?.[0]?.url_representacion_grafica || null, xml = j?.resultado?.url_representacion_xml || j?.resultado?.[0]?.url_representacion_xml || null;
     await rpc('fe_resultado', { p_id: res.id, p_estado: estado, p_cufe: cufe, p_respuesta: { http, ...j }, p_solicitud: data, p_pdf: pdf, p_xml: xml }, srv.auth, srv.key);
     if (salud) await tabla('fe_documentos?id=eq.' + res.id, 'PATCH', { fev_salud: true }, { Prefer: 'return=minimal' });
     const dian = j?.ErrorMessage_DIAN || j?.resultado?.ErrorMessage_DIAN;
-    const errores = Array.isArray(j?.resultado) ? j.resultado.filter((x: any) => x && x.descripcion).slice(0, 6).map((x: any) => txt((x.propiedad ? String(x.propiedad).split('.').pop() + ': ' : '') + x.descripcion, 200)) : [];
+    const errores = plano(j?.resultado).filter((x: any) => x.descripcion || x.Descripcion).slice(0, 8).map((x: any) => txt((x.propiedad ? String(x.propiedad).replace(/^facturas->/, '') + ': ' : '') + (x.descripcion || x.Descripcion), 200));
     return r({ ok: estado === 'ACEPTADA', id: res.id, ambiente, prefijo: pre, factura: A.prefijo + res.numero, estado, cufe, http, codigo: j?.codigo_error, descripcion: j?.descripcion_error || j?.error_red, dian, errores, pdf, xml,
       fev_salud: !!salud, muv_auto: !!salud && cfg.muv_afacturar?.[ambiente] === true });
   } catch (e) { return r({ ok: false, error: e instanceof Mal ? e.message : String(e) }); }
