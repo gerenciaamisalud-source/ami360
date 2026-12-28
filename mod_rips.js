@@ -1,4 +1,7 @@
-/* AMI SALUD 360 Nube · RIPS (v350 · 28 dic 2026: concentración, unidad, forma farmacéutica y unidad mínima de dispensación salen del catálogo med_codigos.rips_*; generación automática de las FEV de salud sin RIPS para que el servidor las envíe al MUV)
+/* AMI SALUD 360 Nube · RIPS (v351 · 28 dic 2026: en el RIPS de la clínica van consultas y procedimientos; los productos sin procedimiento en la factura son venta de farmacia y no van;
+   los insumos y dispositivos sin CUM (marca prod_tipo_rips = INSUMO) van en «otros servicios» tipo 01 con el código propio del 360; los medicamentos aplicados en un
+   procedimiento siguen yendo como medicamentos mientras rips_config · med_clinica = INCLUIR (EXCLUIR los saca).
+   Antes: v350 · 28 dic 2026: concentración, unidad, forma farmacéutica y unidad mínima de dispensación salen del catálogo med_codigos.rips_*; generación automática de las FEV de salud sin RIPS para que el servidor las envíe al MUV)
    Antes: v332 · 28 dic 2026: estructura del Documento Técnico 1 versión 003 del 15 jul 2026 · CIE-11, codigoVIDA, registroSIRAS,
    vrDispensacion en otros servicios; todos los campos salen en el JSON (null o 0 si no hay dato, num. 1.7); aviso de ventas sin factura electrónica)
    Antes: v318 · 24 dic 2026
@@ -67,7 +70,8 @@
     modalidadGrupoServicioTecSal: 'modalidad', grupoServicios: 'grupo de servicio', codServicio: 'código del servicio habilitado', finalidadTecnologiaSalud: 'finalidad', causaMotivoAtencion: 'causa de la atención',
     codDiagnosticoPrincipal: 'diagnóstico principal (CIE-10)', tipoDiagnosticoPrincipal: 'tipo de diagnóstico', vrServicio: 'valor del servicio', conceptoRecaudo: 'concepto de recaudo', valorPagoModerador: 'valor de copago o cuota',
     viaIngresoServicioSalud: 'vía de ingreso', fechaDispensAdmon: 'fecha de entrega del medicamento', tipoMedicamento: 'tipo de medicamento', codTecnologiaSalud: 'código CUM del medicamento', nomTecnologiaSalud: 'nombre del medicamento',
-    concentracionMedicamento: 'concentración', unidadMedida: 'unidad de medida', formaFarmaceutica: 'forma farmacéutica', unidadMinDispensa: 'unidad mínima de dispensación', cantidadMedicamento: 'cantidad', vrUnitMedicamento: 'valor unitario', consecutivo: 'consecutivo'
+    concentracionMedicamento: 'concentración', unidadMedida: 'unidad de medida', formaFarmaceutica: 'forma farmacéutica', unidadMinDispensa: 'unidad mínima de dispensación', cantidadMedicamento: 'cantidad', vrUnitMedicamento: 'valor unitario', consecutivo: 'consecutivo',
+    fechaSuministroTecnologia: 'fecha de uso del insumo', tipoOS: 'tipo de otro servicio', cantidadOS: 'cantidad', vrUnitOS: 'valor unitario'
   };
   const SEC_TXT = { consultas: 'Consulta', procedimientos: 'Examen o procedimiento', medicamentos: 'Medicamento', otrosServicios: 'Otro servicio', urgencias: 'Urgencias', hospitalizacion: 'Hospitalización', recienNacidos: 'Recién nacido' };
 
@@ -92,7 +96,7 @@
     if (!REF) { const { data, error } = await sb.from('rips_ref_codigos').select('tabla,codigo,nombre').limit(2000); if (error) throw new Error(error.message); REF = {}; (data || []).forEach(r => { (REF[r.tabla] = REF[r.tabla] || {})[r.codigo] = r.nombre; }); }
     if (!CIE) { try { CIE = new Set((await (await fetch('cie10.json')).json()).map(x => x[0])); } catch (e) { CIE = null; } }
     if (!DIV) { try { DIV = new Set((await (await fetch('divipola.json')).json()).map(x => x[0])); } catch (e) { DIV = null; } }
-    if (!CFG) { const { data } = await sb.from('rips_config').select('clave,valor'); CFG = { nit: '901164275', cod_prestador: '170420263901', modo_envio: 'MANUAL', api_local_url: 'https://localhost:9443', far_particular: 'NO_APLICA', campos_extra: [] }; (data || []).forEach(r => { CFG[r.clave] = r.valor; }); }
+    if (!CFG) { const { data } = await sb.from('rips_config').select('clave,valor'); CFG = { nit: '901164275', cod_prestador: '170420263901', modo_envio: 'MANUAL', api_local_url: 'https://localhost:9443', far_particular: 'NO_APLICA', med_clinica: 'INCLUIR', campos_extra: [] }; (data || []).forEach(r => { CFG[r.clave] = r.valor; }); }
   }
 
   /* ───────── Generador ───────── */
@@ -108,7 +112,7 @@
   function generar(I) {
     const f = I.factura || {}, P = I.paciente || {}, ent = I.entidad, prob = [], cfg = CFG;
     const pref = (f.fe_numero || '').slice(0, 3), items = (f.items || []).filter(i => Number(i.precio) * Number(i.cantidad || 1) > 0 || Number(i.precio) > 0);
-    const ctx = { factura: f, entidad: ent, paciente: P, particular: !ent, total: Number(f.total) || 0, nosalud: [] };
+    const ctx = { factura: f, entidad: ent, paciente: P, particular: !ent, total: Number(f.total) || 0, nosalud: [], farmacia: [] };
     if (pref === 'FAR' && !ent && cfg.far_particular !== 'GENERAR') return { noAplica: 'Venta de droguería a un particular (sin EPS ni pagador): no se reporta RIPS. Gerencia puede cambiar este criterio en Configuración.', ctx };
     const at = I.atenciones || [], hc = I.historias || [], cit = I.citas || [];
     const cod = (cfg.cod_prestador || '170420263901') + '', nit = (cfg.nit || '901164275') + '';
@@ -121,15 +125,31 @@
     };
     if (!I.paciente) prob.push({ n: 'error', c: 'L-PAC', campo: 'usuario', m: 'El paciente de la factura no tiene ficha en el 360.', a: 'Créele la ficha en Pacientes con el mismo documento de la factura.' });
     const Z = k => (U.servicios[k] = U.servicios[k] || []);
+    /* v351 · ¿la factura tiene un procedimiento hecho en la clínica? (renglón de servicio que no es consulta, o atención de la sección PROCEDIMIENTOS).
+       Solo así los medicamentos e insumos de la factura se aplicaron en la clínica; si no, son venta de farmacia y no van en el RIPS. */
+    const srv = items.filter(i => !i.codigo && !NOSALUD.test(String(i.nombre || '').toUpperCase().trim()));
+    ctx.enClinica = at.some(a => /PROCED|INYECT|ENFERM/i.test(a.seccion || '') && a.estado !== 'ANULADA') || srv.some(i => !esConsulta(String(i.nombre || '').toUpperCase().trim()) && grupoDe(String(i.nombre || '').toUpperCase(), (I.cups || {})[String(i.nombre || '').toUpperCase().trim()], '') === 'PROCEDIMIENTO');
+    { const h = hc.find(x => !/ecograf|radiolog/i.test(x.especialidad || '')), d = h && ((h.contenido || {}).diagnosticos || []).find(z => z && z.cie10); ctx.dxProc = d ? String(d.cie10).toUpperCase().replace(/\./g, '') : null; ctx.profProc = (h && h.profesional_cedula) || null; }
     const usados = new Set();
     items.forEach(it => {
       const n = String(it.nombre || '').toUpperCase().trim(), cant = Number(it.cantidad) || 1, vr = Math.round(Number(it.precio) * cant);
       if (NOSALUD.test(n)) { ctx.nosalud.push({ n, vr }); return; }
-      if (it.codigo) { /* medicamento o insumo */
-        const m = (I.cum || {})[it.codigo] || {}, a = fAt('MEDICAMENTOS');
-        Z('medicamentos').push(Object.assign({ codPrestador: cod, numAutorizacion: null, idMIPRES: null, fechaDispensAdmon: fh(a.hora) || horaF, codDiagnosticoPrincipal: null, codDiagnosticoRelacionado: null, tipoMedicamento: '01',
+      if (it.codigo) { /* v351 · producto de inventario: se mira la marca del catálogo (prod_tipo_rips) */
+        const m = (I.cum || {})[it.codigo] || {}, t = ((I.tipos || {})[it.codigo] || {}).tipo || (m.cum ? 'MEDICAMENTO' : 'DUDA'), a = fAt(ctx.enClinica ? 'PROCEDIMIENTOS' : 'MEDICAMENTOS');
+        /* Sin procedimiento de la clínica en la factura = venta de farmacia: no va en el RIPS de la clínica (decisión de gerencia, 28-dic-2026) */
+        /* (las facturas FAR a un pagador siguen como antes: son dispensación y sí llevan sus medicamentos) */
+        if (pref !== 'FAR' && (!ctx.enClinica || t === 'OTRO' || (t === 'MEDICAMENTO' && cfg.med_clinica === 'EXCLUIR'))) { ctx.farmacia.push({ n, vr, t }); return; }
+        if (t === 'INSUMO') { /* dispositivo médico o insumo sin CUM usado en el procedimiento: «otros servicios», tipo 01 (Res. 2275/2023 · Doc. Técnico 1) */
+          Z('otrosServicios').push(Object.assign({ codPrestador: cod, numAutorizacion: null, idMIPRES: null, fechaSuministroTecnologia: fh(a.hora) || horaF, tipoOS: '01',
+            /* S06: sin código UDI/IDM se usa el código propio del facturador (código del producto en el 360) */ codTecnologiaSalud: String(it.codigo), nomTecnologiaSalud: String(it.nombre || '').trim().slice(0, 60) || null,
+            cantidadOS: cant, tipoDocumentoIdentificacion: 'CC', numDocumentoIdentificacion: ctx.profProc || null, vrUnitOS: Math.round(Number(it.precio) || 0), vrServicio: vr }, recaudo, { consecutivo: Z('otrosServicios').length + 1, vrDispensacion: null, _nombre: n }));
+          return;
+        }
+        if (t !== 'MEDICAMENTO') prob.push({ n: 'error', c: 'L-TIPO', campo: 'medicamentos', m: '«' + n.toLowerCase() + '»: el producto no está marcado como medicamento ni como insumo en el catálogo.', a: 'Gerencia: márquelo en la lista de productos (prod_tipo_rips) como MEDICAMENTO o INSUMO y vuelva a «Revisar».' });
+        /* medicamento aplicado en la clínica dentro de un procedimiento (rips_config · med_clinica = INCLUIR) */
+        Z('medicamentos').push(Object.assign({ codPrestador: cod, numAutorizacion: null, idMIPRES: null, fechaDispensAdmon: fh(a.hora) || horaF, codDiagnosticoPrincipal: ctx.dxProc || null, codDiagnosticoRelacionado: null, tipoMedicamento: '01',
           codTecnologiaSalud: m.cum || null, nomTecnologiaSalud: String(it.nombre || '').trim() || null, /* v350: del catálogo (med_codigos.rips_*, cruce INVIMA + IUM SISPRO) */ concentracionMedicamento: m.conc != null ? Number(m.conc) : null, unidadMedida: m.umm ? Number(m.umm) : null, formaFarmaceutica: m.ffm || null, unidadMinDispensa: m.upr ? Number(m.upr) : null,
-          cantidadMedicamento: cant, diasTratamiento: null, tipoDocumentoIdentificacion: null, numDocumentoIdentificacion: null, vrUnitMedicamento: Math.round(Number(it.precio) || 0), vrServicio: vr }, recaudo, { consecutivo: Z('medicamentos').length + 1, vrDispensacion: null }));
+          cantidadMedicamento: cant, diasTratamiento: null, tipoDocumentoIdentificacion: null, numDocumentoIdentificacion: null, vrUnitMedicamento: Math.round(Number(it.precio) || 0), vrServicio: vr }, recaudo, { consecutivo: Z('medicamentos').length + 1, vrDispensacion: null, _nombre: n }));
         if (m.duda) prob.push({ n: 'aviso', c: 'L-CUM', campo: 'medicamentos', m: '«' + n.toLowerCase() + '»: el código CUM quedó con duda (' + m.duda + ').', a: 'Revise el CUM del producto en Farmacia.' });
         return;
       }
@@ -163,6 +183,7 @@
         codDiagnosticoPrincipal: dx ? String(dx.cie10).toUpperCase().replace(/\./g, '') : (g === 'IMAGEN' ? 'Z016' : g === 'LABORATORIO' ? 'Z017' : null), codDiagnosticoRelacionado: null, codComplicacion: null, vrServicio: k ? 0 : vr }, recaudo, { consecutivo: Z('procedimientos').length + 1, _nombre: n })));
       if (!cups) prob.push({ n: 'error', c: 'L-CUPS', campo: 'procedimientos', m: '«' + n.toLowerCase() + '» no tiene código CUPS.', a: ARREGLO.codProcedimiento });
     });
+    if (ctx.farmacia.length) prob.push({ n: 'aviso', c: 'L-FARM', campo: 'factura', m: 'No van en el RIPS de la clínica (venta de farmacia' + (cfg.med_clinica === 'EXCLUIR' ? ' o medicamento excluido por gerencia' : '') + '): ' + ctx.farmacia.map(z => z.n.toLowerCase().slice(0, 40)).join(', ') + ' · ' + P$(ctx.farmacia.reduce((q, z) => q + z.vr, 0)) + '.', a: 'Lo de farmacia se factura con prefijo FAR. Si quedó en la factura de la clínica, el Ministerio puede rechazar porque el RIPS no suma lo mismo que la factura: en ese caso haga nota crédito y facture lo de farmacia aparte.' });
     if (ctx.nosalud.length) prob.push({ n: 'error', c: 'RVG08', campo: 'factura', m: 'La factura incluye cosas que no son servicios de salud (' + ctx.nosalud.map(x => x.n.toLowerCase()).join(', ') + ') y no van en el RIPS; por eso el valor no cuadra.', a: 'Facture esos conceptos en una factura aparte (o con nota crédito) para que el RIPS cuadre con la FEV.' });
     Object.keys(U.servicios).forEach(k => { if (!U.servicios[k].length) delete U.servicios[k]; });
     const rips = { numDocumentoIdObligado: nit, numFactura: f.fe_numero || null, tipoNota: null, numNota: null, usuarios: [U] };
@@ -244,7 +265,8 @@
     /* RVG08: la suma de los servicios debe ser igual al valor de la factura */
     let suma = 0; (r.usuarios || []).forEach(u => Object.values(u.servicios || {}).forEach(A => A.forEach(s => { suma += Number(s.vrServicio) || 0; })));
     G.valor = suma;
-    if (Math.abs(suma - ctx.total) > 1 && !ctx.nosalud.length) add('error', 'RVG08', 'factura', 'Los servicios suman ' + P$(suma) + ' y la factura electrónica dice ' + P$(ctx.total) + '.', 'Revise los valores: el RIPS debe sumar exactamente lo mismo que la factura (si hay descuento, debe estar en el precio de cada servicio).');
+    const farm = (ctx.farmacia || []).reduce((q, z) => q + z.vr, 0);
+    if (Math.abs(suma - (ctx.total - farm)) > 1 && !ctx.nosalud.length) add('error', 'RVG08', 'factura', 'Los servicios suman ' + P$(suma) + ' y la factura electrónica dice ' + P$(ctx.total) + (farm ? ' (sin lo de farmacia: ' + P$(ctx.total - farm) + ')' : '') + '.', 'Revise los valores: el RIPS debe sumar exactamente lo mismo que la factura (si hay descuento, debe estar en el precio de cada servicio).');
     const u = {}; L.forEach(x => { const k = x.n + '|' + x.c + '|' + x.m; u[k] = u[k] || x; });
     return Object.values(u);
   }
