@@ -178,8 +178,7 @@ Deno.serve(async req => {
     const tk = (Deno.env.get('AFACTURAR_TOKEN') || '').trim();
     if (!tk) return r({ ok: false, sin_llave: true, error: 'Falta guardar el token de Afacturar (secreto AFACTURAR_TOKEN).' });
     const ambiente: string = 'pruebas'; // copia de pruebas: jamás producción
-    // Copia de pruebas: con la llave de servicio (botón «Test» del panel de Supabase) se omite fe_yo; sigue siendo SOLO SETT.
-    const yo = SR && auth === 'Bearer ' + SR ? { puede: true, gerencia: true, nombre: 'Prueba Claude (SETT)' } : await rpc('fe_yo', {}, auth, key);
+    const yo = await rpc('fe_yo', {}, auth, key);
     if (!yo?.puede) throw new Mal('Su usuario no tiene permiso para facturar.');
     const cfg = await interruptores();
     if (b.accion === 'rips') return r(await validarRips(b, tk, yo, cfg));
