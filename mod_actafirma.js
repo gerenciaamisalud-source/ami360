@@ -6,6 +6,7 @@
    - Cada firma queda con fecha y hora reales y se pinta en la MISMA acta («3 de 5 firmas»). Cuando firman todos,
      la base deja el acta FIRMADA, la pasa a las actas del comité (q_actas), mueve la última/próxima reunión y
      convierte los compromisos en tareas de Calidad. Se descarga en PDF con todas las firmas (formato institucional).
+   v330: «📂 Mis actas» (rpc acta_mis_actas) para consultar en solo lectura las actas propias, firmadas o en firma.
    Base: acta_firma, acta_firmantes (RLS: gerencia y calidad; los demás solo por rpc acta_mis_pendientes, acta_ver,
    acta_firmar, que verifican que cada quien firme por sí mismo). Aquí no hay datos personales ni firmas. */
 (function () {
@@ -218,7 +219,36 @@
     c.querySelector('#afGerB').onclick = panelVentana;
   }
 
-  window.AF = { abrir, panel, panelVentana, avisos, pdf, _refresco: null };
+  /* v330 · «📂 Mis actas»: cada integrante consulta (solo lectura) las actas de los comités donde aparece, firmadas o en firma */
+  const MIS = { n: null, t: 0 };
+  async function misActas() {
+    const r = await sb.rpc('acta_mis_actas'); if (r.error) return T('No se pudieron traer sus actas: ' + r.error.message, 6000);
+    const L = r.data || []; MIS.n = L.length; MIS.t = Date.now();
+    const D = dialogo('<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><h3 style="margin:0;flex:1;color:#0f6f5c">📂 Mis actas de comités</h3><button class="btn sec peq" data-x>Cerrar</button></div>' +
+      '<p class="muted" style="margin:0 0 6px">Actas de los comités donde usted es integrante. Ábralas para consultarlas cuando quiera; aquí no se pueden modificar.</p>' +
+      (L.length ? L.map(a => { const c = (EST[a.estado] || ['#9aaba7', a.estado]);
+        return '<div class="afRow" style="--c:' + c[0] + '"><div style="display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap"><div style="flex:1;min-width:200px"><b>' + E(a.comite) + '</b><br><small class="muted">' + E(a.titulo || ('Acta N.º ' + (a.numero || ''))) + ' · ' + fch(a.fecha) + '</small><br>' +
+          '<span class="afPl" style="--c:' + c[0] + ';display:inline-block;margin-top:4px">' + E(c[1]) + '</span> <small class="muted">' + a.firmas + ' de ' + a.total + ' firmas</small><br>' +
+          (a.mi_firma ? '<small style="color:#0f6f5c;font-weight:700">✓ Firmada por usted el ' + hora(a.mi_firma) + '</small>' : a.estado === 'EN FIRMA' ? '<small style="color:#b7791f;font-weight:700">✍️ Falta su firma</small>' : '') + '</div>' +
+          '<button class="btn sec peq" data-afmv="' + a.id + '">' + (!a.mi_firma && a.estado === 'EN FIRMA' ? '✍️ Abrir y firmar' : '👁 Ver acta') + '</button></div></div>'; }).join('')
+        : '<p class="muted">Todavía no tiene actas de comités a su nombre.</p>'));
+    D.querySelector('[data-x]').onclick = () => D.remove();
+    D.querySelectorAll('[data-afmv]').forEach(b => b.onclick = () => { D.remove(); abrir(+b.dataset.afmv); });
+  }
+  async function botonMisActas() {
+    if (!yo() || vista()) return;
+    if (MIS.n === null || Date.now() - MIS.t > 300000) { MIS.t = Date.now(); const r = await sb.rpc('acta_mis_actas'); if (r.error) return; MIS.n = (r.data || []).length; }
+    [['t-mi', '.mi-hero'], ['t-cuadros', '.cz-hero'], ['t-inicio', null]].forEach(([sid, ref]) => {
+      const s = document.getElementById(sid); if (!s || s.classList.contains('oculto')) return; let b = s.querySelector('.afMis');
+      if (!MIS.n) { if (b) b.remove(); return; }
+      if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'card afMis'; b.style.cssText = 'display:flex;gap:10px;align-items:center;width:100%;text-align:left;cursor:pointer;margin:0 0 12px;border:1px solid #cfe0db;font:inherit';
+        const r = ref && s.querySelector(ref); if (r) r.insertAdjacentElement('afterend', b); else s.prepend(b); b.onclick = misActas; }
+      b.innerHTML = '<span style="font-size:28px">📂</span><span style="flex:1"><b style="color:#0f6f5c;font-size:16px">Mis actas</b><br><small class="muted">Consulte las ' + MIS.n + ' acta' + (MIS.n === 1 ? '' : 's') + ' de los comités donde usted es integrante</small></span><span class="btn sec peq">Abrir</span>';
+    });
+  }
+  setInterval(() => { botonMisActas().catch(() => {}); }, 3000);
+
+  window.AF = { abrir, panel, panelVentana, avisos, pdf, misActas, _refresco: null };
 
   /* Engancha Mi espacio e Inicio, y revisa al entrar y cada 5 minutos */
   const enganchar = (nom, fn) => { const o = window[nom]; if (typeof o === 'function' && !o.__af) { const w = async function () { const r = await o.apply(this, arguments); try { fn(); } catch (e) {} return r; }; w.__af = 1; window[nom] = w; } };
