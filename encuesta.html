@@ -30,6 +30,8 @@ textarea,input{width:100%;padding:12px;border:1px solid #c9d8d4;border-radius:12
 .err{color:var(--r);font-size:14px;margin-top:8px;min-height:18px}
 .ok{text-align:center;padding:30px 10px}.ok div{font-size:56px}
 .pie{text-align:center;color:var(--g);font-size:12.5px;margin-top:6px}
+.xbox{margin:18px 0 0;padding:16px;border:1px solid var(--b);border-radius:14px;background:#f8fbfa;text-align:left}.xbox h3{margin:0 0 6px;font-size:17px;color:var(--v)}.xbox p{margin:0 0 10px}
+.xbtn{display:block;text-align:center;text-decoration:none;background:var(--v);color:#fff;border-radius:12px;padding:13px 14px;font-weight:700;margin-top:8px}.xbtn.g{background:#1a73e8}.xbtn.s{background:#fff;color:var(--v);border:1px solid var(--v)}
 </style>
 </head>
 <body>
@@ -46,7 +48,7 @@ textarea,input{width:100%;padding:12px;border:1px solid #c9d8d4;border-radius:12
     <button class="btn" id="enviar">Enviar encuesta</button>
     <div class="err" id="err"></div>
   </div>
-  <div class="card ok" id="gracias" hidden><div>💙</div><h2>¡Muchas gracias!</h2><p>Su respuesta quedó registrada. En AMI SALUD IPS seguimos trabajando para atenderle mejor.</p></div>
+  <div class="card ok" id="gracias" hidden><div>💙</div><h2>¡Muchas gracias!</h2><p>Su respuesta quedó registrada. En AMI SALUD IPS seguimos trabajando para atenderle mejor.</p><div id="extra"></div></div>
   <p class="pie">AMI SALUD IPS · Carrera 4 # 6-23, Anserma, Caldas<br>Encuesta de satisfacción del usuario · Resolución 256 de 2016</p>
 </div>
 <script>
@@ -70,6 +72,24 @@ const ref = tok ? 'ENC-' + tok : h.get('r') || ('WEB-' + Date.now().toString(36)
 const resp = {};
 if (h.get('n')) document.getElementById('saludo').textContent = 'Hola ' + h.get('n') + ', su opinión nos ayuda a mejorar. Son 6 preguntas rápidas.';
 else if (!tok) document.getElementById('nomBox').hidden = false;
+/* v336 · reseña en Google (solo a quien califica 5 en experiencia global) y ofrecer la próxima cita; los clics quedan medidos */
+const RESENA = 'https://search.google.com/local/writereview?placeid=ChIJDwe4OmafR44RepT-ayGLVH0';
+let EXTRA = null;
+if (tok) sb.rpc('encuesta_extra', { p_t: tok }).then(({ data }) => { EXTRA = data || null; });
+function clic(t) { if (tok) sb.rpc('encuesta_clic', { p_t: tok, p_tipo: t }).then(() => {}, () => {}); }
+function extras() {
+  const x = EXTRA || {}, nom = x.nombre || h.get('n') || '', pend = x.pendiente;
+  const txt = 'Hola, soy ' + (nom || 'paciente de AMI SALUD') + '. Quiero agendar ' + (pend || 'mi próxima cita') + ' en AMI SALUD IPS de Anserma.';
+  let H = '';
+  if (resp.p2 === 5) H += '<div class="xbox"><h3>⭐ ¿Nos ayuda con una reseña?</h3><p>Nos alegra mucho que le haya ido muy bien. Si quiere, cuéntelo en Google: así más familias de Anserma nos encuentran.</p><a class="xbtn g" id="xRes" target="_blank" rel="noopener" href="' + RESENA + '">Escribir reseña en Google</a></div>';
+  H += '<div class="xbox"><h3>📅 ' + (pend ? '¿Quiere que le agendemos ' + pend.replace(/</g, '') + '?' : 'Agende su próxima cita') + '</h3><p>' + (pend ? 'Escríbale a nuestra asistente y le ayuda a escoger el día.' : 'Cuando lo necesite, nuestra asistente le agenda en un minuto.') + '</p>' +
+    '<a class="xbtn" id="xAg" target="_blank" rel="noopener" href="https://wa.me/573113620668?text=' + encodeURIComponent(txt) + '">WhatsApp nuestra asistente: 311 362 0668</a>' +
+    '<a class="xbtn s" id="xTel" href="tel:+576063470173">Llamadas 24 horas: 606 347 0173</a></div>';
+  const el = document.getElementById('extra'); el.innerHTML = H;
+  const r = document.getElementById('xRes'); if (r) r.addEventListener('click', () => clic('resena'));
+  document.getElementById('xAg').addEventListener('click', () => clic('agendar'));
+  document.getElementById('xTel').addEventListener('click', () => clic('agendar'));
+}
 if (tok) sb.rpc('encuesta_abrir', { p_t: tok }).then(({ data, error }) => {
   if (error) return;
   if (!data) { document.getElementById('form').innerHTML = '<p style="text-align:center">Este enlace ya no está disponible. Si quiere contarnos cómo le fue, escríbanos al WhatsApp 311 362 0668.</p>'; return; }
@@ -95,7 +115,7 @@ document.getElementById('enviar').onclick = async () => {
   const p = Object.assign({ ref, paciente: h.get('pac') || document.getElementById('nom').value.trim(), celular: h.get('c') || '', servicio: h.get('s') || '', comentarios: document.getElementById('com').value.trim() }, resp);
   const { error } = await sb.rpc('registrar_encuesta', { p });
   if (error) { btn.disabled = false; btn.textContent = 'Enviar encuesta'; err.textContent = 'No se pudo enviar. Intente de nuevo en un momento.'; return; }
-  document.getElementById('form').hidden = true; document.getElementById('gracias').hidden = false; scrollTo(0, 0);
+  document.getElementById('form').hidden = true; document.getElementById('gracias').hidden = false; extras(); scrollTo(0, 0);
 };
 </script>
 </body>
