@@ -1,4 +1,4 @@
-/* AMI SALUD 360 Nube · FACTURA ELECTRÓNICA (v289 · 22 dic 2026)
+/* AMI SALUD 360 Nube · FACTURA ELECTRÓNICA (v289 · 22 dic 2026; v338 · 28 dic 2026 FEV salud + RIPS al MUV)
    Botón «Factura electrónica» en las facturas del 360 (Facturas del día y al terminar de facturar en cualquier cuadro).
    El personal NO escoge el prefijo: el sistema lo decide por los renglones.
      · AMI: hay al menos un servicio de la clínica (consulta, procedimiento, laboratorio, estética…), solo o mezclado con medicamentos.
@@ -9,8 +9,26 @@
    Para probar sin gastar: localStorage.fe_amb = 'pruebas' (ambiente SETT de la DIAN, no vale como factura).
    v302 (23 dic): sus funciones globales se llaman dianBoton/dianAbrir. Antes se llamaban feBoton/feAbrir y pisaban las de mod_facenvio.js
    (Facturar / Cotización de lo que manda el médico), por eso recepción dejó de ver esos botones. */
+/* v338 (28 dic 2026): FEV DEL SECTOR SALUD + RIPS automático al MUV.
+   La Edge Function decide con los interruptores de ami360.rips_config ('fev_salud' y 'muv_afacturar', por ambiente) si la factura AMI sale
+   como FEV de salud (Res. 948/2026). Si la respuesta trae muv_auto, aquí se genera el RIPS de la venta (mod_rips.js) y se manda a validar
+   al MUV por Afacturar (acción 'rips'); el CUV queda en fe_documentos y, en producción, en rips_facturas. Si el RIPS tiene errores no se
+   bloquea la factura: queda para corregir en el módulo RIPS. Con los interruptores apagados todo funciona igual que antes.
+   Solo pruebas: localStorage.fe_fn_pruebas = 'afacturar-salud-pruebas' usa la copia de pruebas de la función (nunca en producción). */
 (function () {
   const AMB = () => (localStorage.getItem('fe_amb') === 'pruebas' ? 'pruebas' : 'produccion');
+  const FN = amb => (amb === 'pruebas' && /^afacturar[\w-]*$/.test(localStorage.getItem('fe_fn_pruebas') || '') ? localStorage.getItem('fe_fn_pruebas') : 'afacturar');
+  /* RIPS → MUV (por Afacturar) después de una FEV de salud aceptada. Devuelve HTML corto con el resultado. */
+  async function ripsAuto(f, r, amb) {
+    if (!r || !r.muv_auto || !r.id || typeof window.ripsProcesar !== 'function') return '';
+    let o; try { o = await window.ripsProcesar(f.id, amb === 'produccion'); } catch (e) { return '<div class="aviso nar" style="margin-top:8px">RIPS: no lo pude generar (' + esc(e.message || e) + '). Gerencia lo revisa en el módulo RIPS.</div>'; }
+    if (!o || o.estado === 'NO_APLICA') return '<p class="muted" style="font-size:12px;margin-top:8px">RIPS: no aplica para esta venta.</p>';
+    if (o.estado !== 'LISTO' || !o.rips) return '<div class="aviso nar" style="margin-top:8px">RIPS con ' + (o.n_errores || 0) + ' error(es): no se mandó al Ministerio. Gerencia lo corrige en el módulo RIPS y lo reenvía.</div>';
+    let m; try { const x = await sb.functions.invoke(FN(amb), { body: { accion: 'rips', ambiente: amb, fe_id: r.id, rips: o.rips } }); m = x.data || { ok: false, error: (x.error && x.error.message) || 'Sin respuesta' }; } catch (e) { m = { ok: false, error: String(e.message || e) }; }
+    if (m.ok && m.cuv) return '<div class="aviso ok" style="margin-top:8px">✅ RIPS validado por el Ministerio (MUV)<br><small style="word-break:break-all">CUV: ' + esc(m.cuv) + '</small></div>';
+    if (m.estado === 'SIN_SUSCRIPCION') return '<div class="aviso nar" style="margin-top:8px">RIPS: Afacturar no tiene activa la validación FEV-RIPS en el plan. Avise a gerencia.</div>';
+    return '<div class="aviso nar" style="margin-top:8px">RIPS no validado: ' + esc([m.error, m.descripcion, (m.errores || []).join(' · ')].filter(Boolean).join(' · ') || 'sin detalle') + '. Queda en el módulo RIPS para corregir.</div>';
+  }
   const no = f => f.estado && f.estado !== 'EMITIDA' ? 'anulada' : ['MERCADO_LIBRE', 'PAGINA'].includes(f.tipo) ? 'manual' : f.doc === 'ING' ? 'ing' : f.entidad_id ? 'convenio' : !(Number(f.total) > 0) ? 'cero' : '';
   const pre = f => { const I = f.items || []; return !I.length || I.some(i => !i.codigo) ? 'AMI' : 'FAR'; };
   const NOM = { AMI: 'AMI · Clínica', FAR: 'FAR · Farmacia' };
@@ -47,12 +65,16 @@
     D.querySelector('#fxNo').onclick = cerrar;
     D.querySelector('#fxGo').onclick = async () => {
       D._env = 1; C().innerHTML = '<p style="text-align:center;font-size:17px">⏳ Enviando a la DIAN…<br><small class="muted">Puede tardar hasta un minuto. No cierre esta ventana.</small></p>';
-      let r; try { const x = await sb.functions.invoke('afacturar', { body: { ambiente: amb, fac_id: f.id } }); r = x.data || { ok: false, error: (x.error && x.error.message) || 'Sin respuesta' }; } catch (e) { r = { ok: false, error: String(e.message || e) }; }
+      let r; try { const x = await sb.functions.invoke(FN(amb), { body: { ambiente: amb, fac_id: f.id } }); r = x.data || { ok: false, error: (x.error && x.error.message) || 'Sin respuesta' }; } catch (e) { r = { ok: false, error: String(e.message || e) }; }
       D._env = 0; if (!D.isConnected) return;
       if (r.ok) {
         if (amb === 'produccion') Object.assign(f, { fe_cufe: r.cufe, fe_numero: r.factura, fe_pdf: r.pdf });
         toast('✅ Factura electrónica ' + r.factura + ' aceptada', 6000);
-        return fin('<div class="aviso ok" style="font-size:16px">✅ Factura electrónica <b style="font-size:22px">' + esc(r.factura) + '</b><br>Estado: <b>aceptada por la DIAN</b>' + (amb === 'pruebas' ? ' (pruebas)' : '') + '</div><p class="muted" style="font-size:12px;word-break:break-all">CUFE: ' + esc(r.cufe || '') + '</p>' + (r.pdf ? '<a class="btn" style="width:100%" href="' + esc(r.pdf) + '" target="_blank" rel="noopener">📄 Ver PDF</a>' : ''), 'Listo');
+        const ok = '<div class="aviso ok" style="font-size:16px">✅ Factura electrónica <b style="font-size:22px">' + esc(r.factura) + '</b><br>Estado: <b>aceptada por la DIAN</b>' + (amb === 'pruebas' ? ' (pruebas)' : '') + (r.fev_salud ? '<br><small>FEV del sector salud (Res. 948/2026)</small>' : '') + '</div><p class="muted" style="font-size:12px;word-break:break-all">CUFE: ' + esc(r.cufe || '') + '</p>' + (r.pdf ? '<a class="btn" style="width:100%" href="' + esc(r.pdf) + '" target="_blank" rel="noopener">📄 Ver PDF</a>' : '');
+        if (!r.muv_auto) return fin(ok, 'Listo');
+        C().innerHTML = ok + '<p class="muted" style="text-align:center;margin-top:8px">⏳ Enviando el RIPS al Ministerio (MUV)…</p>'; D._env = 1;
+        const rh = await ripsAuto(f, r, amb); D._env = 0; if (!D.isConnected) return;
+        return fin(ok + rh, 'Listo');
       }
       const mot = [r.error, r.descripcion, Array.isArray(r.dian) ? r.dian.join(' · ') : r.dian, (r.errores || []).join(' · ')].filter(Boolean).map(x => typeof x === 'string' ? x : JSON.stringify(x)).join(' · ');
       fin('<div class="aviso mal"><b>❌ La factura electrónica no salió' + (r.factura ? ' (' + esc(r.factura) + ', ' + esc(String(r.estado || '').toLowerCase()) + ')' : '') + '.</b><br>' + esc(mot || 'Intente de nuevo.') + '</div><p class="muted" style="font-size:13px">La venta NO quedó facturada electrónicamente. Si no entiende el motivo, tómele foto y envíesela a gerencia.</p>');

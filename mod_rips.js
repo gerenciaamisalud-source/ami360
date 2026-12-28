@@ -304,6 +304,7 @@
   async function xmlDe(o) { if (o._xmlTxt) return o._xmlTxt; const u = o._I && o._I.xml; if (u) { try { const r = await fetch(u); if (r.ok) { const t = await r.text(); if (/^\s*</.test(t)) return t; } } catch (e) { } } return null; }
   async function enviarAPI(o, xml) {
     const modo = CFG.modo_envio, cuerpo = { rips: o.rips, xmlFevFile: b64(xml) };
+    if (modo === 'AFACTURAR') { const x = await sb.functions.invoke('afacturar', { body: { accion: 'rips', fac_id: o.fac_id, rips: o.rips } }); if (x.error) throw new Error(x.error.message || 'Sin respuesta de afacturar'); const d = x.data || {}; if (d.error && !d.estado) throw new Error(d.error); return { CodigoUnicoValidacion: d.cuv || null, ResultState: !!d.ok, ProcesoId: d.factura || null, ResultadosValidacion: (d.errores || []).concat(d.ok ? [] : [d.descripcion || d.estado || 'Rechazado']).filter(Boolean).map(t => ({ Clase: 'RECHAZADO', Codigo: 'MUV', Descripcion: String(t) })) }; }
     if (modo === 'API_NUBE') { const x = await sb.functions.invoke('rips_muv', { body: { endpoint: 'CargarFevRips', rips: o.rips, xml_b64: cuerpo.xmlFevFile } }); if (x.error) throw new Error(x.error.message || 'Sin respuesta de rips_muv'); return x.data; }
     if (modo === 'API_LOCAL') {
       const base = String(CFG.api_local_url || 'https://localhost:9443').replace(/\/$/, '');
@@ -415,7 +416,7 @@
         try { const resp = await enviarAPI(o, xml); await sb.from('rips_facturas').update({ estado: 'ENVIADO', enviado_en: new Date().toISOString(), enviado_por: quien(), muv_modo: modo }).eq('fac_id', x.fac_id); const r = leerMUV(JSON.stringify(resp)); if (r) { const est = await guardarMUV(x.fac_id, r, modo); T(est === 'VALIDADO' ? '✅ Validado con CUV' : '⛔ Rechazado: revise los errores', 6000); } cerrar(); }
         catch (e) { if (/sesi[oó]n|login|401/i.test(e.message)) CLAVE_MEM = null; ex.innerHTML = '<div class="aviso mal">No se pudo enviar: ' + E(e.message) + '</div>'; }
       };
-      if (!xml) { ex.innerHTML = '<div class="card" style="margin-top:10px"><p style="margin:0 0 6px">No pude traer el XML de la factura electrónica. Escoja el archivo XML (AttachedDocument) que entregó la DIAN/Afacturar:</p><input type="file" id="rpX2" accept=".xml"></div>'; $('rpX2').onchange = async () => { const fl = $('rpX2').files[0]; if (!fl) return; xml = await fl.text(); o._xmlTxt = xml; paso2(); }; return; }
+      if (!xml && modo !== 'AFACTURAR') { ex.innerHTML = '<div class="card" style="margin-top:10px"><p style="margin:0 0 6px">No pude traer el XML de la factura electrónica. Escoja el archivo XML (AttachedDocument) que entregó la DIAN/Afacturar:</p><input type="file" id="rpX2" accept=".xml"></div>'; $('rpX2').onchange = async () => { const fl = $('rpX2').files[0]; if (!fl) return; xml = await fl.text(); o._xmlTxt = xml; paso2(); }; return; }
       paso2();
     };
   }
@@ -424,7 +425,7 @@
     await refs(); const c = CFG;
     const D = modal('<h3 style="margin:0 0 8px;color:var(--v)">⚙ Configuración del RIPS (solo gerencia)</h3>' +
       '<div class="grid g2"><div><label>NIT del facturador</label><input id="cfNit" value="' + E(c.nit) + '"></div><div><label>Código de prestador (REPS + sede)</label><input id="cfCod" value="' + E(c.cod_prestador) + '"></div>' +
-      '<div><label>Forma de envío al MUV</label><select id="cfModo">' + [['MANUAL', 'Manual: descargo el JSON y lo subo al aplicativo'], ['API_LOCAL', 'API Docker en el PC de la oficina'], ['API_NUBE', 'API por Edge Function (secretos de Supabase)']].map(o => '<option value="' + o[0] + '"' + (c.modo_envio === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></div>' +
+      '<div><label>Forma de envío al MUV</label><select id="cfModo">' + [['MANUAL', 'Manual: descargo el JSON y lo subo al aplicativo'], ['AFACTURAR', 'Afacturar (FEV-RIPS en la nube, recomendado)'], ['API_LOCAL', 'API Docker en el PC de la oficina'], ['API_NUBE', 'API por Edge Function (secretos de Supabase)']].map(o => '<option value="' + o[0] + '"' + (c.modo_envio === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></div>' +
       '<div><label>Dirección del Docker FEV-RIPS</label><input id="cfUrl" value="' + E(c.api_local_url) + '"></div>' +
       '<div><label>Ventas de droguería (FAR) sin pagador</label><select id="cfFar"><option value="NO_APLICA"' + (c.far_particular !== 'GENERAR' ? ' selected' : '') + '>No se reportan (no aplica)</option><option value="GENERAR"' + (c.far_particular === 'GENERAR' ? ' selected' : '') + '>Generar RIPS también</option></select></div>' +
       '<div><label>Campos extra a conservar (separados por coma)</label><input id="cfExt" value="' + E((c.campos_extra || []).join(', ')) + '" placeholder="p. ej. codDiagnosticoPrincipalCIE11"></div></div>' +

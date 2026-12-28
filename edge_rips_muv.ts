@@ -1,4 +1,4 @@
-// AMI SALUD 360 · Edge Function «rips_muv» (v318 · 24 dic 2026) — PREPARADA, NO DESPLEGADA.
+// AMI SALUD 360 · Edge Function «rips_muv» (v318 · 24 dic 2026) — PREPARADA, NO DESPLEGADA. PLAN B (v338, 28 dic 2026): el camino recomendado es Afacturar (acción 'rips' de edge_afacturar.ts), que valida en el MUV desde la nube sin Docker.
 // Envía el RIPS (JSON) + XML de la FEV al Mecanismo Único de Validación (MUV) del Ministerio de Salud (API FEV-RIPS, opción B, Res. 948/2026 art. 17)
 // y devuelve la respuesta (resultState, procesoId, codigoUnicoValidacion = CUV, resultadosValidacion).
 //
