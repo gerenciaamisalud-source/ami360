@@ -34,3 +34,8 @@ do $do$ declare d text; a text := $a$'lab_cc', (select max(r.firmado_cedula)$a$;
 -- los CON_ERRORES no se envían ni se reintentan. Con las reglas nuevas los medicamentos de farmacia ya no generan errores de CUM/concentración,
 -- salvo que estén cobrados dentro de una FEV de la clínica (ahí sale RVG08 para no mandar un RIPS que no cuadra con la factura).
 -- AMI18 (fac 760) y AMI16 (fac 758) se regeneraron el 28-dic-2026 con estas reglas (eventos GENERAR por «Claude (reglas v351)»).
+-- Respaldo antes de regenerar AMI18/AMI16: ami360.bk_rips_facturas_20261228ins (3 filas, RLS, sin acceso anon/authenticated).
+create table if not exists ami360.bk_rips_facturas_20261228ins as select * from ami360.rips_facturas;
+alter table ami360.bk_rips_facturas_20261228ins enable row level security;
+revoke all on ami360.bk_rips_facturas_20261228ins from anon, authenticated;
+-- (el upsert de las dos filas se hizo desde el navegador con el mismo generador del 360; no se tocaron filas ENVIADO ni VALIDADO)
