@@ -163,7 +163,7 @@ async function sincronizar(seco: boolean) {
         const fila = { id: Number(num), numero: num, estado: 'processing', fecha: o0.date_created, total, pago: 'ml', pago_titulo: 'Mercado Pago', pagado: true,
           cliente: { nombre: corta(nombre, 120), tipo_doc: fac.tipo_doc || '', documento: fac.documento || '', celular: '' },
           envio: { total: 0, metodo: 'Mercado Envíos', direccion: corta(dir, 300), ciudad: ra.city?.name || '', depto: ra.state?.name || '', guia_ml: shipId ? String(shipId) : null },
-          items, nota: `Cargado por ${QUIEN} ${hora}. ${est[0].toUpperCase() + est.slice(1)}.`, canal: 'ML', ml_desde: mlDesde };
+          items, nota: `Cargado por ${QUIEN} ${hora} · ${est[0].toUpperCase() + est.slice(1)}.`, canal: 'ML', ml_desde: mlDesde };
         const r = await db('pagina_pedidos?on_conflict=id', { method: 'POST', headers: { Prefer: 'return=representation,resolution=ignore-duplicates' }, body: JSON.stringify(fila) });
         if (Array.isArray(r) && r.length) { cargadas++; nuevas.push(num); p = r[0]; } else { p = ((await db('pagina_pedidos?select=id,numero,estado,nota,ml_desde,envio&id=eq.' + num)) || [])[0]; }
       } else if (p.estado !== 'completed' && p.estado !== 'cancelled' && (p.ml_desde || null) !== mlDesde) {
@@ -214,7 +214,13 @@ async function explorar(orden?: string) {
   const o = orden ? (await mlGet('/orders/' + orden, tok)) : L[0];
   if (!o) return { ok: true, nada: true, total: L.length };
   let s: any = null; try { if (o.shipping?.id) s = await envio(tok, o.shipping.id); } catch (e) { s = { error: (e as Error).message }; }
-  return { ok: true, total: L.length, ids: L.slice(0, 30).map((x) => [x.id, x.pack_id, x.shipping?.id]), orden: { id: o.id, pack_id: o.pack_id, status: o.status, date_created: o.date_created, total_amount: o.total_amount, items: (o.order_items || []).map((x: any) => ({ sku: x.item?.seller_sku, title: corta(x.item?.title, 40), q: x.quantity, p: x.unit_price })) },
+  const bi: any = {};
+  for (const [k, path, hd] of [['v1', '/orders/' + o.id + '/billing_info', {}], ['v2', o.buyer?.billing_info?.id ? '/orders/billing-info/MCO/' + o.buyer.billing_info.id : '', { 'x-version': '2' }]] as any[]) {
+    if (!path) { bi[k] = 'sin id'; continue; }
+    try { const j = await mlGet(path, tok, hd); bi[k] = { claves: Object.keys(j), bi: Object.keys(j.billing_info || j.buyer?.billing_info || {}), ident: j.buyer?.billing_info?.identification ? Object.keys(j.buyer.billing_info.identification) : null, tipo: j.billing_info?.doc_type || j.buyer?.billing_info?.identification?.type || null, adicional: (j.billing_info?.additional_info || []).map((a: any) => a.type) }; } catch (e) { bi[k] = (e as Error).message; }
+  }
+  const da = s?.destination?.shipping_address || {};
+  return { ok: true, total: L.length, buyer: Object.keys(o.buyer || {}), billing: bi, destino_ej: { city: da.city?.name, municipality: da.municipality?.name || da.municipality, neighborhood: da.neighborhood?.name, state: da.state?.name, receiver: s?.destination ? Object.keys(s.destination) : null }, ids: L.slice(0, 30).map((x) => [x.id, x.pack_id, x.shipping?.id]), orden: { id: o.id, pack_id: o.pack_id, status: o.status, date_created: o.date_created, total_amount: o.total_amount, items: (o.order_items || []).map((x: any) => ({ sku: x.item?.seller_sku, title: corta(x.item?.title, 40), q: x.quantity, p: x.unit_price })) },
     envio: s && { status: s.status, substatus: s.substatus, logistic: s.logistic, lead_time: s.lead_time, claves: Object.keys(s), destino: s.destination ? Object.keys(s.destination.shipping_address || {}) : null } };
 }
 
