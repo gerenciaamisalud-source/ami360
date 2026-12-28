@@ -135,7 +135,7 @@ async function sincronizar(seco: boolean) {
   const porOrden = new Map(extra.map((p) => [String(p.id), p]));
 
   let cargadas = 0, porDesp = 0, enProc = 0, etiq = 0, actualizadas = 0, sinEnvio = 0;
-  const errores: string[] = [], bajadas: string[] = [], nuevas: string[] = []; let etiqNoDeja = '';
+  const errores: string[] = [], bajadas: string[] = [], nuevas: string[] = [], cambia: string[] = []; const hist: Record<string, number> = {}; let etiqNoDeja = '';
   for (const [num, os] of G) {
     try {
       const o0 = os[0];
@@ -146,6 +146,7 @@ async function sincronizar(seco: boolean) {
       if (s?.logistic?.type === 'fulfillment' || s?.logistic_type === 'fulfillment') continue; // lo despacha ML desde su bodega
       if (s && ['cancelled'].includes(s.status)) continue;
       const mlDesde = desdeEtiqueta(s, hoy);
+      const hk = s ? s.status + '/' + (s.substatus || '-') + (s.lead_time?.buffering?.date ? '/buf' : '') : 'sin_envio'; hist[hk] = (hist[hk] || 0) + 1;
       if (s && s.status === 'ready_to_ship') porDesp++; else if (s && ['pending', 'handling'].includes(s.status)) enProc++;
 
       if (!p) {
@@ -163,7 +164,9 @@ async function sincronizar(seco: boolean) {
           items, nota: `Cargado por ${QUIEN} ${hora}. ${est[0].toUpperCase() + est.slice(1)}.`, canal: 'ML', ml_desde: mlDesde };
         const r = await db('pagina_pedidos?on_conflict=id', { method: 'POST', headers: { Prefer: 'return=representation,resolution=ignore-duplicates' }, body: JSON.stringify(fila) });
         if (Array.isArray(r) && r.length) { cargadas++; nuevas.push(num); p = r[0]; } else { p = ((await db('pagina_pedidos?select=id,numero,estado,nota,ml_desde,envio&id=eq.' + num)) || [])[0]; }
-      } else if (!seco && p.estado !== 'completed' && p.estado !== 'cancelled' && (p.ml_desde || null) !== mlDesde) {
+      } else if (p.estado !== 'completed' && p.estado !== 'cancelled' && (p.ml_desde || null) !== mlDesde) {
+        cambia.push(num + ':' + (p.ml_desde || '-') + '→' + (mlDesde || '-'));
+        if (seco) continue;
         await db('pagina_pedidos?id=eq.' + p.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ ml_desde: mlDesde }) });
         p.ml_desde = mlDesde; actualizadas++;
       }
@@ -199,7 +202,7 @@ async function sincronizar(seco: boolean) {
     await db('ml_revisiones', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ tipo: 'COMPARADO', quien: QUIEN, nota, por_despachar: porDesp, en_proceso: enProc, canceladas: cG.length, cargadas }) });
     await db('meta?on_conflict=clave', { method: 'POST', headers: { Prefer: 'return=minimal,resolution=merge-duplicates' }, body: JSON.stringify({ clave: 'ml_revisado', valor: new Date().toISOString(), actualizado: new Date().toISOString() }) });
   }
-  return { ok: true, seco, ventas: G.size, cargadas, nuevas, por_despachar: porDesp, en_proceso: enProc, actualizadas, etiquetas: etiq, bajadas, canceladas: cG.length, sin_envio: sinEnvio, etiq_no_deja: etiqNoDeja || null, errores, nota };
+  return { ok: true, seco, ventas: G.size, cargadas, nuevas, por_despachar: porDesp, en_proceso: enProc, actualizadas, etiquetas: etiq, bajadas, canceladas: cG.length, sin_envio: sinEnvio, hist, cambia, etiq_no_deja: etiqNoDeja || null, errores, nota };
 }
 
 // ---------- Explorar (estructura, sin datos personales completos) ----------
