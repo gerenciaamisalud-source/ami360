@@ -177,7 +177,7 @@ Deno.serve(async req => {
     const auth = req.headers.get('Authorization') || '', key = req.headers.get('apikey') || Deno.env.get('SUPABASE_ANON_KEY') || '', b = await req.json().catch(() => ({}));
     const tk = (Deno.env.get('AFACTURAR_TOKEN') || '').trim();
     if (!tk) return r({ ok: false, sin_llave: true, error: 'Falta guardar el token de Afacturar (secreto AFACTURAR_TOKEN).' });
-    const ambiente = 'pruebas'; // copia de pruebas: jamás producción
+    const ambiente: string = 'pruebas'; // copia de pruebas: jamás producción
     const yo = await rpc('fe_yo', {}, auth, key);
     if (!yo?.puede) throw new Mal('Su usuario no tiene permiso para facturar.');
     const cfg = await interruptores();
