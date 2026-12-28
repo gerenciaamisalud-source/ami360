@@ -171,7 +171,7 @@
   /* Deja solo los campos oficiales (y los que gerencia agregue en campos_extra) */
   function limpiar(r) {
     const X = new Set([].concat(CFG.campos_extra || [])), keep = (o, L) => { const z = {}; L.forEach(k => { z[k] = k in o && o[k] !== undefined && o[k] !== '' ? o[k] : (NUMERICOS.has(k) ? 0 : null); }); [...X].forEach(k => { if (k in o && !(k in z)) z[k] = o[k]; }); return z; };
-    const o = keep(r, CAMPOS.T); o.usuarios = (r.usuarios || []).map(u => { const v = keep(u, CAMPOS.U); v.servicios = {}; Object.keys(u.servicios || {}).forEach(s => { if (CAMPOS[s]) v.servicios[s] = u.servicios[s].map(x => keep(x, CAMPOS[s])); }); return v; });
+    const o = keep(r, CAMPOS.T); o.usuarios = (r.usuarios || []).map(u => { const v = keep(u, CAMPOS.U); if (v.incapacidad === '01' || v.incapacidad === '02') v.incapacidad = v.incapacidad === '01' ? 'SI' : 'NO'; /* MUV/Afacturar piden SI/NO (Teleinte 28-dic-2026) */ v.servicios = {}; Object.keys(u.servicios || {}).forEach(s => { if (CAMPOS[s]) v.servicios[s] = u.servicios[s].map(x => keep(x, CAMPOS[s])); }); return v; });
     return o;
   }
 
