@@ -1,4 +1,6 @@
-/* AMI SALUD 360 Nube · RIPS (v318 · 24 dic 2026)
+/* AMI SALUD 360 Nube · RIPS (v332 · 28 dic 2026: estructura del Documento Técnico 1 versión 003 del 15 jul 2026 · CIE-11, codigoVIDA, registroSIRAS,
+   vrDispensacion en otros servicios; todos los campos salen en el JSON (null o 0 si no hay dato, num. 1.7); aviso de ventas sin factura electrónica)
+   Antes: v318 · 24 dic 2026
    RIPS como soporte de la factura electrónica de venta (FEV) en salud · Resolución 948 de 2026 (derogó la 2275 de 2023, la 558 y la 1884 de 2024).
    Desde el 1 jun 2026 las reglas del Mecanismo Único de Validación (MUV) que antes solo avisaban ahora RECHAZAN; desde el 1 jul 2026 rigen los
    cambios de estructura (Documentos Técnicos 1 y 2 del micrositio FEV-RIPS). Sin CUV el pagador (EPS, FOMAG, aseguradora) no recibe la factura.
@@ -38,14 +40,20 @@
   /* Campos oficiales del Documento Técnico 1 (Res. 948/2026). Lo que no esté aquí ni en «campos_extra» se quita antes de descargar o enviar. */
   const CAMPOS = {
     T: ['numDocumentoIdObligado', 'numFactura', 'tipoNota', 'numNota', 'usuarios'],
-    U: ['tipoDocumentoIdentificacion', 'numDocumentoIdentificacion', 'tipoUsuario', 'fechaNacimiento', 'codSexo', 'codPaisResidencia', 'codMunicipioResidencia', 'codZonaTerritorialResidencia', 'incapacidad', 'consecutivo', 'codPaisOrigen', 'servicios'],
-    consultas: ['codPrestador', 'fechaInicioAtencion', 'numAutorizacion', 'codConsulta', 'modalidadGrupoServicioTecSal', 'grupoServicios', 'codServicio', 'finalidadTecnologiaSalud', 'causaMotivoAtencion', 'codDiagnosticoPrincipal', 'codDiagnosticoRelacionado1', 'codDiagnosticoRelacionado2', 'codDiagnosticoRelacionado3', 'tipoDiagnosticoPrincipal', 'tipoDocumentoIdentificacion', 'numDocumentoIdentificacion', 'vrServicio', 'conceptoRecaudo', 'valorPagoModerador', 'numFEVPagoModerador', 'consecutivo'],
-    procedimientos: ['codPrestador', 'fechaInicioAtencion', 'idMIPRES', 'numAutorizacion', 'codProcedimiento', 'viaIngresoServicioSalud', 'modalidadGrupoServicioTecSal', 'grupoServicios', 'codServicio', 'finalidadTecnologiaSalud', 'tipoDocumentoIdentificacion', 'numDocumentoIdentificacion', 'codDiagnosticoPrincipal', 'codDiagnosticoRelacionado', 'codComplicacion', 'vrServicio', 'conceptoRecaudo', 'valorPagoModerador', 'numFEVPagoModerador', 'consecutivo'],
-    medicamentos: ['codPrestador', 'numAutorizacion', 'idMIPRES', 'fechaDispensAdmon', 'codDiagnosticoPrincipal', 'codDiagnosticoRelacionado', 'tipoMedicamento', 'codTecnologiaSalud', 'nomTecnologiaSalud', 'concentracionMedicamento', 'unidadMedida', 'formaFarmaceutica', 'unidadMinDispensa', 'cantidadMedicamento', 'diasTratamiento', 'tipoDocumentoIdentificacion', 'numDocumentoIdentificacion', 'vrUnitMedicamento', 'vrServicio', 'conceptoRecaudo', 'valorPagoModerador', 'numFEVPagoModerador', 'consecutivo', 'vrDispensacion'],
-    otrosServicios: ['codPrestador', 'numAutorizacion', 'idMIPRES', 'fechaSuministroTecnologia', 'tipoOS', 'codTecnologiaSalud', 'nomTecnologiaSalud', 'cantidadOS', 'tipoDocumentoIdentificacion', 'numDocumentoIdentificacion', 'vrUnitOS', 'vrServicio', 'conceptoRecaudo', 'valorPagoModerador', 'numFEVPagoModerador', 'consecutivo']
+    U: ['tipoDocumentoIdentificacion', 'numDocumentoIdentificacion', 'tipoUsuario', 'fechaNacimiento', 'codSexo', 'codPaisResidencia', 'codMunicipioResidencia', 'codZonaTerritorialResidencia', 'incapacidad', 'consecutivo', 'codPaisOrigen', 'registroSIRAS', 'servicios'],
+    consultas: ['codPrestador', 'fechaInicioAtencion', 'numAutorizacion', 'codConsulta', 'modalidadGrupoServicioTecSal', 'grupoServicios', 'codServicio', 'finalidadTecnologiaSalud', 'causaMotivoAtencion', 'codDiagnosticoPrincipal', 'codDiagnosticoPrincipalCIE11', 'nomCodDiagnosticoPrincipalCIE11', 'codDiagnosticoRelacionado1', 'codDiagnosticoRelacionado1CIE11', 'nomCodDiagnosticoRelacionado1CIE11', 'codDiagnosticoRelacionado2', 'codDiagnosticoRelacionado2CIE11', 'nomCodDiagnosticoRelacionado2CIE11', 'codDiagnosticoRelacionado3', 'codDiagnosticoRelacionado3CIE11', 'nomCodDiagnosticoRelacionado3CIE11', 'tipoDiagnosticoPrincipal', 'tipoDocumentoIdentificacion', 'numDocumentoIdentificacion', 'vrServicio', 'conceptoRecaudo', 'valorPagoModerador', 'numFEVPagoModerador', 'codigoVIDA', 'consecutivo'],
+    procedimientos: ['codPrestador', 'fechaInicioAtencion', 'idMIPRES', 'numAutorizacion', 'codProcedimiento', 'viaIngresoServicioSalud', 'modalidadGrupoServicioTecSal', 'grupoServicios', 'codServicio', 'finalidadTecnologiaSalud', 'tipoDocumentoIdentificacion', 'numDocumentoIdentificacion', 'codDiagnosticoPrincipal', 'codDiagnosticoPrincipalCIE11', 'nomCodDiagnosticoPrincipalCIE11', 'codDiagnosticoRelacionado', 'codDiagnosticoRelacionadoCIE11', 'nomCodDiagnosticoRelacionadoCIE11', 'codComplicacion', 'codComplicacionCIE11', 'nomCodComplicacionCIE11', 'vrServicio', 'conceptoRecaudo', 'valorPagoModerador', 'numFEVPagoModerador', 'codigoVIDA', 'consecutivo'],
+    /* Doc. Técnico 1 v003: en medicamentos ya no va numAutorizacion (se eliminó desde el 1 jun 2026) */
+    medicamentos: ['codPrestador', 'idMIPRES', 'fechaDispensAdmon', 'codDiagnosticoPrincipal', 'codDiagnosticoPrincipalCIE11', 'nomCodDiagnosticoPrincipalCIE11', 'codDiagnosticoRelacionado', 'codDiagnosticoRelacionadoCIE11', 'nomCodDiagnosticoRelacionadoCIE11', 'tipoMedicamento', 'codTecnologiaSalud', 'nomTecnologiaSalud', 'concentracionMedicamento', 'unidadMedida', 'formaFarmaceutica', 'unidadMinDispensa', 'cantidadMedicamento', 'diasTratamiento', 'tipoDocumentoIdentificacion', 'numDocumentoIdentificacion', 'vrUnitMedicamento', 'vrDispensacion', 'vrServicio', 'conceptoRecaudo', 'valorPagoModerador', 'numFEVPagoModerador', 'codigoVIDA', 'consecutivo'],
+    otrosServicios: ['codPrestador', 'numAutorizacion', 'idMIPRES', 'fechaSuministroTecnologia', 'tipoOS', 'codTecnologiaSalud', 'nomTecnologiaSalud', 'cantidadOS', 'tipoDocumentoIdentificacion', 'numDocumentoIdentificacion', 'vrUnitOS', 'vrDispensacion', 'vrServicio', 'conceptoRecaudo', 'valorPagoModerador', 'numFEVPagoModerador', 'codigoVIDA', 'consecutivo']
   };
+  /* Campos numéricos (tipo N): si no hay dato van en 0, no en null (num. 1.4 y 1.7 del Doc. Técnico 1) */
+  const NUMERICOS = new Set(['consecutivo', 'codServicio', 'vrServicio', 'valorPagoModerador', 'vrUnitMedicamento', 'vrDispensacion', 'vrUnitOS', 'cantidadMedicamento', 'cantidadOS', 'diasTratamiento', 'concentracionMedicamento', 'unidadMedida', 'unidadMinDispensa']);
+  /* Campos CIE-11 y Código VIDA: van siempre en el JSON; quedan en null mientras la historia no los capture (transición) */
+  const CIE11 = k => /CIE11$/.test(k);
   /* Pueden ir en null */
-  const NULOS = new Set(['tipoNota', 'numNota', 'numAutorizacion', 'idMIPRES', 'codDiagnosticoRelacionado', 'codDiagnosticoRelacionado1', 'codDiagnosticoRelacionado2', 'codDiagnosticoRelacionado3', 'codComplicacion', 'numFEVPagoModerador', 'vrDispensacion', 'diasTratamiento', 'codDiagnosticoRelacionado']);
+  const NULOS = new Set(['tipoNota', 'numNota', 'numAutorizacion', 'idMIPRES', 'codDiagnosticoRelacionado', 'codDiagnosticoRelacionado1', 'codDiagnosticoRelacionado2', 'codDiagnosticoRelacionado3', 'codComplicacion', 'numFEVPagoModerador', 'vrDispensacion', 'diasTratamiento', 'registroSIRAS', 'codigoVIDA']);
+  const puedeNull = (k, sec) => NULOS.has(k) || CIE11(k) || (sec === 'medicamentos' && /^(tipoDocumentoIdentificacion|numDocumentoIdentificacion)$/.test(k));
   const REF_CAMPO = {
     tipoDocumentoIdentificacion: 'TipoIdPISIS', tipoUsuario: 'RIPSTipoUsuarioVersion2', codSexo: 'Sexo', codZonaTerritorialResidencia: 'ZonaVersion2', incapacidad: 'LstSiNo',
     modalidadGrupoServicioTecSal: 'ModalidadAtencion', grupoServicios: 'GrupoServicios', finalidadTecnologiaSalud: 'RIPSFinalidadConsultaVersion2', causaMotivoAtencion: 'RIPSCausaExternaVersion2',
@@ -162,7 +170,7 @@
 
   /* Deja solo los campos oficiales (y los que gerencia agregue en campos_extra) */
   function limpiar(r) {
-    const X = new Set([].concat(CFG.campos_extra || [])), keep = (o, L) => { const z = {}; L.concat([...X]).forEach(k => { if (k in o) z[k] = o[k]; }); return z; };
+    const X = new Set([].concat(CFG.campos_extra || [])), keep = (o, L) => { const z = {}; L.forEach(k => { z[k] = k in o && o[k] !== undefined && o[k] !== '' ? o[k] : (NUMERICOS.has(k) ? 0 : null); }); [...X].forEach(k => { if (k in o && !(k in z)) z[k] = o[k]; }); return z; };
     const o = keep(r, CAMPOS.T); o.usuarios = (r.usuarios || []).map(u => { const v = keep(u, CAMPOS.U); v.servicios = {}; Object.keys(u.servicios || {}).forEach(s => { if (CAMPOS[s]) v.servicios[s] = u.servicios[s].map(x => keep(x, CAMPOS[s])); }); return v; });
     return o;
   }
@@ -176,7 +184,7 @@
     const todos = [], cupsCod = new Set();
     (r.usuarios || []).forEach((u, ui) => {
       const pre = 'Paciente: ';
-      CAMPOS.U.filter(k => k !== 'servicios').forEach(k => { const v = u[k]; if ((v == null || v === '') && !(k === 'codMunicipioResidencia' && u.codPaisResidencia !== '170')) add('error', 'RVC-U', 'usuario.' + k, pre + 'falta ' + (NOMBRE[k] || k) + '.'); else if (REF_CAMPO[k] && v != null && REF && REF[REF_CAMPO[k]] && !REF[REF_CAMPO[k]][String(v)]) add('error', 'RVC-T', 'usuario.' + k, pre + 'el código «' + v + '» de ' + (NOMBRE[k] || k) + ' no está en la tabla oficial.'); });
+      CAMPOS.U.filter(k => k !== 'servicios').forEach(k => { const v = u[k]; if ((v == null || v === '') && !NULOS.has(k) && !(/^codMunicipioResidencia|^codZonaTerritorialResidencia/.test(k) && u.codPaisResidencia !== '170')) add('error', 'RVC-U', 'usuario.' + k, pre + 'falta ' + (NOMBRE[k] || k) + '.'); else if (REF_CAMPO[k] && v != null && REF && REF[REF_CAMPO[k]] && !REF[REF_CAMPO[k]][String(v)]) add('error', 'RVC-T', 'usuario.' + k, pre + 'el código «' + v + '» de ' + (NOMBRE[k] || k) + ' no está en la tabla oficial.'); });
       if (u.codMunicipioResidencia && DIV && !DIV.has(String(u.codMunicipioResidencia))) add('error', 'RVC-T', 'usuario.codMunicipioResidencia', pre + 'el municipio «' + u.codMunicipioResidencia + '» no existe en la DIVIPOLA.');
       if (u.fechaNacimiento && String(u.fechaNacimiento) > hoy()) add('error', 'RVC006', 'usuario.fechaNacimiento', pre + 'la fecha de nacimiento está en el futuro.');
       const ed = edadAnios(u.fechaNacimiento, ff), td = u.tipoDocumentoIdentificacion;
@@ -186,6 +194,8 @@
         if (td === 'RC' && ed >= 18) add('error', 'RVC007', 'usuario.tipoDocumentoIdentificacion', pre + 'tiene ' + ed + ' años y figura con registro civil.', 'Corrija el tipo de documento en la ficha.');
         if (td === 'RC' && ed >= 7 && ed < 18) add('aviso', 'RVC007', 'usuario.tipoDocumentoIdentificacion', pre + 'tiene ' + ed + ' años y figura con registro civil; a esa edad suele ser tarjeta de identidad.', 'Verifique el documento del paciente.');
       }
+      /* U12 registroSIRAS: obligatorio con tipo de usuario 10 o 14 (rechazo desde el 1 sep 2026); en los demás va null */
+      if (/^(10|14)$/.test(String(u.tipoUsuario || '')) && !u.registroSIRAS) add('error', 'RVC-U12', 'usuario.registroSIRAS', pre + 'el tipo de usuario ' + u.tipoUsuario + ' exige el número de registro SIRAS (accidente de tránsito o evento catastrófico).', 'Pida el registro SIRAS del evento y anótelo antes de reenviar.');
       if (ctx.particular && u.tipoUsuario && u.tipoUsuario !== '12') add('error', 'RVC017', 'usuario.tipoUsuario', pre + 'la factura es particular pero el tipo de usuario no es «12 Particular».');
       if (!ctx.particular && u.tipoUsuario === '12') add('aviso', 'RVC017', 'usuario.tipoUsuario', pre + 'la factura va a un pagador pero el usuario figura como particular.', 'Complete el régimen de afiliación en la ficha del paciente.');
       if (!ctx.particular && !u.tipoUsuario) add('error', 'RVC-U', 'usuario.tipoUsuario', pre + 'falta el régimen de afiliación (contributivo, subsidiado…) para saber el tipo de usuario.', 'Complete la afiliación en la ficha del paciente.');
@@ -194,7 +204,7 @@
         const et = (SEC_TXT[sec] || sec) + ' ' + (i + 1) + (s._nombre ? ' («' + s._nombre.toLowerCase().slice(0, 40) + '»)' : '') + ': ';
         (CAMPOS[sec] || []).forEach(k => {
           const v = s[k];
-          if ((v == null || v === '') && !NULOS.has(k)) { if (!L.some(x => x.c === 'L-HC' && sec === 'consultas') || !/^(codConsulta|codServicio|finalidad|causa|codDiagnosticoPrincipal|tipoDiagnosticoPrincipal|numDocumentoIdentificacion)/.test(k)) add('error', 'RVC-S', sec + '.' + k, et + 'falta ' + (NOMBRE[k] || k) + '.'); return; }
+          if ((v == null || v === '') && !puedeNull(k, sec)) { if (!L.some(x => x.c === 'L-HC' && sec === 'consultas') || !/^(codConsulta|codServicio|finalidad|causa|codDiagnosticoPrincipal|tipoDiagnosticoPrincipal|numDocumentoIdentificacion)/.test(k)) add('error', 'RVC-S', sec + '.' + k, et + 'falta ' + (NOMBRE[k] || k) + '.'); return; }
           if (REF_CAMPO[k] && v != null && REF && REF[REF_CAMPO[k]] && !REF[REF_CAMPO[k]][String(v)]) add('error', 'RVC-T', sec + '.' + k, et + 'el código «' + v + '» de ' + (NOMBRE[k] || k) + ' no está en la tabla oficial.');
         });
         if (s.codPrestador && !/^1704202639\d{2}$/.test(String(s.codPrestador))) add('error', 'RVC011', sec + '.codPrestador', et + 'el código del prestador no corresponde a la habilitación de AMI SALUD (1704202639 + sede).', 'Gerencia: revise el código en Configuración.');
@@ -209,6 +219,7 @@
         const cu = s.codConsulta || s.codProcedimiento; if (cu) { cupsCod.add(String(cu)); todos.push({ cu: String(cu), et, sec }); if (!/^\d{6}$/.test(String(cu)) && !/^[0-9A-Z]{6}$/.test(String(cu))) add('error', 'RVC096', sec + '.cups', et + 'el código CUPS «' + cu + '» no tiene 6 caracteres.'); const k = cu + '|' + String(fa || '').slice(0, 10); if (sec === 'consultas' && dia[k]) add('aviso', 'RVC018', sec + '.cups', et + 'la misma consulta (' + cu + ') aparece dos veces el mismo día.'); dia[k] = 1; }
         const dxs = ['codDiagnosticoPrincipal', 'codDiagnosticoRelacionado', 'codDiagnosticoRelacionado1', 'codDiagnosticoRelacionado2', 'codDiagnosticoRelacionado3', 'codComplicacion'].filter(k => s[k]);
         dxs.forEach(k => { const d = String(s[k]).toUpperCase(); if (!/^[A-Z]\d{2}[0-9X]$/.test(d)) add('error', 'RVC-D', sec + '.' + k, et + 'el diagnóstico «' + d + '» debe tener 4 caracteres (letra + 3).'); else if (CIE && !CIE.has(d)) add('error', 'RVC-D', sec + '.' + k, et + 'el diagnóstico «' + d + '» no está en la CIE-10 oficial.', 'El profesional debe escoger el diagnóstico de la lista CIE-10.'); });
+        Object.keys(s).filter(k => /^cod.*CIE11$/.test(k) && s[k]).forEach(k => { if (!s['nom' + k[0].toUpperCase() + k.slice(1)]) add('error', 'RVC-CIE11', sec + '.' + k, et + 'tiene código CIE-11 pero le falta el nombre del diagnóstico CIE-11.', 'Escoja el diagnóstico CIE-11 desde la lista para que se llene el nombre.'); });
         const rel = ['codDiagnosticoRelacionado', 'codDiagnosticoRelacionado1', 'codDiagnosticoRelacionado2', 'codDiagnosticoRelacionado3'].map(k => s[k]).filter(Boolean);
         if (s.codDiagnosticoPrincipal && rel.includes(s.codDiagnosticoPrincipal)) add('error', 'RVC086', sec + '.codDiagnosticoRelacionado', et + 'un diagnóstico relacionado repite el principal.', 'Quite el diagnóstico repetido en la historia.');
         if (new Set(rel).size !== rel.length) add('error', 'RVC087', sec + '.codDiagnosticoRelacionado', et + 'hay diagnósticos relacionados repetidos.', 'Quite el diagnóstico repetido en la historia.');
@@ -226,6 +237,7 @@
       if (u.consecutivo !== ui + 1) add('error', 'RVC-U', 'usuario.consecutivo', 'El consecutivo del paciente debe ser ' + (ui + 1) + '.');
       if (!Object.keys(u.servicios || {}).length) add('error', 'RVC-S', 'servicios', 'El RIPS no tiene ningún servicio.', 'Revise que la factura tenga consultas, exámenes o medicamentos.');
     });
+    if ((r.usuarios || []).some(u => Object.values(u.servicios || {}).some(A => A.some(s => !s.codigoVIDA)))) add('aviso', 'L-V2', 'version2', 'Los campos CIE-11 y Código VIDA salen en null: la historia del 360 todavía no los captura y el Código VIDA lo asigna el Ministerio cuando entre en operación la interoperabilidad (IHCE).', 'No bloquea por ahora. Cuando el Ministerio los vuelva obligatorios, se activan en la historia clínica.');
     /* CUPS que existen en la tabla oficial */
     if (cupsCod.size) { try { const ok = new Set(await rpc('rips_codigos', { p_cups: [...cupsCod] })); todos.forEach(t => { if (/^\d{6}$/.test(t.cu) && !ok.has(t.cu)) add('error', 'RVC096', t.sec + '.cups', t.et + 'el código CUPS ' + t.cu + ' no está en la lista oficial vigente (Res. 2706 de 2025).', ARREGLO.codProcedimiento); }); } catch (e) { add('aviso', 'L-RED', 'cups', 'No pude revisar los CUPS contra la lista oficial: ' + e.message); } }
     /* RVG08: la suma de los servicios debe ser igual al valor de la factura */
@@ -246,7 +258,7 @@
     if (G.noAplica) out = Object.assign(base, { estado: 'NO_APLICA', rips: null, errores: [], n_errores: 0, n_avisos: 0, nota: G.noAplica });
     else {
       const errs = await validar(G), ne = errs.filter(x => x.n === 'error').length, na = errs.length - ne;
-      out = Object.assign(base, { estado: ne ? 'CON_ERRORES' : 'LISTO', rips: limpiar(G.rips), errores: errs, n_errores: ne, n_avisos: na, valor_rips: G.valor, generado_en: new Date().toISOString(), generado_por: quien(), nota: I.entidad ? null : 'Factura particular: no hay a quién radicar, así que el CUV no es requisito de cobro; el RIPS queda como soporte.' });
+      out = Object.assign(base, { estado: ne ? 'CON_ERRORES' : 'LISTO', rips: limpiar(G.rips), errores: errs, n_errores: ne, n_avisos: na, valor_rips: G.valor, generado_en: new Date().toISOString(), generado_por: quien(), nota: I.entidad ? null : 'Factura particular: el art. 8 de la Res. 948 pide el RIPS de todas las atenciones con factura electrónica, así que también se valida en el MUV (sugerido: a más tardar en los 5 primeros días del mes siguiente). No hay a quién radicar, entonces el CUV no es requisito de cobro, pero sí queda como soporte.' });
     }
     out._I = { xml: (I.fe || {}).xml || null };
     if (guardar && puedeEsc()) {
@@ -322,6 +334,8 @@
   async function cargar() {
     const [a, b] = S.mes.split('-').map(Number), fin = new Date(Date.UTC(a, b, 0)).toISOString().slice(0, 10);
     try { S.lista = await rpc('rips_bandeja', { p_desde: S.mes + '-01', p_hasta: fin }); } catch (e) { if ($('rpL')) $('rpL').innerHTML = '<div class="aviso mal">' + E(e.message) + '</div>'; return; }
+    /* v332 · ventas del mes sin factura electrónica: sin FEV no hay RIPS (art. 8 Res. 948/2026) */
+    S.sinFE = null; try { const q = await sb.from('fac_prueba').select('id', { count: 'exact', head: true }).gte('fecha', S.mes + '-01').lte('fecha', fin + 'T23:59:59').eq('tipo', 'FEV').is('fe_numero', null).neq('estado', 'ANULADA'); if (!q.error) S.sinFE = q.count; } catch (e) { }
     pintar();
   }
 
@@ -329,7 +343,7 @@
     if (!$('rpK')) return;
     const L = S.lista || [], c = k => L.filter(x => x.estado === k).length;
     const K = [['', 'Facturas electrónicas', L.length, '#1c5d93'], ['PENDIENTE', 'Sin RIPS', c('PENDIENTE'), '#9a5b00'], ['CON_ERRORES', 'Con errores', c('CON_ERRORES'), '#b3261e'], ['LISTO', 'Listos', c('LISTO'), '#0f6f5c'], ['ENVIADO', 'Enviados', c('ENVIADO'), '#1d5fa8'], ['VALIDADO', 'Validados con CUV', c('VALIDADO'), '#0b5d3b'], ['RECHAZADO', 'Rechazados', c('RECHAZADO'), '#8c1d18'], ['NO_APLICA', 'No aplica', c('NO_APLICA'), '#777']];
-    $('rpK').innerHTML = '<div class="rpG">' + K.map(k => '<div class="rpK' + (S.filtro === k[0] ? ' on' : '') + '" style="--k:' + k[3] + '" data-f="' + k[0] + '"><small>' + k[1] + '</small><b>' + k[2] + '</b></div>').join('') + '</div>';
+    $('rpK').innerHTML = (S.sinFE ? '<div class="aviso nar" style="margin-bottom:10px">⚠ Hay <b>' + S.sinFE + '</b> factura(s) del 360 de este mes sin factura electrónica emitida ante la DIAN. Sin factura electrónica no se puede armar el RIPS: emítala desde Caja o Facturación (botón ⚡) y luego vuelva a «Revisar pendientes». Las ventas que no son servicios de salud no llevan RIPS.</div>' : '') + '<div class="rpG">' + K.map(k => '<div class="rpK' + (S.filtro === k[0] ? ' on' : '') + '" style="--k:' + k[3] + '" data-f="' + k[0] + '"><small>' + k[1] + '</small><b>' + k[2] + '</b></div>').join('') + '</div>';
     $('rpK').querySelectorAll('[data-f]').forEach(d => d.onclick = () => { S.filtro = d.dataset.f; pintar(); });
     const V = L.filter(x => !S.filtro || x.estado === S.filtro);
     $('rpL').innerHTML = V.length ? V.map((x, i) => {
@@ -432,8 +446,9 @@
       '<li>Si sale <b>🔴 con errores</b>, abra la factura: cada error dice qué falta y dónde se arregla (ficha, historia, CUPS, CUM). Corrija y pulse «Revisar otra vez».</li>' +
       '<li>Cuando quede <b>🟢 listo</b>: descargue el JSON y súbalo con el XML de la factura al aplicativo FEV-RIPS del Ministerio (o envíelo por API si gerencia lo activó). Márquelo como enviado.</li>' +
       '<li>Cargue la respuesta del MUV: si trae <b>CUV</b> queda ✅ validado y ya puede radicar ante el pagador (máximo <b>22 días hábiles</b> desde la factura). Si fue rechazado, corrija y reenvíe.</li>' +
-      '<li>Facturas <b>particulares</b>: el RIPS se arma como soporte, pero no hay a quién radicar. Las ventas de droguería a particulares no llevan RIPS.</li></ol>' +
-      '<p class="muted" style="margin-top:10px">Norma: Res. 948 de 2026 (rige desde el 14 may 2026; reglas de rechazo desde el 1 jun y estructura nueva desde el 1 jul 2026). Los campos CIE-11 y Código VIDA se agregan en Configuración cuando el Ministerio publique sus nombres definitivos.</p><button class="btn sec" id="ayX">Cerrar</button>');
+      '<li>Facturas <b>particulares</b> (hoy casi todo AMI SALUD): también llevan RIPS y se validan en el MUV con tipo de usuario 12; no se radican a nadie. Las ventas de droguería a particulares no llevan RIPS (criterio de gerencia en Configuración).</li>' +
+      '<li><b>Sin factura electrónica no hay RIPS.</b> El tablero avisa cuántas ventas de servicios de salud del mes quedaron sin factura electrónica: hay que emitirla (botón ⚡) para que el RIPS se pueda armar.</li></ol>' +
+      '<p class="muted" style="margin-top:10px">Norma: Res. 948 de 2026 (rige desde el 14 may 2026; reglas de rechazo desde el 1 jun y estructura nueva desde el 1 jul 2026). Estructura del Documento Técnico 1 versión 003 (15 jul 2026): ya salen los campos CIE-11, Código VIDA y registro SIRAS (en null mientras no apliquen).</p><button class="btn sec" id="ayX">Cerrar</button>');
     D.querySelector('#ayX').onclick = () => D.remove();
   }
 })();
