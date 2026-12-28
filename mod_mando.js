@@ -129,7 +129,7 @@
       { k: 'caja', t: '💵 Caja', s: (c.dias || []).length ? 'r' : 'v', v: (c.dias || []).length ? (c.dias.length + (c.dias.length === 1 ? ' día sin cuadrar' : ' días sin cuadrar')) : 'Al día',
         det: ((c.dias || []).length ? 'Desde el ' + fd(c.dias[0].fecha) + ' · ' : '') + caja.length + ' persona(s) con base' + '<br>Plata que debe haber en cajas: <b>' + pesos(cajaTot) + '</b><br>(base + efectivo − gastos desde la última base)' },
       ca.hay ? { k: 'car', t: '💳 Cartera (pagos)', s: ca.vencidas ? 'r' : ca.vence7 ? 'a' : 'v', v: pesos(ca.valor7),
-        det: 'Vencidas: <b>' + (ca.vencidas || 0) + '</b> · vencen en 7 días: ' + (ca.vence7 || 0) + '<br>Total por pagar: ' + pesos(ca.total) + ' (' + (ca.abiertas || 0) + ' facturas)<br>Datos del ' + fd(ca.actualizado) + (dias(ca.actualizado) < -3 ? ' · ⚠ desactualizada' : '') }
+        det: 'Vencidas: <b>' + (ca.vencidas || 0) + '</b> · vencen en 7 días: ' + (ca.vence7 || 0) + '<br>Total por pagar: ' + pesos(ca.total) + ' (' + (ca.abiertas || 0) + ' facturas)<br>Datos del ' + fd(ca.actualizado) + (dias(ca.actualizado) < -3 ? ' · ⚠ desactualizada' : '') , ver: 'Ver por proveedor y registrar abonos' }
         : { k: 'car', t: '💳 Cartera (pagos)', s: 'g', v: 'Sin datos', det: 'No hay cuentas por pagar cargadas en el 360.<br><u>Toque para cargar la cartera</u>' },
       { k: 'cal', t: '🏅 Calidad', s: (pct != null && pct < 60) || q.tareas_vencidas ? 'r' : (actasPend || (pct != null && pct < 85)) ? 'a' : 'v', v: pct == null ? '—' : String(pct).replace('.', ',') + ' %',
         det: 'Cumple ' + (q.cumple || 0) + ' de ' + (q.aplica || 0) + ' criterios que aplican<br>Actas en firma: <b>' + actasPend + '</b> (' + firmasPend + ' firmas pendientes)<br>Tareas de Calidad vencidas: <b>' + (q.tareas_vencidas || 0) + '</b>' },
@@ -317,6 +317,7 @@
       enlazar(box);
     } catch (x) { box.innerHTML = '<h3>' + hd('⭐', 'Satisfacción del usuario') + '</h3><p class="muted">No se pudo leer la encuesta: ' + e(err(x)) + '</p>'; }
   }
+  window.cmInvalidar = () => { S.t = 0; }; /* v336 · la cartera por proveedor avisa cuando registra o anula un abono */
   window.cmAbrir = async function (forzar) {
     if (!esGer()) return T('El Centro de mando es solo para gerencia.');
     css(); let D = $('cmDlg');
@@ -334,7 +335,7 @@
       '<div class="cm-ley"><span><i style="background:' + COL.r + '"></i><b>' + cnt('r') + '</b> para actuar hoy</span><span><i style="background:' + COL.a + '"></i><b>' + cnt('a') + '</b> por revisar</span><span><i style="background:' + COL.v + '"></i><b>' + cnt('v') + '</b> bien</span>' + (cnt('g') ? '<span><i style="background:' + COL.g + '"></i><b>' + cnt('g') + '</b> sin datos</span>' : '') + '</div>';
     const big = v => { const m = String(v).match(/^(\$?[\d.,]+)\s*(.*)$/); return m ? e(m[1]) + (m[2] ? '<small>' + e(m[2]) + '</small>' : '') : e(v); };
     $('cmCuerpo').innerHTML = '<div class="cm-g">' + B.map(b => { const i = b.t.indexOf(' '), ic = b.t.slice(0, i), nm = b.t.slice(i + 1);
-      return '<button class="cm-b s-' + b.s + '" data-cmb="' + b.k + '" style="--s:' + COL[b.s] + '"><span class="cm-bh"><span class="cm-ic" aria-hidden="true">' + ic + '</span><span class="cm-bn">' + nm + '</span><span class="sem"><i></i>' + SEMT[b.s] + '</span></span><b class="big">' + big(b.v) + '</b><span class="det" style="display:block">' + b.det + '</span><span class="cm-ver">Ver detalle</span></button>'; }).join('') + '</div>' +
+      return '<button class="cm-b s-' + b.s + '" data-cmb="' + b.k + '" style="--s:' + COL[b.s] + '"><span class="cm-bh"><span class="cm-ic" aria-hidden="true">' + ic + '</span><span class="cm-bn">' + nm + '</span><span class="sem"><i></i>' + SEMT[b.s] + '</span></span><b class="big">' + big(b.v) + '</b><span class="det" style="display:block">' + b.det + '</span><span class="cm-ver">' + (b.ver || 'Ver detalle') + '</span></button>'; }).join('') + '</div>' +
       '<div class="cm-c" id="cmDet" style="display:none"></div>' +
       '<div class="cm-sec">' +
       '<div class="cm-c" id="cmObl"><p class="muted">Cargando obligaciones…</p></div>' +
@@ -348,7 +349,7 @@
     enlazar($('cmCuerpo'));
     $('cmCuerpo').querySelectorAll('[data-cmb]').forEach(b => b.onclick = () => {
       const k = b.dataset.cmb, det = $('cmDet');
-      if (k === 'car' && !(d.cartera || {}).hay) return ir('cartera');
+      if (k === 'car') { if (window.cxpAbrir) return window.cxpAbrir(); if (!(d.cartera || {}).hay) return ir('cartera'); } /* v336 · cartera por proveedor (mod_cxp.js) */
       if (S.abierto === k) { S.abierto = null; det.style.display = 'none'; b.classList.remove('on'); return; }
       S.abierto = k; $('cmCuerpo').querySelectorAll('[data-cmb]').forEach(x => x.classList.toggle('on', x === b));
       det.innerHTML = detalle(k, d); det.style.display = ''; enlazar(det); if (det.scrollIntoView) det.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
