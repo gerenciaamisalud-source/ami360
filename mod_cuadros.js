@@ -1285,5 +1285,7 @@
     irA('cuadros');
   }
   window.czVista = () => C.vista || null;
+  /* v331 · Gerencia entra a Calidad con la misma vista organizada de la jefe de Calidad (rol CALIDAD), sin depender del usuario de Erika */
+  window.czVerCalidad = () => { verComo({ id: 3, nombre: 'CALIDAD', rol: 'CALIDAD' }); const b = $('czBanner'); if (b && b.querySelector('span')) b.querySelector('span').textContent = '🏅 CALIDAD · pantalla de trabajo de Calidad (gerencia). Lo que guarde queda a nombre de gerencia'; };
   window.czVerEsp = x => verComo({ id: 0, nombre: x.toUpperCase() + ' (muestra)', rol: 'ESPECIALISTA', especialidad: x });
 })();
