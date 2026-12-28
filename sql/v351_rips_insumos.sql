@@ -29,3 +29,8 @@ insert into ami360.rips_config (clave, valor) values ('med_clinica', '"INCLUIR"'
 -- rips_insumos: trae además 'tipos' = {codigo: {tipo, motivo}} de los productos de la factura
 do $do$ declare d text; a text := $a$'lab_cc', (select max(r.firmado_cedula)$a$; begin d:=pg_get_functiondef('ami360.rips_insumos'::regproc); if position(a in d)=0 then raise exception 'no encontrado'; end if;
  d:=replace(d, a, $b$'tipos', (select coalesce(jsonb_object_agg(t.codigo, jsonb_build_object('tipo',t.tipo,'motivo',t.motivo)),'{}'::jsonb) from prod_tipo_rips t where t.codigo in (select x->>'codigo' from jsonb_array_elements(it) x where x->>'codigo' is not null)), 'lab_cc', (select max(r.firmado_cedula)$b$); execute d; end $do$;
+
+-- No se cambió la edge function afacturar: la revisión del servidor (rips_pendientes) no genera el RIPS, solo envía los que el 360 dejó LISTO;
+-- los CON_ERRORES no se envían ni se reintentan. Con las reglas nuevas los medicamentos de farmacia ya no generan errores de CUM/concentración,
+-- salvo que estén cobrados dentro de una FEV de la clínica (ahí sale RVG08 para no mandar un RIPS que no cuadra con la factura).
+-- AMI18 (fac 760) y AMI16 (fac 758) se regeneraron el 28-dic-2026 con estas reglas (eventos GENERAR por «Claude (reglas v351)»).
