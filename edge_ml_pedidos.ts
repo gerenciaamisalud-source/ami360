@@ -86,14 +86,16 @@ async function facturacion(tok: string, orden: any) {
 }
 // Fecha desde la que ML deja imprimir la etiqueta (null si ya se puede o no se sabe)
 function desdeEtiqueta(s: any, hoy: string): string | null {
-  if (!s) return null;
-  if (s.status === 'ready_to_ship' && ['ready_to_print', 'printed'].includes(s.substatus)) return null;
-  const f = s.lead_time?.buffering?.date || (s.substatus === 'buffered' ? s.lead_time?.estimated_handling_limit?.date : null);
-  if (!f) return null;
+  if (!s || s.status !== 'ready_to_ship' && !['pending', 'handling'].includes(s.status)) return null;
+  const f = s.lead_time?.buffering?.date;
+  if (!f || new Date(f).getTime() <= Date.now()) return null;
   const d = diaBog(new Date(f));
   return d > hoy ? d : null;
 }
-const listaImprimir = (s: any) => s && s.status === 'ready_to_ship' && s.substatus === 'ready_to_print';
+// Ya deja imprimir: listo para imprimir y sin espera (buffering) vigente
+const enEspera = (s: any) => { const f = s?.lead_time?.buffering?.date; return !!f && new Date(f).getTime() > Date.now(); };
+const listaImprimir = (s: any) => s && s.status === 'ready_to_ship' && s.substatus === 'ready_to_print' && !enEspera(s);
+const porDespachar = (s: any) => s && s.status === 'ready_to_ship' && ['ready_to_print', 'printed', 'ready_for_pickup'].includes(s.substatus) && !enEspera(s);
 
 // ---------- Storage ----------
 async function subirPDF(nombre: string, bytes: Uint8Array<ArrayBuffer>) {
@@ -146,8 +148,8 @@ async function sincronizar(seco: boolean) {
       if (s?.logistic?.type === 'fulfillment' || s?.logistic_type === 'fulfillment') continue; // lo despacha ML desde su bodega
       if (s && ['cancelled'].includes(s.status)) continue;
       const mlDesde = desdeEtiqueta(s, hoy);
-      const hk = s ? s.status + '/' + (s.substatus || '-') + (s.lead_time?.buffering?.date ? '/buf' : '') : 'sin_envio'; hist[hk] = (hist[hk] || 0) + 1;
-      if (s && s.status === 'ready_to_ship') porDesp++; else if (s && ['pending', 'handling'].includes(s.status)) enProc++;
+      const hk = s ? s.status + '/' + (s.substatus || '-') + (s.lead_time?.buffering?.date ? '/buf:' + s.lead_time.buffering.date : '') : 'sin_envio'; hist[hk] = (hist[hk] || 0) + 1;
+      if (porDespachar(s)) porDesp++; else if (s && (enEspera(s) || ['pending', 'handling'].includes(s.status))) enProc++;
 
       if (!p) {
         if (seco) { cargadas++; nuevas.push(num); continue; }
@@ -157,7 +159,7 @@ async function sincronizar(seco: boolean) {
         const total = items.reduce((a, x) => a + x.total, 0);
         const nombre = fac.nombre || s?.destination?.receiver_name || ra.receiver_name || [o0.buyer?.first_name, o0.buyer?.last_name].filter(Boolean).join(' ') || o0.buyer?.nickname || 'Comprador ML';
         const dir = [ra.address_line || [ra.street_name, ra.street_number].filter(Boolean).join(' '), ra.comment].filter(Boolean).join(', ');
-        const est = !s ? 'sin envío de Mercado Envíos' : listaImprimir(s) || s.substatus === 'printed' ? 'etiqueta lista' : mlDesde ? 'etiqueta desde ' + mlDesde.split('-').reverse().join('/') : s.status + (s.substatus ? '/' + s.substatus : '');
+        const est = !s ? 'sin envío de Mercado Envíos' : listaImprimir(s) || porDespachar(s) ? 'etiqueta lista' : mlDesde ? 'etiqueta desde ' + mlDesde.split('-').reverse().join('/') : s.status + (s.substatus ? '/' + s.substatus : '');
         const fila = { id: Number(num), numero: num, estado: 'processing', fecha: o0.date_created, total, pago: 'ml', pago_titulo: 'Mercado Pago', pagado: true,
           cliente: { nombre: corta(nombre, 120), tipo_doc: fac.tipo_doc || '', documento: fac.documento || '', celular: '' },
           envio: { total: 0, metodo: 'Mercado Envíos', direccion: corta(dir, 300), ciudad: ra.city?.name || '', depto: ra.state?.name || '', guia_ml: shipId ? String(shipId) : null },
