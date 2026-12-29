@@ -1,5 +1,5 @@
 /* AMI SALUD 360 Nube · CENTRO DE MANDO: PROCESOS, ÓRDENES Y AUTOMATIZACIONES (v354, 29 dic 2026) · solo rol GERENCIA
-   - Tarjeta «🧭 Centro de mando» en Mi espacio (arriba de «Mis accesos»). Es la memoria de trabajo de gerencia:
+   - Tarjeta «🧭 Órdenes y procesos» en Mi espacio (arriba de «Mis accesos»). Es la memoria de trabajo de gerencia:
      · Procesos: agrupados por estado (primero ESPERA EDWIN), vencidos en rojo, cambiar estado, editar siguiente paso, agregar.
      · Órdenes: órdenes permanentes de gerencia por área; agregar, editar y desactivar (nunca se borran).
      · Automatizaciones: horario, si depende del PC, última corrida y nota; en rojo los «HUECO» y las fallas (solo lectura).
@@ -184,7 +184,7 @@
     const card = document.getElementById('cmpGer'); if (!card || !D) return;
     const nEsp = D.proc.filter(x => x.estado === 'ESPERA EDWIN').length, nV = D.proc.filter(vencido).length, nA = D.aut.filter(malAut).length;
     const bt = (k, t, n, rojo) => '<button data-tab="' + k + '" class="' + (tab === k ? 'on' : '') + '">' + t + (n ? ' <small style="' + (rojo && tab !== k ? 'color:var(--r)' : '') + '">(' + n + ')</small>' : '') + '</button>';
-    card.innerHTML = '<div class="cmp-top"><h3 style="margin:0;color:var(--v)">🧭 Centro de mando</h3><button class="btn sec peq" id="cmpRec">🔄 Actualizar</button></div>' +
+    card.innerHTML = '<div class="cmp-top"><h3 style="margin:0;color:var(--v)">🧭 Órdenes y procesos</h3><button class="btn sec peq" id="cmpRec">🔄 Actualizar</button></div>' +
       '<p class="muted" style="margin:4px 0 0;font-size:13px">Lo que está en curso, sus órdenes permanentes y las tareas automáticas.' + (nEsp ? ' <b style="color:#9a4b00">' + nEsp + ' esperan respuesta suya.</b>' : '') + '</p>' +
       '<div class="cmp-tabs" role="tablist">' + bt('proc', '📋 Procesos', nEsp + nV, nV > 0) + bt('ord', '📌 Órdenes', D.ord.filter(x => x.activa !== false).length) + bt('aut', '🤖 Automati&shy;zaciones', nA, true) + '</div>' +
       opcAreas() + '<div id="cmpCuerpo">' + (tab === 'proc' ? pintaProc() : tab === 'ord' ? pintaOrd() : pintaAut()) + '</div>';
@@ -230,10 +230,10 @@
     }
     if (forzar) { editP = editO = 0; nuevoP = nuevoO = false; }
     if (D && !forzar) { pinta(); }
-    else if (!D) card.innerHTML = '<h3 style="margin:0;color:var(--v)">🧭 Centro de mando</h3><p class="muted" style="margin:4px 0 0">Cargando…</p>';
+    else if (!D) card.innerHTML = '<h3 style="margin:0;color:var(--v)">🧭 Órdenes y procesos</h3><p class="muted" style="margin:4px 0 0">Cargando…</p>';
     if (editP || editO || nuevoP || nuevoO) return; /* no pisar lo que se está escribiendo */
     cargando = true;
-    try { await cargar(); pinta(); } catch (e) { card.innerHTML = '<h3 style="margin:0;color:var(--v)">🧭 Centro de mando</h3><p class="muted">No se pudo cargar: ' + E(e.message) + '</p>'; }
+    try { await cargar(); pinta(); } catch (e) { card.innerHTML = '<h3 style="margin:0;color:var(--v)">🧭 Órdenes y procesos</h3><p class="muted">No se pudo cargar: ' + E(e.message) + '</p>'; }
     finally { cargando = false; }
   }
   window.cmpTarjeta = tarjeta;
