@@ -16,6 +16,10 @@
 //   con el RIPS que el 360 ya generó y validó (rips_facturas.rips en estado LISTO). Reglas: máximo 3 intentos por factura (eventos AUTO_MUV);
 //   CON_ERRORES o rechazo del MUV por datos = no se reintenta, queda para revisión humana (evento AUTO_REVISION); sin RIPS generado = evento AUTO_SIN_RIPS.
 //   Nunca toca las VALIDADO ni las ENVIADO (manual). {seco:true} = prueba en seco: solo lista qué haría, no envía ni escribe nada.
+// v376 (29 dic 2026): facturas TAT (Tatamá institucional) y de DISPENSACIÓN (bodega 011) llevan en cada renglón la descripción completa
+//   (ami360.fe_desc_larga = med_ficha: principio, concentración, forma, presentación, marca/titular, CUM, IUM o «No registra», ATC, INVIMA, lote y vence,
+//   y la leyenda de precio regulado si aplica). Máx. 300 caracteres en la descripción; lo que no cabe va en informacion_adicional DETALLE. AMI y FAR comercial no cambian.
+//   Dispensación = venta con tipo 'DISPENSACION' o datos.bodega '011' o {dispensacion:true} en la llamada.
 // v362 (29 dic 2026): PREFIJO TAT (Distribuciones Tatamá, misma resolución 18764120762012 y mismo NIT). AMI y FAR no cambian.
 //   {tat_pedido: id} = factura un pedido del portal de droguerías (ami360.tat_pedidos, estado APARTADO). Solo gerencia.
 //   Cliente = la droguería (NIT, razón social); renglones = los del pedido; plazo > 0 = crédito con vencimiento a los días del plazo.
@@ -81,11 +85,12 @@ function armar(numero: number, A: Amb, cli: any, items: any[], pago: { medio: nu
       impuestos_detalle: { codigo_impuesto: 1, porcentaje_impuesto: m2(p), valor_base_impuesto: m2(tot), valor_impuesto: m2(vi) },
       retenciones_detalle: [{ codigo: 0, porcentaje: '0.00', valor_base: '0.00', valor_retenido: '0.00' }],
       valor_total_detalle_con_cargo_descuento: m2(tot), valor_total_detalle: m2(tot) };
+    if (it.detalle) linea.informacion_adicional = [{ variable: 'DETALLE', valor: txt(it.detalle, 300) }];
     if (salud) linea.informacion_adicional = [
       { variable: 'DESCRIPCION', valor: txt(it.descripcion, 300) || 'Servicio' },
       { variable: 'IDENTIFICACION_USUARIO', valor: salud.usuario },
       { variable: 'CODIGO_PRESTADOR_SERVICIO', valor: salud.prestador },
-    ];
+    ].concat(it.detalle ? [{ variable: 'DETALLE', valor: txt(it.detalle, 300) }] : []);
     return linea;
   });
   base = Math.round(base * 100) / 100; imp = Math.round(imp * 100) / 100;
@@ -144,7 +149,7 @@ function deVenta(v: any) {
     ? { tipo_identificacion: TIPO_DOC[td], identificacion: docu, nombre: v.paciente, correo: d.correo, celular: d.celular, direccion: [d.direccion, d.municipio].filter(Boolean).join(', ') }
     : { identificacion: '222222222222' };
   const items = (v.items || []).filter((i: any) => Number(i.precio) > 0 && Number(i.cantidad) > 0)
-    .map((i: any) => ({ descripcion: (i.codigo ? i.codigo + ' · ' : '') + i.nombre, cantidad: Number(i.cantidad), valor_unitario: Number(i.precio), iva: Number(i.iva) || 0 }));
+    .map((i: any) => ({ descripcion: (i.codigo ? i.codigo + ' · ' : '') + i.nombre, cantidad: Number(i.cantidad), valor_unitario: Number(i.precio), iva: Number(i.iva) || 0, _codigo: i.codigo || null, _nombre: i.nombre, _lotes: Array.isArray(i.lotes) ? i.lotes : (i.lote ? [{ lote: i.lote, vence: i.vence }] : []) }));
   const suma = items.reduce((a: number, i: any) => a + i.cantidad * i.valor_unitario, 0);
   if (!items.length) throw new Mal('La venta no tiene renglones con valor.');
   if (Math.abs(suma - Number(v.total)) > 1) throw new Mal('Los renglones (' + suma + ') no cuadran con el total de la venta (' + v.total + '). Revísela con gerencia.');
@@ -153,6 +158,25 @@ function deVenta(v: any) {
   const medio = cr > 0 ? 1 : tr > ef ? (datafono ? 48 : 47) : 10;
   return { cli, items, pago: { medio, metodo: cr > 0 ? 2 : 1, vence: cr > 0 ? String(v.vence || '').slice(0, 10) : '' } };
 }
+// v376: descripción larga (normativa) para TAT y dispensación. Si falla la consulta, deja el nombre como estaba (no frena la factura).
+async function descLarga(items: any[], srv: { auth: string; key: string }) {
+  for (const it of items) {
+    if (!it._codigo) continue;
+    let d = '';
+    try { d = String((await rpc('fe_desc_larga', { p_codigo: String(it._codigo), p_nombre: String(it._nombre || ''), p_lotes: it._lotes || [] }, srv.auth, srv.key)) || ''); } catch { d = ''; }
+    d = d.replace(/\s+/g, ' ').trim();
+    if (!d) continue;
+    const full = String(it._codigo) + ' · ' + d;
+    if (full.length <= 300) { it.descripcion = full; continue; }
+    // No cabe: se quita el titular entre paréntesis; si aún no cabe, el resto va en DETALLE
+    const corto = full.replace(/ \([^)]*\)(?= ·)/, '');
+    if (corto.length <= 300) { it.descripcion = corto; continue; }
+    const cut = corto.lastIndexOf(' · ', 297);
+    it.descripcion = corto.slice(0, cut > 100 ? cut : 297);
+    it.detalle = corto.slice(cut > 100 ? cut + 3 : 297);
+  }
+  return items;
+}
 // v362: del pedido del portal Tatamá (tat_pedidos + tat_droguerias) a cliente, renglones y forma de pago
 function deTatama(p: any, d: any) {
   const nit = String(d.nit || '').split('-')[0].replace(/\D/g, '');
@@ -160,7 +184,7 @@ function deTatama(p: any, d: any) {
   const cli = { tipo_identificacion: 31, identificacion: nit, nombre: d.razon_social || d.nombre_drogueria, correo: d.correo, celular: d.celular,
     direccion: [d.direccion, d.municipio, d.departamento].filter(Boolean).join(', ') };
   const items = (p.items || []).filter((i: any) => Number(i.precio) > 0 && Number(i.cant) > 0)
-    .map((i: any) => ({ descripcion: (i.codigo ? i.codigo + ' · ' : '') + i.nombre, cantidad: Number(i.cant), valor_unitario: Number(i.precio), iva: 0 }));
+    .map((i: any) => ({ descripcion: (i.codigo ? i.codigo + ' · ' : '') + i.nombre, cantidad: Number(i.cant), valor_unitario: Number(i.precio), iva: 0, _codigo: i.codigo || null, _nombre: i.nombre, _lotes: Array.isArray(i.lotes) ? i.lotes : (i.lote ? [{ lote: i.lote, vence: i.vence }] : []) }));
   const suma = items.reduce((a: number, i: any) => a + i.cantidad * i.valor_unitario, 0);
   if (!items.length) throw new Mal('El pedido no tiene renglones con valor.');
   if (Math.abs(suma - Number(p.total)) > 1) throw new Mal('Los renglones (' + suma + ') no cuadran con el total del pedido (' + p.total + ').');
@@ -289,7 +313,7 @@ Deno.serve(async req => {
     if (b.accion === 'rips') return r(await validarRips(b, tk, yo, cfg));
     const srv = SR ? { auth: 'Bearer ' + SR, key: SR } : { auth, key };
     let cli: any, items: any[], pago = { medio: Number(b.medio_pago) || 10, metodo: 1, vence: '' }, pre: string, facId: number | null = null, fechaAt = '';
-    let tatId: number | null = null;
+    let tatId: number | null = null, dispensa = false;
     if (b.tat_pedido) {
       // v362: pedido del portal Tatamá → prefijo TAT. Solo gerencia y con la llave de servicio.
       if (!yo.gerencia) throw new Mal('Solo gerencia factura los pedidos de Tatamá.');
@@ -312,13 +336,17 @@ Deno.serve(async req => {
       if (ambiente === 'produccion' && v.fe_cufe) throw new Mal('Esta venta ya tiene factura electrónica ' + v.fe_numero + '.');
       if (ambiente === 'produccion' && v.enviando) throw new Mal('Esta venta ya se envió y quedó sin respuesta clara. Avise a gerencia para revisarla en Afacturar antes de repetir.');
       ({ cli, items, pago } = deVenta(v)); pre = v.prefijo; facId = v.id; fechaAt = String(v.fecha || v.creado || '').slice(0, 10);
+      dispensa = pre === 'FAR' && (String(v.tipo || '').toUpperCase().startsWith('DISPENS') || String(v.datos?.bodega || '') === '011' || b.dispensacion === true);
     } else {
       // Envío suelto (sin venta): solo gerencia y solo en pruebas
       if (!yo.gerencia || ambiente !== 'pruebas') throw new Mal('Para facturar escoja una venta del 360.');
       items = Array.isArray(b.items) && b.items.length ? b.items : [{ descripcion: 'Consulta de medicina general (prueba 360)', cantidad: 1, valor_unitario: 50000, iva: 0 }];
       cli = b.cliente || {}; pre = b.prefijo === 'FAR' ? 'FAR' : b.prefijo === 'TAT' ? 'TAT' : 'AMI';
+      items = items.map((i: any) => ({ ...i, _codigo: i._codigo || i.codigo || null, _nombre: i._nombre || i.nombre || i.descripcion, _lotes: i.lotes || [] })); dispensa = pre === 'FAR' && b.dispensacion === true;
     }
     const A = AMB[ambiente][pre]; if (!A) throw new Mal('Prefijo no habilitado.');
+    // v376: TAT (institucional) y dispensación llevan la descripción completa; AMI y FAR comercial siguen con el nombre
+    if (pre === 'TAT' || dispensa) items = await descLarga(items, srv);
     // FEV del sector salud: solo prefijo AMI y solo si gerencia encendió el interruptor para este ambiente
     let salud: Salud | null = null;
     if (pre === 'AMI' && cfg.fev_salud?.[ambiente] === true) {
