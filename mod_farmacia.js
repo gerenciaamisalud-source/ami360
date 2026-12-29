@@ -148,7 +148,7 @@
     try {
       const r = await rpc('farm_kardex', { p_codigo: codigo }), M = r.movs || [], c = d.firstChild;
       const lotes = (r.lotes || []).map(l => esc(BOD[l.bodega] || l.bodega) + ' · lote ' + esc(l.lote || '-') + ' · vence ' + fec(l.fvence) + ' · <b>' + num(l.existen) + '</b>').join('<br>');
-      const clase = { VENTA: 'r', AJUSTE: 'a', CONTEO: 'g', ENTRADA: 'v', TRASLADO: 'g' };
+      const clase = { VENTA: 'r', AJUSTE: 'a', CONTEO: 'g', ENTRADA: 'v', TRASLADO: 'g', VERIFICADO: 'v' }; /* v393: ✔ VERIFICADO es renglón informativo, no mueve saldo */
       c.innerHTML = '<div style="display:flex;justify-content:space-between;gap:8px;align-items:start"><div><h3 style="margin:0;color:var(--v)">📒 Kardex</h3><p class="muted" style="margin:2px 0 0">' + esc(nombre || r.nombre || codigo) + ' · ' + esc(codigo) + '</p></div><div style="display:flex;gap:6px"><button class="btn sec peq" id="kxX">⬇ Excel</button><button class="btn sec peq" id="kxC">✕</button></div></div>' +
         (window.fichaCabecera ? window.fichaCabecera(codigo, nombre || r.nombre) : '') + /* v326: foto del producto en el Kardex */
         '<div class="aviso info" style="margin:10px 0;font-size:13px">' + (lotes || 'Sin lotes') + '</div>' +
