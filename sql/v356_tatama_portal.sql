@@ -542,3 +542,7 @@ begin
 end $f$;
 revoke all on function ami360.tat_vigilante(boolean) from public, anon;
 grant execute on function ami360.tat_vigilante(boolean) to authenticated;
+
+-- Permisos para la Edge Function «tatama» (service_role)
+grant select, insert, update on ami360.tat_portal_config, ami360.tat_droguerias, ami360.tat_documentos, ami360.tat_portafolio, ami360.tat_pedidos, ami360.tat_otp to service_role;
+grant execute on function ami360.tat_aviso_(text), ami360.tat_vigilante(boolean) to service_role;
