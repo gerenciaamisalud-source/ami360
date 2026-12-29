@@ -76,7 +76,7 @@ create or replace function ami360.med_alternativas(p_codigo text, p_texto text d
 returns table(codigo text, nombre text, laboratorio text, existen numeric, bodegas text, vence date, nivel text,
               principio text, concentracion text, forma text, atc text)
 language plpgsql stable security definer set search_path to 'ami360' as $f$
-declare v_porcod boolean := false; v_atc text; v_conc text := ''; v_forma text := ''; v_pw text; v_txt text; v_cod text := split_part(coalesce(p_codigo, ''), '#', 1);
+declare v_porcod boolean := false; v_combo boolean := false; v_atc text; v_conc text := ''; v_forma text := ''; v_pw text; v_txt text; v_cod text := split_part(coalesce(p_codigo, ''), '#', 1);
 begin
   if not es_personal() then return; end if;
   v_txt := translate(lower(coalesce(p_texto, '')), 'áéíóúüñ', 'aeiouun');
@@ -86,6 +86,7 @@ begin
              where length(w) >= 4 and w !~ '^(hidroxido|cloruro|sulfato|acido|sodio|sodico|potasio|potasico|clorhidrato|diclorhidrato|citrato|fosfato|carbonato|oxido|maleato|besilato|furoato|propionato|acetato|trihidrato|monohidrato|calcio|magnesio|equivalente|base|complejo)$' order by n limit 1)
       into v_atc, v_conc, v_forma, v_pw from med_codigos m where m.codigo = v_cod;
     v_porcod := v_atc is not null;
+    select coalesce(m.principio, '') ~ '\+' into v_combo from med_codigos m where m.codigo = v_cod;
     if v_txt = '' then select translate(lower(max(s.nombre)), 'áéíóúüñ', 'aeiouun') into v_txt from farm_stock s where s.codigo = v_cod; end if;
   end if;
   if v_pw is null and v_txt <> '' then
@@ -94,6 +95,7 @@ begin
      order by n limit 1;
   end if;
   if coalesce(v_conc, '') = '' then v_conc := conc_(v_txt); end if;
+  if not v_porcod then v_combo := v_txt ~ '\+'; end if;
   if coalesce(v_forma, '') = '' then v_forma := med_forma_clase_(v_txt); end if;
   if v_atc is null and v_pw is not null then
     select m.atc into v_atc from med_codigos m
@@ -107,8 +109,9 @@ begin
              from med_stock_bod_() st left join med_codigos m on m.codigo = st.codigo
              where st.existen >= 1 and st.codigo <> v_cod),
   c as (select s.*,
-               (case when v_porcod and s.at is not null then s.at = v_atc else v_pw is not null and s.tx ~ ('(^|[^a-z])' || v_pw) end) misma_mol,
-               (v_conc = '' or conc_(coalesce(s.co, s.nombre)) = v_conc) misma_conc,
+               (case when v_porcod and s.at is not null then s.at = v_atc else v_pw is not null and s.tx ~ ('(^|[^a-z])' || v_pw) end)
+                 and (coalesce(v_combo, false) or coalesce(s.pr, s.nombre) !~ '\+') misma_mol,
+               (v_conc = '' or string_to_array(v_conc, ',') <@ string_to_array(conc_(coalesce(s.co, '')) || ',' || conc_(s.nombre), ',')) misma_conc,
                (v_forma = '' or med_forma_clase_(coalesce(s.fo, '') || ' ' || s.nombre) = v_forma) misma_forma
         from s)
   select c.codigo, c.nombre, c.laboratorio, floor(c.existen), med_stock_bod_txt_(c.codigo), c.vence,
