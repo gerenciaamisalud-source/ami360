@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tatamá Institucional · Medicamentos para instituciones de salud</title>
+<meta name="description" content="Tatamá Institucional: medicamentos para IPS, ESE, hospitales, clínicas, EPS y operadores. Regístrese, envíe sus documentos y haga sus pedidos en línea.">
+<meta name="theme-color" content="#0B4A43">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<style>
+:root{--p:#0B4A43;--m:#2FB79A;--m2:#e4f6f0;--f:#f4f8f7;--t:#0f2a26;--g:#5b716d;--r:#c0392b;--b:#d6e6e1;--a:#1f4e8c}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 Outfit,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--f);color:var(--t)}
+header{background:radial-gradient(circle at 85% 0%,#2fb79a55 0,transparent 50%),linear-gradient(135deg,#08332e,var(--p) 55%,#0e5d53);color:#fff;padding:18px 18px 22px}
+.hd{max-width:1100px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:22px}.logo span.ic{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:var(--m);color:#05332c;font-size:24px}
+.logo small{display:block;font-weight:400;font-size:13px;opacity:.9}
+.hero{max-width:1100px;margin:14px auto 0}.hero h1{margin:0 0 6px;font-size:28px;line-height:1.15}.hero p{margin:0;opacity:.92;max-width:760px}
+header button{background:#ffffff22;color:#fff;border:1px solid #ffffff55;border-radius:12px;padding:8px 12px;font:inherit;cursor:pointer}
+nav{max-width:1100px;margin:14px auto 0;display:flex;gap:8px;flex-wrap:wrap}nav button{border:0;border-radius:12px;padding:10px 14px;font:inherit;font-weight:600;cursor:pointer;background:#ffffff1f;color:#fff;border:1px solid #ffffff44}nav button.on{background:var(--m);color:#05332c;border-color:var(--m)}
+main{max-width:1100px;margin:0 auto;padding:16px 14px 100px}
+.card{background:#fff;border:1px solid var(--b);border-radius:20px;padding:18px;margin-bottom:14px;box-shadow:0 8px 28px #0b4a4314}.chico{max-width:460px;margin-left:auto;margin-right:auto}
+h2{margin:0 0 10px;color:var(--p);font-size:20px}label{display:block;font-size:12.5px;font-weight:700;color:var(--g);margin:12px 0 4px;text-transform:uppercase;letter-spacing:.3px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #c3d8d2;border-radius:12px;font:inherit;background:#fff}
+.grid{display:grid;gap:0 12px;grid-template-columns:1fr 1fr}@media(max-width:620px){.grid{grid-template-columns:1fr}}
+.doc{border:1px dashed #9cc9bd;border-radius:14px;padding:12px;margin:10px 0;background:#fbfefd}.doc b{display:block}.doc small{color:var(--g)}.doc input{margin-top:6px;padding:8px}
+.doc.opc{border-color:#c9d6e8;background:#fbfcff}
+.chk{display:flex;gap:10px;align-items:flex-start;font-size:14px;margin:10px 0;text-transform:none;font-weight:400;letter-spacing:0;color:var(--t)}.chk input{width:22px;height:22px;flex:none;margin-top:1px}
+.btn{background:var(--p);color:#fff;border:0;border-radius:14px;padding:14px 18px;font-weight:800;cursor:pointer;font-size:16px;width:100%;margin-top:12px;font-family:inherit}.btn.sec{background:var(--m2);color:var(--p)}.btn:disabled{opacity:.6}
+.aviso{padding:12px;border-radius:12px;margin:10px 0;font-size:14px}.aviso.mal{background:#fde3e0;color:var(--r)}.aviso.info{background:#eaf5f2;color:#1d4e45}.aviso.nar{background:#fff4e2;color:#8a4b00}
+.priv{font-size:13px;color:var(--g);background:#f6faf9;border-radius:12px;padding:10px 12px;max-height:170px;overflow:auto}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}.bar input{flex:1;min-width:220px}
+.cat{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.pr{background:#fff;border:1px solid var(--b);border-radius:18px;overflow:hidden;display:flex;flex-direction:column}
+.pr .ft{aspect-ratio:1/1;background:#f7fbfa;display:grid;place-items:center;overflow:hidden}.pr .ft img{width:100%;height:100%;object-fit:cover}.pr .ft .sin{color:#9bb5ae;font-size:13px;text-align:center;padding:10px}
+.pr .in{padding:12px 14px;display:flex;flex-direction:column;gap:3px;flex:1}.pr b{font-size:15.5px;line-height:1.25}.pr small{color:var(--g);font-size:12.5px}
+.pr .pz{font-size:21px;font-weight:800;color:var(--p);margin-top:6px}.pr .pu{font-size:12.5px;color:var(--g)}
+.tag{display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:800;margin-top:4px}.tag.si{background:#e0f5ec;color:#0f6f5c}.tag.no{background:#f1f1f1;color:#777}.tag.ce{background:#fde7e6;color:#b3261e}
+.pr .lotes{font-size:12px;color:var(--g);background:var(--f);border-radius:10px;padding:6px 8px;margin-top:4px}
+.pr .add{display:flex;gap:6px;margin-top:8px}.pr .add input{width:80px;padding:9px;text-align:center}.pr .add button{flex:1;border:0;border-radius:12px;background:var(--m);color:#05332c;font:inherit;font-weight:800;cursor:pointer}
+.carro{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--b);box-shadow:0 -6px 20px #0002;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;z-index:6}
+.carro button{background:var(--p);color:#fff;border:0;border-radius:14px;padding:12px 18px;font:inherit;font-weight:800;cursor:pointer}
+.fila{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dashed var(--b);padding:8px 0;align-items:center;flex-wrap:wrap}.fila input{width:80px;padding:8px}
+.ped{border:1px solid var(--b);border-radius:14px;padding:12px;margin:8px 0}.est{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:800;background:var(--m2);color:var(--p)}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px 6px;border-bottom:1px solid #eef2f1;text-align:left;vertical-align:top}
+.clave{font-size:26px;font-weight:800;letter-spacing:2px;color:var(--p);background:var(--f);border-radius:12px;padding:12px;margin:10px 0;text-align:center}
+.oculto{display:none}.muted{color:var(--g);font-size:13px}.hp{position:absolute;left:-5000px}
+.req{list-style:none;padding:0;margin:0}.req li{padding:6px 0;border-bottom:1px dashed var(--b);font-size:14.5px}.req li b{color:var(--p)}
+footer{text-align:center;color:var(--g);font-size:13px;padding:10px 14px 30px}
+</style>
+</head>
+<body>
+<header>
+  <div class="hd">
+    <div class="logo"><span class="ic">✚</span><div>Tatamá Institucional<small id="hdNom">Operador logístico farmacéutico · línea institucional</small></div></div>
+    <button id="salir" class="oculto">Salir</button>
+  </div>
+  <div class="hero" id="hero">
+    <h1>Medicamentos para instituciones de salud</h1>
+    <p>Para IPS, ESE, hospitales, clínicas, EPS, operadores y sanidad de la Fuerza Pública. Registro sanitario INVIMA, CUM, lote y vencimiento a la vista, existencias reales y despacho por lote que vence primero.</p>
+  </div>
+  <nav id="nav"></nav>
+</header>
+<main>
+  <section id="vCat"></section>
+  <section id="vReg" class="oculto"></section>
+  <section id="vIn" class="oculto"></section>
+  <section id="vPed" class="oculto"></section>
+  <section id="vDocs" class="oculto"></section>
+  <section id="vTat" class="oculto"></section>
+</main>
+<div class="carro oculto" id="carro"><span id="carroTxt"></span><button id="carroVer">Ver pedido</button></div>
+<footer>Tatamá · establecimiento de AMI SALUD I.P.S. S.A.S. · NIT 901.164.275-0 · San Clemente, Guática (Risaralda) · WhatsApp 311 362 0668</footer>
+<script>
+const SB = supabase.createClient('https://mxhhkiwnybbdwnabmkbu.supabase.co', 'sb_publishable_g7SF6xNUpJfZgw70BcJ77A_WjcOnylc', { db: { schema: 'ami360' }, auth: { persistSession: false } });
+const $ = id => document.getElementById(id);
+const E = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const P = v => '$' + Math.round(+v || 0).toLocaleString('es-CO');
+const FD = s => s ? String(s).slice(0, 10).split('-').reverse().join('/') : '';
+const TIPOS = [['IPS', 'IPS'], ['ESE', 'Empresa Social del Estado (ESE)'], ['HOSPITAL', 'Hospital'], ['CLINICA', 'Clínica'], ['EPS', 'EPS'], ['OPERADOR', 'Operador logístico / gestor farmacéutico'], ['FUERZA_PUBLICA', 'Fuerzas Militares / Policía (sanidad)'], ['OTRA', 'Otra institución']];
+const DOCS = [
+  ['RUT', 'RUT', 'Actualizado.', 1],
+  ['CAMARA', 'Certificado de Cámara de Comercio', 'Expedido hace máximo 30 días. Si es entidad pública (ESE, hospital público, Fuerza Pública): acto de creación o certificado de existencia y representación.', 1],
+  ['CEDULA', 'Cédula del representante legal', 'Por las dos caras, legible.', 1],
+  ['HABILITACION', 'Habilitación o autorización de funcionamiento', 'Distintivo/constancia de habilitación en el REPS con el código de habilitación (IPS, ESE, hospitales, clínicas), o resolución de autorización / habilitación de la Superintendencia o de la Secretaría de Salud (EPS y operadores).', 1],
+  ['SANITARIA', 'Concepto sanitario o acta de visita de la Secretaría de Salud', 'Favorable, de la última visita al servicio farmacéutico (máximo un año).', 1],
+  ['DT', 'Director técnico del servicio farmacéutico', 'Tarjeta o registro profesional del químico farmacéutico o regente de farmacia y su vinculación (contrato o acta de posesión).', 1],
+  ['FRE', 'Resolución de inscripción ante el Fondo Rotatorio de Estupefacientes (FRE) o la UAE-FNE', 'Solo si va a comprar medicamentos de control especial. Sin esta resolución aprobada no se despachan productos de control especial.', 0],
+  ['OTRO', 'Otro documento (opcional)', 'Certificación bancaria, formato de proveedores de su institución, etc.', 0]];
+const DNOM = Object.fromEntries(DOCS.map(d => [d[0], d[1]]));
+const PRIV = 'Responsable: AMI SALUD I.P.S. S.A.S. (establecimiento Tatamá, operador logístico farmacéutico), NIT 901.164.275-0. WhatsApp 311 362 0668 · gerencia.amisalud@gmail.com. ' +
+  'Finalidad: usaremos los datos de la institución, de su representante legal, de su director técnico y de su contacto, y los documentos enviados, para verificar que la institución está legalmente constituida y autorizada para adquirir medicamentos, ' +
+  'administrar su acceso al portal, atender, facturar y despachar sus pedidos, cumplir los reportes obligatorios (incluidos los de medicamentos de control especial) y contactarle sobre su cuenta y sus pedidos. ' +
+  'Los documentos se guardan en un sistema privado al que solo accede la gerencia. No los publicamos ni los vendemos. Conservación: mientras sea cliente y durante el tiempo que exijan las normas comerciales, tributarias y sanitarias; si la solicitud no se aprueba, la eliminamos a los seis (6) meses. ' +
+  'Derechos: conocer, actualizar, rectificar y suprimir sus datos y revocar esta autorización por los canales indicados (Ley 1581 de 2012 y Decreto 1074 de 2015).';
+let SES = sessionStorage.getItem('tati_ses') || '', YO = null, CAT = [], PUB = null, carro = JSON.parse(sessionStorage.getItem('tati_carro') || '{}'), vista = 'cat';
+const rpc = async (f, a) => { const { data, error } = await SB.rpc(f, a || {}); if (error) throw new Error(error.message); return data; };
+const VISTAS = { cat: 'vCat', reg: 'vReg', in: 'vIn', ped: 'vPed', docs: 'vDocs', tat: 'vTat' };
+
+function nav() {
+  const t = YO ? [['cat', '💊 Catálogo'], ['ped', '🛒 Mis pedidos'], ['docs', '📁 Mis documentos'], ['tat', '📄 Documentos de Tatamá']] : [['cat', '💊 Catálogo'], ['reg', '📝 Registrar mi institución'], ['in', '🔐 Ingresar']];
+  $('nav').innerHTML = t.map(([k, n]) => '<button data-v="' + k + '" class="' + (vista === k ? 'on' : '') + '">' + n + '</button>').join('');
+  $('nav').querySelectorAll('button').forEach(b => b.onclick = () => ir(b.dataset.v));
+  $('salir').classList.toggle('oculto', !YO);
+  $('hdNom').textContent = YO ? YO.razon_social + ' · ' + YO.codigo : 'Operador logístico farmacéutico · línea institucional';
+  $('hero').classList.toggle('oculto', !!YO);
+}
+function ir(v) { vista = v; Object.entries(VISTAS).forEach(([k, id]) => $(id).classList.toggle('oculto', k !== v)); nav(); ({ cat: pCat, reg: pReg, in: pIn, ped: pPed, docs: pDocs, tat: pTat })[v](); pintaCarro(); window.scrollTo(0, 0); }
+
+/* ---------- Catálogo ---------- */
+async function pCat() {
+  const s = $('vCat'); s.innerHTML = '<div class="card"><p class="muted">Cargando catálogo…</p></div>';
+  try {
+    if (YO) { const r = await rpc('tat_inst_catalogo', { p_ses: SES }); if (!r.ok) return salir(r.error); CAT = r.productos; }
+    else { PUB = await rpc('tat_inst_publica'); CAT = PUB.productos; }
+  } catch (e) { s.innerHTML = '<div class="card"><div class="aviso mal">' + E(e.message) + '</div></div>'; return; }
+  const ap = YO && YO.estado === 'APROBADA';
+  let cab = '';
+  if (!YO) cab = '<div class="card"><b>Precios y cantidades:</b> se muestran cuando su institución esté registrada y aprobada. <a href="#" id="aReg">Registre su institución</a> o <a href="#" id="aIn">ingrese</a>.</div>';
+  else if (!ap) cab = '<div class="card"><div class="aviso nar">🕒 Su institución está <b>' + E(YO.estado) + '</b>. ' + (YO.notas ? E(YO.notas) + ' ' : '') + 'Mientras revisamos los documentos ve el catálogo sin precios. Puede subir o corregir documentos en «Mis documentos».</div></div>';
+  else cab = '<div class="card"><div class="aviso info">✅ Institución aprobada · precios ' + (YO.plazo ? 'a <b>' + YO.plazo + ' días</b>' : '<b>de contado</b>') + (YO.cupo != null && YO.plazo ? ' · cupo disponible <b>' + P(Math.max(0, YO.cupo - YO.deuda)) + '</b>' : '') + (YO.fre_ok ? ' · control especial habilitado' : '') + '. Se entrega la presentación comercial o institucional y se factura por unidad mínima.</div></div>';
+  s.innerHTML = cab + '<div class="bar"><input id="bus" placeholder="Buscar por nombre, principio activo, CUM o laboratorio"></div><div class="cat" id="cat"></div>' +
+    (CAT.length ? '' : '<div class="card"><p class="muted">Estamos cargando el portafolio institucional. Vuelva pronto o escríbanos al WhatsApp 311 362 0668.</p></div>');
+  if ($('aReg')) $('aReg').onclick = e => { e.preventDefault(); ir('reg'); };
+  if ($('aIn')) $('aIn').onclick = e => { e.preventDefault(); ir('in'); };
+  const pinta = () => {
+    const q = $('bus').value.trim().toLowerCase();
+    $('cat').innerHTML = CAT.filter(p => !q || [p.nombre, p.principio, p.cum, p.laboratorio, p.atc].join(' ').toLowerCase().includes(q)).map(p => {
+      const disp = YO ? (p.cajas > 0) : p.disponible;
+      return '<div class="pr"><div class="ft">' + (p.foto ? '<img loading="lazy" src="' + E(p.foto) + '" alt="">' : '<div class="sin">💊<br>' + E(p.principio || '') + '</div>') + '</div><div class="in">' +
+        '<b>' + E(p.nombre) + '</b>' +
+        '<small>' + E([p.concentracion, p.presentacion && (p.presentacion + (p.contenido ? ' × ' + p.contenido + ' ' + (p.unidad_min || '') : ''))].filter(Boolean).join(' · ')) + '</small>' +
+        '<small>' + E(p.laboratorio || '') + '</small>' +
+        '<small>INVIMA ' + E(p.invima || '—') + (p.invima_estado ? ' (' + E(p.invima_estado) + ')' : '') + ' · CUM ' + E(p.cum || '—') + (p.ium && !/confirmar/i.test(p.ium) ? ' · IUM ' + E(p.ium) : '') + (p.atc ? ' · ATC ' + E(p.atc) : '') + '</small>' +
+        (p.almacenamiento ? '<small>🌡️ ' + E(p.almacenamiento) + '</small>' : '') +
+        '<div>' + (disp ? '<span class="tag si">Disponible' + (ap ? ': ' + p.cajas + ' ' + E((p.presentacion || 'unid.').toLowerCase()) + (p.cajas === 1 ? '' : 's') : '') + '</span>' : '<span class="tag no">Agotado</span>') + (p.control_especial ? ' <span class="tag ce">Control especial</span>' : '') + '</div>' +
+        (ap && p.precio != null ? '<div class="pz">' + P(p.precio) + ' <small>por ' + E((p.presentacion || 'unidad').toLowerCase()) + '</small></div>' + (p.precio_unidad ? '<div class="pu">' + P(p.precio_unidad) + ' por ' + E((p.unidad_min || 'unidad').toLowerCase()) + '</div>' : '') : '') +
+        (ap && p.lotes && p.lotes.length ? '<div class="lotes">Lotes: ' + p.lotes.map(l => E(l.lote) + ' (vence ' + FD(l.vence) + ')').join(' · ') + '</div>' : '') +
+        (ap && p.docs && p.docs.length ? '<div class="lotes">📄 ' + p.docs.map(d => '<a target="_blank" rel="noopener" href="' + SB.storage.from('tatama-inst-pub').getPublicUrl(d.path).data.publicUrl + '">' + E(d.titulo) + '</a>').join(' · ') + '</div>' : '') +
+        (ap && disp && p.puede ? '<div class="add"><input type="number" min="' + (p.minimo || 1) + '" max="' + p.cajas + '" value="' + (carro[p.codigo] || p.minimo || 1) + '" data-q="' + E(p.codigo) + '"><button data-add="' + E(p.codigo) + '">' + (carro[p.codigo] ? 'Actualizar' : 'Agregar') + '</button></div>' : '') +
+        (ap && disp && !p.puede ? '<small style="color:var(--r)">' + (p.control_especial && !YO.fre_ok ? 'Requiere su resolución FRE aprobada.' : 'Precio en revisión.') + '</small>' : '') +
+        '</div></div>';
+    }).join('');
+    $('cat').querySelectorAll('[data-add]').forEach(b => b.onclick = () => {
+      const c = b.dataset.add, p = CAT.find(x => x.codigo === c), inp = $('cat').querySelector('[data-q="' + CSS.escape(c) + '"]'), q = Math.floor(+inp.value || 0);
+      if (q < (p.minimo || 1)) return alert('La cantidad mínima es ' + (p.minimo || 1));
+      if (q > p.cajas) return alert('Solo hay ' + p.cajas + ' disponibles.');
+      carro[c] = q; guardaCarro(); b.textContent = 'Actualizar';
+    });
+  };
+  $('bus').oninput = pinta; pinta();
+}
+function guardaCarro() { sessionStorage.setItem('tati_carro', JSON.stringify(carro)); pintaCarro(); }
+function pintaCarro() {
+  const n = Object.keys(carro).length, ap = YO && YO.estado === 'APROBADA';
+  $('carro').classList.toggle('oculto', !(ap && n && vista === 'cat'));
+  if (!n) return; let tot = 0; Object.entries(carro).forEach(([c, q]) => { const p = CAT.find(x => x.codigo === c); if (p) tot += q * (p.precio || 0); });
+  $('carroTxt').innerHTML = '🛒 <b>' + n + '</b> producto(s) · <b>' + P(tot) + '</b>';
+}
+$('carroVer').onclick = () => verCarro();
+function verCarro() {
+  const s = $('vCat'); const filas = Object.entries(carro).map(([c, q]) => ({ p: CAT.find(x => x.codigo === c), q })).filter(x => x.p);
+  let tot = 0; filas.forEach(x => tot += x.q * x.p.precio);
+  s.innerHTML = '<div class="card"><h2>Su pedido</h2>' + filas.map(x => '<div class="fila"><span><b>' + E(x.p.nombre) + '</b><br><small class="muted">' + P(x.p.precio) + ' × ' + x.q + (x.p.contenido ? ' (' + x.q * x.p.contenido + ' ' + E((x.p.unidad_min || 'unid.').toLowerCase()) + ')' : '') + '</small></span><span>' + P(x.p.precio * x.q) + ' <button class="btn sec" style="width:auto;margin:0;padding:6px 10px" data-quita="' + E(x.p.codigo) + '">Quitar</button></span></div>').join('') +
+    '<p style="text-align:right;font-size:20px"><b>Total: ' + P(tot) + '</b></p><p class="muted">' + (YO.plazo ? 'Plazo de pago: ' + YO.plazo + ' días.' : 'Pago de contado.') + (YO.pedido_minimo ? ' Pedido mínimo ' + P(YO.pedido_minimo) + '.' : '') + ' Al enviar, las unidades quedan apartadas para usted; le confirmamos por WhatsApp o correo, facturamos y despachamos por el lote que vence primero.</p>' +
+    '<label>Notas para el pedido (orden de compra, contrato, lugar de entrega…)</label><textarea id="pnotas" maxlength="1000"></textarea><div id="pmsg"></div>' +
+    '<button class="btn" id="penv">Enviar pedido</button><button class="btn sec" id="pvol">Seguir comprando</button></div>';
+  s.querySelectorAll('[data-quita]').forEach(b => b.onclick = () => { delete carro[b.dataset.quita]; guardaCarro(); Object.keys(carro).length ? verCarro() : pCat(); });
+  $('pvol').onclick = () => pCat(); $('carro').classList.add('oculto');
+  $('penv').onclick = async () => {
+    const b = $('penv'); b.disabled = true; b.textContent = '⏳ Enviando…';
+    try {
+      const r = await rpc('tat_inst_pedido_crear', { p_ses: SES, p: { items: filas.map(x => ({ codigo: x.p.codigo, cant: x.q })), notas: $('pnotas').value } });
+      if (!r.ok) throw new Error(r.error);
+      carro = {}; guardaCarro();
+      s.innerHTML = '<div class="card chico" style="text-align:center"><div style="font-size:52px">✅</div><h2>Pedido recibido</h2><div class="clave">' + E(r.codigo) + '</div><p>Total ' + P(r.total) + '. Las unidades quedaron apartadas. Le avisaremos cuando esté facturado y despachado.</p><button class="btn" onclick="ir(\'ped\')">Ver mis pedidos</button></div>';
+    } catch (e) { $('pmsg').innerHTML = '<div class="aviso mal">' + E(e.message) + '</div>'; b.disabled = false; b.textContent = 'Enviar pedido'; }
+  };
+}
+
+/* ---------- Registro ---------- */
+function pReg() {
+  const s = $('vReg'); if (s.dataset.ok) return;
+  s.dataset.ok = 1;
+  s.innerHTML = '<div class="card"><h2>¿Qué necesitamos?</h2><ul class="req">' + DOCS.map(d => '<li><b>' + E(d[1]) + (d[3] ? '' : ' (si aplica)') + ':</b> ' + E(d[2]) + '</li>').join('') + '</ul>' +
+    '<p class="muted">Revisamos los documentos y le avisamos. Mientras tanto puede ingresar con su NIT y la clave que le damos al terminar el registro para ver el estado y subir lo que falte.</p></div>' +
+    '<form id="form" novalidate autocomplete="on">' +
+    '<div class="card"><h2>1. Datos de la institución</h2><div class="grid">' +
+    '<div><label for="tipo">Tipo de institución</label><select id="tipo"><option value="">— Escoja —</option>' + TIPOS.map(t => '<option value="' + t[0] + '">' + E(t[1]) + '</option>').join('') + '</select></div>' +
+    '<div><label for="razon_social">Razón social (como en el RUT)</label><input id="razon_social" maxlength="200"></div>' +
+    '<div><label for="nit">NIT (sin dígito de verificación)</label><input id="nit" inputmode="numeric" maxlength="14"></div>' +
+    '<div><label for="nombre_comercial">Nombre comercial / sede (opcional)</label><input id="nombre_comercial" maxlength="200"></div>' +
+    '<div><label for="cod_habilitacion">Código de habilitación REPS (si tiene)</label><input id="cod_habilitacion" maxlength="40"></div>' +
+    '<div><label for="direccion">Dirección de entrega</label><input id="direccion" maxlength="200"></div>' +
+    '<div><label for="municipio">Municipio</label><input id="municipio" maxlength="80"></div>' +
+    '<div><label for="departamento">Departamento</label><input id="departamento" maxlength="80"></div></div></div>' +
+    '<div class="card"><h2>2. Representante legal y contacto de compras</h2><div class="grid">' +
+    '<div><label for="rep_nombre">Representante legal</label><input id="rep_nombre" maxlength="150"></div>' +
+    '<div><label for="rep_cedula">Cédula del representante legal</label><input id="rep_cedula" inputmode="numeric" maxlength="12"></div>' +
+    '<div><label for="contacto_nombre">Contacto de compras (opcional)</label><input id="contacto_nombre" maxlength="150"></div>' +
+    '<div><label for="celular">Celular de contacto</label><input id="celular" inputmode="tel" maxlength="13" placeholder="3001234567"></div>' +
+    '<div><label for="correo">Correo de compras</label><input id="correo" type="email" maxlength="120"></div></div></div>' +
+    '<div class="card"><h2>3. Director técnico del servicio farmacéutico</h2><div class="grid">' +
+    '<div><label for="dt_nombre">Nombre</label><input id="dt_nombre" maxlength="150"></div>' +
+    '<div><label for="dt_tarjeta">Tarjeta / registro profesional</label><input id="dt_tarjeta" maxlength="60"></div>' +
+    '<div><label for="dt_profesion">Profesión</label><select id="dt_profesion"><option>Químico farmacéutico</option><option>Regente de farmacia</option><option>Otro</option></select></div></div></div>' +
+    '<div class="card"><h2>4. Documentos (PDF o foto, máximo 10 MB cada uno)</h2>' + DOCS.map(d => '<div class="doc' + (d[3] ? '' : ' opc') + '"><b>' + E(d[1]) + (d[3] ? '' : ' · opcional') + '</b><small>' + E(d[2]) + '</small><input type="file" id="d_' + d[0] + '" accept="application/pdf,image/jpeg,image/png"></div>').join('') + '</div>' +
+    '<div class="card"><h2>5. Autorizaciones</h2><div class="priv">' + E(PRIV) + '</div>' +
+    '<label class="chk"><input type="checkbox" id="autoriza"><span>Autorizo el tratamiento de los datos personales y de los documentos enviados según la política anterior (Ley 1581 de 2012).</span></label>' +
+    '<label class="chk"><input type="checkbox" id="veraz"><span>Declaro que la información y los documentos son verdaderos y están vigentes, y que la institución está autorizada para adquirir medicamentos.</span></label>' +
+    '<input class="hp" id="web_hp" tabindex="-1" autocomplete="off" aria-hidden="true"><div id="msg"></div><button class="btn" id="enviar" type="submit">Enviar el registro</button><p class="muted" id="prog"></p></div></form>';
+  $('form').onsubmit = registrar;
+}
+async function registrar(ev) {
+  ev.preventDefault(); const msg = t => $('msg').innerHTML = t ? '<div class="aviso mal">' + t + '</div>' : ''; msg('');
+  const v = id => $(id).value.trim();
+  if (!v('tipo')) return msg('Escoja el tipo de institución.');
+  for (const [id, t] of [['razon_social', 'la razón social'], ['nit', 'el NIT'], ['direccion', 'la dirección'], ['municipio', 'el municipio'], ['departamento', 'el departamento'], ['rep_nombre', 'el representante legal'], ['rep_cedula', 'la cédula del representante legal'], ['celular', 'el celular'], ['correo', 'el correo'], ['dt_nombre', 'el director técnico'], ['dt_tarjeta', 'la tarjeta profesional']])
+    if (!v(id)) { $(id).focus(); return msg('Falta ' + t + '.'); }
+  if (!/^3\d{9}$/.test(v('celular').replace(/\D/g, '').replace(/^57(?=3\d{9}$)/, ''))) return msg('Revise el celular: 10 dígitos, empieza por 3.');
+  for (const d of DOCS) { const f = $('d_' + d[0]).files[0]; if (!f) { if (d[3]) return msg('Adjunte: ' + d[1] + '.'); continue; } if (!['application/pdf', 'image/jpeg', 'image/png'].includes(f.type)) return msg(d[1] + ': solo PDF, JPG o PNG.'); if (f.size > 10 * 1024 * 1024) return msg(d[1] + ' pesa más de 10 MB.'); }
+  if (!$('autoriza').checked) return msg('Debe autorizar el tratamiento de datos personales.');
+  if (!$('veraz').checked) return msg('Confirme la declaración.');
+  const b = $('enviar'); b.disabled = true; b.textContent = '⏳ Enviando…';
+  try {
+    const carpeta = crypto.randomUUID(), docs = {};
+    for (const d of DOCS) {
+      const f = $('d_' + d[0]).files[0]; if (!f) continue;
+      const ext = f.type === 'application/pdf' ? 'pdf' : f.type === 'image/png' ? 'png' : 'jpg', ruta = 'solicitudes/' + carpeta + '/' + d[0].toLowerCase() + '.' + ext;
+      $('prog').textContent = 'Subiendo ' + d[1] + '…';
+      const { error } = await SB.storage.from('tatama-inst-docs').upload(ruta, f, { contentType: f.type, upsert: false });
+      if (error) throw new Error('No se pudo subir ' + d[1] + ' (' + error.message + ').');
+      docs[d[0]] = ruta;
+    }
+    $('prog').textContent = 'Guardando…';
+    const p = { tipo: v('tipo'), razon_social: v('razon_social'), nit: v('nit'), nombre_comercial: v('nombre_comercial'), cod_habilitacion: v('cod_habilitacion'), direccion: v('direccion'), municipio: v('municipio'), departamento: v('departamento'),
+      rep_nombre: v('rep_nombre'), rep_cedula: v('rep_cedula'), contacto_nombre: v('contacto_nombre'), celular: v('celular'), correo: v('correo'), dt_nombre: v('dt_nombre'), dt_tarjeta: v('dt_tarjeta'), dt_profesion: v('dt_profesion'),
+      carpeta, docs, autoriza_datos: true, autoriza_texto: PRIV, web_hp: $('web_hp').value };
+    const r = await rpc('tat_inst_registrar', { p }); if (!r || !r.ok) throw new Error((r && r.error) || 'No se pudo enviar.');
+    $('vReg').innerHTML = '<div class="card chico" style="text-align:center"><div style="font-size:52px">✅</div><h2>¡Recibimos su registro!</h2><p>Radicado <b>' + E(r.codigo) + '</b></p>' +
+      '<p>Su <b>clave de acceso</b> al portal es:</p><div class="clave">' + E(r.clave) + '</div><div class="aviso nar">Guárdela ahora (tómele foto o cópiela). Por seguridad no la volveremos a mostrar. Con su NIT y esta clave entra al portal para ver el estado de la revisión, subir documentos y, cuando quede aprobada, ver precios y hacer pedidos.</div>' +
+      '<button class="btn" id="irIn">Ingresar ahora</button></div>';
+    $('irIn').onclick = () => { $('vIn').dataset.nit = p.nit; ir('in'); };
+    window.scrollTo(0, 0);
+  } catch (e) { msg(E(e.message)); b.disabled = false; b.textContent = 'Enviar el registro'; $('prog').textContent = ''; }
+}
+
+/* ---------- Ingreso ---------- */
+function pIn() {
+  const s = $('vIn');
+  s.innerHTML = '<div class="card chico"><h2>Ingresar</h2><p class="muted">Con el NIT de la institución y la clave que recibió al registrarse. ¿La perdió? Escríbanos al WhatsApp 311 362 0668.</p>' +
+    '<label for="init">NIT (sin dígito de verificación)</label><input id="init" inputmode="numeric" autocomplete="username" value="' + E(s.dataset.nit || '') + '">' +
+    '<label for="iclave">Clave de acceso</label><input id="iclave" autocomplete="current-password" placeholder="XXXX-XXXX-XXXX" style="text-transform:uppercase">' +
+    '<div id="imsg"></div><button class="btn" id="igo">Ingresar</button></div>';
+  $('igo').onclick = async () => {
+    const b = $('igo'); b.disabled = true;
+    try { const r = await rpc('tat_inst_entrar', { p_nit: $('init').value, p_clave: $('iclave').value }); if (!r.ok) throw new Error(r.error); SES = r.ses; sessionStorage.setItem('tati_ses', SES); await cargaYo(); ir('cat'); }
+    catch (e) { $('imsg').innerHTML = '<div class="aviso mal">' + E(e.message) + '</div>'; b.disabled = false; }
+  };
+  $('iclave').onkeydown = e => { if (e.key === 'Enter') $('igo').click(); };
+}
+async function cargaYo() { const r = await rpc('tat_inst_yo', { p_ses: SES }); if (!r.ok) { YO = null; SES = ''; sessionStorage.removeItem('tati_ses'); return false; } YO = r; return true; }
+async function salir(m) { try { if (SES) await rpc('tat_inst_salir', { p_ses: SES }); } catch (e) {} SES = ''; YO = null; sessionStorage.removeItem('tati_ses'); carro = {}; guardaCarro(); ir('in'); if (m) $('imsg').innerHTML = '<div class="aviso nar">' + E(m) + '</div>'; }
+$('salir').onclick = () => salir();
+
+/* ---------- Mis pedidos ---------- */
+const EST = { APARTADO: '🕒 Recibido (apartado)', APROBADO: '✅ Aprobado', ALISTADO: '📦 Alistado', FACTURADO: '🧾 Facturado', DESPACHADO: '🚚 Despachado', CANCELADO: '❌ Cancelado' };
+async function pPed() {
+  const s = $('vPed'); s.innerHTML = '<div class="card"><p class="muted">Cargando…</p></div>';
+  try {
+    const L = await rpc('tat_inst_mis_pedidos', { p_ses: SES });
+    s.innerHTML = '<div class="card"><h2>Mis pedidos</h2>' + (L.length ? L.map(p => '<div class="ped"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>' + E(p.codigo) + '</b><span class="est">' + (EST[p.estado] || E(p.estado)) + '</span></div>' +
+      '<small class="muted">' + new Date(p.creado).toLocaleString('es-CO', { timeZone: 'America/Bogota' }) + ' · ' + (p.plazo ? p.plazo + ' días' : 'contado') + (p.factura ? ' · Factura ' + E(p.factura) : '') + (p.guia ? ' · Guía ' + E(p.guia) : '') + '</small>' +
+      '<table>' + (p.items || []).map(i => '<tr><td>' + E(i.nombre) + '<br><small class="muted">' + (i.lotes || []).map(l => 'Lote ' + E(l.lote) + ' vence ' + FD(l.vence)).join(' · ') + '</small></td><td>' + i.cant + '</td><td style="text-align:right">' + P(i.subtotal) + '</td></tr>').join('') + '</table>' +
+      '<p style="text-align:right;margin:6px 0 0"><b>' + P(p.total) + '</b></p></div>').join('') : '<p class="muted">Todavía no ha hecho pedidos.</p>') + '</div>';
+  } catch (e) { s.innerHTML = '<div class="card"><div class="aviso mal">' + E(e.message) + '</div></div>'; }
+}
+
+/* ---------- Mis documentos ---------- */
+const DEST = { APROBADO: '✅ Aprobado', PENDIENTE: '🕒 En revisión', OBSERVADO: '⚠️ Observado', RECHAZADO: '❌ Rechazado' };
+async function pDocs() {
+  await cargaYo(); const s = $('vDocs'); const M = Object.fromEntries((YO.documentos || []).map(d => [d.tipo, d]));
+  s.innerHTML = '<div class="card"><h2>Mis documentos</h2><p class="muted">Estado de su institución: <b>' + E(YO.estado) + '</b>' + (YO.notas ? ' · ' + E(YO.notas) : '') + '</p>' +
+    DOCS.map(d => { const x = M[d[0]]; return '<div class="doc' + (d[3] ? '' : ' opc') + '"><b>' + E(d[1]) + '</b><small>' + (x ? (DEST[x.estado] || x.estado) + (x.obs ? ' · ' + E(x.obs) : '') + (x.vence ? ' · vence ' + FD(x.vence) : '') : (d[3] ? '⚠️ Falta' : 'No enviado (opcional)')) + '</small>' +
+      '<input type="file" data-sube="' + d[0] + '" accept="application/pdf,image/jpeg,image/png"></div>'; }).join('') + '<div id="dmsg"></div></div>';
+  s.querySelectorAll('[data-sube]').forEach(inp => inp.onchange = async () => {
+    const f = inp.files[0], t = inp.dataset.sube; if (!f) return;
+    if (!['application/pdf', 'image/jpeg', 'image/png'].includes(f.type) || f.size > 10 * 1024 * 1024) return $('dmsg').innerHTML = '<div class="aviso mal">Solo PDF, JPG o PNG de máximo 10 MB.</div>';
+    $('dmsg').innerHTML = '<div class="aviso info">Subiendo…</div>';
+    try {
+      const car = await rpc('tat_inst_carpeta', { p_ses: SES }); if (!car) throw new Error('Su sesión venció.');
+      const ext = f.type === 'application/pdf' ? 'pdf' : f.type === 'image/png' ? 'png' : 'jpg', ruta = 'solicitudes/' + car + '/' + t.toLowerCase() + '_' + Date.now() + '.' + ext;
+      const { error } = await SB.storage.from('tatama-inst-docs').upload(ruta, f, { contentType: f.type, upsert: false }); if (error) throw new Error(error.message);
+      const r = await rpc('tat_inst_doc_subir', { p_ses: SES, p_tipo: t, p_path: ruta, p_nombre: f.name }); if (!r.ok) throw new Error(r.error);
+      pDocs();
+    } catch (e) { $('dmsg').innerHTML = '<div class="aviso mal">' + E(e.message) + '</div>'; }
+  });
+}
+
+/* ---------- Documentos de Tatamá ---------- */
+async function pTat() {
+  const s = $('vTat'); s.innerHTML = '<div class="card"><p class="muted">Cargando…</p></div>';
+  if (YO.estado !== 'APROBADA') { s.innerHTML = '<div class="card"><p class="muted">Los documentos de Tatamá (habilitación, RUT, certificados, fichas técnicas y registros INVIMA) se ven cuando su institución esté aprobada.</p></div>'; return; }
+  try {
+    const L = await rpc('tat_inst_docs_empresa', { p_ses: SES }); const u = p => SB.storage.from('tatama-inst-pub').getPublicUrl(p).data.publicUrl;
+    const emp = L.filter(d => !d.codigo), pro = L.filter(d => d.codigo);
+    s.innerHTML = '<div class="card"><h2>Documentos de Tatamá</h2>' + (emp.length ? '<table>' + emp.map(d => '<tr><td>📄 <a target="_blank" rel="noopener" href="' + u(d.path) + '">' + E(d.titulo) + '</a></td><td class="muted">' + (d.vence ? 'vigente hasta ' + FD(d.vence) : '') + '</td></tr>').join('') + '</table>' : '<p class="muted">Pronto encontrará aquí la documentación legal de Tatamá. Si la necesita ya, escríbanos al 311 362 0668.</p>') + '</div>' +
+      (pro.length ? '<div class="card"><h2>Fichas técnicas, registros y certificados por producto</h2><table>' + pro.map(d => { const p = CAT.find(x => x.codigo === d.codigo); return '<tr><td>' + E(p ? p.nombre : d.codigo) + '</td><td>📄 <a target="_blank" rel="noopener" href="' + u(d.path) + '">' + E(d.titulo) + '</a></td></tr>'; }).join('') + '</table></div>' : '');
+  } catch (e) { s.innerHTML = '<div class="card"><div class="aviso mal">' + E(e.message) + '</div></div>'; }
+}
+
+(async () => { if (SES && !(await cargaYo())) SES = ''; ir('cat'); })();
+</script>
+</body>
+</html>
