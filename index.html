@@ -1183,8 +1183,8 @@ async function guardarRes(id, v){
 /* ===== Tarjeta de Salud TTP · módulo completo en la nube (11 dic 2026) ===== */
 const TP = { filtro: 'TODOS', lista: [], ficha: null, vista: 'inicio', t: null };
 const TP_FILTROS = [['TODOS', 'Todos'], ['ACTIVOS', 'Activos'], ['AL_DIA', '🟢 Al día'], ['MORA', '🟠 En mora'], ['BLOQUEADOS', '🔴 Bloqueados'], ['RETIRADOS', '⚪ Retirados'], ['NUEVOS', '✨ Nuevos del mes']];
-const TP_MEDIOS = [['EFECTIVO', '💵 Efectivo'], ['TRANSFERENCIA', '🏦 Transferencia'], ['NEQUI', '📲 Nequi / llave'], ['EN_LINEA', '💳 En línea'], ['MIXTO', '➗ Mixto']];
-const TP_MEDIO_TXT = { EFECTIVO: 'Efectivo', TRANSFERENCIA: 'Transferencia', NEQUI: 'Nequi / llave', EN_LINEA: 'En línea', MIXTO: 'Efectivo + transferencia' };
+const TP_MEDIOS = [['EFECTIVO', '💵 Efectivo'], ['TRANSFERENCIA', '🏦 Transferencia'], ['NEQUI', '📲 Nequi / llave'], ['DATAFONO', '💳 Datáfono'], ['EN_LINEA', '🌐 En línea'], ['MIXTO', '➗ Mixto']];
+const TP_MEDIO_TXT = { EFECTIVO: 'Efectivo', TRANSFERENCIA: 'Transferencia', NEQUI: 'Nequi / llave', DATAFONO: 'Datáfono', EN_LINEA: 'En línea', MIXTO: 'Efectivo + transferencia' };
 const TP_PARENTESCOS = ['Cónyuge o compañero(a)', 'Hijo(a)', 'Padre', 'Madre', 'Hermano(a)', 'Nieto(a)', 'Abuelo(a)', 'Suegro(a)', 'Tío(a)', 'Sobrino(a)', 'Otro'];
 const tpEditor = () => YO && ['GERENCIA', 'ADMINISTRATIVO_TTP'].indexOf(YO.rol) >= 0;
 const tpCobra = () => YO && ['GERENCIA', 'ADMINISTRATIVO_TTP', 'ATENCION', 'RECEPCION'].indexOf(YO.rol) >= 0;
