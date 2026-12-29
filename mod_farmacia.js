@@ -20,10 +20,20 @@
     document.head.appendChild(s);
   }
 
+  /* v370 (29 dic 2026, orden de Edwin: «lo que sobra porque ya lo tenemos en lo nuevo, elimínalo»). Interruptor REVERSIBLE de lo que ya cubre
+     «🏭 Compras y bodega Tatamá»: lista en meta clave «farm_ocultas» (jsonb). Para volver a mostrar todo: update ami360.meta set valor = '[]' where clave = 'farm_ocultas'.
+     Claves: pestañas por su código (p. ej. 'rt', 'oc', 'repartir') y partes: 'rt-recibir' (recibir pedido / subir factura en el depósito),
+     'oc-recibir' (botón «Llegó, recibir» de la orden), 'oc-visto' (visto bueno de gerencia de la orden: ahora es el panel de precios de Tatamá). Nada se borra. */
+  const OCULTAS_DEF = ['rt-recibir', 'oc-recibir', 'oc-visto'];
+  let ocCarga = null;
+  window.farmOculto = k => (Array.isArray(window.FARM_OCULTAS) ? window.FARM_OCULTAS : OCULTAS_DEF).indexOf(k) >= 0;
+  window.farmOcultasCargar = () => ocCarga || (ocCarga = sb.from('meta').select('valor').eq('clave', 'farm_ocultas').maybeSingle().then(r => { const v = r && r.data && r.data.valor; if (Array.isArray(v)) window.FARM_OCULTAS = v; }, () => {}));
+
   function marco() {
     const sec = $('t-farmacia'); if (!sec) return;
-    const cr = !!(window.credPuede && window.credPuede()), clave = YO.rol + '|' + cr + '|' + (window.farmPersona && window.farmPersona()); if (sec.dataset.fm === clave) return; sec.dataset.fm = clave;
-    const vistas = [['fact', '🧾 Facturar'], ['pagina', '🌐 Pedidos de la página'], ['pml', '🛍️ Pedidos de Mercado Libre'], ['inv', '📦 Inventario']].concat(window.jpPuede && window.jpPuede() ? [['conteo', '📋 Conteo y verificación']].concat(ger() ? [['repartir', '🔁 Repartir a bodegas']] : []) : [], (ger() ? [['tatama', '🏭 Compras y bodega Tatamá']] : []), [['al', '🚨 Alertas'], ['falt', '🛒 Faltantes'], ['oc', '📄 Órdenes de compra'], ['rt', '📥 Recepción técnica y carpeta'], ['invima', '🛡️ INVIMA'], ['fv', '🔬 Farmacovigilancia'], ['inc', '📋 Incidentes'], ['amb', '🌡 Temperatura']], cr ? [['cred', '💳 Créditos'], ['fiado', '👥 Fiado al personal']] : [], window.jpPuede && window.jpPuede() ? [['pjp', '🩺 Dr. Juan Pablo']] : [], [['cli', '⭐ Clientes y ahorro TTP'], ['ven', '💰 Ventas del día']]);
+    const cr = !!(window.credPuede && window.credPuede()), clave = YO.rol + '|' + cr + '|' + (window.farmPersona && window.farmPersona()) + '|' + JSON.stringify(window.FARM_OCULTAS || ''); if (sec.dataset.fm === clave) return; sec.dataset.fm = clave;
+    let vistas = [['fact', '🧾 Facturar'], ['pagina', '🌐 Pedidos de la página'], ['pml', '🛍️ Pedidos de Mercado Libre'], ['inv', '📦 Inventario']].concat(window.jpPuede && window.jpPuede() ? [['conteo', '📋 Conteo y verificación']].concat(ger() ? [['repartir', '🔁 Repartir a bodegas']] : []) : [], (ger() ? [['tatama', '🏭 Compras y bodega Tatamá']] : []), [['al', '🚨 Alertas'], ['falt', '🛒 Faltantes'], ['oc', '📄 Órdenes de compra'], ['rt', '📥 Recepción técnica y carpeta'], ['invima', '🛡️ INVIMA'], ['fv', '🔬 Farmacovigilancia'], ['inc', '📋 Incidentes'], ['amb', '🌡 Temperatura']], cr ? [['cred', '💳 Créditos'], ['fiado', '👥 Fiado al personal']] : [], window.jpPuede && window.jpPuede() ? [['pjp', '🩺 Dr. Juan Pablo']] : [], [['cli', '⭐ Clientes y ahorro TTP'], ['ven', '💰 Ventas del día']]);
+    vistas = vistas.filter(v => !window.farmOculto(v[0])).map(v => v[0] === 'rt' && window.farmOculto('rt-recibir') ? ['rt', '🗂️ Carpeta de recepciones'] : v);
     sec.innerHTML = '<div class="card" style="background:linear-gradient(135deg,#0f6f5c,#13a37f);color:#fff;border:0"><h2 style="margin:0">💊 Farmacia</h2><p style="margin:4px 0 0;opacity:.9" id="fmCarga">Inventario por bodegas 009, 010, 011 y 013 tomado de Manager.</p></div>' +
       '<div class="fm-tabs" id="fmTabs">' + vistas.filter(v => v[0] !== 'ven' || ger()).map(v => '<button data-v="' + v[0] + '">' + v[1] + '</button>').join('') + '</div><div id="fmCuerpo"></div>';
     sec.querySelectorAll('#fmTabs button').forEach(b => b.onclick = () => { F.vista = b.dataset.v; pintar(); });
@@ -269,7 +279,7 @@
   }
   let ordT; new MutationObserver(() => { clearTimeout(ordT); ordT = setTimeout(() => { const c = document.getElementById('fmCuerpo'); if (c) c.querySelectorAll('table').forEach(ordenTabla); }, 120); }).observe(document.body, { childList: true, subtree: true });
   window.farmAbrir = v => { F.vista = v; irA('farmacia'); };
-  window.farmEntrar = function () { estilos(); marco(); if (!document.querySelector('#fmTabs button[data-v="' + F.vista + '"]')) F.vista = 'inv'; pintar(); };
+  window.farmEntrar = async function () { estilos(); await window.farmOcultasCargar(); marco(); if (!document.querySelector('#fmTabs button[data-v="' + F.vista + '"]')) F.vista = 'inv'; pintar(); };
   /* Si la pestaña ya estaba abierta antes de que cargara este archivo */
   setTimeout(() => { const el = document.getElementById('t-farmacia'); if (el && !el.classList.contains('oculto') && typeof YO !== 'undefined' && YO) window.farmEntrar(); }, 0);
 })();
