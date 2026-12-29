@@ -89,7 +89,7 @@ create or replace function ami360.prod_contenido(p_codigo text) returns numeric 
 create or replace function ami360.eps_recalcular(p_codigo text default null, p_costo numeric default null, p_contenido numeric default null) returns jsonb language plpgsql security definer set search_path = ami360, public as $f$
 declare r record; pl record; n int := 0; lim int := 0; sin int := 0; v_p numeric; v_t jsonb; v_tope numeric; v_lim boolean; v_cont numeric; v_yo text := coalesce(ami360.mi_nombre_(), 'sistema');
 begin
- if not ami360.es_gerencia() and current_user not in ('postgres', 'supabase_admin') then raise exception 'Solo gerencia'; end if;
+ if not ami360.es_gerencia() then raise exception 'Solo gerencia'; end if;
  for r in
   select c.codigo, c.nombre, c.costo, c.cum, c.fuente from (
    select s.codigo, max(s.nombre) nombre, max(s.cum) cum,
@@ -250,7 +250,7 @@ revoke execute on function ami360.pmv_tope(text, text, numeric), ami360.prod_con
 -- ═════ Lista para Edwin: precios que hoy pasan del PMV en cualquier canal (no se cambian en masa) ═════
 create or replace function ami360.precios_sobre_pmv() returns table(codigo text, nombre text, cum text, pmv numeric, tope numeric, canal text, precio numeric) language plpgsql stable security definer set search_path = ami360, public as $f$
 begin
- if not ami360.es_gerencia() and current_user not in ('postgres', 'supabase_admin') then raise exception 'Solo gerencia'; end if;
+ if not ami360.es_gerencia() then raise exception 'Solo gerencia'; end if;
  return query
  with p as (select s.codigo, max(s.nombre) nombre, max(s.cum) cum from ami360.farm_stock s group by s.codigo),
  rr as (select p.*, ami360.pmv_tope(p.codigo, p.cum, null) t from p),
