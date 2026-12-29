@@ -144,8 +144,14 @@
     $('fgVolver').textContent = '← Volver al Centro de mando';
     $('fgCuerpo').innerHTML = '<div class="fg-g">' + TARJ.map(tarjeta).join('') + '</div>' +
       '<section class="fg-sec" style="margin-top:16px"><h4>📝 Últimos cambios hechos desde gerencia</h4>' + cambiosHtml(S.d.cambios || [], 12) + '</section>' +
+      '<section class="fg-sec" style="margin-top:16px" id="fgPiden"><h4>🛒 Lo que piden los médicos y no tenemos (últimos 30 días)</h4><p style="margin:4px 0;color:#667">Cargando…</p></section>' +
       '<p class="fg-pie">Valor a costo = existencia × costo de cada lote. Entró / salió = unidades en el kardex (pase el dedo o el mouse para ver el valor a costo).<br>Las existencias no se editan aquí: solo cambian con movimientos (compras, ventas, dispensación, traslados, conteos).</p>';
-    enlazar($('fgCuerpo'));
+    enlazar($('fgCuerpo')); piden();
+  }
+  /* v382 · indicador para compras: fórmulas externas (no lo tenemos) y cambios a una alternativa por falta de existencia (med_formula_indicador) */
+  async function piden() { const z = $('fgPiden'); if (!z) return; const { data, error } = await sb.rpc('med_formula_indicador', { p_dias: 30 }).then(x => x, x => ({ error: x })); if (!z.isConnected) return; const P = z.querySelector('p');
+    if (error) { P.textContent = 'No se pudo leer: ' + err(error); return; } const R = data || []; if (!R.length) { P.textContent = 'En 30 días ningún médico formuló por fuera ni cambió por falta de existencia.'; return; }
+    P.outerHTML = '<div class="fg-tw"><table class="fg-t"><tr><th>Qué pidió el médico</th><th>Pasó</th><th class="n">Veces</th><th>Último</th><th>Médicos</th></tr>' + R.slice(0, 40).map(r => '<tr><td>' + e(r.pedido) + '</td><td>' + (r.tipo === 'EXTERNA' ? '🏪 Lo compró por fuera' : '🔄 Se cambió por: ' + e(r.escogido || '')) + '</td><td class="n"><b>' + r.veces + '</b></td><td>' + e(String(r.ultimo || '').split('-').reverse().join('/')) + '</td><td>' + e(r.medicos || '') + '</td></tr>').join('') + '</table></div><p style="margin:6px 0 0;font-size:12.5px;color:#667">Sirve para pedir: lo que más se repite en «Lo compró por fuera» es lo que conviene tener.</p>';
   }
   function tarjeta(t) {
     if (t.k === 'TAT' && tatPend()) return '<article class="fg-p" style="--s:' + C.g + '"><div class="fg-ph"><div><button type="button" class="fg-pn" disabled>' + t.ic + ' ' + t.t + '</button><div class="fg-ps">' + t.s + '</div></div><span class="fg-pill g"><i></i>Pendiente de crear</span></div><p class="muted" style="margin:0">La bodega de Tatamá la está montando el módulo «Compras Tatamá». Esta tarjeta se llena sola apenas exista.</p></article>';

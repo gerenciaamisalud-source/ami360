@@ -1,4 +1,4 @@
--- v378 (29 dic 2026, orden de Edwin «esto hay que mirarlo con lupa»)
+-- v378→v382 (29 dic 2026, orden de Edwin «esto hay que mirarlo con lupa»)
 -- Formulación con existencia real de TODAS las bodegas vendibles (009 Depósito, 010 Comercial, 011 Dispensación; sin 013 Tatamá ni vencidos),
 -- con el detalle por bodega; si está en 0, alternativas que SÍ hay (misma molécula → misma molécula otra dosis/forma → mismo grupo ATC);
 -- si no hay nada, fórmula externa diferenciada. Indicador para compras: lo que piden los médicos y no tenemos.
@@ -156,3 +156,12 @@ grant execute on function ami360.med_alternativas(text, text) to authenticated;
 grant execute on function ami360.med_formula_indicador(integer) to authenticated;
 grant execute on function ami360.med_stock_bod_() to authenticated;
 grant execute on function ami360.med_stock_bod_txt_(text) to authenticated;
+
+-- v382 · respaldo de funciones antes de cambiarlas (tabla con RLS, sin políticas: solo la ve el dueño)
+create table if not exists ami360.respaldo_funciones_(id bigserial primary key, funcion text not null, definicion text not null, motivo text, creado timestamptz default now());
+alter table ami360.respaldo_funciones_ enable row level security;
+insert into ami360.respaldo_funciones_(funcion, definicion, motivo) values ('ami360.envio_datos(bigint)', pg_get_functiondef('ami360.envio_datos(bigint)'::regprocedure), 'v382 antes de agregar externo a la fórmula');
+-- envio_datos: la fórmula lleva «externo» y «alt_de» para que la farmacia no facture lo que se compra por fuera
+do $d$ declare d text := pg_get_functiondef('ami360.envio_datos(bigint)'::regprocedure); n text; begin
+  n := replace(d, $q$'posologia', x->>'posologia'))$q$, $q$'posologia', x->>'posologia', 'externo', x->>'externo', 'alt_de', x->>'alt_de'))$q$);
+  if n = d then raise exception 'no encontré el texto'; end if; execute n; end $d$;
