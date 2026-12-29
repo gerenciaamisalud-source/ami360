@@ -35,7 +35,7 @@ begin
  if v is null then select web_id::text into v from ami360.med_foto where codigo = p_codigo and web_id is not null; if v is not null then c := 'alta (foto)'; end if; end if;
  if v is null then select id::text into v from ami360.web_productos where sku in (p_codigo, b) limit 1; if v is not null then c := 'alta (SKU/barras)'; end if; end if;
  if v is null and n is not null then select id::text, extensions.similarity(upper(nombre), n) into v, s from ami360.web_productos order by extensions.similarity(upper(nombre), n) desc limit 1;
-  if s >= 0.62 then c := 'media (nombre ' || round(s * 100) || '%)'; elsif s >= 0.42 then c := 'baja (nombre ' || round(s * 100) || '%)'; else v := null; end if; end if;
+  if s >= 0.97 then c := 'alta (nombre igual)'; elsif s >= 0.62 then c := 'media (nombre ' || round(s * 100) || '%)'; elsif s >= 0.42 then c := 'baja (nombre ' || round(s * 100) || '%)'; else v := null; end if; end if;
  if v is null then return null; end if;
  return (select jsonb_build_object('id', w.id, 'precio', w.precio, 'nombre', w.nombre, 'conf', c) from ami360.web_productos w where w.id::text = v);
 end $f$;
@@ -48,7 +48,7 @@ begin
  if v is null and b is not null then select id into v from ami360.ml_productos where gtin = b order by (estado = 'active') desc limit 1; if v is not null then c := 'alta (código de barras)'; end if; end if;
  if v is null then select id into v from ami360.ml_productos where sku in (p_codigo, b) order by (estado = 'active') desc limit 1; if v is not null then c := 'alta (SKU)'; end if; end if;
  if v is null and n is not null then select id, extensions.similarity(upper(titulo), n) into v, s from ami360.ml_productos order by extensions.similarity(upper(titulo), n) desc limit 1;
-  if s >= 0.62 then c := 'media (nombre ' || round(s * 100) || '%)'; elsif s >= 0.42 then c := 'baja (nombre ' || round(s * 100) || '%)'; else v := null; end if; end if;
+  if s >= 0.97 then c := 'alta (nombre igual)'; elsif s >= 0.62 then c := 'media (nombre ' || round(s * 100) || '%)'; elsif s >= 0.42 then c := 'baja (nombre ' || round(s * 100) || '%)'; else v := null; end if; end if;
  if v is null then return null; end if;
  return (select jsonb_build_object('id', m.id, 'estado', m.estado, 'gtin', m.gtin, 'nombre', m.titulo, 'conf', c) from ami360.ml_productos m where m.id = v);
 end $f$;
@@ -170,7 +170,10 @@ begin
    'portal', (select jsonb_build_object('contado', t.precio_contado, 'd30', t.precio_30, 'd60', t.precio_60, 'd90', t.precio_90, 'd120', t.precio_120, 'activo', t.activo) from ami360.tat_portafolio t where t.codigo = c.codigo),
    'web', ami360.prod_web(c.codigo, c.descr), 'ml', ami360.prod_ml(c.codigo, c.descr),
    'ref', (select to_jsonb(r) - 'items' from ami360.ml_ref r where r.codigo = c.codigo),
-   'regulado', ami360.prod_regulado(c.codigo, c.cum)) j
+   'regulado', ami360.prod_regulado(c.codigo, c.cum),
+   'costo_prev', coalesce((select nullif(costo,0) from ami360.farm_stock where codigo = c.codigo and bodega in ('009','010') and coalesce(costo,0) > 0 order by id desc limit 1),
+     (select nullif(costo,0) from manager.producto where trim(codigo) = c.codigo and coalesce(costo,0) > 0 order by (trim(bodega::text) = '009') desc limit 1)),
+   'ficha', (select jsonb_build_object('ref', trim(ref), 'linea', trim(linea::text), 'grupo', trim(grupo::text), 'sub_gru', trim(sub_gru::text), 'nombre', trim(nombre)) from manager.producto where trim(codigo) = c.codigo order by (trim(bodega::text) = '009') desc limit 1)) j
   from (select codigo, max(descripcion) descr, max(cum) cum from ami360.tatama_compra_lineas where compra_id = p_compra and codigo is not null group by codigo) c) z), '{}'::jsonb)
   || jsonb_build_object('_margenes', (select jsonb_object_agg(canal, pct) from ami360.precios_margen_min));
 end $f$;
