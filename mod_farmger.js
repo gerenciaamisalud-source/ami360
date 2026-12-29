@@ -188,13 +188,14 @@
         [['PAGINA', 'Tienda (página)'], ['MERCADO_LIBRE', 'Mercado Libre']].map(c => '<tr><td>' + c[1] + '</td>' + ['hoy', 'sem', 'mes'].map(p => '<td class="n"><b>' + pz(g(c[0], p).v) + '</b><br><small class="muted">' + (g(c[0], p).n || 0) + ' fact.</small></td>').join('') + '</tr>').join('') + '</table></div>' +
         '<p class="muted" style="margin:8px 0 0;font-size:12.5px">Pedidos sin despachar: ' + (S.d.pedidos || []).filter(x => x.estado === 'processing').map(x => (x.canal === 'ML' ? 'Mercado Libre ' : 'Página ') + x.n + ' (' + pz(x.v) + ')').join(' · ') + '</p></section>';
     }
+    if (v === '011' && window.EPS) h += '<section class="fg-sec" id="fgEps"></section>'; /* v386: la 011 vende a EPS (precios por EPS, sin particular/TTP/convenio) */
     h += '<div class="fg-bar"><label class="fg-bus"><span aria-hidden="true">🔎</span><input id="fgQ" type="search" placeholder="Buscar producto, código, laboratorio, lote…" aria-label="Buscar producto" value="' + e(S.q) + '"></label><div class="fg-chips" role="group" aria-label="Filtrar productos">' +
       [['TODOS', 'Con existencia'], ['VENCE', '⏳ Por vencer'], ['AGOT', 'Agotados'], ['SINFOTO', '📷 Sin foto'], ['MARGEN', '⚠ Margen bajo']].map(x => '<button type="button" class="fg-chip' + (S.f === x[0] ? ' on' : '') + '" data-fgf="' + x[0] + '">' + x[1] + '<em>' + cuenta(x[0]) + '</em></button>').join('') + '</div></div>';
     h += '<div id="fgLista"></div>';
     h += '<section class="fg-sec" style="margin-top:14px"><h4>🕒 Últimos movimientos</h4>' + movHtml(v, null) + '</section>';
     h += '<p class="fg-pie">Toque un producto para ver su ficha: foto, lotes, precios, kardex e historial de cambios.<br>Las existencias no se editan aquí: solo cambian con movimientos.</p>';
     $('fgCuerpo').innerHTML = h;
-    lista(P);
+    lista(P); if ($('fgEps')) window.EPS.tarjeta($('fgEps'));
     $('fgQ').oninput = ev => { S.q = ev.target.value; S.lim = 120; lista(P); };
     $('fgCuerpo').querySelectorAll('[data-fgf]').forEach(b => b.onclick = () => { S.f = b.dataset.fgf; S.lim = 120; pintarVista(v); });
     $('fgCuerpo').querySelectorAll('[data-fgl2]').forEach(b => b.onclick = () => { S.linea = b.dataset.fgl2; pintarVista(v); });
@@ -219,7 +220,7 @@
       return '<tr class="cl" data-fgp="' + e(p.codigo) + '"><td>' + (f ? '<img class="fg-im" loading="lazy" src="' + e(f) + '" alt="">' : '<span class="fg-im no" aria-label="Sin foto">📷</span>') + '</td><td><b>' + e(p.nombre) + '</b><br><small class="muted">' + e(p.codigo) + (p.lab ? ' · ' + e(p.lab) : '') + (p.ubica ? ' · 📍 ' + e(p.ubica) : '') + '</small></td>' +
         '<td class="n"><b>' + n0(p.existen) + '</b><br><small class="muted">' + p.lots.filter(x => x.existen > 0).length + ' lote(s)</small></td><td class="n">' + pz(p.costo) + '</td><td class="n">' + pre + '</td><td class="n">' + mgTxt(tat ? margen((pr || {}).contado, (pr || {}).costo_caja) : margen(p.p1, p.costo)) + '</td>' +
         '<td class="n oc">' + pz(p.valor) + '</td><td>' + (p.prox ? '<span class="fg-pill ' + (n < 0 ? 'r' : n <= 90 ? 'a' : 'g') + '" style="padding:2px 8px">' + fd(p.prox) + '</span>' : '—') + '</td></tr>'; };
-    box.innerHTML = '<div class="fg-sec" style="padding:6px 8px"><div class="fg-tw"><table class="fg-t"><tr><th></th><th>Producto</th><th class="n">Existencia</th><th class="n">Costo</th><th class="n">' + (tat ? 'Contado (caja)' : 'P1 · P2 · P3') + '</th><th class="n">Margen</th><th class="n oc">Valor a costo</th><th>Vence</th></tr>' + V.slice(0, S.lim).map(fila).join('') + '</table></div>' +
+    box.innerHTML = '<div class="fg-sec" style="padding:6px 8px"><div class="fg-tw"><table class="fg-t"><tr><th></th><th>Producto</th><th class="n">Existencia</th><th class="n">Costo</th><th class="n">' + (tat ? 'Contado (caja)' : S.vista === '011' ? 'P1 · P2 · P3 (no se usan: la 011 vende a EPS, ver arriba)' : 'P1 · P2 · P3') + '</th><th class="n">Margen</th><th class="n oc">Valor a costo</th><th>Vence</th></tr>' + V.slice(0, S.lim).map(fila).join('') + '</table></div>' +
       (V.length > S.lim ? '<p style="text-align:center;margin:10px 0"><button type="button" class="fg-b2" id="fgMas">Ver más (' + (V.length - S.lim) + ' restantes)</button></p>' : '') + '<p class="muted" style="font-size:12px;margin:6px 8px">' + V.length + ' productos · margen = ' + (tat ? '(precio contado por caja − costo por caja) ÷ precio' : '(precio 1 − costo) ÷ precio') + '.</p></div>';
     box.querySelectorAll('[data-fgp]').forEach(r => r.onclick = () => ficha(r.dataset.fgp));
     if ($('fgMas')) $('fgMas').onclick = () => { S.lim += 200; lista(P); };

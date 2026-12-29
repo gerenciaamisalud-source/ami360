@@ -37,10 +37,10 @@
   let modo = 'FEV';
   X.fact = async function (c) {
     if (modo === 'CREDITO' && !window.credPuede()) modo = 'FEV';
-    const O = [['MOS', '🛒', 'Venta de mostrador', 'Sin pedir datos'], ['FEV', '🧾', 'Factura a paciente', 'Particular, TTP o convenio']].concat(window.credPuede() ? [['CREDITO', '💳', 'A crédito', 'Cliente que paga después'], ['FIADO', '👥', 'Crédito al personal', 'Queda en la nómina']] : []).concat([['PAG', '🌐', 'Pedidos de la página', 'ING y factura al recibir'], ['ML', '🛍️', 'Mercado Libre', 'Ventas enviadas'], ['ORDEN', '🏥', 'Dispensación a EPS', 'Con RIPS · al haber contrato']]);
-    c.innerHTML = '<div id="ffForm"></div><div class="cz-mods" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:12px">' + O.map(o => '<button class="gt-op' + (o[0] === modo ? ' on' : '') + '" data-ffm="' + o[0] + '"' + (o[0] === 'ORDEN' ? ' disabled style="opacity:.55"' : '') + '><i>' + o[1] + '</i><span><b>' + o[2] + '</b><small>' + o[3] + '</small></span></button>').join('') + '</div><div id="ffC"></div>';
+    const O = [['MOS', '🛒', 'Venta de mostrador', 'Sin pedir datos'], ['FEV', '🧾', 'Factura a paciente', 'Particular, TTP o convenio']].concat(window.credPuede() ? [['CREDITO', '💳', 'A crédito', 'Cliente que paga después'], ['FIADO', '👥', 'Crédito al personal', 'Queda en la nómina']] : []).concat([['PAG', '🌐', 'Pedidos de la página', 'ING y factura al recibir'], ['ML', '🛍️', 'Mercado Libre', 'Ventas enviadas'], ['ORDEN', '🏥', 'Dispensación a EPS', 'Bodega 011 · precio de la EPS · a crédito']]); /* v386: activo (EPS.venta en mod_eps.js) */
+    c.innerHTML = '<div id="ffForm"></div><div class="cz-mods" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:12px">' + O.map(o => '<button class="gt-op' + (o[0] === modo ? ' on' : '') + '" data-ffm="' + o[0] + '"' + (o[0] === 'ORDEN' && !window.EPS ? ' disabled style="opacity:.55"' : '') + '><i>' + o[1] + '</i><span><b>' + o[2] + '</b><small>' + o[3] + '</small></span></button>').join('') + '</div><div id="ffC"></div>';
     c.querySelectorAll('[data-ffm]').forEach(b => b.onclick = () => { if (b.dataset.ffm === 'FIADO') return window.farmAbrir('fiado'); if (b.dataset.ffm === 'MOS') return window.mostradorVista(); if (b.dataset.ffm === 'PAG') return window.farmAbrir('pagina'); modo = b.dataset.ffm; X.fact(c); });
-    modo === 'ML' ? ml() : venta(modo); formulas();
+    modo === 'ML' ? ml() : modo === 'ORDEN' && window.EPS ? window.EPS.venta($('ffC')) : venta(modo); formulas();
   };
   async function formulas() {
     let L; try { L = await porFacturar(); } catch (e) { return; } const z = $('ffForm'); if (!z) return;
