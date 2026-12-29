@@ -1,6 +1,7 @@
 // AMI SALUD 360 · precios-sync · v369 (29 dic 2026)
 // Acciones (POST JSON):
 //   referencia {codigo, q}   (solo gerencia)  busca el producto en Mercado Libre Colombia y guarda en ami360.ml_ref el precio mínimo,
+//                            (v371) y de la publicación propia: precio (aunque esté pausada), estado/sub_status, comisión, cargo fijo, envío y NETO.
 //                            mediano y máximo de OTROS vendedores (más el precio y la existencia de la publicación propia, si existe).
 //   sincronizar              (cron con x-cron-token, o gerencia)  aplica la cola ami360.precios_cola (estado PENDIENTE):
 //                            ML       → cambia SOLO el precio de esa publicación (no toca promociones ni descuentos; nada en lote).
@@ -71,12 +72,32 @@ async function referencia(codigo: string, q: string) {
   /* quita extremos absurdos (kits, unidades sueltas): fuera de 0.25×–4× la mediana */
   const med0 = mediana(precios.map(x => x.p)); if (med0) precios = precios.filter(x => x.p >= med0 * 0.25 && x.p <= med0 * 4);
   const v = precios.map(x => x.p);
-  let propio: number | null = null, propio_id: string | null = null, propio_stock: number | null = null;
-  const mp = ((await db('ml_productos?select=id,estado&sku=eq.' + encodeURIComponent(codigo) + '&order=en.desc.nullslast&limit=1')) || [])[0];
-  if (mp) { try { const it = await ml('/items/' + mp.id + '?attributes=id,price,available_quantity,status', tok); propio = Number(it.price) || null; propio_id = mp.id; propio_stock = Number(it.available_quantity); } catch { /* */ } }
+  let propio: number | null = null, propio_id: string | null = null, propio_stock: number | null = null; const extra: any = {};
+  const mp: any = await rpcSR('prod_ml', { p_codigo: codigo, p_desc: q }).catch(() => null);
+  if (mp && mp.id) {
+    try {
+      const it = await ml('/items/' + mp.id + '?attributes=id,price,available_quantity,status,sub_status,listing_type_id,category_id,shipping,catalog_listing', tok);
+      propio = Number(it.price) || null; propio_id = mp.id; propio_stock = Number(it.available_quantity);
+      extra.propio_estado = it.status || null; extra.propio_sub = (it.sub_status || []).join(',') || null; extra.listing_type = it.listing_type_id || null;
+      let est = false, com: number | null = null, fijo = 0, env: number | null = null;
+      if (propio) {
+        try {
+          const lp: any = await ml('/sites/MCO/listing_prices?price=' + propio + '&listing_type_id=' + encodeURIComponent(it.listing_type_id || 'gold_special') + '&category_id=' + encodeURIComponent(it.category_id || ''), tok);
+          const x = Array.isArray(lp) ? lp[0] : lp; com = Number(x?.sale_fee_amount); fijo = Number(x?.sale_fee_details?.fixed_fee || 0);
+          if (!(com >= 0)) { com = null; }
+        } catch { /* */ }
+        if (com == null) { com = Math.round(propio * 0.15); est = true; }
+        if (it.shipping?.free_shipping) {
+          try { const so: any = await ml('/users/' + seller + '/shipping_options/free?item_id=' + mp.id, tok); env = Number(so?.coverage?.all_country?.list_cost); if (!(env >= 0)) env = null; } catch { /* */ }
+          if (env == null) { env = 0; est = true; }
+        } else env = 0;
+        extra.comision = com; extra.cargo_fijo = fijo; extra.envio = env; extra.neto = Math.round(propio - com - env); extra.neto_estimado = est;
+      }
+    } catch (e) { extra.propio_estado = 'error: ' + corta((e as Error).message, 60); }
+  }
   const out = { codigo, consulta, n: v.length, minimo: v.length ? Math.min(...v) : null, mediana: mediana(v), maximo: v.length ? Math.max(...v) : null, propio, propio_id, items: precios.slice(0, 40), nota: nota || (v.length ? null : 'No se encontraron otros vendedores con esa búsqueda') };
   await rpcSR('ml_ref_guardar', { p: out });
-  if (propio_stock != null) await db('ml_ref?codigo=eq.' + encodeURIComponent(codigo), { method: 'PATCH', body: JSON.stringify({ propio_stock }) }).catch(() => {});
+  await db('ml_ref?codigo=eq.' + encodeURIComponent(codigo), { method: 'PATCH', body: JSON.stringify({ propio_stock, ...extra }) }).catch(() => {});
   return { ok: true, ...out, items: undefined };
 }
 
