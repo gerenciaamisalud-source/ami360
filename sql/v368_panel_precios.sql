@@ -104,7 +104,7 @@ begin
    else select null::numeric, m.id::text into a, v_l from ami360.ml_productos m where m.sku = v_cod order by (m.estado = 'active') desc, m.en desc nulls last limit 1; select propio into a from ami360.ml_ref where codigo = v_cod; end if;
    if v_l is null then raise exception 'Ese producto no está publicado en %', case k when 'web' then 'la página' else 'Mercado Libre' end; end if;
    if a is distinct from v then
-    update ami360.precios_cola set estado = 'ERROR', detalle = 'Reemplazado por un precio más nuevo' where codigo = v_cod and canal = upper(k) and estado = 'PENDIENTE';
+    update ami360.precios_cola set estado = 'ERROR', detalle = 'Reemplazado por un precio más nuevo' where codigo = v_cod and canal = case k when 'web' then 'PAGINA' else 'ML' end and estado = 'PENDIENTE';
     insert into ami360.precios_cola(codigo, canal, ref, antes, nuevo, por, compra_id) values (v_cod, case k when 'web' then 'PAGINA' else 'ML' end, v_l, a, v, v_yo, v_comp);
     insert into ami360.fg_cambios(por, tabla, registro, codigo, campo, antes, despues, alcance) values (ami360.mi_nombre_(), case k when 'web' then 'web_productos' else 'ml_productos' end, v_l, v_cod, 'precio (en cola)', a::text, v::text, upper(k));
     pend := pend + 1;
