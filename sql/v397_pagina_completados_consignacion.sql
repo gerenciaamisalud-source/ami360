@@ -1,7 +1,7 @@
--- v396 (SQL) · 29 dic 2026 · Pedidos de la página «Completado» en WooCommerce sin pasar por el 360 + pago por consignación
+-- v397 (SQL) · 29 dic 2026 · Pedidos de la página «Completado» en WooCommerce sin pasar por el 360 + pago por consignación
 -- Causa (pedido 12429, Azeflu, contra entrega): en la página lo marcaron «Completado» (24/12 22:18) cuando el cliente consignó,
 -- sin ING ni guía en el 360. La pantalla de Pedidos de la página tomaba todo «completed» como ya despachado y lo escondía.
--- El arreglo de la lista va en mod_pagina.js (v396). Aquí: función para que la regente marque el pago por consignación/transferencia
+-- El arreglo de la lista va en mod_pagina.js (v397). Aquí: función para que la regente marque el pago por consignación/transferencia
 -- (solo deja constancia en pago_mp; pagina_recibir no toca pago_mp, así que la sincronización no lo borra) y aviso en el 12429.
 
 -- Respaldo
