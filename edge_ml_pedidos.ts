@@ -1,9 +1,10 @@
-// AMI SALUD 360 · Pedidos y etiquetas de Mercado Libre por API (Droguería AMI SALUD · cuenta FARMACIAAMISALUD) · v348
+// AMI SALUD 360 · Pedidos y etiquetas de Mercado Libre por API (Droguería AMI SALUD · cuenta FARMACIAAMISALUD) · v391 (cédula por billing-info v2)
 // Acciones (POST JSON):
 //   sincronizar {seco?}  (cron con x-cron-token, o gerencia)  trae las ventas pagadas de los últimos 3 días (todas las páginas),
 //                        carga en ami360.pagina_pedidos las que falten (on conflict do nothing), actualiza ml_desde de las que ya están,
 //                        descarga la etiqueta (PDF) de los envíos listos para imprimir y la guarda en Storage «ml-etiquetas».
 //                        seco=true: solo cuenta, no escribe nada ni descarga etiquetas.
+//   rellenar {seco?,max?} (gerencia o cron)  trae cédula/NIT (billing-info v2) de los pedidos ML vivos que no la tienen.
 //   etiqueta {id}        (cualquier usuario del 360)  devuelve un enlace firmado (10 min) del PDF guardado de ese pedido.
 //   explorar {orden?}    (gerencia o cron)  muestra la estructura (sin datos de pago) de una venta y su envío, para revisar el formato.
 // Reutiliza la conexión OAuth de ml-preguntas (tabla ami360.ml_conexion). No despacha, no cancela, no escribe a compradores,
@@ -76,13 +77,67 @@ async function buscarOrdenes(tok: string, seller: number, estado: string, desde:
   return L;
 }
 const envio = (tok: string, id: any) => mlGet('/shipments/' + id, tok, { 'x-format-new': 'true' });
-async function facturacion(tok: string, orden: any) {
-  try {
+/* v391 · Datos de facturación del comprador. ML ya no manda buyer.identification en /orders y el viejo
+   /orders/{id}/billing_info responde 403/404. Lo vigente: GET /orders/{id} → buyer.billing_info.id y luego
+   GET /orders/billing-info/MCO/{billing_info_id} con x-version: 2 (buyer.billing_info.identification.type/number,
+   name, last_name, address). Si nada lo trae, se devuelve vacío con el motivo (y queda el aviso en el 360). */
+const TIPOS: Record<string, string> = { CC: 'CC', 'C.C.': 'CC', CE: 'CE', NIT: 'NIT', PAS: 'PA', PASAPORTE: 'PA', PA: 'PA', TI: 'TI', DNI: 'CC' };
+async function facturacion(tok: string, orden: any, det?: any) {
+  const diag: string[] = [];
+  const vacio = (m: string) => ({ tipo_doc: '', documento: '', nombre: '', direccion: '', ciudad: '', depto: '', motivo: m });
+  let o = det;
+  if (!o || !o.buyer || !('billing_info' in o.buyer)) { try { o = await mlGet('/orders/' + orden, tok); } catch (e) { diag.push('orden ' + ((e as MLError).status || (e as Error).message)); } }
+  const bid = o?.buyer?.billing_info?.id;
+  if (bid) {
+    try {
+      const j = await mlGet('/orders/billing-info/MCO/' + bid, tok, { 'x-version': '2' });
+      const b = j.buyer?.billing_info || j.billing_info || j || {};
+      const id = b.identification || {}; const ad = b.address || {};
+      const doc = String(id.number || b.doc_number || '').replace(/[^0-9A-Za-z-]/g, '');
+      if (doc) {
+        const t = String(id.type || b.doc_type || '').toUpperCase();
+        return { tipo_doc: TIPOS[t] || t, documento: doc, nombre: corta(b.business_name || [b.name, b.last_name].filter(Boolean).join(' '), 120),
+          direccion: corta([ad.street_name, ad.street_number].filter(Boolean).join(' ') + (ad.comment ? ', ' + ad.comment : ''), 300),
+          ciudad: corta(ad.city_name || ad.city?.name || '', 80), depto: corta(ad.state?.name || ad.state_name || '', 80), motivo: '' };
+      }
+      diag.push('v2 sin documento' + (b.status || j.status ? ' (' + (b.status || j.status) + ')' : ''));
+    } catch (e) { diag.push('v2 ' + ((e as MLError).status || '') + ' ' + corta((e as Error).message, 80)); }
+  } else diag.push('la venta no trae billing_info.id');
+  try { /* respaldo: versión vieja (para ventas antiguas) */
     const j = await mlGet('/orders/' + orden + '/billing_info', tok);
     const b = j.billing_info || j || {};
     const ad: Record<string, string> = {}; for (const a of b.additional_info || []) ad[a.type] = a.value;
-    return { tipo_doc: b.doc_type || ad.DOC_TYPE || '', documento: b.doc_number || ad.DOC_NUMBER || '', nombre: [ad.FIRST_NAME, ad.LAST_NAME].filter(Boolean).join(' ') || ad.BUSINESS_NAME || '' };
-  } catch { return { tipo_doc: '', documento: '', nombre: '' }; }
+    const doc = b.doc_number || ad.DOC_NUMBER || '';
+    if (doc) return { tipo_doc: b.doc_type || ad.DOC_TYPE || '', documento: String(doc), nombre: [ad.FIRST_NAME, ad.LAST_NAME].filter(Boolean).join(' ') || ad.BUSINESS_NAME || '', direccion: '', ciudad: ad.CITY_NAME || '', depto: ad.STATE_NAME || '', motivo: '' };
+  } catch (e) { diag.push('v1 ' + ((e as MLError).status || '')); }
+  return vacio(diag.join('; '));
+}
+// Órdenes de un N.º de venta del 360 (pack o venta suelta)
+async function ordenesDe(tok: string, num: string): Promise<string[]> {
+  try { const k = await mlGet('/packs/' + num, tok); const L = (k.orders || []).map((x: any) => String(x.id)).filter(Boolean); if (L.length) return L; } catch { /* no es carrito */ }
+  return [num];
+}
+const SIN_DOC = '&or=(cliente->>documento.is.null,cliente->>documento.eq.)'; // no pisa una cédula que alguien escribió mientras tanto
+// Rellena cédula/NIT de los pedidos ML vivos que no la tienen (cada pedido se reintenta cada 30 min como máximo)
+async function rellenar(tok: string, seco: boolean, max = 15, forzar = false) {
+  const L: any[] = await db('pagina_pedidos?select=id,numero,cliente,estado&canal=eq.ML&estado=not.in.(completed,cancelled,refunded,failed)&order=fecha.desc&limit=200');
+  const sin = L.filter((p) => !String(p.cliente?.documento || '').trim() && (forzar || !p.cliente?.doc_intento || Date.now() - new Date(p.cliente.doc_intento).getTime() > 30 * 60 * 1000)).slice(0, max);
+  let con = 0; const siguen: string[] = [], motivos: Record<string, number> = {};
+  for (const p of sin) {
+    let f: any = null;
+    for (const oid of await ordenesDe(tok, String(p.numero || p.id))) { f = await facturacion(tok, oid); if (f.documento) break; }
+    if (f?.documento) {
+      con++; if (seco) continue;
+      const c = { ...(p.cliente || {}), tipo_doc: f.tipo_doc, documento: f.documento, doc_fuente: 'ML', doc_intento: null } as any;
+      if (f.nombre) { if (c.nombre && c.nombre !== f.nombre) c.nombre_envio = c.nombre; c.nombre = f.nombre; }
+      if (f.direccion || f.ciudad) c.fact = { direccion: f.direccion, ciudad: f.ciudad, depto: f.depto };
+      await db('pagina_pedidos?id=eq.' + p.id + SIN_DOC, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ cliente: c }) });
+    } else {
+      siguen.push(String(p.id)); const m = f?.motivo || '?'; motivos[m] = (motivos[m] || 0) + 1;
+      if (!seco) await db('pagina_pedidos?id=eq.' + p.id + SIN_DOC, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ cliente: { ...(p.cliente || {}), doc_intento: new Date().toISOString(), doc_motivo: corta(m, 200) } }) });
+    }
+  }
+  return { revisados: sin.length, con_documento: con, siguen_sin: siguen.length, ids_sin: siguen, motivos, pendientes_total: L.filter((p) => !String(p.cliente?.documento || '').trim()).length };
 }
 // Fecha desde la que ML deja imprimir la etiqueta (null si ya se puede o no se sabe)
 function desdeEtiqueta(s: any, hoy: string): string | null {
@@ -153,7 +208,7 @@ async function sincronizar(seco: boolean) {
 
       if (!p) {
         if (seco) { cargadas++; nuevas.push(num); continue; }
-        const fac = await facturacion(tok, o0.id);
+        let fac: any = { documento: '' }; for (const o of os) { fac = await facturacion(tok, o.id); if (fac.documento) break; }
         const ra = s?.destination?.shipping_address || s?.receiver_address || {};
         const items = os.flatMap((o) => (o.order_items || []).map((x: any) => ({ sku: x.item?.seller_sku || x.item?.seller_custom_field || x.item?.id || '', cantidad: Number(x.quantity) || 1, total: Math.round(Number(x.unit_price || 0) * Number(x.quantity || 1)), nombre: x.item?.title || '' })));
         const total = items.reduce((a, x) => a + x.total, 0);
@@ -162,7 +217,7 @@ async function sincronizar(seco: boolean) {
         const dir = [ra.address_line || [ra.street_name, ra.street_number].filter(Boolean).join(' '), ra.comment, bta ? [ra.neighborhood?.name, ra.city?.name].filter(Boolean).join(', ') : ''].filter(Boolean).join(', ');
         const est = !s ? 'sin envío de Mercado Envíos' : listaImprimir(s) || porDespachar(s) ? 'etiqueta lista' : mlDesde ? 'etiqueta desde ' + mlDesde.split('-').reverse().join('/') : s.status + (s.substatus ? '/' + s.substatus : '');
         const fila = { id: Number(num), numero: num, estado: 'processing', fecha: o0.date_created, total, pago: 'ml', pago_titulo: 'Mercado Pago', pagado: true,
-          cliente: { nombre: corta(nombre, 120), tipo_doc: fac.tipo_doc || '', documento: fac.documento || '', celular: '' },
+          cliente: { nombre: corta(nombre, 120), tipo_doc: fac.tipo_doc || '', documento: fac.documento || '', celular: '', ...(fac.documento ? { doc_fuente: 'ML' } : { doc_intento: new Date().toISOString(), doc_motivo: corta(fac.motivo, 200) }), ...(fac.direccion || fac.ciudad ? { fact: { direccion: fac.direccion, ciudad: fac.ciudad, depto: fac.depto } } : {}) },
           envio: { total: 0, metodo: 'Mercado Envíos', direccion: corta(dir, 300), ciudad: bta ? 'Bogotá' : ra.city?.name || '', depto: ra.state?.name || '', guia_ml: shipId ? String(shipId) : null },
           items, nota: `Cargado por ${QUIEN} ${hora} · ${est[0].toUpperCase() + est.slice(1)}.`, canal: 'ML', ml_desde: mlDesde };
         const r = await db('pagina_pedidos?on_conflict=id', { method: 'POST', headers: { Prefer: 'return=representation,resolution=ignore-duplicates' }, body: JSON.stringify(fila) });
@@ -192,6 +247,9 @@ async function sincronizar(seco: boolean) {
     } catch (e) { errores.push(num + ': ' + (e as Error).message); }
   }
 
+  // v391 · cédula de los que siguen sin ella
+  let rel: any = null; if (!seco) { try { rel = await rellenar(tok, false, 12); } catch (e) { errores.push('cédulas: ' + (e as Error).message); } }
+
   // Canceladas en ML: solo se avisan
   const cG = [...new Set(canceladasML.map((o) => String(o.pack_id || o.id)))].filter((k) => !G.has(k));
   let avisoC = '';
@@ -200,12 +258,12 @@ async function sincronizar(seco: boolean) {
     const vivas = en.filter((p) => !['cancelled', 'refunded', 'failed'].includes(p.estado));
     if (vivas.length) avisoC = ' ⚠️ Canceladas en ML que en el 360 siguen activas (no despachar, revisar): ' + vivas.map((p) => '#' + p.id + ' (' + p.estado + ')').join(', ') + '.';
   }
-  const nota = corta(`${hora}: ${G.size} venta(s) pagada(s) en 3 días · ${cargadas} nueva(s) cargada(s)${nuevas.length ? ' (' + nuevas.map((x) => '#' + x).join(', ') + ')' : ''} · ${porDesp} lista(s) para despachar · ${enProc} en espera de etiqueta · ${actualizadas} con fecha de etiqueta actualizada · ${etiq} etiqueta(s) descargada(s)${bajadas.length ? ' (' + bajadas.map((x) => '#' + x).join(', ') + ')' : ''} en Storage «${BUCKET}» · ${cG.length} cancelada(s) en ML.${avisoC}${etiqNoDeja ? ' ' + etiqNoDeja : ''}${errores.length ? ' Errores: ' + errores.join(' | ') : ''}${seco ? ' (PRUEBA EN SECO: no se escribió nada)' : ''}`, 1900);
+  const nota = corta(`${hora}: ${G.size} venta(s) pagada(s) en 3 días · ${cargadas} nueva(s) cargada(s)${nuevas.length ? ' (' + nuevas.map((x) => '#' + x).join(', ') + ')' : ''} · ${porDesp} lista(s) para despachar · ${enProc} en espera de etiqueta · ${actualizadas} con fecha de etiqueta actualizada · ${etiq} etiqueta(s) descargada(s)${bajadas.length ? ' (' + bajadas.map((x) => '#' + x).join(', ') + ')' : ''} en Storage «${BUCKET}» · ${cG.length} cancelada(s) en ML.${rel ? ' Cédulas: ' + rel.con_documento + ' traída(s), ' + rel.pendientes_total + ' pedido(s) vivo(s) sin cédula.' : ''}${avisoC}${etiqNoDeja ? ' ' + etiqNoDeja : ''}${errores.length ? ' Errores: ' + errores.join(' | ') : ''}${seco ? ' (PRUEBA EN SECO: no se escribió nada)' : ''}`, 1900);
   if (!seco) {
     await db('ml_revisiones', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ tipo: 'COMPARADO', quien: QUIEN, nota, por_despachar: porDesp, en_proceso: enProc, canceladas: cG.length, cargadas }) });
     await db('meta?on_conflict=clave', { method: 'POST', headers: { Prefer: 'return=minimal,resolution=merge-duplicates' }, body: JSON.stringify({ clave: 'ml_revisado', valor: new Date().toISOString(), actualizado: new Date().toISOString() }) });
   }
-  return { ok: true, seco, ventas: G.size, cargadas, nuevas, por_despachar: porDesp, en_proceso: enProc, actualizadas, etiquetas: etiq, bajadas, canceladas: cG.length, sin_envio: sinEnvio, hist, cambia, etiq_no_deja: etiqNoDeja || null, errores, nota };
+  return { ok: true, seco, ventas: G.size, cargadas, nuevas, por_despachar: porDesp, en_proceso: enProc, actualizadas, etiquetas: etiq, bajadas, canceladas: cG.length, cedulas: rel, sin_envio: sinEnvio, hist, cambia, etiq_no_deja: etiqNoDeja || null, errores, nota };
 }
 
 // ---------- Explorar (estructura, sin datos personales completos) ----------
@@ -216,6 +274,7 @@ async function explorar(orden?: string) {
   if (!o) return { ok: true, nada: true, total: L.length };
   let s: any = null; try { if (o.shipping?.id) s = await envio(tok, o.shipping.id); } catch (e) { s = { error: (e as Error).message }; }
   const bi: any = {};
+  try { const d = orden ? o : await mlGet('/orders/' + o.id, tok); bi.detalle_buyer = Object.keys(d.buyer || {}); bi.tiene_billing_id = !!d.buyer?.billing_info?.id; const f = await facturacion(tok, o.id, d); bi.resultado = { tipo: f.tipo_doc || null, tiene_doc: !!f.documento, tiene_nombre: !!f.nombre, tiene_dir: !!f.direccion, motivo: f.motivo }; } catch (e) { bi.detalle = (e as Error).message; }
   for (const [k, path, hd] of [['v1', '/orders/' + o.id + '/billing_info', {}], ['v2', o.buyer?.billing_info?.id ? '/orders/billing-info/MCO/' + o.buyer.billing_info.id : '', { 'x-version': '2' }]] as any[]) {
     if (!path) { bi[k] = 'sin id'; continue; }
     try { const j = await mlGet(path, tok, hd); bi[k] = { claves: Object.keys(j), bi: Object.keys(j.billing_info || j.buyer?.billing_info || {}), ident: j.buyer?.billing_info?.identification ? Object.keys(j.buyer.billing_info.identification) : null, tipo: j.billing_info?.doc_type || j.buyer?.billing_info?.identification?.type || null, adicional: (j.billing_info?.additional_info || []).map((a: any) => a.type) }; } catch (e) { bi[k] = (e as Error).message; }
@@ -250,6 +309,7 @@ Deno.serve(async (req) => {
       }
     }
     if (acc === 'sincronizar') return R(await sincronizar(!!b.seco));
+    if (acc === 'rellenar') { const { tok } = await token(); return R({ ok: true, ...(await rellenar(tok, !!b.seco, Math.min(Number(b.max) || 60, 80), true)) }); }
     if (acc === 'explorar') return R(await explorar(b.orden ? String(b.orden).replace(/\D/g, '') : undefined));
     if (acc === 'guardar_etiqueta') { /* gerencia o cron: baja y guarda la etiqueta de una venta que ya está lista para despachar (también reimpresión) */
       const p = ((await db('pagina_pedidos?select=id,nota,estado,envio&canal=eq.ML&id=eq.' + Number(b.id))) || [])[0];

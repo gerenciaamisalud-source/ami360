@@ -72,11 +72,25 @@
     cab.innerHTML = '<button class="btn sec peq" id="msAtras">◀</button><h3>' + esc(titulo) + '</h3><span class="muted" style="font-size:12px">' + (esD ? 'Mensaje directo' : 'Canal del área') + '</span>';
     $('msAtras').onclick = atras;
     const esCl = conv === 'c:CLAUDE'; M.foto = null;
-    form.innerHTML = (esCl ? '<div class="aviso info" style="flex:1 1 100%;margin:0 0 6px;font-size:13px">🤖 Escríbale a Claude qué necesita cambiar en el 360 y suba una <b>foto o pantallazo</b> de dónde es. Claude se lo pasa a gerencia y, si lo autoriza, lo hace.</div>' : '') + '<textarea id="msTxt" maxlength="2000" placeholder="' + (esCl ? 'Toque 🎤 Grabar y cuéntele a Claude, o escriba: En Laboratorio, la casilla de… no me deja…' : 'Escriba o toque 🎤 Grabar y hable (Enter envía)') + '"></textarea><input id="msLink" placeholder="Enlace https:// (opcional)" style="flex:0 1 180px"><button type="button" class="btn sec" id="msMic" title="Grabar: hable y se va escribiendo" style="white-space:nowrap">🎤 Grabar</button><label class="btn sec" style="cursor:pointer;white-space:nowrap" title="Subir foto">📷 Foto<input type="file" id="msFoto" accept="image/*" style="display:none"></label><button class="btn" id="msEnv">Enviar</button><span id="msFotoTxt" class="muted" style="flex:1 1 100%;font-size:12.5px"></span>';
-    $('msFoto').onchange = async () => { const f = $('msFoto').files[0]; if (!f) return; if (f.size > 8e6) return toast('La foto pesa mucho (máx. 8 MB).');
-      $('msFotoTxt').textContent = '⏳ Subiendo foto…'; const ruta = M.R.yo + '/' + Date.now() + '.' + ((f.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg');
-      const { error } = await sb.storage.from('mensajes').upload(ruta, f, { contentType: f.type || 'image/jpeg' }); if (error) { $('msFotoTxt').textContent = ''; return toast('No subió la foto: ' + error.message); }
-      M.foto = ruta; $('msFotoTxt').textContent = '📷 Foto lista: ' + f.name + ' (se envía con el mensaje)'; };
+    form.innerHTML = (esCl ? '<div class="aviso info" style="flex:1 1 100%;margin:0 0 6px;font-size:13px">🤖 Escríbale a Claude qué necesita cambiar en el 360 y suba una <b>foto o pantallazo</b> de dónde es. Claude se lo pasa a gerencia y, si lo autoriza, lo hace.</div>' : '') + '<textarea id="msTxt" maxlength="2000" placeholder="' + (esCl ? 'Toque 🎤 Grabar y cuéntele a Claude, o escriba (también puede pegar un pantallazo con Ctrl+V): En Laboratorio, la casilla de… no me deja…' : 'Escriba o toque 🎤 Grabar y hable (Enter envía)') + '"></textarea><input id="msLink" placeholder="Enlace https:// (opcional)" style="flex:0 1 180px"><button type="button" class="btn sec" id="msMic" title="Grabar: hable y se va escribiendo" style="white-space:nowrap">🎤 Grabar</button><label class="btn sec" style="cursor:pointer;white-space:nowrap" title="Subir foto">📷 Foto<input type="file" id="msFoto" accept="image/*" style="display:none"></label><button class="btn" id="msEnv">Enviar</button><span id="msFotoTxt" class="muted" style="flex:1 1 100%;font-size:12.5px"></span>';
+    /* v391 · Fotos: también se pueden pegar (Ctrl+V de un pantallazo) o arrastrar; se achican antes de subir (fotos de celular pesadas)
+       y se envían de una vez con lo que esté escrito, para que no se pierdan si la pantalla se recarga. */
+    const subirFoto = async f => {
+      if (!f || !/^image\//.test(f.type || 'image/')) return toast('Eso no es una imagen.');
+      $('msFotoTxt').textContent = '⏳ Subiendo foto…';
+      try {
+        let blob = f, ext = ((f.name || '').split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+        if (f.size > 1.2e6 || !/jpe?g|png|webp/.test(ext)) { try { const bm = await createImageBitmap(f), k = Math.min(1, 1600 / Math.max(bm.width, bm.height)), c = document.createElement('canvas'); c.width = Math.round(bm.width * k); c.height = Math.round(bm.height * k); c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height); const j = await new Promise(r => c.toBlob(r, 'image/jpeg', .82)); if (j) { blob = j; ext = 'jpg'; } } catch (x) { /* si el navegador no la puede leer, se sube tal cual */ } }
+        if (blob.size > 8e6) { $('msFotoTxt').textContent = ''; return toast('La foto pesa mucho (máx. 8 MB).'); }
+        const ruta = M.R.yo + '/' + Date.now() + '.' + ext;
+        const { error } = await sb.storage.from('mensajes').upload(ruta, blob, { contentType: blob.type || 'image/jpeg' });
+        if (error) { $('msFotoTxt').textContent = '⚠️ No subió la foto: ' + error.message; return toast('No subió la foto: ' + error.message); }
+        M.foto = ruta; $('msFotoTxt').textContent = '📷 Enviando foto…'; await enviar();
+      } catch (e) { $('msFotoTxt').textContent = '⚠️ No subió la foto: ' + (e.message || e); toast('No subió la foto. Revise el internet e intente otra vez.'); }
+    };
+    $('msFoto').onchange = async () => { const f = $('msFoto').files[0]; $('msFoto').value = ''; if (f) await subirFoto(f); };
+    $('msTxt').onpaste = e => { const it = [...((e.clipboardData && e.clipboardData.items) || [])].find(x => x.kind === 'file' && /^image\//.test(x.type)); if (it) { e.preventDefault(); subirFoto(it.getAsFile()); } };
+    form.ondragover = e => e.preventDefault(); form.ondrop = e => { const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) { e.preventDefault(); subirFoto(f); } };
     $('msMic').onclick = () => { const SR = window.SpeechRecognition || window.webkitSpeechRecognition, bt = $('msMic'), ta = $('msTxt'); if (!SR) return toast('Para grabar use Google Chrome.');
       if (M.rec) { try { M.rec.stop(); } catch (e) {} return; }
       const r = new SR(); r.lang = 'es-CO'; r.continuous = true; r.interimResults = true; const base = ta.value ? ta.value.replace(/\s*$/, ' ') : ''; let fin = '';
@@ -115,7 +129,7 @@
     $('msEnv').disabled = true;
     const { error } = await sb.from('msg_mensajes').insert(fila);
     $('msEnv').disabled = false;
-    if (error) return toast('No se envió: ' + error.message);
+    if (error) { if ($('msFotoTxt') && M.foto) $('msFotoTxt').textContent = '📷 Foto lista, pero no se envió: toque Enviar otra vez.'; return toast('No se envió: ' + error.message); }
     $('msTxt').value = ''; $('msLink').value = ''; M.foto = null; if ($('msFotoTxt')) $('msFotoTxt').textContent = ''; historial();
   }
   function pedirPermiso() { try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {} }
