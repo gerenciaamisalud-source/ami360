@@ -150,13 +150,49 @@ begin
  update ami360.precios_cola set estado = p_estado, detalle = left(p_detalle, 500), intentos = intentos + 1, aplicado_en = case when p_estado = 'APLICADO' then now() else aplicado_en end where id = p_id returning * into q;
  if p_estado = 'APLICADO' and q.canal = 'PAGINA' then update ami360.web_productos set precio = q.nuevo where id::text = q.ref; end if;
  if p_estado = 'APLICADO' and q.canal = 'ML' then update ami360.ml_ref set propio = q.nuevo, propio_id = q.ref where codigo = q.codigo; end if;
+ if p_estado = 'APLICADO' and q.canal = 'ML_STOCK' then update ami360.ml_ref set propio_stock = q.nuevo where codigo = q.codigo; end if;
+ if p_estado = 'APLICADO' and q.canal = 'PAGINA_STOCK' then update ami360.ml_ref set web_stock = q.nuevo where codigo = q.codigo; end if;
  if p_estado = 'ERROR' and coalesce(q.intentos, 0) <= 1 then
-  insert into ami360.msg_mensajes(canal, para, de, de_nombre, texto) values ('CLAUDE', 1, 1, 'Claude 🤖', '⚠️ No se pudo cambiar el precio en ' || case q.canal when 'ML' then 'Mercado Libre' else 'la página' end || ' de ' || q.codigo || ' a $' || q.nuevo || ': ' || left(coalesce(p_detalle,''), 200));
+  insert into ami360.msg_mensajes(canal, para, de, de_nombre, texto) values ('CLAUDE', 1, 1, 'Claude 🤖', '⚠️ No se pudo actualizar ' || case q.canal when 'ML' then 'el precio en Mercado Libre' when 'PAGINA' then 'el precio en la página' when 'ML_STOCK' then 'la existencia en Mercado Libre' else 'la existencia en la página' end || ' de ' || q.codigo || coalesce(' a ' || q.nuevo, '') || ': ' || left(coalesce(p_detalle,''), 200));
  end if;
 end $f$;
 
+create or replace function ami360.precios_cola_nuevo(p_id bigint, p_nuevo numeric) returns void language sql security definer set search_path = ami360, public as $f$ update ami360.precios_cola set nuevo = p_nuevo where id = p_id $f$;
+revoke execute on function ami360.precios_cola_nuevo(bigint, numeric) from public, anon, authenticated;
 revoke execute on function ami360.ml_ref_guardar(jsonb), ami360.precios_cola_marcar(bigint, text, text), ami360.tatama_t_candado() from public, anon, authenticated;
 revoke execute on function ami360.tatama_panel_precios(bigint), ami360.tatama_panel_guardar(jsonb), ami360.tatama_linea_precios_ok(bigint, boolean) from public, anon;
 grant execute on function ami360.tatama_panel_precios(bigint), ami360.tatama_panel_guardar(jsonb), ami360.tatama_linea_precios_ok(bigint, boolean) to authenticated;
 insert into ami360.cm_ordenes(area, orden) values ('FARMACIA','Recepción técnica Tatamá: gerencia revisa y actualiza precios en TODOS los canales (Tatamá institucional/comercial, portal droguerías, depósito y Famisalud p1/p2/p3, página y Mercado Libre) en el panel «💲 Precios (solo gerencia)» de cada línea ANTES de confirmar y enviar a firma de la regente. Candado: sin «💲 Precios revisados» en todas las líneas aceptadas no se confirma. Página y ML se aplican por la cola precios_cola (Edge Function precios-sync, cada 15 min). 29-dic.');
+-- ¿Subir también este inventario a Mercado Libre y a la página? (por línea; null = sin marcar, false = solo bodegas físicas)
+alter table ami360.tatama_compra_lineas add column if not exists subir_online boolean;
+alter table ami360.ml_ref add column if not exists propio_stock numeric, add column if not exists web_precio numeric, add column if not exists web_stock numeric;
+create or replace function ami360.tatama_linea_online(p_id bigint, p_si boolean) returns void language plpgsql security definer set search_path = ami360, public as $f$
+declare c text;
+begin
+ if not ami360.es_gerencia() then raise exception 'Solo gerencia'; end if;
+ select tc.estado into c from ami360.tatama_compra_lineas l join ami360.tatama_compras tc on tc.id = l.compra_id where l.id = p_id;
+ if c is null then raise exception 'Línea no encontrada'; end if;
+ if c <> 'BORRADOR' then raise exception 'Esa compra ya se cerró'; end if;
+ update ami360.tatama_compra_lineas set subir_online = p_si where id = p_id;
+end $f$;
+-- Al confirmar: las líneas con «Sí» encolan la existencia para ML y la página (la calcula precios-sync con lo físico de 010)
+create or replace function ami360.tatama_t_online() returns trigger language plpgsql security definer set search_path = ami360, public as $f$
+begin
+ if new.estado = 'RECIBIDA' and old.estado = 'BORRADOR' then
+  insert into ami360.precios_cola(codigo, canal, ref, por, compra_id, detalle)
+  select distinct l.codigo, x.canal, x.ref, coalesce(new.recibido_por, ami360.tatama_yo()), new.id, 'Existencia desde Famisalud (010)'
+  from ami360.tatama_compra_lineas l
+  cross join lateral (select 'ML_STOCK' canal, (select m.id::text from ami360.ml_productos m where m.sku = l.codigo order by (m.estado = 'active') desc, m.en desc nulls last limit 1) ref
+                      union all select 'PAGINA_STOCK', (select w.id::text from ami360.web_productos w where w.sku = l.codigo order by w.en desc nulls last limit 1)) x
+  where l.compra_id = new.id and l.subir_online and l.codigo is not null and l.estado = 'ACEPTADO' and x.ref is not null;
+ end if;
+ return null;
+exception when others then return null;
+end $f$;
+drop trigger if exists tatama_t_online on ami360.tatama_compras;
+create trigger tatama_t_online after update of estado on ami360.tatama_compras for each row execute function ami360.tatama_t_online();
+revoke execute on function ami360.tatama_t_online() from public, anon, authenticated;
+revoke execute on function ami360.tatama_linea_online(bigint, boolean) from public, anon;
+grant execute on function ami360.tatama_linea_online(bigint, boolean) to authenticated;
+insert into ami360.cm_ordenes(area, orden) values ('FARMACIA','En la recepción, por cada producto gerencia decide «¿Subir también este inventario a Mercado Libre y a la página?» (Sí / No = solo bodegas físicas). Comercial: sin marcar; Institucional: No por defecto (regla: cajas de uso institucional no se venden en farmacia ni ML; si Edwin confirma Sí, se respeta). Con Sí, al confirmar se encola la existencia en precios_cola (ML_STOCK / PAGINA_STOCK) y la sube precios-sync con lo físico de Famisalud 010, sin pasar de lo que hay y sin tocar precios ni promociones. Precios solo los maneja gerencia. 29-dic.');
 select 'ok v368';
