@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Distribuciones Tatamá · Medicamentos al por mayor para droguerías</title>
+<meta name="description" content="Distribuciones Tatamá: medicamentos comerciales al por mayor para droguerías. Regístrese, envíe sus documentos y compre en línea con precios mayoristas.">
+<meta name="theme-color" content="#0B4A43">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<style>
+:root{--p:#0B4A43;--m:#2FB79A;--m2:#e4f6f0;--f:#f4f8f7;--t:#0f2a26;--g:#5b716d;--r:#c0392b;--b:#d6e6e1}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 Outfit,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--f);color:var(--t)}
+.hero{background:radial-gradient(circle at 85% 0%,#2fb79a55 0,transparent 50%),linear-gradient(135deg,#08332e,var(--p) 55%,#0e5d53);color:#fff;padding:30px 18px 90px;text-align:center;position:relative;overflow:hidden}
+.hero svg.cerro{position:absolute;left:0;right:0;bottom:0;width:100%;height:70px;opacity:.25}
+.logo{display:inline-flex;align-items:center;gap:10px;font-weight:800;font-size:26px;letter-spacing:.3px}.logo span.ic{display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:var(--m);color:#05332c;font-size:26px}
+.hero h1{margin:16px auto 6px;font-size:31px;max-width:640px;line-height:1.15}.hero p{margin:0 auto;max-width:620px;opacity:.93}
+.cta{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}.cta a,.cta button{border:0;border-radius:14px;padding:14px 20px;font:inherit;font-weight:800;cursor:pointer;text-decoration:none}
+.cta .uno{background:var(--m);color:#05332c}.cta .dos{background:#ffffff1f;color:#fff;border:1px solid #ffffff55}
+.wrap{max-width:780px;margin:-60px auto 30px;padding:0 14px;position:relative}
+.card{background:#fff;border:1px solid var(--b);border-radius:20px;padding:18px;margin-bottom:14px;box-shadow:0 8px 28px #0b4a4314}
+.card h2{margin:0 0 10px;font-size:20px;color:var(--p)}
+.ben{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}@media(max-width:620px){.ben{grid-template-columns:1fr}}
+.ben div{background:var(--m2);border-radius:16px;padding:14px}.ben b{display:block;color:var(--p)}.ben small{color:var(--g)}
+.pasos{counter-reset:p;list-style:none;padding:0;margin:0}.pasos li{counter-increment:p;display:flex;gap:12px;margin:10px 0}.pasos li:before{content:counter(p);flex:none;width:30px;height:30px;border-radius:50%;background:var(--p);color:#fff;display:grid;place-items:center;font-weight:800}
+label{display:block;font-size:12.5px;font-weight:700;color:var(--g);margin:12px 0 4px;text-transform:uppercase;letter-spacing:.3px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #c3d8d2;border-radius:12px;font:inherit;background:#fff}
+.grid{display:grid;gap:0 12px;grid-template-columns:1fr 1fr}@media(max-width:560px){.grid{grid-template-columns:1fr}}
+.doc{border:1px dashed #9cc9bd;border-radius:14px;padding:12px;margin:10px 0;background:#fbfefd}.doc b{display:block}.doc small{color:var(--g)}.doc input{margin-top:6px;padding:8px;background:#fff}
+.chk{display:flex;gap:10px;align-items:flex-start;font-size:14px;margin:10px 0;text-transform:none;font-weight:400;letter-spacing:0;color:var(--t)}.chk input{width:22px;height:22px;flex:none;margin-top:1px}
+.btn{background:var(--p);color:#fff;border:0;border-radius:14px;padding:15px 18px;font-weight:800;cursor:pointer;font-size:17px;width:100%;margin-top:10px;font-family:inherit}.btn:disabled{opacity:.6}
+.aviso{padding:12px;border-radius:12px;margin:10px 0;font-size:14px}.aviso.mal{background:#fde3e0;color:var(--r)}.aviso.info{background:#eaf5f2;color:#1d4e45}
+.priv{font-size:13px;color:var(--g);background:#f6faf9;border-radius:12px;padding:10px 12px;max-height:170px;overflow:auto}
+.ok{text-align:center;padding:26px 18px}.ok .ic{font-size:56px}.rad{font-size:22px;font-weight:800;color:var(--p);background:var(--f);border-radius:12px;padding:10px;margin:10px 0;letter-spacing:.5px}
+.oculto{display:none}.hp{position:absolute;left:-5000px}.prog{font-size:13px;color:var(--g)}
+footer{text-align:center;color:var(--g);font-size:13px;padding:10px 14px 30px}footer a{color:var(--p)}
+</style>
+</head>
+<body>
+<div class="hero">
+  <div class="logo"><span class="ic">✚</span>Distribuciones Tatamá</div>
+  <h1>Medicamentos comerciales al por mayor para su droguería</h1>
+  <p>Operador logístico farmacéutico de Risaralda. Precios mayoristas, productos con registro INVIMA, lote y vencimiento a la vista, y existencias actualizadas.</p>
+  <div class="cta"><button class="uno" id="irReg">📝 Regístrese aquí</button><a class="dos" href="tatama_portal.html" target="_top" id="irPortal">🔐 Ya tengo usuario: ingresar</a></div>
+  <svg class="cerro" viewBox="0 0 1200 70" preserveAspectRatio="none"><path d="M0 70 L250 40 L420 52 L600 8 L720 8 L860 44 L1000 30 L1200 50 L1200 70Z" fill="#fff"/></svg>
+</div>
+<div class="wrap">
+  <div class="card">
+    <div class="ben">
+      <div><b>💊 Portafolio comercial</b><small>Con INVIMA/CUM, laboratorio, presentación, lote y fecha de vencimiento.</small></div>
+      <div><b>📦 Existencias reales</b><small>Lo que ve en el portal es lo que hay disponible para despachar.</small></div>
+      <div><b>🤝 Precios mayoristas</b><small>De contado o con plazo según su cupo aprobado.</small></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>¿Cómo funciona?</h2>
+    <ol class="pasos">
+      <li><span>Llene el registro y adjunte los documentos de su droguería (Cámara de Comercio, RUT, cédula del representante legal y acta o concepto sanitario).</span></li>
+      <li><span>Revisamos los documentos. Si falta algo, le avisamos.</span></li>
+      <li><span>Cuando quede aprobado le enviamos su usuario y una clave temporal. Cada vez que ingrese le pedimos un código de seguridad que llega al celular que registró.</span></li>
+      <li><span>Entra al portal, ve el catálogo con precios mayoristas y hace su pedido.</span></li>
+    </ol>
+  </div>
+
+  <div id="cerrado" class="card oculto"><h2>El registro está cerrado por ahora</h2><p>Escríbanos al WhatsApp 311 362 0668 y le avisamos cuando se abra.</p></div>
+
+  <form id="form" class="oculto" novalidate autocomplete="on">
+    <div class="card">
+      <h2>1. Datos de la droguería</h2>
+      <div class="grid">
+        <div><label for="razon_social">Razón social (como en el RUT)</label><input id="razon_social" required maxlength="200"></div>
+        <div><label for="nit">NIT (sin dígito de verificación)</label><input id="nit" required inputmode="numeric" maxlength="14" placeholder="900123456"></div>
+        <div><label for="nombre_drogueria">Nombre de la droguería</label><input id="nombre_drogueria" required maxlength="200"></div>
+        <div><label for="direccion">Dirección</label><input id="direccion" required maxlength="200" autocomplete="street-address"></div>
+        <div><label for="municipio">Municipio</label><input id="municipio" required maxlength="80"></div>
+        <div><label for="departamento">Departamento</label><input id="departamento" required maxlength="80"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>2. Representante legal y contacto</h2>
+      <div class="grid">
+        <div><label for="rep_nombre">Nombre del representante legal</label><input id="rep_nombre" required maxlength="150"></div>
+        <div><label for="rep_cedula">Cédula del representante legal</label><input id="rep_cedula" required inputmode="numeric" maxlength="12"></div>
+        <div><label for="celular">Celular para el código de ingreso</label><input id="celular" required inputmode="tel" maxlength="13" placeholder="3001234567" autocomplete="tel"></div>
+        <div><label for="correo">Correo (será su usuario)</label><input id="correo" type="email" required maxlength="120" autocomplete="email"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>3. Director técnico o regente</h2>
+      <div class="grid">
+        <div><label for="dt_nombre">Nombre</label><input id="dt_nombre" required maxlength="150"></div>
+        <div><label for="dt_tarjeta">Tarjeta / registro profesional</label><input id="dt_tarjeta" required maxlength="60"></div>
+        <div><label for="dt_tipo">Profesión</label><select id="dt_tipo"><option value="Regente de farmacia">Regente de farmacia</option><option value="Químico farmacéutico">Químico farmacéutico</option><option value="Director de droguería">Director de droguería</option><option value="Otro">Otro</option></select></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>4. Documentos (PDF o foto, máximo 10 MB cada uno)</h2>
+      <div class="doc"><b>Certificado de Cámara de Comercio</b><small>Expedido hace máximo 30 días, con la matrícula renovada.</small><input type="file" id="d_CAMARA" accept="application/pdf,image/jpeg,image/png"></div>
+      <div class="doc"><b>RUT</b><small>Actualizado, con la actividad de comercio de productos farmacéuticos.</small><input type="file" id="d_RUT" accept="application/pdf,image/jpeg,image/png"></div>
+      <div class="doc"><b>Cédula del representante legal</b><small>Por las dos caras, legible.</small><input type="file" id="d_CEDULA" accept="application/pdf,image/jpeg,image/png"></div>
+      <div class="doc"><b>Acta o concepto sanitario de la Secretaría de Salud</b><small>De la última visita a la droguería.</small><input type="file" id="d_SANITARIA" accept="application/pdf,image/jpeg,image/png"></div>
+    </div>
+    <div class="card">
+      <h2>5. Autorizaciones</h2>
+      <div class="priv" id="privTxt"></div>
+      <label class="chk"><input type="checkbox" id="autoriza"><span>Autorizo el tratamiento de los datos personales y de los documentos enviados según la política anterior (Ley 1581 de 2012).</span></label>
+      <label class="chk"><input type="checkbox" id="veraz"><span>Declaro que la información y los documentos son verdaderos y están vigentes.</span></label>
+      <input class="hp" id="web_hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <div id="msg"></div>
+      <button class="btn" id="enviar" type="submit">Enviar mi registro</button>
+      <p class="prog" id="prog"></p>
+    </div>
+  </form>
+
+  <div id="listo" class="card ok oculto">
+    <div class="ic">✅</div>
+    <h2 style="color:var(--p)">¡Recibimos su registro!</h2>
+    <p>Su número de radicado es:</p>
+    <div class="rad" id="radicado"></div>
+    <p>Vamos a revisar los documentos de su droguería. Cuando quede aprobada le enviaremos su usuario y clave temporal. Si falta algo, le escribimos al celular o al correo que registró.</p>
+    <p class="prog">Dudas: WhatsApp 311 362 0668.</p>
+  </div>
+</div>
+<footer>Distribuciones Tatamá · establecimiento de AMI SALUD I.P.S. S.A.S. · NIT 901.164.275-0 · San Clemente, Guática (Risaralda)</footer>
+<script>
+const SB = supabase.createClient('https://mxhhkiwnybbdwnabmkbu.supabase.co', 'sb_publishable_g7SF6xNUpJfZgw70BcJ77A_WjcOnylc', { db: { schema: 'ami360' }, auth: { persistSession: false } });
+const $ = id => document.getElementById(id);
+const E = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const TIPOS = ['CAMARA', 'RUT', 'CEDULA', 'SANITARIA'], NOMB = { CAMARA: 'el Certificado de Cámara de Comercio', RUT: 'el RUT', CEDULA: 'la cédula del representante legal', SANITARIA: 'el acta o concepto sanitario' };
+const PRIV = 'Responsable: AMI SALUD I.P.S. S.A.S. (establecimiento Distribuciones Tatamá), NIT 901.164.275-0, Carrera 4 # 6-23, Anserma, Caldas. WhatsApp 311 362 0668 · gerencia.amisalud@gmail.com. ' +
+  'Finalidad: usaremos los datos de la droguería, de su representante legal y de su director técnico, y los documentos enviados, para verificar que la droguería está legalmente constituida y habilitada para comprar medicamentos al por mayor, crear y administrar su usuario en el portal, enviarle el código de seguridad al celular registrado, atender sus pedidos, facturar y despachar, y contactarle por teléfono, WhatsApp o correo sobre su cuenta y sus pedidos. ' +
+  'Los documentos se guardan en un sistema privado al que solo accede la gerencia; podemos usar herramientas automáticas (incluida inteligencia artificial) para leerlos y verificarlos, y la aprobación final la hace una persona. No los publicamos ni los vendemos. ' +
+  'Conservación: mientras la droguería sea cliente y durante el tiempo que exijan las normas comerciales, tributarias y sanitarias; si la solicitud no se aprueba, la eliminamos a los seis (6) meses. ' +
+  'Derechos: conocer, actualizar, rectificar y suprimir sus datos, y revocar esta autorización, por los canales indicados (Ley 1581 de 2012 y Decreto 1074 de 2015).';
+const alto = () => { try { parent.postMessage({ amiTatAlto: document.documentElement.scrollHeight }, '*'); } catch (e) {} };
+new ResizeObserver(alto).observe(document.body);
+$('privTxt').textContent = PRIV;
+$('irReg').onclick = () => { $('form').scrollIntoView({ behavior: 'smooth' }); };
+(async () => {
+  const { data } = await SB.rpc('tat_publica', {});
+  if (data && data.registro_abierto === false) { $('cerrado').classList.remove('oculto'); $('irReg').style.display = 'none'; } else $('form').classList.remove('oculto');
+  alto();
+})();
+const msg = (t, c) => { $('msg').innerHTML = t ? '<div class="aviso ' + (c || 'mal') + '">' + t + '</div>' : ''; };
+$('form').onsubmit = async ev => {
+  ev.preventDefault(); msg('');
+  const v = id => $(id).value.trim();
+  for (const [id, t] of [['razon_social', 'la razón social'], ['nit', 'el NIT'], ['nombre_drogueria', 'el nombre de la droguería'], ['direccion', 'la dirección'], ['municipio', 'el municipio'], ['departamento', 'el departamento'], ['rep_nombre', 'el nombre del representante legal'], ['rep_cedula', 'la cédula del representante legal'], ['celular', 'el celular'], ['correo', 'el correo'], ['dt_nombre', 'el nombre del director técnico'], ['dt_tarjeta', 'la tarjeta profesional']])
+    if (!v(id)) { $(id).focus(); return msg('Falta ' + t + '.'); }
+  if (!/^3\d{9}$/.test(v('celular').replace(/\D/g, '').replace(/^57(?=3\d{9}$)/, ''))) return msg('Revise el celular: 10 dígitos, empieza por 3.');
+  for (const t of TIPOS) { const f = $('d_' + t).files[0]; if (!f) return msg('Adjunte ' + NOMB[t] + '.'); if (!['application/pdf', 'image/jpeg', 'image/png'].includes(f.type)) return msg('Adjunte ' + NOMB[t] + ' en PDF, JPG o PNG.'); if (f.size > 10 * 1024 * 1024) return msg(NOMB[t][0].toUpperCase() + NOMB[t].slice(1) + ' pesa más de 10 MB.'); }
+  if (!$('autoriza').checked) return msg('Debe autorizar el tratamiento de datos personales.');
+  if (!$('veraz').checked) return msg('Confirme que la información es verdadera.');
+  const b = $('enviar'); b.disabled = true; b.textContent = '⏳ Enviando…';
+  try {
+    const carpeta = crypto.randomUUID();
+    const docs = {};
+    for (const t of TIPOS) {
+      const f = $('d_' + t).files[0], ext = f.type === 'application/pdf' ? 'pdf' : f.type === 'image/png' ? 'png' : 'jpg', ruta = 'solicitudes/' + carpeta + '/' + t.toLowerCase() + '.' + ext;
+      $('prog').textContent = 'Subiendo ' + NOMB[t] + '…';
+      const { error } = await SB.storage.from('tatama-docs').upload(ruta, f, { contentType: f.type, upsert: false });
+      if (error) throw new Error('No se pudo subir ' + NOMB[t] + ' (' + error.message + '). Intente de nuevo.');
+      docs[t] = ruta;
+    }
+    $('prog').textContent = 'Guardando el registro…';
+    const p = { razon_social: v('razon_social'), nit: v('nit'), nombre_drogueria: v('nombre_drogueria'), direccion: v('direccion'), municipio: v('municipio'), departamento: v('departamento'),
+      rep_nombre: v('rep_nombre'), rep_cedula: v('rep_cedula'), celular: v('celular'), correo: v('correo'), dt_nombre: v('dt_nombre'), dt_tarjeta: v('dt_tarjeta'), dt_tipo: v('dt_tipo'),
+      carpeta, docs, autoriza_datos: true, autoriza_texto: PRIV, web_hp: $('web_hp').value };
+    const { data, error } = await SB.rpc('tat_registrar', { p });
+    if (error) throw new Error('No se pudo enviar. Intente de nuevo en un momento.');
+    if (!data || !data.ok) throw new Error((data && data.error) || 'No se pudo enviar.');
+    $('prog').textContent = '';
+    $('form').classList.add('oculto'); $('radicado').textContent = data.codigo; $('listo').classList.remove('oculto');
+    window.scrollTo(0, 0); try { parent.postMessage({ amiTatArriba: 1 }, '*'); } catch (e) {} alto();
+    // Revisión automática de los documentos (no hace esperar al usuario)
+    fetch('https://mxhhkiwnybbdwnabmkbu.supabase.co/functions/v1/tatama', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json', apikey: 'sb_publishable_g7SF6xNUpJfZgw70BcJ77A_WjcOnylc' }, body: JSON.stringify({ accion: 'revisar', codigo: data.codigo, carpeta }) }).catch(() => {});
+  } catch (e) { msg(E(e.message)); b.disabled = false; b.textContent = 'Enviar mi registro'; $('prog').textContent = ''; }
+};
+</script>
+</body>
+</html>

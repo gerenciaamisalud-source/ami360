@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Portal de droguerías · Distribuciones Tatamá</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0B4A43">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<style>
+:root{--p:#0B4A43;--m:#2FB79A;--m2:#e4f6f0;--f:#f4f8f7;--t:#0f2a26;--g:#5b716d;--r:#c0392b;--b:#d6e6e1}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 Outfit,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--f);color:var(--t)}
+header{background:linear-gradient(135deg,#08332e,var(--p));color:#fff;padding:14px 18px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;position:sticky;top:0;z-index:5}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px}.logo span{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:var(--m);color:#05332c}
+header small{opacity:.85}header button{background:#ffffff22;color:#fff;border:1px solid #ffffff55;border-radius:12px;padding:8px 12px;font:inherit;cursor:pointer}
+main{max-width:1100px;margin:0 auto;padding:16px 14px 90px}
+.card{background:#fff;border:1px solid var(--b);border-radius:20px;padding:20px;margin:0 auto 14px;box-shadow:0 8px 28px #0b4a4314}.chico{max-width:440px}
+h2{margin:0 0 10px;color:var(--p)}label{display:block;font-size:12.5px;font-weight:700;color:var(--g);margin:12px 0 4px;text-transform:uppercase;letter-spacing:.3px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #c3d8d2;border-radius:12px;font:inherit;background:#fff}
+.btn{background:var(--p);color:#fff;border:0;border-radius:14px;padding:14px 18px;font-weight:800;cursor:pointer;font-size:16px;width:100%;margin-top:12px;font-family:inherit}.btn.sec{background:var(--m2);color:var(--p)}.btn:disabled{opacity:.6}
+.aviso{padding:12px;border-radius:12px;margin:10px 0;font-size:14px}.aviso.mal{background:#fde3e0;color:var(--r)}.aviso.info{background:#eaf5f2;color:#1d4e45}.aviso.nar{background:#fff4e2;color:#8a4b00}
+.otp{font-size:30px;letter-spacing:10px;text-align:center;font-weight:800}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}.bar input{flex:1;min-width:200px}.tabs button{border:0;background:#fff;border:1px solid var(--b);padding:10px 14px;border-radius:12px;font:inherit;cursor:pointer}.tabs button.on{background:var(--p);color:#fff}
+.cat{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.pr{background:#fff;border:1px solid var(--b);border-radius:18px;overflow:hidden;display:flex;flex-direction:column}
+.pr .ft{aspect-ratio:1/1;background:#f7fbfa;display:grid;place-items:center;overflow:hidden}.pr .ft img{width:100%;height:100%;object-fit:cover}.pr .ft .sin{color:#9bb5ae;font-size:13px;text-align:center}
+.pr .in{padding:12px 14px;display:flex;flex-direction:column;gap:4px;flex:1}.pr b{font-size:16px;line-height:1.25}.pr small{color:var(--g);font-size:12.5px}
+.pr .pz{font-size:21px;font-weight:800;color:var(--p);margin-top:auto}.pr .hay{font-size:13px;font-weight:700;color:#0f6f5c}.pr .hay.poco{color:#b85d00}
+.pr .lotes{font-size:12px;color:var(--g);background:var(--f);border-radius:10px;padding:6px 8px}
+.pr .add{display:flex;gap:6px;margin-top:8px}.pr .add input{width:80px;padding:9px;text-align:center}.pr .add button{flex:1;border:0;border-radius:12px;background:var(--m);color:#05332c;font-weight:800;font:inherit;font-weight:800;cursor:pointer}
+.carro{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--b);box-shadow:0 -6px 20px #0002;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;z-index:6}
+.carro button{background:var(--p);color:#fff;border:0;border-radius:14px;padding:12px 18px;font:inherit;font-weight:800;cursor:pointer}
+.fila{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dashed var(--b);padding:8px 0;align-items:center}.fila input{width:80px;padding:8px}
+.ped{border:1px solid var(--b);border-radius:14px;padding:12px;margin:8px 0}.est{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:800;background:var(--m2);color:var(--p)}
+.oculto{display:none}.muted{color:var(--g);font-size:13px}
+</style>
+</head>
+<body>
+<header><div class="logo"><span>✚</span><div>Distribuciones Tatamá<br><small id="hdNom">Portal de droguerías</small></div></div><button id="salir" class="oculto">Salir</button></header>
+<main>
+  <div id="vLogin" class="card chico oculto">
+    <h2>Ingresar</h2>
+    <p class="muted">Use el correo que registró y la clave que le enviamos. ¿Todavía no tiene usuario? <a href="tatama.html">Regístrese aquí</a>.</p>
+    <label for="lcorreo">Correo</label><input id="lcorreo" type="email" autocomplete="username">
+    <label for="lclave">Clave</label><input id="lclave" type="password" autocomplete="current-password">
+    <div id="lmsg"></div><button class="btn" id="lgo">Ingresar</button>
+  </div>
+  <div id="vClave" class="card chico oculto">
+    <h2>Cree su clave</h2>
+    <p class="muted">Por seguridad, cambie la clave temporal por una suya (mínimo 10 caracteres, con letras y números).</p>
+    <label for="c1">Nueva clave</label><input id="c1" type="password" autocomplete="new-password">
+    <label for="c2">Repítala</label><input id="c2" type="password" autocomplete="new-password">
+    <div id="cmsg"></div><button class="btn" id="cgo">Guardar clave</button>
+  </div>
+  <div id="vOtp" class="card chico oculto">
+    <h2>Código de seguridad</h2>
+    <p class="muted" id="otpTxt">Le enviaremos un código de 6 dígitos al celular registrado.</p>
+    <button class="btn sec" id="opedir">📲 Enviarme el código</button>
+    <label for="ocod">Código</label><input id="ocod" class="otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
+    <div id="omsg"></div><button class="btn" id="ogo">Verificar</button>
+  </div>
+  <div id="vCat" class="oculto">
+    <div id="avVentas"></div>
+    <div class="bar"><div class="tabs"><button class="on" data-t="cat">💊 Catálogo</button> <button data-t="ped">📄 Mis pedidos</button></div><input id="q" placeholder="Buscar por nombre, laboratorio o CUM"></div>
+    <div id="cat" class="cat"></div>
+    <div id="ped" class="oculto"></div>
+  </div>
+  <div id="vCarro" class="card oculto"></div>
+</main>
+<div class="carro oculto" id="barCarro"><span id="carTxt"></span><button id="verCarro">Ver pedido</button></div>
+<script>
+const SB = supabase.createClient('https://mxhhkiwnybbdwnabmkbu.supabase.co', 'sb_publishable_g7SF6xNUpJfZgw70BcJ77A_WjcOnylc', { db: { schema: 'ami360' }, auth: { persistSession: true, storageKey: 'tatama-portal-auth', autoRefreshToken: true } });
+const $ = id => document.getElementById(id);
+const E = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const P = n => '$' + Math.round(Number(n) || 0).toLocaleString('es-CO');
+const F = d => d ? new Date(String(d).slice(0, 10) + 'T12:00').toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' }) : 'sin fecha';
+const V = ['vLogin', 'vClave', 'vOtp', 'vCat', 'vCarro'];
+const ver = id => { V.forEach(v => $(v).classList.toggle('oculto', v !== id)); $('barCarro').classList.toggle('oculto', !(id === 'vCat' && Object.keys(CAR).length)); $('salir').classList.toggle('oculto', id === 'vLogin'); try { parent.postMessage({ amiTatAlto: document.documentElement.scrollHeight }, '*'); } catch (e) {} };
+const m = (id, t, c) => { $(id).innerHTML = t ? '<div class="aviso ' + (c || 'mal') + '">' + t + '</div>' : ''; };
+let YO = null, CAT = null, CAR = {};
+async function rpc(f, a) { const { data, error } = await SB.rpc(f, a || {}); if (error) throw new Error(error.message); return data; }
+
+async function arrancar() {
+  const { data: { session } } = await SB.auth.getSession();
+  if (!session) return ver('vLogin');
+  const meta = (session.user && session.user.user_metadata) || {};
+  if (meta.clave_temporal) return ver('vClave');
+  try { YO = await rpc('tat_yo'); } catch (e) { YO = { ok: false, error: e.message }; }
+  if (!YO.ok) { await SB.auth.signOut(); ver('vLogin'); return m('lmsg', E(YO.error || 'Sin acceso')); }
+  $('hdNom').textContent = YO.nombre + ' · ' + YO.municipio;
+  if (!YO.verificado) { $('otpTxt').textContent = 'Le enviaremos un código de 6 dígitos al celular terminado en ' + YO.celular_fin + '. Vence en 15 minutos.'; return ver('vOtp'); }
+  cargarCat();
+}
+$('lgo').onclick = async () => {
+  m('lmsg', ''); const b = $('lgo'); b.disabled = true;
+  const { error } = await SB.auth.signInWithPassword({ email: $('lcorreo').value.trim().toLowerCase(), password: $('lclave').value });
+  b.disabled = false; $('lclave').value = '';
+  if (error) return m('lmsg', 'Correo o clave incorrectos.');
+  arrancar();
+};
+$('lclave').onkeydown = e => { if (e.key === 'Enter') $('lgo').click(); };
+$('cgo').onclick = async () => {
+  m('cmsg', ''); const a = $('c1').value, b2 = $('c2').value;
+  if (a.length < 10 || !/[a-zA-Z]/.test(a) || !/\d/.test(a)) return m('cmsg', 'Mínimo 10 caracteres, con letras y números.');
+  if (a !== b2) return m('cmsg', 'Las dos claves no son iguales.');
+  const { error } = await SB.auth.updateUser({ password: a, data: { clave_temporal: false } });
+  $('c1').value = $('c2').value = '';
+  if (error) return m('cmsg', E(error.message));
+  await SB.auth.refreshSession(); arrancar();
+};
+$('opedir').onclick = async () => {
+  m('omsg', ''); $('opedir').disabled = true;
+  try { const r = await rpc('tat_otp_pedir'); if (!r.ok) throw new Error(r.error); m('omsg', 'Listo. El código va para el celular terminado en ' + E(r.celular_fin) + (r.automatico ? '.' : '. Si en unos minutos no le llega, escríbanos al WhatsApp 311 362 0668.'), 'info'); }
+  catch (e) { m('omsg', E(e.message)); }
+  setTimeout(() => { $('opedir').disabled = false; }, 60000);
+};
+$('ogo').onclick = async () => {
+  m('omsg', '');
+  try { const r = await rpc('tat_otp_verificar', { p_codigo: $('ocod').value }); if (!r.ok) throw new Error(r.error); $('ocod').value = ''; arrancar(); } catch (e) { m('omsg', E(e.message)); }
+};
+$('salir').onclick = async () => { await SB.auth.signOut(); CAR = {}; location.reload(); };
+
+async function cargarCat() {
+  ver('vCat'); $('cat').innerHTML = '<p class="muted">Cargando catálogo…</p>';
+  try { CAT = await rpc('tat_catalogo'); if (!CAT.ok) throw new Error(CAT.error); } catch (e) { $('cat').innerHTML = '<div class="aviso mal">' + E(e.message) + '</div>'; return; }
+  $('avVentas').innerHTML = CAT.ventas_activas ? '<div class="aviso info">Precios ' + (CAT.plazo ? 'a ' + CAT.plazo + ' días' : 'de contado') + '. Las cantidades son las disponibles en este momento.</div>' : '<div class="aviso nar">Puede ver el catálogo. Los pedidos en línea se habilitan muy pronto: le avisaremos.</div>';
+  pintarCat();
+}
+function pintarCat() {
+  const q = $('q').value.trim().toLowerCase(), L = (CAT.productos || []).filter(p => !q || [p.nombre, p.laboratorio, p.cum, p.invima].join(' ').toLowerCase().includes(q));
+  $('cat').innerHTML = L.length ? L.map(p => '<div class="pr" data-c="' + E(p.codigo) + '"><div class="ft">' + (p.foto ? '<img loading="lazy" alt="' + E(p.nombre) + '" src="' + E(p.foto) + '">' : '<div class="sin">✚<br>Foto próximamente</div>') + '</div><div class="in">' +
+    '<b>' + E(p.nombre) + '</b><small>' + E([p.laboratorio, p.pres].filter(Boolean).join(' · ')) + '</small><small>INVIMA ' + E(p.invima || '—') + ' · CUM ' + E(p.cum || '—') + '</small>' +
+    (p.descripcion ? '<small>' + E(p.descripcion) + '</small>' : '') +
+    '<div class="lotes">' + (p.lotes || []).map(l => 'Lote ' + E(l.lote) + ' · vence ' + F(l.vence) + ' · ' + l.hay + ' und').join('<br>') + '</div>' +
+    '<div class="hay' + (p.hay < 10 ? ' poco' : '') + '">' + (p.hay > 0 ? p.hay + ' unidades disponibles' : 'Agotado') + '</div>' +
+    '<div class="pz">' + P(p.precio) + ' <small>c/u</small></div>' +
+    (CAT.ventas_activas && p.hay > 0 ? '<div class="add"><input type="number" min="' + p.minimo + '" max="' + p.hay + '" value="' + (CAR[p.codigo] || p.minimo) + '" aria-label="Cantidad"><button>Agregar</button></div>' : '') +
+    '</div></div>').join('') : '<p class="muted">No hay productos con esa búsqueda.</p>';
+  $('cat').querySelectorAll('.pr .add button').forEach(b => b.onclick = () => {
+    const box = b.closest('.pr'), c = box.dataset.c, p = CAT.productos.find(x => x.codigo === c), n = Math.floor(+box.querySelector('input').value || 0);
+    if (n < p.minimo) return alertaCorta('Mínimo ' + p.minimo + ' unidades.'); if (n > p.hay) return alertaCorta('Solo hay ' + p.hay + ' unidades.');
+    CAR[c] = n; carro(); b.textContent = '✓ En el pedido';
+  });
+  carro();
+}
+function alertaCorta(t) { $('avVentas').innerHTML = '<div class="aviso mal">' + E(t) + '</div>'; window.scrollTo(0, 0); }
+function carro() {
+  const k = Object.keys(CAR), tot = k.reduce((s, c) => { const p = CAT.productos.find(x => x.codigo === c); return s + (p ? p.precio * CAR[c] : 0); }, 0);
+  $('carTxt').innerHTML = '<b>' + k.length + '</b> producto(s) · <b>' + P(tot) + '</b>'; $('barCarro').classList.toggle('oculto', !k.length || $('vCat').classList.contains('oculto'));
+}
+$('q').oninput = () => pintarCat();
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = async () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
+  const t = b.dataset.t; $('cat').classList.toggle('oculto', t !== 'cat'); $('ped').classList.toggle('oculto', t !== 'ped'); $('q').style.display = t === 'cat' ? '' : 'none';
+  if (t === 'ped') { $('ped').innerHTML = '<p class="muted">Cargando…</p>'; try { const L = await rpc('tat_mis_pedidos'); $('ped').innerHTML = L.length ? L.map(p => '<div class="ped"><b>' + E(p.codigo) + '</b> · ' + new Date(p.creado).toLocaleString('es-CO') + ' <span class="est">' + E(p.estado) + '</span><br>' + (p.items || []).map(i => i.cant + ' × ' + E(i.nombre)).join('<br>') + '<br><b>' + P(p.total) + '</b>' + (p.factura ? ' · Factura ' + E(p.factura) : '') + '</div>').join('') : '<p class="muted">Todavía no tiene pedidos.</p>'; } catch (e) { $('ped').innerHTML = '<div class="aviso mal">' + E(e.message) + '</div>'; } }
+});
+$('verCarro').onclick = () => {
+  const k = Object.keys(CAR); let tot = 0;
+  $('vCarro').innerHTML = '<h2>Su pedido</h2>' + k.map(c => { const p = CAT.productos.find(x => x.codigo === c); tot += p.precio * CAR[c]; return '<div class="fila" data-c="' + E(c) + '"><span><b>' + E(p.nombre) + '</b><br><small class="muted">' + P(p.precio) + ' c/u</small></span><span><input type="number" min="0" max="' + p.hay + '" value="' + CAR[c] + '"> <b>' + P(p.precio * CAR[c]) + '</b></span></div>'; }).join('') +
+    '<p style="text-align:right;font-size:20px"><b>Total: ' + P(tot) + '</b></p><label for="pnotas">Observaciones (opcional)</label><textarea id="pnotas" maxlength="1000" placeholder="Horario de recibo, persona que recibe…"></textarea>' +
+    '<div id="pmsg"></div><button class="btn" id="pgo">Confirmar pedido</button><button class="btn sec" id="pvol">Seguir comprando</button>';
+  ver('vCarro');
+  $('vCarro').querySelectorAll('.fila input').forEach(i => i.onchange = () => { const c = i.closest('.fila').dataset.c, n = Math.floor(+i.value || 0); if (n <= 0) delete CAR[c]; else CAR[c] = n; $('verCarro').click(); });
+  $('pvol').onclick = () => { ver('vCat'); pintarCat(); };
+  $('pgo').onclick = async () => {
+    m('pmsg', ''); $('pgo').disabled = true;
+    try { const r = await rpc('tat_pedido_crear', { p: { items: Object.keys(CAR).map(c => ({ codigo: c, cant: CAR[c] })), notas: $('pnotas').value } }); if (!r.ok) throw new Error(r.error);
+      CAR = {}; $('vCarro').innerHTML = '<h2>✅ Pedido recibido</h2><p>Número: <b>' + E(r.codigo) + '</b> · Total ' + P(r.total) + '</p><p>Ya separamos las unidades. Le confirmamos la factura y el despacho por WhatsApp.</p><button class="btn" id="pfin">Volver al catálogo</button>'; $('pfin').onclick = () => cargarCat();
+    } catch (e) { m('pmsg', E(e.message)); $('pgo').disabled = false; }
+  };
+};
+SB.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') ver('vLogin'); });
+arrancar();
+</script>
+</body>
+</html>
