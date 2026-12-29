@@ -16,6 +16,11 @@
 //   con el RIPS que el 360 ya generó y validó (rips_facturas.rips en estado LISTO). Reglas: máximo 3 intentos por factura (eventos AUTO_MUV);
 //   CON_ERRORES o rechazo del MUV por datos = no se reintenta, queda para revisión humana (evento AUTO_REVISION); sin RIPS generado = evento AUTO_SIN_RIPS.
 //   Nunca toca las VALIDADO ni las ENVIADO (manual). {seco:true} = prueba en seco: solo lista qué haría, no envía ni escribe nada.
+// v362 (29 dic 2026): PREFIJO TAT (Distribuciones Tatamá, misma resolución 18764120762012 y mismo NIT). AMI y FAR no cambian.
+//   {tat_pedido: id} = factura un pedido del portal de droguerías (ami360.tat_pedidos, estado APARTADO). Solo gerencia.
+//   Cliente = la droguería (NIT, razón social); renglones = los del pedido; plazo > 0 = crédito con vencimiento a los días del plazo.
+//   En producción, si la DIAN la acepta, marca el pedido con ami360.tat_pedido_facturar (con el usuario de gerencia) y guarda
+//   fe_documentos.tat_pedido_id. No deja facturar dos veces el mismo pedido. En 'pruebas' (SETT) no marca el pedido.
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-cron-token', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
 const URL_ = Deno.env.get('SUPABASE_URL')!;
 const SR = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
@@ -25,10 +30,11 @@ const PRUEBAS: Amb = { url: 'https://servicios-pruebas.afacturar.com/api/vp/fact
 const PROD = 'https://servicios.afacturar.com/api/vp/factura_nacional';
 const PROD_RIPS = 'https://servicios.afacturar.com/api/rips/cargar_fe_rips';
 const AMB: Record<string, Record<string, Amb>> = {
-  pruebas: { AMI: PRUEBAS, FAR: PRUEBAS },
+  pruebas: { AMI: PRUEBAS, FAR: PRUEBAS, TAT: PRUEBAS },
   produccion: {
     AMI: { url: PROD, prefijo: 'AMI', resolucion: '18764120762012', inicio: 1, tipo: 1, rips: PROD_RIPS },
     FAR: { url: PROD, prefijo: 'FAR', resolucion: '18764120762012', inicio: 1, tipo: 1, rips: PROD_RIPS },
+    TAT: { url: PROD, prefijo: 'TAT', resolucion: '18764120762012', inicio: 1, tipo: 1, rips: PROD_RIPS },
   },
 };
 const TIPO_DOC: Record<string, number> = { RC: 11, TI: 12, CC: 13, TE: 21, CE: 22, NIT: 31, PA: 41, PP: 41, DE: 42, PEP: 47, PPT: 48, NUIP: 91 };
@@ -146,6 +152,21 @@ function deVenta(v: any) {
   const datafono = /^Datáfono/i.test(String(v.transf_ref || ''));
   const medio = cr > 0 ? 1 : tr > ef ? (datafono ? 48 : 47) : 10;
   return { cli, items, pago: { medio, metodo: cr > 0 ? 2 : 1, vence: cr > 0 ? String(v.vence || '').slice(0, 10) : '' } };
+}
+// v362: del pedido del portal Tatamá (tat_pedidos + tat_droguerias) a cliente, renglones y forma de pago
+function deTatama(p: any, d: any) {
+  const nit = String(d.nit || '').split('-')[0].replace(/\D/g, '');
+  if (nit.length < 6) throw new Mal('La droguería no tiene un NIT válido.');
+  const cli = { tipo_identificacion: 31, identificacion: nit, nombre: d.razon_social || d.nombre_drogueria, correo: d.correo, celular: d.celular,
+    direccion: [d.direccion, d.municipio, d.departamento].filter(Boolean).join(', ') };
+  const items = (p.items || []).filter((i: any) => Number(i.precio) > 0 && Number(i.cant) > 0)
+    .map((i: any) => ({ descripcion: (i.codigo ? i.codigo + ' · ' : '') + i.nombre, cantidad: Number(i.cant), valor_unitario: Number(i.precio), iva: 0 }));
+  const suma = items.reduce((a: number, i: any) => a + i.cantidad * i.valor_unitario, 0);
+  if (!items.length) throw new Mal('El pedido no tiene renglones con valor.');
+  if (Math.abs(suma - Number(p.total)) > 1) throw new Mal('Los renglones (' + suma + ') no cuadran con el total del pedido (' + p.total + ').');
+  const plazo = Math.max(0, Number(p.plazo) || 0);
+  const vence = plazo ? new Date(Date.now() - 5 * 3600e3 + plazo * 864e5).toISOString().slice(0, 10) : '';
+  return { cli, items, pago: { medio: plazo ? 1 : 10, metodo: plazo ? 2 : 1, vence } };
 }
 // Acción 'rips': valida en el MUV (por Afacturar) el RIPS de una FEV ya aceptada y guarda el CUV
 async function validarRips(b: any, tk: string, yo: any, cfg: Record<string, any>) {
@@ -268,7 +289,24 @@ Deno.serve(async req => {
     if (b.accion === 'rips') return r(await validarRips(b, tk, yo, cfg));
     const srv = SR ? { auth: 'Bearer ' + SR, key: SR } : { auth, key };
     let cli: any, items: any[], pago = { medio: Number(b.medio_pago) || 10, metodo: 1, vence: '' }, pre: string, facId: number | null = null, fechaAt = '';
-    if (b.fac_id) {
+    let tatId: number | null = null;
+    if (b.tat_pedido) {
+      // v362: pedido del portal Tatamá → prefijo TAT. Solo gerencia y con la llave de servicio.
+      if (!yo.gerencia) throw new Mal('Solo gerencia factura los pedidos de Tatamá.');
+      if (!SR) throw new Mal('Falta la llave de servicio para leer el pedido.');
+      tatId = Number(b.tat_pedido) || 0;
+      const p = ((await tabla('tat_pedidos?select=*&id=eq.' + tatId)) || [])[0];
+      if (!p) throw new Mal('No encontré el pedido de Tatamá.');
+      if (p.estado !== 'APARTADO') throw new Mal('El pedido ya está ' + p.estado + '.');
+      if (ambiente === 'produccion') {
+        if (p.factura_electronica) throw new Mal('Este pedido ya tiene factura ' + p.factura_electronica + '.');
+        const prev = (await tabla('fe_documentos?select=prefijo,numero,estado&ambiente=eq.produccion&tat_pedido_id=eq.' + tatId + '&estado=in.(ACEPTADA,ENVIANDO,ERROR)')) || [];
+        if (prev.length) throw new Mal('Este pedido ya se envió a la DIAN (' + prev[0].prefijo + prev[0].numero + ', ' + prev[0].estado + '). Revíselo en Afacturar antes de repetir.');
+      }
+      const d = ((await tabla('tat_droguerias?select=*&id=eq.' + Number(p.drogueria_id))) || [])[0];
+      if (!d) throw new Mal('No encontré la droguería del pedido.');
+      ({ cli, items, pago } = deTatama(p, d)); pre = 'TAT';
+    } else if (b.fac_id) {
       const v = await rpc('fe_previa', { p_fac_id: Number(b.fac_id) }, auth, key);
       if (!v.aplica) throw new Mal(v.motivo || 'Esta venta no lleva factura electrónica.');
       if (ambiente === 'produccion' && v.fe_cufe) throw new Mal('Esta venta ya tiene factura electrónica ' + v.fe_numero + '.');
@@ -278,7 +316,7 @@ Deno.serve(async req => {
       // Envío suelto (sin venta): solo gerencia y solo en pruebas
       if (!yo.gerencia || ambiente !== 'pruebas') throw new Mal('Para facturar escoja una venta del 360.');
       items = Array.isArray(b.items) && b.items.length ? b.items : [{ descripcion: 'Consulta de medicina general (prueba 360)', cantidad: 1, valor_unitario: 50000, iva: 0 }];
-      cli = b.cliente || {}; pre = b.prefijo === 'FAR' ? 'FAR' : 'AMI';
+      cli = b.cliente || {}; pre = b.prefijo === 'FAR' ? 'FAR' : b.prefijo === 'TAT' ? 'TAT' : 'AMI';
     }
     const A = AMB[ambiente][pre]; if (!A) throw new Mal('Prefijo no habilitado.');
     // FEV del sector salud: solo prefijo AMI y solo si gerencia encendió el interruptor para este ambiente
@@ -302,9 +340,21 @@ Deno.serve(async req => {
     const pdf = j?.resultado?.url_representacion_grafica || j?.resultado?.[0]?.url_representacion_grafica || null, xml = j?.resultado?.url_representacion_xml || j?.resultado?.[0]?.url_representacion_xml || null;
     await rpc('fe_resultado', { p_id: res.id, p_estado: estado, p_cufe: cufe, p_respuesta: { http, ...j }, p_solicitud: data, p_pdf: pdf, p_xml: xml }, srv.auth, srv.key);
     if (salud) await tabla('fe_documentos?id=eq.' + res.id, 'PATCH', { fev_salud: true }, { Prefer: 'return=minimal' });
+    // v362: enlaza la factura con el pedido de Tatamá y, si la DIAN la aceptó en producción, marca el pedido como facturado
+    let tat: any = null;
+    if (tatId) {
+      await tabla('fe_documentos?id=eq.' + res.id, 'PATCH', { tat_pedido_id: tatId }, { Prefer: 'return=minimal' });
+      if (ambiente === 'produccion' && estado === 'ACEPTADA') {
+        try { tat = await rpc('tat_pedido_facturar', { p_id: tatId, p_factura: A.prefijo + res.numero }, auth, key); }
+        catch (e) {
+          await tabla('tat_pedidos?id=eq.' + tatId, 'PATCH', { factura_electronica: A.prefijo + res.numero }, { Prefer: 'return=minimal' });
+          tat = { ok: false, error: 'La factura salió, pero el pedido no se pudo marcar: ' + (e instanceof Error ? e.message : String(e)) };
+        }
+      }
+    }
     const dian = j?.ErrorMessage_DIAN || j?.resultado?.ErrorMessage_DIAN;
     const errores = plano(j?.resultado).filter((x: any) => x.descripcion || x.Descripcion).slice(0, 8).map((x: any) => txt((x.propiedad ? String(x.propiedad).replace(/^facturas->/, '') + ': ' : '') + (x.descripcion || x.Descripcion), 200));
     return r({ ok: estado === 'ACEPTADA', id: res.id, ambiente, prefijo: pre, factura: A.prefijo + res.numero, estado, cufe, http, codigo: j?.codigo_error, descripcion: j?.descripcion_error || j?.error_red, dian, errores, pdf, xml,
-      fev_salud: !!salud, muv_auto: !!salud && cfg.muv_afacturar?.[ambiente] === true });
+      fev_salud: !!salud, muv_auto: !!salud && cfg.muv_afacturar?.[ambiente] === true, tat_pedido: tatId, tat });
   } catch (e) { return r({ ok: false, error: e instanceof Mal ? e.message : String(e) }); }
 });
