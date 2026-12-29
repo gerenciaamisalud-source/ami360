@@ -284,8 +284,10 @@ Deno.serve(async req => {
       return r(await ripsPendientes(b, tk, await interruptores()));
     }
     const ambiente: string = 'pruebas'; // COPIA DE PRUEBAS (SETT): nunca emite en producción
-    // Solo en esta copia de pruebas: el botón Test del panel de Supabase con la llave de servicio cuenta como gerencia
-    const yo = (SR && auth === 'Bearer ' + SR) ? { puede: true, gerencia: true, nombre: 'Prueba TAT (SETT)' } : await rpc('fe_yo', {}, auth, key);
+    // Solo en esta copia de pruebas (SETT): una ficha temporal guardada por gerencia en rips_config 'prueba_tat_token' cuenta como gerencia
+    let fichaOk = false;
+    if (b.prueba_token) { const L = await tabla('rips_config?select=valor&clave=eq.prueba_tat_token'); const v = L && L[0] && L[0].valor; fichaOk = !!v && typeof v === 'object' && v.t === String(b.prueba_token) && Date.parse(v.vence) > Date.now(); }
+    const yo = fichaOk ? { puede: true, gerencia: true, nombre: 'Prueba TAT (SETT)' } : await rpc('fe_yo', {}, auth, key);
     if (!yo?.puede) throw new Mal('Su usuario no tiene permiso para facturar.');
     const cfg = await interruptores();
     if (b.accion === 'rips') return r(await validarRips(b, tk, yo, cfg));
