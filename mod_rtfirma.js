@@ -1,4 +1,4 @@
-/* AMI SALUD 360 Nube · RECEPCIONES TÉCNICAS POR FIRMAR DE LA REGENTE (v363 · 29 dic 2026)
+/* AMI SALUD 360 Nube · RECEPCIONES TÉCNICAS POR FIRMAR DE LA REGENTE (v363 · 29 dic 2026; v365: contenido y unidad mínima en el acta)
    Orden de gerencia: toda recepción técnica de Compras Tatamá sale firmada por la regente de farmacia.
    - Al confirmar el ingreso a 013, la base deja el acta «PENDIENTE FIRMA REGENTE» (no frena el ingreso ni la remisión).
    - A la regente le sale en Mi espacio / Inicio «✍️ Recepciones técnicas por firmar»: ve el acta SIN PRECIOS
@@ -17,7 +17,7 @@
   const n0 = v => (Number(v) || 0).toLocaleString('es-CO', { maximumFractionDigits: 2 });
   const EST = { ACEPTADO: '✅ Aceptado', CUARENTENA: '🟡 Cuarentena', RECHAZADO: '⛔ Devuelto' };
   /* «10 Frasco(s) × 1 und.» */
-  const cant = l => n0(l.recibidas) + ' ' + E(l.presentacion || 'Caja') + '(s) × ' + n0(l.und_caja || 1) + ' und.';
+  const cant = l => n0(l.recibidas) + ' ' + E(l.presentacion || 'Caja') + '(s)' + (Number(l.und_min_caja) ? ' de ' + n0(l.und_min_caja) + ' ' + E(l.unidad_min || 'und.') + ' = ' + n0(Number(l.recibidas) * Number(l.und_min_caja)) + ' ' + E(l.unidad_min || 'und.') : '') + ' · se vende × ' + n0(l.und_caja || 1);
 
   const CSS = '.rtD{position:fixed;inset:0;background:#05221ccc;z-index:95;display:flex;align-items:flex-start;justify-content:center;padding:12px;overflow:auto}.rtD>.card{max-width:980px;width:100%;margin:0}' +
     '.rtH{color:#18322c;font-size:13.5px;line-height:1.4}.rtH h2{font-size:15px;color:#0f6f5c;margin:12px 0 4px;border-bottom:1px solid #cfe0db}.rtH table{border-collapse:collapse;width:100%}.rtH td,.rtH th{border:1px solid #c9d8d3;padding:4px 5px;font-size:12px;text-align:left;vertical-align:top;text-transform:none}.rtH th{background:#eef6f3;color:#0f6f5c}' +
