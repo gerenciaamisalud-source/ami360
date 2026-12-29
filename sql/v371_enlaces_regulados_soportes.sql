@@ -1,6 +1,7 @@
 -- v371 · RECEPCIÓN TATAMÁ: ENLACE CON PÁGINA/ML, PRECIOS ANTERIORES, CREAR EN BODEGA AL REMITIR, REGULADOS, MÁRGENES CONFIGURABLES Y SOPORTES (29 dic 2026). Solo agrega.
 -- Lecturas del esquema manager: SOLO LECTURA (copia ya cargada; no se corre nada de Manager).
 
+create or replace function ami360.num_(t anyelement) returns numeric language sql immutable as $f$ select case when trim(t::text) ~ '^-?[0-9]+(\.[0-9]+)?$' then trim(t::text)::numeric end $f$;
 -- ═════ Márgenes mínimos por canal (configurables; por confirmar con gerencia) ═════
 create table if not exists ami360.precios_margen_min(canal text primary key, pct numeric not null, nota text, actualizado timestamptz default now(), por text);
 alter table ami360.precios_margen_min enable row level security;
@@ -22,9 +23,9 @@ grant select on ami360.prod_enlace to authenticated;
 
 create or replace function ami360.prod_barras(p_codigo text) returns text language sql stable security definer set search_path = ami360, public as
 $f$ select coalesce((select nullif(trim(barras),'') from ami360.farm_stock where codigo = p_codigo and nullif(trim(barras),'') is not null limit 1),
-  (select nullif(trim(barras),'') from manager.producto where trim(codigo) = p_codigo and nullif(trim(barras),'') is not null limit 1)) $f$;
+  (select nullif(trim(barras::text),'') from manager.producto where trim(codigo::text) = p_codigo and nullif(trim(barras::text),'') is not null limit 1)) $f$;
 create or replace function ami360.prod_nombre(p_codigo text, p_desc text) returns text language sql stable security definer set search_path = ami360, public as
-$f$ select coalesce((select trim(nombre) from manager.producto where trim(codigo) = p_codigo order by (trim(bodega::text) in ('009','010')) desc limit 1),
+$f$ select coalesce((select trim(nombre::text) from manager.producto where trim(codigo::text) = p_codigo order by (trim(bodega::text) in ('009','010')) desc limit 1),
   (select nombre from ami360.farm_stock where codigo = p_codigo limit 1), p_desc) $f$;
 
 -- Página: enlace confirmado → foto → SKU/barras → nombre parecido (con confianza)
@@ -89,7 +90,7 @@ create or replace function ami360.prod_precios_previos(p_codigo text) returns js
    select bodega b, p1, p2, p3, 'Propuesta guardada en la recepción' fu, null ba, null cu, null inv, null lab, null nom, 1 o from ami360.precio_base where codigo = p_codigo
    union all select bodega, p1, p2, p3, 'Respaldo del 23 dic 2026', barras, cum, invima, laboratorio, nombre, 2 from ami360.respaldo_farm_stock_20261223 where codigo = p_codigo and bodega in ('009','010') and coalesce(p1, 0) > 0
    union all select bodega, p1, p2, p3, 'Respaldo del 22 dic 2026', barras, cum, invima, laboratorio, nombre, 3 from ami360.respaldo_farm_stock_20261222 where codigo = p_codigo and bodega in ('009','010') and coalesce(p1, 0) > 0
-   union all select trim(bodega::text), nullif(precio,0), nullif(precio1,0), nullif(precio2,0), 'Última copia de Manager', nullif(trim(barras),''), nullif(trim(cum),''), nullif(trim(invima),''), null, trim(nombre), 4 from manager.producto where trim(codigo) = p_codigo and trim(bodega::text) in ('009','010') and coalesce(precio, 0) > 0
+   union all select trim(bodega::text), nullif(ami360.num_(precio),0), nullif(ami360.num_(precio1),0), nullif(ami360.num_(precio2),0), 'Última copia de Manager', nullif(trim(barras::text),''), nullif(trim(cum::text),''), nullif(trim(invima::text),''), null, trim(nombre::text), 4 from manager.producto where trim(codigo::text) = p_codigo and trim(bodega::text) in ('009','010') and coalesce(ami360.num_(precio), 0) > 0
   ) z order by b, o) y $f$;
 
 -- Al remitir: si el producto se creó en 009/010 sin precios ni datos, se llenan con el precio base o la última referencia (la remisión nunca falla por esto)
@@ -172,8 +173,8 @@ begin
    'ref', (select to_jsonb(r) - 'items' from ami360.ml_ref r where r.codigo = c.codigo),
    'regulado', ami360.prod_regulado(c.codigo, c.cum),
    'costo_prev', coalesce((select nullif(costo,0) from ami360.farm_stock where codigo = c.codigo and bodega in ('009','010') and coalesce(costo,0) > 0 order by id desc limit 1),
-     (select nullif(costo,0) from manager.producto where trim(codigo) = c.codigo and coalesce(costo,0) > 0 order by (trim(bodega::text) = '009') desc limit 1)),
-   'ficha', (select jsonb_build_object('ref', trim(ref), 'linea', trim(linea::text), 'grupo', trim(grupo::text), 'sub_gru', trim(sub_gru::text), 'nombre', trim(nombre)) from manager.producto where trim(codigo) = c.codigo order by (trim(bodega::text) = '009') desc limit 1)) j
+     (select nullif(ami360.num_(costo),0) from manager.producto where trim(codigo::text) = c.codigo and coalesce(ami360.num_(costo),0) > 0 order by (trim(bodega::text) = '009') desc limit 1)),
+   'ficha', (select jsonb_build_object('ref', trim(ref::text), 'linea', trim(linea::text), 'grupo', trim(grupo::text), 'sub_gru', trim(sub_gru::text), 'nombre', trim(nombre::text)) from manager.producto where trim(codigo::text) = c.codigo order by (trim(bodega::text) = '009') desc limit 1)) j
   from (select codigo, max(descripcion) descr, max(cum) cum from ami360.tatama_compra_lineas where compra_id = p_compra and codigo is not null group by codigo) c) z), '{}'::jsonb)
   || jsonb_build_object('_margenes', (select jsonb_object_agg(canal, pct) from ami360.precios_margen_min));
 end $f$;
