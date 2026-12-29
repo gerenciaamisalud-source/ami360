@@ -1,4 +1,4 @@
-/* AMI SALUD 360 Nube · RECEPCIONES TÉCNICAS POR FIRMAR DE LA REGENTE (v363 · 29 dic 2026; v365: contenido y unidad mínima en el acta)
+/* AMI SALUD 360 Nube · RECEPCIONES TÉCNICAS POR FIRMAR DE LA REGENTE (v363 · 29 dic 2026; v365: contenido y unidad mínima en el acta; v371: soportes 📎 en el acta)
    Orden de gerencia: toda recepción técnica de Compras Tatamá sale firmada por la regente de farmacia.
    - Al confirmar el ingreso a 013, la base deja el acta «PENDIENTE FIRMA REGENTE» (no frena el ingreso ni la remisión).
    - A la regente le sale en Mi espacio / Inicio «✍️ Recepciones técnicas por firmar»: ve el acta SIN PRECIOS
@@ -26,19 +26,22 @@
   document.head.insertAdjacentHTML('beforeend', '<style>' + CSS + '</style>');
 
   /* El acta (sin precios). Sirve en pantalla y para imprimir. */
-  function acta(o) {
-    const L = o.lineas || [], fir = o.firma_estado === 'FIRMADA';
+  function acta(o, links) {
+    const L = o.lineas || [], fir = o.firma_estado === 'FIRMADA', SP = o.soportes || [];
     return '<div class="rtH"><p><b>Acta de recepción técnica ' + E(o.nro) + '</b> · Compras Tatamá (bodega 013)<br><b>Proveedor:</b> ' + E(o.proveedor) + (o.nit ? ' · NIT ' + E(o.nit) : '') + '<br><b>Factura:</b> ' + E(o.factura) + (o.fecha ? ' del ' + fe(o.fecha) : '') +
       '<br><b>Ingresó a 013:</b> ' + (o.recibido_en ? hora(o.recibido_en) : 'todavía en borrador') + (o.recibido_por ? ' · ' + E(o.recibido_por) : '') + '<br><b>Revisó contra lo físico:</b> ' + E(o.reviso || '—') + '</p>' +
       '<h2>Productos recibidos (' + L.length + ')</h2><table><tr><th>#</th><th>Producto</th><th>Línea</th><th>CUM</th><th>INVIMA</th><th>Lote</th><th>Vence</th><th>Presentación · cantidad que llegó</th><th>Estado / novedad</th></tr>' +
       L.map(l => '<tr><td>' + E(l.n) + '</td><td>' + E(l.descripcion) + (l.laboratorio ? '<br><small>' + E(l.laboratorio) + '</small>' : '') + '</td><td>' + E(l.linea) + '</td><td>' + E(l.cum) + '</td><td>' + E(l.invima) + '</td><td>' + E(l.lote) + '</td><td>' + fe(l.vence) + '</td><td>' + cant(l) + '</td><td>' + (EST[l.estado] || E(l.estado)) + (l.novedad ? ': ' + E(l.novedad) : '') + '</td></tr>').join('') + '</table>' +
       (o.observaciones ? '<p><b>Observaciones de la recepción:</b> ' + E(o.observaciones) + '</p>' : '') +
+      (SP.length ? '<h2>Soportes (' + SP.length + ')</h2><ul style="margin:2px 0 2px 18px;padding:0">' + SP.map(x => { const ln = x.linea_id ? L.find(l => l.id === x.linea_id) : null; return '<li>' + (links && links[x.path] ? '<a href="' + E(links[x.path]) + '" target="_blank">' + E(x.nombre) + '</a>' : '<a href="#" data-sopr="' + E(x.path) + '">' + E(x.nombre) + '</a>') + (ln ? ' <small>(producto ' + E(ln.n) + ')</small>' : '') + '</li>'; }).join('') + '</ul>' : '') +
       '<h2>Firma de la regente de farmacia</h2><div class="rtF"><div><div class="im">' + (fir && o.firma_regente ? '<img alt="Firma" src="' + E(o.firma_regente) + '">' : '') + '</div><b>' + E(o.regente_nombre || 'Regente de farmacia') + '</b><br>' + E(o.firma_cargo || 'Regente de farmacia') + '<br>' +
       (fir ? 'Firmó el ' + hora(o.firmado_en) + (o.firma_obs ? '<br><b>Observación:</b> ' + E(o.firma_obs) : '') : '<span class="pend">Pendiente de firma</span>') + '</div></div></div>';
   }
-  function imprimir(o) {
+  async function imprimir(o) {
     const w = window.open('', '_blank'); if (!w) return T('Permita las ventanas emergentes para imprimir.');
-    w.document.write('<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Acta de recepción ' + E(o.nro) + '</title><style>body{font-family:system-ui,Arial;margin:22px;color:#18322c}h1{color:#0f6f5c;font-size:19px;margin:0 0 2px}' + CSS + '</style></head><body><h1>AMI SALUD I.P.S. S.A.S. · Acta de recepción técnica</h1><p style="font-size:12px;margin:0 0 8px">NIT 901.164.275-0 · Carrera 4 # 6-23, Anserma, Caldas · USO INSTITUCIONAL</p>' + acta(o) + '<script>window.onload=()=>print()<\/script></body></html>');
+    let links = {}; try { if (!o.soportes && o.id) { const r = await sb.rpc('tatama_soportes_ver', { p_compra: o.id }); o = Object.assign({}, o, { soportes: r.data || [] }); }
+      const P = (o.soportes || []).map(x => x.path); if (P.length) { const r2 = await sb.storage.from('farmacia_soportes').createSignedUrls(P, 3600); (r2.data || []).forEach(x => { if (x.signedUrl) links[x.path] = x.signedUrl; }); } } catch (z) {}
+    w.document.write('<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Acta de recepción ' + E(o.nro) + '</title><style>body{font-family:system-ui,Arial;margin:22px;color:#18322c}h1{color:#0f6f5c;font-size:19px;margin:0 0 2px}' + CSS + '</style></head><body><h1>AMI SALUD I.P.S. S.A.S. · Acta de recepción técnica</h1><p style="font-size:12px;margin:0 0 8px">NIT 901.164.275-0 · Carrera 4 # 6-23, Anserma, Caldas · USO INSTITUCIONAL</p>' + acta(o, links) + (Object.keys(links).length ? '<p style="font-size:10px;color:#777">Los enlaces de los soportes valen 1 hora.</p>' : '') + '<script>window.onload=()=>print()<\/script></body></html>');
     w.document.close();
   }
 
@@ -74,6 +77,7 @@
         : '<div class="aviso ok" style="margin-top:8px">✔ Firmada el ' + hora(o.firmado_en) + '.</div>'));
     const q = s => D.querySelector(s);
     q('[data-x]').onclick = () => D.remove(); q('[data-pr]').onclick = () => imprimir(o);
+    D.querySelectorAll('[data-sopr]').forEach(a => a.onclick = async ev => { ev.preventDefault(); const r = await sb.storage.from('farmacia_soportes').createSignedUrl(a.dataset.sopr, 600); if (r.error) return T(r.error.message); window.open(r.data.signedUrl, '_blank'); });
     if (!puede) return;
     const L = lienzo(q('canvas'));
     D.querySelectorAll('[name=rtM]').forEach(r => r.onchange = () => { const d = q('[name=rtM]:checked').value === 'd'; q('[data-cvz]').style.display = d ? '' : 'none'; if (d) setTimeout(L.ajusta, 20); });
