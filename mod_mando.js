@@ -134,7 +134,7 @@
       { k: 'cal', t: '🏅 Calidad', s: (pct != null && pct < 60) || q.tareas_vencidas ? 'r' : (actasPend || (pct != null && pct < 85)) ? 'a' : 'v', v: pct == null ? '—' : String(pct).replace('.', ',') + ' %',
         det: 'Cumple ' + (q.cumple || 0) + ' de ' + (q.aplica || 0) + ' criterios que aplican<br>Actas en firma: <b>' + actasPend + '</b> (' + firmasPend + ' firmas pendientes)<br>Tareas de Calidad vencidas: <b>' + (q.tareas_vencidas || 0) + '</b>' },
       { k: 'far', t: '💊 Farmacia', s: (f.vencidos || f.pedidos24) ? 'r' : (f.vence60 || f.agotados) ? 'a' : 'v', v: (f.vencidos || 0) + ' vencidos',
-        det: 'Lotes que vencen en 60 días: ' + (f.vence60 || 0) + '<br>Productos agotados: ' + (f.agotados || 0) + '<br>Pedidos sin despachar (+24 h): <b>' + (f.pedidos24 || 0) + '</b> (' + (f.pedidos24_ml || 0) + ' de Mercado Libre)' },
+        det: 'Lotes que vencen en 60 días: ' + (f.vence60 || 0) + '<br>Productos agotados: ' + (f.agotados || 0) + '<br>Pedidos sin despachar (+24 h): <b>' + (f.pedidos24 || 0) + '</b> (' + (f.pedidos24_ml || 0) + ' de Mercado Libre)', ver: 'Abrir Farmacia: Dispensación, Depósito, Famisalud y Tatamá' },
       { k: 'ttp', t: '🛒 Ventas en línea y TTP', s: (t.retirados_mes > t.nuevos_mes) ? 'r' : t.mora ? 'a' : 'v', v: (t.activos || 0) + ' activos',
         det: 'Cotizantes en mora: <b>' + (t.mora || 0) + '</b> · bloqueados: ' + (t.bloqueados || 0) + '<br>Nuevos este mes: ' + (t.nuevos_mes || 0) + ' · retirados: ' + (t.retirados_mes || 0) + '<br>Pedidos en línea sin despachar: ' + (f.pedidos24 || 0) }
     ];
@@ -358,6 +358,7 @@
     $('cmCuerpo').querySelectorAll('[data-cmb]').forEach(b => b.onclick = () => {
       const k = b.dataset.cmb, det = $('cmDet');
       if (k === 'car') { if (window.cxpAbrir) return window.cxpAbrir(); if (!(d.cartera || {}).hay) return ir('cartera'); } /* v336 · cartera por proveedor (mod_cxp.js) */
+      if (k === 'far' && window.fgAbrir) return window.fgAbrir(); /* v358 · módulo Farmacia de gerencia (mod_farmger.js) */
       if (S.abierto === k) { S.abierto = null; det.style.display = 'none'; b.classList.remove('on'); return; }
       S.abierto = k; $('cmCuerpo').querySelectorAll('[data-cmb]').forEach(x => x.classList.toggle('on', x === b));
       det.innerHTML = detalle(k, d); det.style.display = ''; enlazar(det); if (det.scrollIntoView) det.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
