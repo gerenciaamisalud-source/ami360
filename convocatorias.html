@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Convocatorias laborales · AMI SALUD IPS de Anserma, Caldas</title>
+<meta name="description" content="Trabaje con nosotros: convocatorias laborales de AMI SALUD IPS de Anserma, Caldas. Postúlese en línea y adjunte su hoja de vida.">
+<meta name="theme-color" content="#08808a">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<style>
+:root{--v:#08808a;--v2:#13a3a0;--n:#f79433;--f:#f3f7f8;--t:#102a43;--g:#5e7183;--r:#c0392b;--b:#dbe7ea}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--f);color:var(--t)}
+.hero{background:radial-gradient(circle at 85% 0%,#ffffff26 0,transparent 45%),linear-gradient(135deg,var(--v),var(--v2));color:#fff;padding:26px 18px 74px;text-align:center}
+.hero img{height:78px;background:#fff;border-radius:16px;padding:8px 12px}.hero h1{margin:12px 0 4px;font-size:27px}.hero p{margin:0 auto;max-width:600px;opacity:.95}
+.wrap{max-width:720px;margin:-50px auto 30px;padding:0 14px}
+.card{background:#fff;border:1px solid var(--b);border-radius:18px;padding:18px;margin-bottom:14px;box-shadow:0 6px 24px #08808a14}
+.card h2{margin:0 0 10px;font-size:19px;color:var(--v)}.card h3{margin:14px 0 6px;font-size:16px}
+.tag{display:inline-block;background:#fff1e3;color:#b85d00;border-radius:999px;padding:2px 10px;font-size:12.5px;font-weight:700;margin-left:6px}
+.sal{background:#e7f6f6;border-radius:14px;padding:12px 14px;font-weight:700;color:var(--v);margin:10px 0}
+ul{margin:4px 0 8px;padding-left:20px}li{margin:3px 0}
+label{display:block;font-size:12.5px;font-weight:700;color:var(--g);margin:12px 0 4px;text-transform:uppercase;letter-spacing:.3px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #c6d6da;border-radius:12px;font:inherit;background:#fff}textarea{min-height:84px}
+.grid{display:grid;gap:0 12px;grid-template-columns:1fr 1fr}@media(max-width:520px){.grid{grid-template-columns:1fr}}
+.cargos{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:520px){.cargos{grid-template-columns:1fr}}
+.cargo{border:1px solid var(--b);border-radius:14px;padding:14px;cursor:pointer;background:#fff;font:inherit;text-align:left}
+.cargo b{display:block;font-size:16px}.cargo small{color:var(--g)}.cargo.on{border-color:var(--v2);background:#e9f7f7;box-shadow:0 0 0 2px var(--v2) inset}
+.chk{display:flex;gap:10px;align-items:flex-start;font-size:14px;margin:10px 0;text-transform:none;font-weight:400;letter-spacing:0;color:var(--t)}.chk input{width:22px;height:22px;flex:none;margin-top:1px}
+.cursos{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}@media(max-width:520px){.cursos{grid-template-columns:1fr}}
+.preg{border:1px solid var(--b);border-radius:14px;padding:12px 14px;margin:10px 0}.preg p{margin:0 0 8px;font-weight:600}.preg small{color:var(--g);font-weight:400}
+.op{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:10px;cursor:pointer;font-size:15px;text-transform:none;font-weight:400;letter-spacing:0;color:var(--t);margin:2px 0}
+.op:hover{background:#f1f7f8}.op input{width:20px;height:20px;flex:none;margin-top:2px}
+.btn{background:var(--n);color:#fff;border:0;border-radius:12px;padding:15px 18px;font-weight:800;cursor:pointer;font-size:17px;width:100%;margin-top:10px}.btn:disabled{opacity:.6}
+.aviso{padding:12px;border-radius:12px;margin:10px 0;font-size:14px}.aviso.mal{background:#fde3e0;color:var(--r)}.aviso.info{background:#eef6fb;color:#1d4e6e}
+.priv{font-size:13px;color:var(--g);background:#f7fafb;border-radius:12px;padding:10px 12px;max-height:180px;overflow:auto}
+.ok{text-align:center;padding:26px 18px}.ok .ic{font-size:56px}.rad{font-size:22px;font-weight:800;color:var(--v);background:var(--f);border-radius:12px;padding:10px;margin:10px 0;letter-spacing:.5px}
+.oculto{display:none}.hp{position:absolute;left:-5000px}.prog{font-size:13px;color:var(--g)}
+footer{text-align:center;color:var(--g);font-size:13px;padding:10px 14px 30px}footer a{color:var(--v)}
+</style>
+</head>
+<body>
+<div class="hero"><img src="logo_ami.png" alt="AMI SALUD IPS"><h1>Trabaje con nosotros</h1><p>Convocatorias laborales de AMI SALUD de Anserma, Caldas. Todo el proceso es en línea: no tiene que llevar papeles a la clínica.</p></div>
+<div class="wrap">
+  <div id="cargando" class="card">Cargando convocatorias…</div>
+  <div id="nada" class="card oculto"><h2>Por ahora no hay convocatorias abiertas</h2><p>Vuelva a visitar esta página o síganos en Facebook e Instagram para enterarse de las próximas.</p></div>
+
+  <div id="info" class="card oculto"></div>
+
+  <form id="form" class="oculto" novalidate autocomplete="on">
+    <div class="card">
+      <h2>1. ¿A qué cargo se postula?</h2>
+      <div class="cargos" id="cargos"></div>
+    </div>
+    <div class="card">
+      <h2>2. Sus datos</h2>
+      <label for="nombre">Nombre completo</label><input id="nombre" required maxlength="120" autocomplete="name">
+      <div class="grid">
+        <div><label for="documento">Número de cédula</label><input id="documento" required inputmode="numeric" maxlength="12"></div>
+        <div><label for="celular">Celular (WhatsApp)</label><input id="celular" required inputmode="tel" maxlength="13" placeholder="3001234567" autocomplete="tel"></div>
+        <div><label for="correo">Correo electrónico</label><input id="correo" type="email" maxlength="120" autocomplete="email"></div>
+        <div><label for="municipio">Municipio donde vive</label><input id="municipio" required maxlength="80" value="Anserma"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>3. Formación y experiencia</h2>
+      <div class="grid">
+        <div><label for="titulo_estado">¿Tiene el título técnico del cargo?</label><select id="titulo_estado" required><option value="">—</option><option value="SI">Sí, ya tengo el título</option><option value="EN CURSO">Lo estoy terminando</option><option value="NO">No</option></select></div>
+        <div><label for="titulo_nombre">Nombre del título</label><input id="titulo_nombre" maxlength="150" placeholder="Ej.: Técnico laboral auxiliar en servicios farmacéuticos"></div>
+        <div><label for="institucion">Institución donde estudió</label><input id="institucion" maxlength="150"></div>
+        <div><label for="rethus_estado">¿Está inscrito(a) en el ReTHUS?</label><select id="rethus_estado" required><option value="">—</option><option value="SI">Sí</option><option value="EN TRAMITE">En trámite</option><option value="NO">No</option></select></div>
+        <div><label for="rethus_numero">N.º de resolución o registro ReTHUS (si lo tiene)</label><input id="rethus_numero" maxlength="40"></div>
+        <div><label for="experiencia_meses">Experiencia en el cargo (meses)</label><input id="experiencia_meses" type="number" min="0" max="600" required placeholder="0"></div>
+      </div>
+      <label for="experiencia">¿Dónde ha trabajado y qué hacía?</label><textarea id="experiencia" maxlength="1500" placeholder="Ej.: Droguería X, Anserma, 2 años: dispensación, inventario, caja…"></textarea>
+      <label>Cursos que tiene (marque los que apliquen)</label>
+      <div class="cursos" id="cursos"></div>
+      <div class="grid">
+        <div><label for="disponibilidad">¿Cuándo podría empezar?</label><select id="disponibilidad" required><option value="">—</option><option>De inmediato</option><option>En 15 días</option><option>En un mes</option><option>Más adelante</option></select></div>
+        <div><label for="aspiracion">Aspiración salarial (informativa)</label><input id="aspiracion" maxlength="80" placeholder="Ej.: salario mínimo"></div>
+      </div>
+      <label for="presentacion">Cuéntenos en pocas palabras por qué quiere trabajar con nosotros</label><textarea id="presentacion" maxlength="1000"></textarea>
+    </div>
+    <div class="card" id="cardTest">
+      <h2>4. Cuestionario de aptitudes</h2>
+      <p class="prog" id="testInfo">Primero escoja el cargo (punto 1) para ver sus preguntas.</p>
+      <div id="test"></div>
+    </div>
+    <div class="card">
+      <h2>5. Documentos</h2>
+      <label for="cv">Hoja de vida en PDF (obligatoria, máximo 5 MB)</label><input id="cv" type="file" accept="application/pdf,.pdf" required>
+      <label for="dip">Diplomas o certificados en un solo PDF o foto (opcional, máximo 5 MB)</label><input id="dip" type="file" accept="application/pdf,.pdf,image/jpeg,image/png">
+      <p class="prog">No incluya en su hoja de vida datos de salud, religión, política ni otros datos sensibles: no los necesitamos.</p>
+      <h3>Autorización de tratamiento de datos personales</h3>
+      <div class="priv" id="privTxt"></div>
+      <label class="chk"><input type="checkbox" id="autoriza"><span><b>Autorizo el tratamiento de mis datos personales</b> para este proceso de selección, en los términos anteriores y de la <a href="https://amisaludips.com/politica-de-datos/" target="_blank" rel="noopener">política de tratamiento de datos de AMI SALUD IPS</a>.</span></label>
+      <label class="chk"><input type="checkbox" id="veraz"><span>Declaro que la información que entrego es verdadera y puede ser verificada.</span></label>
+      <input class="hp" id="web_hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <div id="msg"></div>
+      <button class="btn" id="enviar" type="submit">Enviar mi postulación</button>
+    </div>
+  </form>
+
+  <div id="listo" class="card ok oculto">
+    <div class="ic">✅</div>
+    <h2 style="color:var(--v)">¡Recibimos su postulación!</h2>
+    <p>Su número de radicado es:</p>
+    <div class="rad" id="radicado"></div>
+    <p>Gracias por querer hacer parte de AMI SALUD. Vamos a revisar su hoja de vida y su cuestionario. Si queda preseleccionado(a), le llamaremos o le escribiremos por WhatsApp al celular que registró para la entrevista.</p>
+    <p class="prog">No es necesario llevar documentos a la clínica. Si tiene alguna duda, escriba a nuestra asistente al WhatsApp 311 362 0668.</p>
+  </div>
+</div>
+<footer>AMI SALUD I.P.S. S.A.S. · NIT 901.164.275-0 · Carrera 4 # 6-23, Anserma, Caldas · <a href="https://amisaludips.com/">amisaludips.com</a></footer>
+<script>
+const SB = supabase.createClient('https://mxhhkiwnybbdwnabmkbu.supabase.co', 'sb_publishable_g7SF6xNUpJfZgw70BcJ77A_WjcOnylc', { db: { schema: 'ami360' }, auth: { persistSession: false } });
+const $ = id => document.getElementById(id);
+const E = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const CURSOS = { FARMACIA: ['Manejo de medicamentos y dispensación', 'Cadena de frío', 'Farmacovigilancia', 'Manejo de residuos', 'Atención al usuario', 'Sistemas / facturación'], ENFERMERIA: ['Soporte vital básico (BLS)', 'Vacunación (PAI)', 'Toma de muestras de laboratorio', 'Manejo de residuos', 'Atención a víctimas de violencia sexual', 'Atención al usuario'] };
+const PRIV = 'Responsable: AMI SALUD I.P.S. S.A.S., NIT 901.164.275-0, Carrera 4 # 6-23, Anserma, Caldas. WhatsApp 311 362 0668 · gerencia.amisalud@gmail.com. ' +
+  'Finalidad: usaremos sus datos personales, su hoja de vida, sus diplomas y las respuestas del cuestionario solo para este proceso de selección: verificar la información y las referencias, evaluar su perfil, contactarle por teléfono, WhatsApp o correo y, si es contratado(a), adelantar su vinculación laboral. ' +
+  'Sus documentos se guardan en un sistema privado al que solo accede la gerencia de la clínica; no se publican ni se comparten con terceros. ' +
+  'Conservación: si no es contratado(a), guardaremos su postulación hasta seis (6) meses después del cierre de la convocatoria, para tenerle en cuenta en vacantes parecidas, y luego la eliminaremos; puede pedir que se elimine antes. ' +
+  'Derechos: puede conocer, actualizar, rectificar y pedir la supresión de sus datos, y revocar esta autorización, por los canales indicados (Ley 1581 de 2012 y Decreto 1377 de 2013, compilado en el Decreto 1074 de 2015). Responder el cuestionario es voluntario, pero es parte de la evaluación.';
+let CONV = null, CARGO = '', ORDEN = {};
+const alto = () => { try { parent.postMessage({ amiConvAlto: document.documentElement.scrollHeight }, '*'); } catch (e) {} };
+new ResizeObserver(alto).observe(document.body);
+const lista = a => '<ul>' + (a || []).map(x => '<li>' + E(x) + '</li>').join('') + '</ul>';
+function mezcla(n, semilla) { const a = [...Array(n).keys()]; let s = semilla; for (let i = n - 1; i > 0; i--) { s = (s * 9301 + 49297) % 233280; const j = Math.floor(s / 233280 * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+async function iniciar() {
+  const { data, error } = await SB.rpc('conv_publica', {});
+  $('cargando').classList.add('oculto');
+  if (error || !data || !data.length) { $('nada').classList.remove('oculto'); if (error) $('nada').insertAdjacentHTML('beforeend', '<p class="prog">No se pudo cargar. Recargue la página.</p>'); return; }
+  CONV = data[0]; const R = CONV.requisitos || {};
+  $('info').innerHTML = '<h2>' + E(CONV.titulo) + '</h2><p>' + E(CONV.resumen) + '</p>' +
+    CONV.cargos.map(c => '<h3>' + E(c.nombre) + (c.preferido ? '<span class="tag">Preferiblemente</span>' : '') + '</h3>' + lista(R[c.codigo])).join('') +
+    (R.COMUN ? '<h3>Para los dos cargos</h3>' + lista(R.COMUN) : '') +
+    '<h3>Condiciones</h3>' + lista(CONV.condiciones) + '<div class="sal">💼 Salario mínimo legal mensual vigente + prestaciones de ley</div>' +
+    '<p class="prog">Se contrata una sola persona. Llene el formulario, adjunte su hoja de vida en PDF y responda el cuestionario. Le contactaremos si queda preseleccionado(a).' + (CONV.cierra ? ' Recibimos postulaciones hasta el ' + new Date(CONV.cierra + 'T12:00').toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' }) + '.' : '') + '</p>';
+  $('info').classList.remove('oculto'); $('form').classList.remove('oculto'); $('privTxt').textContent = PRIV;
+  $('cargos').innerHTML = CONV.cargos.map(c => '<button type="button" class="cargo" data-c="' + E(c.codigo) + '"><b>' + E(c.nombre) + '</b><small>' + (c.preferido ? 'Cargo preferido' : 'También se recibe') + '</small></button>').join('');
+  $('cargos').querySelectorAll('.cargo').forEach(b => b.onclick = () => escoger(b.dataset.c));
+  const pre = new URLSearchParams(location.search).get('cargo'); if (pre && CONV.cargos.some(c => c.codigo === pre.toUpperCase())) escoger(pre.toUpperCase());
+  alto();
+}
+function escoger(c) {
+  CARGO = c; $('cargos').querySelectorAll('.cargo').forEach(b => b.classList.toggle('on', b.dataset.c === c));
+  $('cursos').innerHTML = (CURSOS[c] || []).map(x => '<label class="chk"><input type="checkbox" value="' + E(x) + '"><span>' + E(x) + '</span></label>').join('');
+  const P = CONV.preguntas.filter(p => p.cargo === c);
+  $('testInfo').textContent = P.length + ' preguntas de selección múltiple. Escoja una respuesta en cada una. Tómese su tiempo y responda con lo que sabe.';
+  $('test').innerHTML = P.map((p, i) => { const ord = mezcla(p.opciones.length, p.id * 7 + 3); ORDEN[p.id] = ord;
+    return '<div class="preg" data-p="' + p.id + '"><p>' + (i + 1) + '. ' + E(p.texto) + ' <small>· ' + E(p.area || '') + '</small></p>' +
+      ord.map(k => '<label class="op"><input type="radio" name="q' + p.id + '" value="' + k + '"><span>' + E(p.opciones[k]) + '</span></label>').join('') + '</div>'; }).join('');
+  alto();
+}
+const msg = (t, c) => { $('msg').innerHTML = t ? '<div class="aviso ' + (c || 'mal') + '">' + t + '</div>' : ''; };
+async function subir(f, nombre, carpeta) {
+  const ext = (f.type === 'application/pdf' ? 'pdf' : f.type === 'image/png' ? 'png' : 'jpg');
+  const ruta = 'postulaciones/' + carpeta + '/' + nombre + '.' + ext;
+  const { error } = await SB.storage.from('convocatorias').upload(ruta, f, { contentType: f.type, upsert: false });
+  if (error) throw new Error('No se pudo subir el archivo (' + error.message + '). Intente de nuevo.');
+  return ruta;
+}
+$('form').onsubmit = async ev => {
+  ev.preventDefault(); msg('');
+  const v = id => $(id).value.trim();
+  if (!CARGO) return msg('Escoja el cargo al que se postula (punto 1).');
+  for (const [id, t] of [['nombre', 'su nombre completo'], ['documento', 'su número de cédula'], ['celular', 'su celular'], ['municipio', 'el municipio donde vive'], ['titulo_estado', 'si tiene el título'], ['rethus_estado', 'si está en el ReTHUS'], ['experiencia_meses', 'los meses de experiencia (0 si no tiene)'], ['disponibilidad', 'cuándo podría empezar']])
+    if (!v(id)) { $(id).focus(); return msg('Falta ' + t + '.'); }
+  const P = CONV.preguntas.filter(p => p.cargo === CARGO), resp = {};
+  for (const p of P) { const r = document.querySelector('input[name="q' + p.id + '"]:checked'); if (!r) { document.querySelector('[data-p="' + p.id + '"]').scrollIntoView({ behavior: 'smooth', block: 'center' }); return msg('Responda todas las preguntas del cuestionario.'); } resp[p.id] = +r.value; }
+  const cv = $('cv').files[0], dip = $('dip').files[0];
+  if (!cv) return msg('Adjunte su hoja de vida en PDF.');
+  if (cv.type !== 'application/pdf') return msg('La hoja de vida debe estar en PDF.');
+  if (cv.size > 5 * 1024 * 1024) return msg('La hoja de vida pesa más de 5 MB. Redúzcala e intente de nuevo.');
+  if (dip && (!['application/pdf', 'image/jpeg', 'image/png'].includes(dip.type) || dip.size > 5 * 1024 * 1024)) return msg('Los diplomas deben ser PDF o foto de máximo 5 MB.');
+  if (!$('autoriza').checked) return msg('Para participar debe autorizar el tratamiento de sus datos personales.');
+  if (!$('veraz').checked) return msg('Confirme que la información es verdadera.');
+  const b = $('enviar'); b.disabled = true; b.textContent = '⏳ Enviando…';
+  try {
+    const carpeta = crypto.randomUUID ? crypto.randomUUID() : ([1e7] + -1e3 + -4e3 + -8e3 + -1e11).replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
+    const cv_path = await subir(cv, 'hoja_de_vida', carpeta);
+    const diplomas_path = dip ? await subir(dip, 'diplomas', carpeta).catch(() => null) : null;
+    const p = { convocatoria_id: CONV.id, cargo: CARGO, nombre: v('nombre'), documento: v('documento'), celular: v('celular'), correo: v('correo'), municipio: v('municipio'),
+      titulo_estado: v('titulo_estado'), titulo_nombre: v('titulo_nombre'), institucion: v('institucion'), rethus_estado: v('rethus_estado'), rethus_numero: v('rethus_numero'),
+      experiencia_meses: v('experiencia_meses'), experiencia: v('experiencia'), cursos: [...$('cursos').querySelectorAll('input:checked')].map(x => x.value),
+      disponibilidad: v('disponibilidad'), aspiracion: v('aspiracion'), presentacion: v('presentacion'), cv_path, diplomas_path, respuestas: resp,
+      autoriza_datos: true, autoriza_texto: PRIV, web_hp: $('web_hp').value };
+    const { data, error } = await SB.rpc('conv_postular', { p });
+    if (error) throw new Error('No se pudo enviar. Intente de nuevo en un momento.');
+    if (!data || !data.ok) throw new Error((data && data.error) || 'No se pudo enviar.');
+    $('form').classList.add('oculto'); $('info').classList.add('oculto'); $('radicado').textContent = data.codigo; $('listo').classList.remove('oculto');
+    window.scrollTo(0, 0); try { parent.postMessage({ amiConvArriba: 1 }, '*'); } catch (e) {} alto();
+  } catch (e) { msg(E(e.message)); b.disabled = false; b.textContent = 'Enviar mi postulación'; }
+};
+iniciar();
+</script>
+</body>
+</html>
