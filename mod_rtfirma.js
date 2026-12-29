@@ -74,6 +74,13 @@
       (puede ? '<div style="margin-top:10px">' +
         (M.tiene_firma ? '<label style="display:flex;gap:6px;align-items:center;text-transform:none"><input type="radio" name="rtM" value="g" checked> Firmar con mi firma guardada en el 360</label><label style="display:flex;gap:6px;align-items:center;text-transform:none"><input type="radio" name="rtM" value="d"> Dibujar la firma aquí</label>' : '<p style="margin:4px 0">Usted no tiene firma guardada en el 360: dibújela aquí con el dedo o el mouse.</p>') +
         '<div data-cvz style="' + (M.tiene_firma ? 'display:none' : '') + '"><canvas class="rtCv"></canvas><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:4px"><button class="btn sec peq" data-borrar>Borrar</button><label style="display:flex;gap:6px;align-items:center;text-transform:none;font-size:13px"><input type="checkbox" data-guardar checked> Guardarla también como mi firma del 360</label></div></div>' +
+        /* v399 · corrección por línea: queda registrada y le llega a gerencia; con correcciones abiertas el ingreso espera a gerencia */
+        '<details style="margin-top:8px"><summary style="cursor:pointer;font-weight:700">✏️ ¿Algo no cuadra? Registrar una corrección</summary><div style="display:grid;gap:6px;margin-top:6px">' +
+        '<select data-cl>' + (o.lineas || []).map(l => '<option value="' + E(l.id) + '">' + E(l.n) + '. ' + E(l.marca || l.descripcion || l.codigo) + ' · lote ' + E(l.lote || '-') + '</option>').join('') + '</select>' +
+        '<select data-cc><option>Cantidad</option><option>Lote</option><option>Vencimiento</option><option>Estado</option><option>Otro</option></select>' +
+        '<input data-cv maxlength="120" placeholder="Valor correcto (ej.: 28 cajas, lote S21394, 30/10/2031)"><input data-cn maxlength="500" placeholder="Qué pasó (opcional)">' +
+        '<button type="button" class="btn sec" data-cok>Registrar corrección (le llega a gerencia)</button><small data-cmsg style="color:#0f6f5c"></small></div></details>' +
+        (!o.recibido_en ? '<p style="font-size:12.5px;margin:6px 0;color:#34506b">Al firmar, el ingreso a Tatamá 013 se confirma solo (queda en el kardex con su nombre). Si registró correcciones, el ingreso espera a que gerencia las revise.</p>' : '') +
         '<label style="margin-top:8px">Observación (opcional)</label><input data-obs maxlength="1500" placeholder="Ej.: llegó una caja golpeada, lotes verificados, etc.">' +
         '<p data-msg style="color:#b42318;min-height:16px;font-size:13px;margin:6px 0"></p><button class="btn" data-firmar style="background:#0f6f5c">✍️ Revisé el acta y la firmo como regente</button></div>'
         : '<div class="aviso ok" style="margin-top:8px">✔ Firmada el ' + hora(o.firmado_en) + '.</div>'));
@@ -84,6 +91,9 @@
     const L = lienzo(q('canvas'));
     D.querySelectorAll('[name=rtM]').forEach(r => r.onchange = () => { const d = q('[name=rtM]:checked').value === 'd'; q('[data-cvz]').style.display = d ? '' : 'none'; if (d) setTimeout(L.ajusta, 20); });
     q('[data-borrar]').onclick = () => L.borrar();
+    const cok = q('[data-cok]'); if (cok) cok.onclick = async () => { const v = q('[data-cv]').value.trim(), n = q('[data-cn]').value.trim(); if (!v && !n) return q('[data-cmsg]').textContent = 'Escriba el valor correcto o qué pasó.'; cok.disabled = true;
+      const r = await sb.rpc('tatama_rt_correccion', { p_compra: o.id, p_linea: +q('[data-cl]').value, p_campo: q('[data-cc]').value, p_valor: v || null, p_nota: n || null }); cok.disabled = false;
+      q('[data-cmsg]').textContent = r.error ? 'No se guardó: ' + r.error.message : '✔ Corrección registrada; gerencia ya tiene el aviso.'; if (!r.error) { q('[data-cv]').value = ''; q('[data-cn]').value = ''; } };
     q('[data-firmar]').onclick = async () => {
       const modo = M.tiene_firma ? q('[name=rtM]:checked').value : 'd'; let firma = null;
       if (modo === 'd') { firma = L.leer(); if (!firma) return q('[data-msg]').textContent = 'Firme dentro del recuadro.'; }
@@ -91,7 +101,7 @@
       const r = await sb.rpc('tatama_rt_firmar', { p_id: o.id, p_firma: firma, p_obs: q('[data-obs]').value.trim() || null });
       if (r.error) { b.disabled = false; return q('[data-msg]').textContent = 'No se guardó: ' + r.error.message; }
       if (modo === 'd' && q('[data-guardar]').checked && M.yo) { try { await sb.rpc('mi_firma_guardar', { p_id: M.yo, p_firma: firma }); } catch (e) {} }
-      T('✔ Acta ' + o.nro + ' FIRMADA. Gerencia ya recibió el aviso.', 6000); D.remove(); avisos();
+      T('✔ Acta ' + o.nro + ' FIRMADA. Gerencia ya recibió el aviso.' + (r.data && r.data.ingreso ? ' Ingreso a Tatamá: ' + r.data.ingreso + '.' : ''), 8000); D.remove(); avisos();
     };
   }
 
