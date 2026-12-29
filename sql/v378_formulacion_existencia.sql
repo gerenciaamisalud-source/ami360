@@ -6,7 +6,7 @@
 
 -- Existencia por código sumando bodegas, con el texto por bodega
 create or replace function ami360.med_stock_bod_()
-returns table(codigo text, nombre text, laboratorio text, barras text, existen numeric, bodegas text, vence date, pronto numeric)
+returns table(codigo text, nombre text, laboratorio text, barras text, existen numeric, vence date, pronto numeric)
 language sql stable security definer set search_path to 'ami360' as $f$
   with b as (
     select s.codigo, ltrim(s.bodega, '0') bod, max(s.nombre) nombre, max(s.laboratorio) lab, max(s.barras) barras,
