@@ -199,7 +199,7 @@
     if (f === 'AGOT') return p.existen <= 0;
     if (f === 'VENCE') return p.existen > 0 && p.prox && dias(p.prox) <= 90;
     if (f === 'SINFOTO') return p.existen > 0 && !foto(p.codigo);
-    if (f === 'MARGEN') { const pr = S.vista === 'TAT' ? (precioTat(p.codigo, S.linea) || {}).contado : p.p1, m = margen(pr, p.costo); return p.existen > 0 && m != null && m < 15; }
+    if (f === 'MARGEN') { const t = S.vista === 'TAT' ? (precioTat(p.codigo, S.linea) || {}) : null, m = t ? margen(t.contado, t.costo_caja) : margen(p.p1, p.costo); return p.existen > 0 && m != null && m < 15; }
     return true;
   }
   function lista(P) {
@@ -211,10 +211,10 @@
     const fila = p => { const f = foto(p.codigo), pr = tat ? precioTat(p.codigo, S.linea) : null, n = p.prox ? dias(p.prox) : null;
       const pre = tat ? (pr ? pz(pr.contado) + '<br><small class="muted">30 d ' + pz(pr.d30) + '</small>' : '<span class="muted">Sin lista</span>') : pz(p.p1) + '<br><small class="muted">' + pz(p.p2) + ' · ' + pz(p.p3) + '</small>';
       return '<tr class="cl" data-fgp="' + e(p.codigo) + '"><td>' + (f ? '<img class="fg-im" loading="lazy" src="' + e(f) + '" alt="">' : '<span class="fg-im no" aria-label="Sin foto">📷</span>') + '</td><td><b>' + e(p.nombre) + '</b><br><small class="muted">' + e(p.codigo) + (p.lab ? ' · ' + e(p.lab) : '') + (p.ubica ? ' · 📍 ' + e(p.ubica) : '') + '</small></td>' +
-        '<td class="n"><b>' + n0(p.existen) + '</b><br><small class="muted">' + p.lots.filter(x => x.existen > 0).length + ' lote(s)</small></td><td class="n">' + pz(p.costo) + '</td><td class="n">' + pre + '</td><td class="n">' + mgTxt(margen(tat ? (pr || {}).contado : p.p1, p.costo)) + '</td>' +
+        '<td class="n"><b>' + n0(p.existen) + '</b><br><small class="muted">' + p.lots.filter(x => x.existen > 0).length + ' lote(s)</small></td><td class="n">' + pz(p.costo) + '</td><td class="n">' + pre + '</td><td class="n">' + mgTxt(tat ? margen((pr || {}).contado, (pr || {}).costo_caja) : margen(p.p1, p.costo)) + '</td>' +
         '<td class="n oc">' + pz(p.valor) + '</td><td>' + (p.prox ? '<span class="fg-pill ' + (n < 0 ? 'r' : n <= 90 ? 'a' : 'g') + '" style="padding:2px 8px">' + fd(p.prox) + '</span>' : '—') + '</td></tr>'; };
-    box.innerHTML = '<div class="fg-sec" style="padding:6px 8px"><div class="fg-tw"><table class="fg-t"><tr><th></th><th>Producto</th><th class="n">Existencia</th><th class="n">Costo</th><th class="n">' + (tat ? 'Precio contado' : 'P1 · P2 · P3') + '</th><th class="n">Margen</th><th class="n oc">Valor a costo</th><th>Vence</th></tr>' + V.slice(0, S.lim).map(fila).join('') + '</table></div>' +
-      (V.length > S.lim ? '<p style="text-align:center;margin:10px 0"><button type="button" class="fg-b2" id="fgMas">Ver más (' + (V.length - S.lim) + ' restantes)</button></p>' : '') + '<p class="muted" style="font-size:12px;margin:6px 8px">' + V.length + ' productos · margen = (precio ' + (tat ? 'contado' : '1') + ' − costo) ÷ precio.</p></div>';
+    box.innerHTML = '<div class="fg-sec" style="padding:6px 8px"><div class="fg-tw"><table class="fg-t"><tr><th></th><th>Producto</th><th class="n">Existencia</th><th class="n">Costo</th><th class="n">' + (tat ? 'Contado (caja)' : 'P1 · P2 · P3') + '</th><th class="n">Margen</th><th class="n oc">Valor a costo</th><th>Vence</th></tr>' + V.slice(0, S.lim).map(fila).join('') + '</table></div>' +
+      (V.length > S.lim ? '<p style="text-align:center;margin:10px 0"><button type="button" class="fg-b2" id="fgMas">Ver más (' + (V.length - S.lim) + ' restantes)</button></p>' : '') + '<p class="muted" style="font-size:12px;margin:6px 8px">' + V.length + ' productos · margen = ' + (tat ? '(precio contado por caja − costo por caja) ÷ precio' : '(precio 1 − costo) ÷ precio') + '.</p></div>';
     box.querySelectorAll('[data-fgp]').forEach(r => r.onclick = () => ficha(r.dataset.fgp));
     if ($('fgMas')) $('fgMas').onclick = () => { S.lim += 200; lista(P); };
   }
@@ -256,10 +256,11 @@
     F.setAttribute('aria-label', 'Ficha de ' + p.nombre);
     const lots = p.lots.slice().sort((a, b) => (b.existen > 0) - (a.existen > 0) || String(a.fvence || '9999').localeCompare(String(b.fvence || '9999')));
     const sel = lots.find(x => String(x.id) === String(loteId)) || p.ref, f = fotoG(cod), pr = tat ? precioTat(cod, S.linea) : null;
+    const mgF = tat ? margen((pr || {}).contado, (pr || {}).costo_caja) : margen(p.p1, p.costo);
     const otras = tat ? [] : (S.d.stock || []).map(L).filter(x => x.codigo === cod && x.bodega !== v);
     const ob = {}; otras.forEach(x => { ob[x.bodega] = (ob[x.bodega] || 0) + x.existen; });
     F.innerHTML = '<div class="fg-f"><div class="fg-fh"><div class="fg-fr"><div><small style="color:#bfe6da;font-weight:600">Ficha del producto · ' + e(TARJ.find(x => x.k === v).t) + (tat ? ' ' + (S.linea === 'COMERCIAL' ? 'comercial' : 'institucional') : ' (bodega ' + e(v) + ')') + '</small><h3>' + e(p.nombre) + '</h3><small style="color:#e2f3ee">' + e(cod) + (p.lab ? ' · ' + e(p.lab) : '') + '</small></div><button type="button" class="fg-bt" id="fgFX" aria-label="Cerrar la ficha">✖</button></div>' +
-      '<div class="fg-fk"><div><small>Existencia</small><b>' + n0(p.existen) + '</b></div><div><small>Valor a costo</small><b>' + pz(p.valor) + '</b></div><div><small>Costo promedio</small><b>' + pz(p.costo) + '</b></div><div><small>Margen ' + (tat ? 'contado' : 'P1') + '</small><b>' + (margen(tat ? (pr || {}).contado : p.p1, p.costo) == null ? '—' : String(margen(tat ? (pr || {}).contado : p.p1, p.costo)).replace('.', ',') + ' %') + '</b></div></div></div>' +
+      '<div class="fg-fk"><div><small>Existencia</small><b>' + n0(p.existen) + '</b></div><div><small>Valor a costo</small><b>' + pz(p.valor) + '</b></div><div><small>Costo ' + (tat ? 'por unidad' : 'promedio') + '</small><b>' + pz(p.costo) + '</b></div><div><small>Margen ' + (tat ? 'contado' : 'P1') + '</small><b>' + (mgF == null ? '—' : String(mgF).replace('.', ',') + ' %') + '</b></div></div></div>' +
       '<div class="fg-fb">' +
       '<section class="fg-sec"><h4>📷 Foto</h4><div class="fg-foto">' + (f ? '<a href="' + e(f) + '" target="_blank" rel="noopener"><img src="' + e(f) + '" alt="Foto de ' + e(p.nombre) + '"></a>' : '<div class="no">Sin foto</div>') +
       '<div style="flex:1;min-width:200px"><p class="muted" style="margin:0 0 8px;font-size:13px">' + (f ? 'Origen: ' + e(((S.d.fotos[cod] || [])[2]) || '') + '. ' : '') + 'La foto es la misma en todas las bodegas, la página y el 360.</p><label class="fg-b2" style="cursor:pointer">📤 ' + (f ? 'Cambiar foto' : 'Subir foto') + '<input type="file" id="fgFoto" accept="image/*" style="display:none"></label><div class="fg-msg" id="fgFMsg" role="alert"></div></div></div></section>' +
@@ -310,7 +311,7 @@
     if (!pr) return '<section class="fg-sec"><h4>💲 Lista de precios Tatamá (' + (S.linea === 'COMERCIAL' ? 'comercial' : 'institucional') + ')</h4><p class="muted" style="margin:0">Este producto todavía no tiene precios sugeridos en esta línea. Se crean al confirmar la compra en «Compras Tatamá».</p></section>';
     const port = (S.d.portafolio || {})[cod];
     return '<section class="fg-sec"><h4>💲 Lista de precios Tatamá (' + (S.linea === 'COMERCIAL' ? 'comercial' : 'institucional') + ') <span class="fg-pill ' + (pr.estado === 'APROBADO' ? '' : 'a') + '">' + e(pr.estado || '') + '</span></h4>' +
-      '<p class="muted" style="font-size:12.5px;margin:0 0 8px">Costo por caja ' + pz(pr.costo_caja) + ' · ' + n0(pr.und_caja || 1) + ' und por caja' + (pr.regulado ? ' · precio regulado ' + pz(pr.regulado) : '') + (pr.aprobado_por ? ' · aprobó ' + e(pr.aprobado_por) + ' el ' + e(fh(pr.aprobado_en)) : '') + '</p>' +
+      '<p class="muted" style="font-size:12.5px;margin:0 0 8px">Precios por caja. Costo por caja ' + pz(pr.costo_caja) + ' · ' + n0(pr.und_caja || 1) + ' und por caja' + (pr.regulado ? ' · precio regulado ' + pz(pr.regulado) : '') + (pr.aprobado_por ? ' · aprobó ' + e(pr.aprobado_por) + ' el ' + e(fh(pr.aprobado_en)) : '') + '</p>' +
       '<div class="fg-frm">' + TPRE.map(c => '<div><label for="fgT_' + c[0] + '">' + c[1] + '</label><input id="fgT_' + c[0] + '" data-fgt="' + c[0] + '" inputmode="numeric" value="' + (pr[c[0]] == null ? '' : Math.round(Number(pr[c[0]]))) + '"></div>').join('') +
       '<div class="w"><label for="fgT_nota">Nota</label><input id="fgT_nota" data-fgt="nota" value="' + e(pr.nota || '') + '"></div></div>' +
       (port ? '<p class="muted" style="font-size:12.5px;margin:8px 0 0">Portal Distribuciones Tatamá (droguerías): contado ' + pz(port.contado) + ' · 30 d ' + pz(port.d30) + ' · 60 d ' + pz(port.d60) + (port.activo ? '' : ' · inactivo') + '. Ese precio se maneja en el portal.</p>' : '') +
