@@ -186,17 +186,34 @@
   /* ---------- Pedidos ---------- */
   function pPed(cu, card) {
     const EP = { APARTADO: ['🛒 Apartado', '#9a4b00', '#fff1e0'], FACTURADO: ['🧾 Facturado', '#0f6f5c', '#e0f5ec'], DESPACHADO: ['🚚 Despachado', '#fff', '#0f6f5c'], CANCELADO: ['❌ Cancelado', '#777', '#f1f1f1'] };
-    cu.innerHTML = '<p class="muted" style="font-size:12.5px">Cada pedido aparta de una vez en Famisalud (010) y en los libros de Tatamá. Al facturar, esa salida queda como la venta de Tatamá; la factura electrónica va con el prefijo <b>TAT</b> de Afacturar (escriba aquí el número). Cancelar devuelve las unidades.</p>' +
+    cu.innerHTML = '<p class="muted" style="font-size:12.5px">Cada pedido aparta de una vez en Famisalud (010) y en los libros de Tatamá. Al facturar, esa salida queda como la venta de Tatamá; «Facturar» emite la factura electrónica con el prefijo <b>TAT</b> en Afacturar (o escriba un número si ya la hizo a mano). Cancelar devuelve las unidades.</p>' +
       (D.ped.length ? D.ped.map(p => { const e = EP[p.estado] || [p.estado, '#555', '#eee'], d = D.drog.find(z => z.id === p.drogueria_id) || {};
         return '<div class="tt-p ' + (p.estado === 'CANCELADO' ? 'RECHAZADA' : p.estado === 'APARTADO' ? 'FALTA' : 'CUMPLE') + '" data-pid="' + p.id + '"><div class="tt-top"><span><b>' + E(p.codigo) + '</b> · ' + E(d.nombre_drogueria || '') + ' <small class="muted">(' + E(d.municipio || '') + ', NIT ' + E(d.nit || '') + ') · ' + fh(p.creado) + ' · ' + (p.plazo ? p.plazo + ' días' : 'contado') + '</small></span><span class="tt-est" style="color:' + e[1] + ';background:' + e[2] + '">' + e[0] + '</span></div>' +
           '<div class="tt-det"><table><tr><th>Producto</th><th>Cant.</th><th>Precio</th><th>Subtotal</th><th>Lotes</th></tr>' + (p.items || []).map(i => '<tr><td>' + E(i.nombre) + '</td><td>' + i.cant + '</td><td>' + $$(i.precio) + '</td><td>' + $$(i.subtotal) + '</td><td><small>' + (i.lotes || []).map(l => E(l.lote) + ' (' + fd(l.vence) + ') × ' + l.cant).join('<br>') + '</small></td></tr>').join('') + '<tr><td colspan="3"><b>Total</b></td><td><b>' + $$(p.total) + '</b></td><td></td></tr></table>' +
           (p.notas_cliente ? '<div>💬 ' + E(p.notas_cliente) + '</div>' : '') + (p.notas ? '<div class="muted" style="font-size:12.5px">' + E(p.notas) + '</div>' : '') +
-          '<div class="tt-b">' + (p.estado === 'APARTADO' ? '<input data-fe placeholder="N.º factura TAT (opcional)" style="max-width:200px"><button class="btn peq" data-fac>🧾 Facturar</button><button class="btn sec peq" data-can>❌ Cancelar</button>' : '') +
+          '<div class="tt-b">' + (p.estado === 'APARTADO' ? '<input data-fe placeholder="N.º a mano (vacío = electrónica TAT)" style="max-width:230px"><button class="btn peq" data-fac>🧾 Facturar</button><button class="btn sec peq" data-can>❌ Cancelar</button>' : '') +
           (p.estado === 'FACTURADO' ? '<input data-fe placeholder="N.º factura TAT" value="' + E(p.factura_electronica || '') + '" style="max-width:200px"><button class="btn sec peq" data-gfe>💾 Guardar factura</button><button class="btn peq" data-des>🚚 Despachado</button>' : '') +
           (d.celular ? '<a class="btn sec peq" target="_blank" rel="noopener" href="' + wa(d.celular, 'Hola, ' + (d.nombre_drogueria || '') + '. Le escribimos de Distribuciones Tatamá sobre su pedido ' + p.codigo + ' por ' + $$(p.total) + '.') + '">📲 WhatsApp</a>' : '') + '</div></div></div>'; }).join('') : '<p class="muted">Todavía no hay pedidos.</p>');
     cu.querySelectorAll('[data-pid]').forEach(box => {
       const id = +box.dataset.pid, q = k => box.querySelector('[data-' + k + ']');
-      if (q('fac')) q('fac').onclick = async () => { if (!confirm('¿Facturar este pedido? La salida apartada queda como venta de Tatamá.')) return; try { await rpc('tat_pedido_facturar', { p_id: id, p_factura: q('fe').value }); aviso('🧾 Facturado'); tarjeta(); } catch (e) { aviso(e.message, 6000); } };
+      // v362: sin número escrito = factura electrónica TAT con Afacturar (función «afacturar», tat_pedido); si la DIAN la acepta, la función marca el pedido.
+      //       Con número escrito a mano = como antes (tat_pedido_facturar con ese número).
+      if (q('fac')) q('fac').onclick = async () => {
+        const man = (q('fe').value || '').trim();
+        if (!confirm(man ? '¿Marcar este pedido como facturado con la factura ' + man + '?' : '¿Emitir la factura electrónica TAT ante la DIAN (Afacturar) y marcar el pedido como facturado?')) return;
+        const bt = q('fac'); bt.disabled = true;
+        try {
+          if (man) { await rpc('tat_pedido_facturar', { p_id: id, p_factura: man }); aviso('🧾 Facturado'); }
+          else {
+            aviso('Enviando a la DIAN…', 8000);
+            const { data, error } = await sb.functions.invoke('afacturar', { body: { tat_pedido: id, ambiente: 'produccion' } });
+            const r = data || {}; if (!data && error) throw new Error(error.message || 'Sin respuesta');
+            if (r.ok) { aviso('🧾 Factura ' + r.factura + ' aceptada por la DIAN' + (r.tat && r.tat.ok === false ? ' · ⚠️ ' + r.tat.error : ''), 9000); if (r.pdf) window.open(r.pdf, '_blank', 'noopener'); }
+            else throw new Error(r.error || ((r.factura ? r.factura + ' ' : '') + (r.estado || 'ERROR') + ': ' + (r.descripcion || '') + ' ' + (r.errores || []).join(' · ')));
+          }
+          tarjeta();
+        } catch (e) { aviso(e.message, 9000); bt.disabled = false; }
+      };
       if (q('can')) q('can').onclick = async () => { const m = prompt('Motivo de la cancelación:'); if (!m) return; try { await rpc('tat_pedido_cancelar', { p_id: id, p_motivo: m }); aviso('Cancelado: las unidades volvieron a Famisalud'); tarjeta(); } catch (e) { aviso(e.message); } };
       if (q('gfe')) q('gfe').onclick = async () => { try { await rpc('tat_pedido_nota', { p_id: id, p_estado: null, p_notas: null, p_factura: q('fe').value }); aviso('💾 Guardado'); tarjeta(); } catch (e) { aviso(e.message); } };
       if (q('des')) q('des').onclick = async () => { try { await rpc('tat_pedido_nota', { p_id: id, p_estado: 'DESPACHADO', p_notas: null, p_factura: q('fe') ? q('fe').value : null }); aviso('🚚 Despachado'); tarjeta(); } catch (e) { aviso(e.message); } };
