@@ -28,7 +28,7 @@
   st.textContent = '.tpP{margin-top:8px;border:1px solid #d6e0ea;border-radius:12px;background:#f7f9fc}.tpHd{padding:7px 10px;font-weight:700;color:#24415e;font-size:13px}.tpIn{padding:0 10px 10px}' +
     '.tpP table{width:100%;border-collapse:collapse;margin-top:6px;background:#fff;border-radius:8px;overflow:hidden}.tpP td,.tpP th{border-bottom:1px solid #edf1f5;padding:4px 5px;font-size:12px;text-align:right;vertical-align:top;text-transform:none}.tpP th{background:#eef3f8;color:#3c5a75;font-weight:700}.tpP th:first-child,.tpP td:first-child{text-align:left;white-space:nowrap}' +
     '.tpP input{width:84px;padding:4px 5px;font-size:13px;text-align:right;margin:0}.tpP small{display:block;font-size:10.5px;color:#6b7f92}.tpOk{color:#0f8a63!important;font-weight:700}.tpMal{color:#c0392b!important;font-weight:700}.tpRef{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:12.5px;color:#34506b}' +
-    '.tpSem{border-radius:999px;padding:0 7px;font-size:10.5px;font-weight:700;display:inline-block;margin-top:2px}.tpS1{background:#e0ebff;color:#1d4fd7}.tpS2{background:#dcf5ea;color:#0f7a57}.tpS3{background:#ffeedd;color:#b05a00}.tpQ{border:1px solid #e3eaf1;border-radius:10px;padding:6px 8px;margin-top:6px;background:#fff;font-size:12.5px}.tpChip{display:inline-block;border-radius:999px;padding:1px 8px;margin-left:6px;font-size:11.5px;font-weight:700}';
+    '.tpSem{border-radius:999px;padding:0 7px;font-size:10.5px;font-weight:700;display:inline-block;margin-top:2px}.tpS1{background:#e0ebff;color:#1d4fd7}.tpS2{background:#dcf5ea;color:#0f7a57}.tpS3{background:#ffeedd;color:#b05a00}.tpQ{border:1px solid #e3eaf1;border-radius:10px;padding:6px 8px;margin-top:6px;background:#fff;font-size:12.5px}.tpChip{display:inline-block;border-radius:999px;padding:1px 8px;margin-left:6px;font-size:11.5px;font-weight:700}.tmProc>*:not(.tmTop):not([data-pp]){display:none!important}';
   document.head.appendChild(st);
 
   const sem = (v, r) => { if (!v || !r || !r.mediana) return ''; const d = (v - r.mediana) / r.mediana; return d < -0.25 ? '<span class="tpSem tpS1">muy por debajo</span>' : d > 0.15 ? '<span class="tpSem tpS3">por encima</span>' : '<span class="tpSem tpS2">bien</span>'; };
@@ -62,6 +62,35 @@
     const X = EXC[l.codigo];
     if (!X && !ctx['ex_' + l.codigo]) { ctx['ex_' + l.codigo] = 1; rpc('tatama_panel_extra', { p_codigos: [l.codigo] }).then(d => { EXC[l.codigo] = (d && d[l.codigo]) || { exist: {}, verif: {} }; render(z, l, P, o, Q, ctx); }).catch(x => { EXC[l.codigo] = { exist: {}, verif: {} }; T('Existencias: ' + x.message, 6000); }); }
     const EXI = (X && X.exist) || {}, VER = (X && X.verif) || {};
+    /* v395 · tras «Procesar»: tarjeta cerrada con «✅ Procesado», existencias por canal (fuente real) y «reabrir» */
+    if (l.precios_guardado_en == null && ctx.PP && ctx.PP._proc && ctx.PP._proc[l.id]) l.precios_guardado_en = ctx.PP._proc[l.id];
+    const hecho = l.precios_ok || l.precios_guardado_en; ctx.abierto = ctx.abierto || {};
+    if (hecho && !ctx.abierto[l.id]) {
+      const cola0 = (Q || []).filter(q => q.codigo === l.codigo), pend0 = cola0.filter(q => q.estado !== 'APLICADO' && !q.resuelto), nov0 = cola0.filter(q => q.estado === 'ERROR' && !q.resuelto), r0 = P.ref || {}, ml0 = P.ml || {};
+      const conf = o.estado !== 'BORRADOR', b0 = base(l), hora = r0.consultado ? new Date(r0.consultado).toLocaleString('es-CO', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+      const qd = c => cola0.filter(q => q.canal === c).sort((a, b) => b.id - a.id)[0];
+      const fila0 = (nom, n, porq) => '<div style="display:flex;justify-content:space-between;gap:8px;border-top:1px solid #eef2f6;padding:3px 0"><span>' + nom + '</span><span style="text-align:right"><b>' + (n == null ? '…' : n) + '</b>' + (porq ? ' <small style="display:inline;color:#6b7f92">· ' + porq + '</small>' : '') + '</span></div>';
+      const ex = k => X ? Number(EXI[k]) || 0 : null, v0 = k => VER[k] ? ' ✔' : '';
+      const why013 = n => n ? '' : conf ? 'sin unidades de esta línea en Tatamá' : 'aún no se ha confirmado el ingreso de la recepción';
+      const whyB = (k, n) => n ? '' : 'se llena al remitir desde Tatamá';
+      const qW = qd('PAGINA_STOCK'), qM = qd('ML_STOCK'), wS = r0.web_stock, mS = r0.propio_stock, est = r0.propio_estado || ml0.estado || '';
+      const wTxt = qW && qW.estado === 'PENDIENTE' ? 'confirmando (va ' + (qW.nuevo != null ? qW.nuevo : '…') + ')' : qW && qW.estado === 'ERROR' && !qW.resuelto ? '⚠️ ' + (qW.detalle || 'novedad') : (wS != null ? (Number(wS) ? 'publicado' : 'publicado sin existencia') : (P.web ? 'sin dato todavía' : 'no existe en la página'));
+      const mTxt = qM && qM.estado === 'PENDIENTE' ? 'confirmando (va ' + (qM.nuevo != null ? qM.nuevo : '…') + ')' : qM && qM.estado === 'ERROR' && !qM.resuelto ? '⚠️ ' + (qM.detalle || 'novedad') : (est === 'paused' ? 'publicación pausada' + (r0.propio_sub === 'out_of_stock' || !Number(mS) ? ' por falta de stock' : '') : est === 'active' ? 'activa' : P.ml ? (est || 'sin dato todavía') : 'no existe en Mercado Libre');
+      const so0 = l.subir_online;
+      z.innerHTML = '<div class="tpP"><div class="tpHd" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">💲 <button class="btn peq" disabled style="background:#0f8a63;opacity:1">' + (l.precios_ok ? '✅ Procesado' : nov0.length ? '✅ Procesado · ⚠️ ' + nov0.length + ' novedad(es)' : '✅ Procesado · confirmando página/ML…') + '</button>' +
+        (l.precios_ok ? '<span class="tpChip" style="background:#e0ebff;color:#1d4fd7">✍️ Listo para firmar</span>' : '') + '<a href="#" data-reab style="font-size:11.5px;font-weight:500">reabrir</a></div><div class="tpIn">' +
+        '<div class="tpQ"><b>Existencias tras procesar</b>' + (hora ? ' <small style="display:inline">· página/ML consultado ' + e(hora) + '</small>' : '') +
+        fila0('🏥 Tatamá institucional (013)' + v0('INSTITUCIONAL'), ex('INSTITUCIONAL'), why013(ex('INSTITUCIONAL'))) + fila0('🛍️ Tatamá comercial (013) · portal' + v0('COMERCIAL'), ex('COMERCIAL'), why013(ex('COMERCIAL'))) +
+        ['009', '010', '011'].map(k => fila0({ '009': 'Bodega 009 · Depósito', '010': 'Bodega 010 · Famisalud', '011': 'Bodega 011 · Dispensación' }[k] + v0(k), ex(k), whyB(k, ex(k)))).join('') +
+        fila0('🌐 Página', so0 === false ? '—' : (wS != null ? Number(wS) : qW && qW.nuevo != null ? qW.nuevo : '—'), so0 === false ? 'no se sube (solo bodegas físicas)' : wTxt) +
+        fila0('🛒 Mercado Libre', so0 === false ? '—' : (mS != null ? Number(mS) : qM && qM.nuevo != null ? qM.nuevo : '—'), so0 === false ? 'no se sube (solo bodegas físicas)' : mTxt) +
+        (nov0.length ? '<div style="margin-top:4px">' + nov0.map(q => '<div class="tpMal" style="font-size:12px">⚠️ ' + (CAN[q.canal] || e(q.canal)) + ': ' + e(q.detalle || '') + ' <input data-rq="' + q.id + '" placeholder="¿Qué se hizo?" style="width:140px;text-align:left"> <button class="btn peq" data-rs="' + q.id + '">Resuelto</button></div>').join('') + '</div>' : '') +
+        '<small style="margin-top:4px">Precios aprobados por gerencia' + (l.precios_ok_por ? ' (' + e(l.precios_ok_por) + ')' : '') + '. ' + (l.precios_ok ? 'Solo falta la firma de la recepción técnica.' : 'Se actualiza solo cuando la página y Mercado Libre confirmen.') + '</small></div></div></div>';
+      z.querySelector('[data-reab]').onclick = ev => { ev.preventDefault(); ctx.abierto[l.id] = 1; const c = z.closest('.tmL'); if (c) c.classList.remove('tmProc'); render(z, l, P, o, Q, ctx); };
+      z.querySelectorAll('[data-rs]').forEach(bt => bt.onclick = async () => { const n = z.querySelector('[data-rq="' + bt.dataset.rs + '"]').value; try { await rpc('precios_cola_resolver', { p_id: +bt.dataset.rs, p_nota: n }); T('✔ Novedad resuelta'); ctx.recargar(); } catch (x) { T(x.message, 6000); } });
+      if (pend0.length && !ctx['poll_' + l.codigo] && (ctx['polln_' + l.codigo] || 0) < 20) { ctx['poll_' + l.codigo] = 1; ctx['polln_' + l.codigo] = (ctx['polln_' + l.codigo] || 0) + 1; setTimeout(() => { ctx['poll_' + l.codigo] = 0; delete EXC[l.codigo]; delete ctx['ex_' + l.codigo]; window.TatPanel.sync(); window.TatPanel.referencia(l).catch(() => {}).finally(() => ctx.recargar()); }, 20000); }
+      return;
+    }
     /* Existencias + verificación de gerencia (✔ Verificado = candado para el personal) */
     const exCell = can => { const k = can === 'PORTAL' ? 'COMERCIAL' : can, n = Number(EXI[k]) || 0, v = VER[k], farm = /^0/.test(k);
       const um = b.cont ? (farm ? n * b.cont / b.ux : n * b.cont) : null, cj = farm && b.ux > 1 ? n / b.ux : null;
@@ -182,9 +211,9 @@
         if (so === true) await paso('existencia a página/ML', () => rpc('tatama_linea_online', { p_id: l.id, p_si: true }));
         const ok2 = nov.length ? false : await rpc('tatama_marcar_guardado', { p_compra: o.id, p_codigo: l.codigo }); if (!nov.length) l.precios_guardado_en = l.precios_guardado_en || new Date().toISOString();
         if (r2.en_cola || so === true) window.TatPanel.sync();
-        delete EPSC[l.codigo]; delete ctx['eps_' + l.codigo]; delete EXC[l.codigo]; delete ctx['ex_' + l.codigo];
+        delete EPSC[l.codigo]; delete ctx['eps_' + l.codigo]; delete EXC[l.codigo]; delete ctx['ex_' + l.codigo]; if (!nov.length) { delete ctx.abierto[l.id]; ctx['polln_' + l.codigo] = 0; }
         T((ok2 ? '✅ ' : '⏳ ') + (l.descripcion || '').slice(0, 36) + ': ' + (ok2 ? 'procesado' : nov.length ? 'quedó con novedad, corríjala y vuelva a procesar (no pasa a la firma)' : 'procesando (falta que página/ML confirmen)') + (nov.length ? ' · ⚠️ ' + nov.join(' · ') : ''), nov.length ? 12000 : 6000);
-        ctx.recargar();
+        await ctx.recargar(); if (ctx.repintar) ctx.repintar();
       } catch (x) { bt.disabled = false; bt.textContent = '⚙️ Procesar producto'; T(x.message, 9000); }
     };
   }
