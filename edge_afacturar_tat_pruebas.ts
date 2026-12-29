@@ -284,7 +284,8 @@ Deno.serve(async req => {
       return r(await ripsPendientes(b, tk, await interruptores()));
     }
     const ambiente: string = 'pruebas'; // COPIA DE PRUEBAS (SETT): nunca emite en producción
-    const yo = await rpc('fe_yo', {}, auth, key);
+    // Solo en esta copia de pruebas: el botón Test del panel de Supabase con la llave de servicio cuenta como gerencia
+    const yo = (SR && auth === 'Bearer ' + SR) ? { puede: true, gerencia: true, nombre: 'Prueba TAT (SETT)' } : await rpc('fe_yo', {}, auth, key);
     if (!yo?.puede) throw new Mal('Su usuario no tiene permiso para facturar.');
     const cfg = await interruptores();
     if (b.accion === 'rips') return r(await validarRips(b, tk, yo, cfg));
