@@ -31,6 +31,24 @@ returns text language sql stable security definer set search_path to 'ami360' as
         group by 1, 2) z where h >= 1
 $f$;
 
+-- Clase de forma farmacéutica (tableta y cápsula cuentan como la misma forma: sólido oral)
+create or replace function ami360.med_forma_clase_(t text)
+returns text language sql immutable as $f$
+  select case
+    when x ~ '(spray|aerosol|inhalador|nebuliz)' then 'SPRAY'
+    when x ~ '(ampolla|inyectable|\mvial|\mamp\M|jeringa prellenada)' then 'INY'
+    when x ~ '(oftalm|colirio|otic|gotas)' then 'GOTAS'
+    when x ~ '(jarabe|suspension|elixir|solucion oral|polvo para|emulsion oral)' then 'LIQ_ORAL'
+    when x ~ '(tableta|\mtab|capsula|\mcap\M|\mcaps\M|comprimido|gragea)' then 'SOL_ORAL'
+    when x ~ '(crema|gel|unguento|locion|pomada|emulsion topica)' then 'TOPICO'
+    when x ~ '(ovulo|vaginal)' then 'OVULO'
+    when x ~ '(sobre|granulado|polvo)' then 'SOBRE'
+    when x ~ 'supositorio' then 'SUPO'
+    when x ~ 'parche' then 'PARCHE'
+    else '' end
+  from (select translate(lower(coalesce(t, '')), 'áéíóúüñ', 'aeiouun') x) z
+$f$;
+
 -- Buscador de la historia clínica: todo lo que manejamos (también lo que está en 0) con la existencia real y el detalle por bodega
 create or replace function ami360.med_formula_hc(p_texto text)
 returns table(codigo text, nombre text, laboratorio text, existen numeric, bodegas text, vence date, dias integer, pronto numeric,
@@ -58,27 +76,29 @@ create or replace function ami360.med_alternativas(p_codigo text, p_texto text d
 returns table(codigo text, nombre text, laboratorio text, existen numeric, bodegas text, vence date, nivel text,
               principio text, concentracion text, forma text, atc text)
 language plpgsql stable security definer set search_path to 'ami360' as $f$
-declare v_atc text; v_conc text := ''; v_forma text := ''; v_pw text; v_txt text; v_cod text := split_part(coalesce(p_codigo, ''), '#', 1);
+declare v_porcod boolean := false; v_atc text; v_conc text := ''; v_forma text := ''; v_pw text; v_txt text; v_cod text := split_part(coalesce(p_codigo, ''), '#', 1);
 begin
   if not es_personal() then return; end if;
   v_txt := translate(lower(coalesce(p_texto, '')), 'áéíóúüñ', 'aeiouun');
   if v_cod <> '' then
-    select nullif(m.atc, ''), conc_(m.concentracion), translate(upper(split_part(trim(m.forma), ' ', 1)), 'ÁÉÍÓÚ', 'AEIOU'),
-           nullif(split_part(translate(lower(trim(m.principio)), 'áéíóúüñ', 'aeiouun'), ' ', 1), '')
+    select nullif(m.atc, ''), conc_(m.concentracion), med_forma_clase_(coalesce(m.forma, '') || ' ' || coalesce(m.producto, '')),
+           (select w from regexp_split_to_table(translate(lower(coalesce(m.principio, '')), 'áéíóúüñ', 'aeiouun'), '[^a-z]+') with ordinality x(w, n)
+             where length(w) >= 4 and w !~ '^(hidroxido|cloruro|sulfato|acido|sodio|sodico|potasio|potasico|clorhidrato|diclorhidrato|citrato|fosfato|carbonato|oxido|maleato|besilato|furoato|propionato|acetato|trihidrato|monohidrato|calcio|magnesio|equivalente|base|complejo)$' order by n limit 1)
       into v_atc, v_conc, v_forma, v_pw from med_codigos m where m.codigo = v_cod;
+    v_porcod := v_atc is not null;
     if v_txt = '' then select translate(lower(max(s.nombre)), 'áéíóúüñ', 'aeiouun') into v_txt from farm_stock s where s.codigo = v_cod; end if;
   end if;
   if v_pw is null and v_txt <> '' then
     select w into v_pw from regexp_split_to_table(v_txt, '[^a-z]+') with ordinality x(w, n)
-     where length(w) >= 4 and w !~ '^(tableta|tabletas|capsula|capsulas|jarabe|suspension|solucion|crema|gotas|spray|nasal|oral|ampolla|frasco|caja|sobre|unguento|gel|topica|oftalmica|otica|dosis|forte|plus|recubierta|liberacion|prolongada|blanda|dura)$'
+     where length(w) >= 4 and w !~ '^(tableta|tabletas|capsula|capsulas|jarabe|suspension|solucion|crema|gotas|spray|nasal|oral|ampolla|frasco|caja|sobre|unguento|gel|topica|oftalmica|otica|dosis|forte|plus|recubierta|liberacion|prolongada|blanda|dura|hidroxido|cloruro|sulfato|acido|sodio|sodico|potasio|potasico|clorhidrato|diclorhidrato|citrato|fosfato|carbonato|oxido|maleato|besilato|furoato|propionato|acetato|trihidrato|monohidrato|calcio|magnesio|equivalente|base|complejo)$'
      order by n limit 1;
   end if;
   if coalesce(v_conc, '') = '' then v_conc := conc_(v_txt); end if;
-  if coalesce(v_forma, '') = '' then v_forma := upper(coalesce(substring(v_txt from '(tableta|capsula|jarabe|suspension|solucion|crema|gotas|spray|ampolla|ovulo|unguento|gel|sobre|inhalador)'), '')); end if;
+  if coalesce(v_forma, '') = '' then v_forma := med_forma_clase_(v_txt); end if;
   if v_atc is null and v_pw is not null then
     select m.atc into v_atc from med_codigos m
      where coalesce(m.atc, '') <> '' and translate(lower(m.principio), 'áéíóúüñ', 'aeiouun') ~ ('^' || v_pw)
-     group by m.atc order by count(*) desc, m.atc limit 1;
+     group by m.atc order by bool_or(m.principio !~ '\+') desc, count(*) desc, m.atc limit 1;
   end if;
   if v_pw is null and v_atc is null then return; end if;
   return query
@@ -87,16 +107,16 @@ begin
              from med_stock_bod_() st left join med_codigos m on m.codigo = st.codigo
              where st.existen >= 1 and st.codigo <> v_cod),
   c as (select s.*,
-               ((v_atc is not null and s.at = v_atc) or (v_pw is not null and s.tx ~ ('(^|[^a-z])' || v_pw))) misma_mol,
+               (case when v_porcod and s.at is not null then s.at = v_atc else v_pw is not null and s.tx ~ ('(^|[^a-z])' || v_pw) end) misma_mol,
                (v_conc = '' or conc_(coalesce(s.co, s.nombre)) = v_conc) misma_conc,
-               (v_forma = '' or translate(upper(coalesce(s.fo, s.nombre)), 'ÁÉÍÓÚ', 'AEIOU') like '%' || v_forma || '%') misma_forma
+               (v_forma = '' or med_forma_clase_(coalesce(s.fo, '') || ' ' || s.nombre) = v_forma) misma_forma
         from s)
   select c.codigo, c.nombre, c.laboratorio, floor(c.existen), med_stock_bod_txt_(c.codigo), c.vence,
          case when c.misma_mol and c.misma_conc and c.misma_forma then 'MISMA' when c.misma_mol then 'MOLECULA' else 'GRUPO' end,
          c.pr, c.co, c.fo, c.at
   from c
   where c.misma_mol or (v_atc is not null and length(v_atc) >= 5 and left(c.at, 5) = left(v_atc, 5))
-  order by case when c.misma_mol and c.misma_conc and c.misma_forma then 1 when c.misma_mol then 2 else 3 end, c.vence nulls last, c.nombre
+  order by case when c.misma_mol and c.misma_conc and c.misma_forma then 1 when c.misma_mol then 2 else 3 end, c.misma_conc desc, c.misma_forma desc, c.vence nulls last, c.nombre
   limit 20;
 end $f$;
 
@@ -123,6 +143,7 @@ language sql stable security definer set search_path to 'ami360' as $f$
 $f$;
 
 revoke all on function ami360.med_stock_bod_() from public, anon;
+grant execute on function ami360.med_forma_clase_(text) to authenticated;
 revoke all on function ami360.med_stock_bod_txt_(text) from public, anon;
 revoke all on function ami360.med_formula_hc(text) from public, anon;
 revoke all on function ami360.med_alternativas(text, text) from public, anon;
