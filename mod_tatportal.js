@@ -42,7 +42,7 @@
       sb.from('tat_droguerias').select('*').order('id', { ascending: false }),
       sb.from('tat_documentos').select('*'),
       sb.from('tat_pedidos').select('*').order('id', { ascending: false }).limit(200),
-      sb.from('tat_otp').select('id,drogueria_id,codigo,celular,expira,creado').not('codigo', 'is', null).gt('expira', new Date().toISOString()).order('id', { ascending: false })]);
+      sb.from('tat_otp').select('id,drogueria_id,codigo,celular,expira,creado,enviado_por').not('codigo', 'is', null).gt('expira', new Date().toISOString()).order('id', { ascending: false })]);
     for (const r of [c, d, docs, ped, otp]) if (r.error) throw new Error(r.error.message);
     D = { cfg: c.data || {}, drog: d.data || [], docs: docs.data || [], ped: ped.data || [], otp: otp.data || [], port: D && D.port };
   }
@@ -126,7 +126,7 @@
   /* ---------- Códigos ---------- */
   function pOtp(cu) {
     cu.innerHTML = '<p class="muted" style="font-size:12.5px">Mientras no esté activo el envío automático (WhatsApp de Meta o SMS), el código que pide la droguería al ingresar aparece aquí. Vence a los 15 minutos. Entréguelo solo al celular registrado.</p>' +
-      (D.otp.length ? '<table><tr><th>Droguería</th><th>Celular</th><th>Código</th><th>Vence</th><th></th></tr>' + D.otp.map(o => { const d = D.drog.find(z => z.id === o.drogueria_id) || {}; return '<tr><td>' + E(d.nombre_drogueria || '') + '</td><td>' + E(o.celular) + '</td><td><b style="font-size:18px;letter-spacing:2px">' + E(o.codigo) + '</b></td><td>' + fh(o.expira) + '</td><td><a class="btn peq" target="_blank" rel="noopener" href="' + wa(o.celular, 'Distribuciones Tatamá: su código de ingreso es ' + o.codigo + '. Vence en 15 minutos. No lo comparta.') + '">📲 Enviar</a></td></tr>'; }).join('') + '</table>' : '<p class="muted">No hay códigos pendientes.</p>');
+      (D.otp.length ? '<table><tr><th>Droguería</th><th>Celular</th><th>Código</th><th>Vence</th><th></th></tr>' + D.otp.map(o => { const d = D.drog.find(z => z.id === o.drogueria_id) || {}; return '<tr><td>' + E(d.nombre_drogueria || '') + '</td><td>' + E(o.celular) + '</td><td><b style="font-size:18px;letter-spacing:2px">' + E(o.codigo) + '</b></td><td>' + fh(o.expira) + (o.enviado_por ? '<br><small style="color:#0f6f5c">✔ enviado por ' + E(o.enviado_por) + '</small>' : '') + '</td><td><a class="btn peq" target="_blank" rel="noopener" href="' + wa(o.celular, 'Distribuciones Tatamá: su código de ingreso es ' + o.codigo + '. Vence en 15 minutos. No lo comparta.') + '">📲 Enviar</a></td></tr>'; }).join('') + '</table>' : '<p class="muted">No hay códigos pendientes.</p>');
   }
 
   /* ---------- Portafolio y precios ---------- */

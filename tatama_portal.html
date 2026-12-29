@@ -112,7 +112,10 @@ $('cgo').onclick = async () => {
 };
 $('opedir').onclick = async () => {
   m('omsg', ''); $('opedir').disabled = true;
-  try { const r = await rpc('tat_otp_pedir'); if (!r.ok) throw new Error(r.error); m('omsg', 'Listo. El código va para el celular terminado en ' + E(r.celular_fin) + (r.automatico ? '.' : '. Si en unos minutos no le llega, escríbanos al WhatsApp 311 362 0668.'), 'info'); }
+  try { const r = await rpc('tat_otp_pedir'); if (!r.ok) throw new Error(r.error);
+    // v362: se intenta enviar por WhatsApp (plantilla de Meta «tatama_codigo»); si no se puede, gerencia lo entrega a mano
+    let auto = !!r.automatico; try { const { data } = await SB.functions.invoke('tatama', { body: { accion: 'otp_enviar' } }); auto = auto || !!(data && data.automatico); } catch (_) { /* sigue la entrega manual */ }
+    m('omsg', auto ? 'Listo. Le enviamos el código por WhatsApp al celular terminado en ' + E(r.celular_fin) + '.' : 'Listo. El código va para el celular terminado en ' + E(r.celular_fin) + '. Si en unos minutos no le llega, escríbanos al WhatsApp 311 362 0668.', 'info'); }
   catch (e) { m('omsg', E(e.message)); }
   setTimeout(() => { $('opedir').disabled = false; }, 60000);
 };

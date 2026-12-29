@@ -6,7 +6,11 @@
 //   aprobar     { id, forzar? } → SOLO GERENCIA. Crea el usuario de la droguería en Supabase Auth (rol propio DROGUERIA en app_metadata,
 //                          sin fila en ami360.personal, así que no ve nada del 360) con clave temporal; la devuelve UNA vez para entregarla.
 //   nueva_clave { id }  → SOLO GERENCIA. Pone otra clave temporal.
-// SECRETOS que usa (ya existen en el proyecto): SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_ANON_KEY, ANTHROPIC_API_KEY.
+//   otp_enviar  {}      → v362 (29 dic 2026). La droguería con sesión, justo después de tat_otp_pedir: envía su código vigente por WhatsApp
+//                          desde el 311 con la plantilla de autenticación de Meta «tatama_codigo» (es_CO, botón Copiar código) y marca
+//                          tat_otp.enviado_por = 'WHATSAPP'. El código nunca se devuelve a quien llama. Si Meta no lo acepta (plantilla aún
+//                          en revisión, número sin WhatsApp…), responde automatico:false y sigue la entrega manual por «Códigos por entregar».
+// SECRETOS que usa (ya existen en el proyecto): SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_ANON_KEY, ANTHROPIC_API_KEY, WA_TOKEN (WhatsApp, el mismo de avisos-wa).
 // Se publica con «Verify JWT» APAGADO (la página pública usa la llave publicable, que no es JWT); la función hace su propia verificación.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
@@ -95,6 +99,20 @@ async function revisar(id: number) {
   return { ok: true, estado: upd.estado || d.estado };
 }
 
+// v362 · Envío del código por WhatsApp (línea 311 362 0668, la misma de avisos-wa) con la plantilla de autenticación tatama_codigo
+const WA_LINEA = '1369906326210605', WA_PLANTILLA = 'tatama_codigo';
+async function waCodigo(celular: string, codigo: string) {
+  const tk = env('WA_TOKEN'); if (!tk) return { ok: false, error: 'Sin WA_TOKEN' };
+  let to = String(celular || '').replace(/\D/g, ''); if (to.length === 10) to = '57' + to;
+  if (to.length < 12) return { ok: false, error: 'Celular no válido' };
+  const h = await fetch('https://graph.facebook.com/v21.0/' + WA_LINEA + '/messages', { method: 'POST', headers: { Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ messaging_product: 'whatsapp', to, type: 'template', template: { name: WA_PLANTILLA, language: { code: 'es_CO' },
+      components: [{ type: 'body', parameters: [{ type: 'text', text: codigo }] }, { type: 'button', sub_type: 'url', index: '0', parameters: [{ type: 'text', text: codigo }] }] } }) }).catch(() => null);
+  if (!h) return { ok: false, error: 'Sin conexión con WhatsApp' };
+  const j: any = await h.json().catch(() => ({}));
+  return h.ok && j.messages && j.messages[0] ? { ok: true, id: j.messages[0].id } : { ok: false, error: (j.error && (j.error.error_user_msg || j.error.message)) || ('HTTP ' + h.status) };
+}
+
 function clave() { const A = 'ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789'; const r = crypto.getRandomValues(new Uint8Array(12)); let s = ''; for (const b of r) s += A[b % A.length]; return s.slice(0, 4) + '-' + s.slice(4, 8) + '-' + s.slice(8); }
 
 Deno.serve(async (req) => {
@@ -114,6 +132,21 @@ Deno.serve(async (req) => {
       }
       if (!id) return res({ ok: false, error: 'Falta la solicitud' }, 400);
       return res(await revisar(id));
+    }
+    if (b.accion === 'otp_enviar') {
+      // La droguería con su sesión: se envía el código vigente (pedido hace menos de 2 minutos y sin enviar) a SU celular registrado
+      if (!auth || !/^Bearer\s+ey/.test(auth)) return res({ ok: false, error: 'No autorizado' }, 403);
+      const u = createClient(env('SUPABASE_URL'), env('SUPABASE_ANON_KEY'), { global: { headers: { Authorization: auth } }, auth: { persistSession: false } });
+      const { data: us } = await u.auth.getUser(); const uid = us && us.user && us.user.id;
+      if (!uid) return res({ ok: false, error: 'No autorizado' }, 403);
+      const { data: dr } = await s.from('tat_droguerias').select('id,celular').eq('auth_id', uid).maybeSingle();
+      if (!dr) return res({ ok: false, error: 'Sin acceso' }, 403);
+      const { data: o } = await s.from('tat_otp').select('id,codigo,celular,creado').eq('drogueria_id', dr.id).is('verificado_en', null).is('enviado_por', null)
+        .not('codigo', 'is', null).gt('expira', new Date().toISOString()).order('id', { ascending: false }).limit(1).maybeSingle();
+      if (!o || Date.now() - Date.parse(o.creado) > 120e3) return res({ ok: true, automatico: false });
+      const w = await waCodigo(o.celular || dr.celular, o.codigo);
+      if (w.ok) await s.from('tat_otp').update({ enviado_por: 'WHATSAPP' }).eq('id', o.id);
+      return res({ ok: true, automatico: w.ok, motivo: w.ok ? null : w.error });
     }
     const ger = await esGerencia(auth);
     if (!ger) return res({ ok: false, error: 'Solo gerencia.' }, 403);
