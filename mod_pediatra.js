@@ -539,7 +539,7 @@
     const ban = document.createElement('div'); ban.style.cssText = 'background:linear-gradient(135deg,#fff3e6,#ffe1c4);border:1px solid #f3c99b;border-radius:16px;padding:12px 14px;margin:0 0 12px;color:#6b3a0c;font-size:14px';
     ban.innerHTML = data.ok ? '<b>🩺 Registro de ' + E(data.especialidad) + '</b><br>Bienvenida, ' + E(data.nombre) + '. Escriba <b>su correo personal</b>, invente una clave de mínimo 8 caracteres, repítala y toque «Activar mi clave y entrar».' : data.usado ? '<b>Este enlace de registro ya se usó.</b><br>Entre con su correo y su clave. Si no la recuerda, toque «No recuerdo mi clave».' : '<b>El enlace de registro no es válido o se venció.</b> Pídale a gerencia uno nuevo.';
     const t = $('lgTit'); if (t) t.insertAdjacentElement('beforebegin', ban);
-    if (data.ok) { const b = $('bPrimera'); if (b && $('pPrimera') && $('pPrimera').classList.contains('oculto')) b.click(); }
+    if (data.ok) { const b = $('bPrimera'); if (b && $('pPrimera') && $('pPrimera').classList.contains('oculto')) b.click(); const sb2 = $('lgSub'); if (sb2) sb2.textContent = 'Use su correo personal (el que más revisa).'; }
   })();
 
   /* ═════════════ Gerencia: especialistas nuevos y habilitación ═════════════ */
