@@ -110,12 +110,30 @@ async function sincronizar() {
   for (const q of Q) {
     const marca = (estado: string, detalle: string) => rpcSR('precios_cola_marcar', { p_id: q.id, p_estado: estado, p_detalle: detalle });
     try {
-      if (q.canal === 'PAGINA_STOCK') { const so: any = await rpcSR('stock_online_', { p_codigo: q.codigo }).catch(() => null); const h = so ? Math.max(0, Math.floor(Number(so.hay) || 0)) : null; if (h != null) await rpcSR('precios_cola_nuevo', { p_id: q.id, p_nuevo: h }); await marca('ERROR', 'El 360 todavía no tiene la clave de escritura de la página (WooCommerce). Existencia que debe quedar: ' + (h ?? '?') + ' (Famisalud 010 ' + (so?.f010 ?? '?') + ' + Tatamá comercial ' + (so?.t013c ?? '?') + (Number(so?.t013i_online) ? ' + institucional marcado «Sí» ' + so.t013i_online : '') + (Number(so?.apartado) ? ' − apartado ' + so.apartado : '') + '). Cámbiela a mano en la tienda y marque «Resuelto».'); res.push([q.id, 'ERROR']); continue; }
+      if (q.canal === 'PAGINA_STOCK') {
+        /* v401: escribe la existencia en la página (WooCommerce) con la clave REST guardada el 30-dic (WC_CONSUMER_KEY/SECRET). Cuenta también lo procesado con «Sí» en recepciones aún abiertas (stock_online_.recepcion_abierta) */
+        const so: any = await rpcSR('stock_online_', { p_codigo: q.codigo }).catch(() => null);
+        const h = so ? Math.max(0, Math.floor(Number(so.hay) || 0)) : null;
+        const det = 'Famisalud 010 ' + (so?.f010 ?? '?') + ' + Tatamá comercial ' + (so?.t013c ?? '?') + (Number(so?.t013i_online) ? ' + institucional marcado «Sí» ' + so.t013i_online : '') + (Number(so?.recepcion_abierta) ? ' + recepción procesada con «Sí» ' + so.recepcion_abierta : '') + (Number(so?.apartado) ? ' − apartado ' + so.apartado : '');
+        if (h != null) await rpcSR('precios_cola_nuevo', { p_id: q.id, p_nuevo: h });
+        const ck = Deno.env.get('WC_CONSUMER_KEY'), cs = Deno.env.get('WC_CONSUMER_SECRET');
+        if (!ck || !cs) { await marca('ERROR', 'El 360 no tiene la clave de escritura de la página (WooCommerce). Existencia que debe quedar: ' + (h ?? '?') + ' (' + det + ').'); res.push([q.id, 'ERROR']); continue; }
+        if (!q.ref) { await marca('ERROR', 'El producto no está enlazado a la página: enlácelo en el panel (🔗) o créelo en la tienda.'); res.push([q.id, 'ERROR']); continue; }
+        if (h == null) { await marca('ERROR', 'No pude calcular la existencia en el 360.'); res.push([q.id, 'ERROR']); continue; }
+        const url = (Deno.env.get('WC_URL') || 'https://farmaciaamisalud.com') + '/wp-json/wc/v3/products/' + encodeURIComponent(q.ref);
+        const au = { 'Authorization': 'Basic ' + btoa(ck + ':' + cs), 'Content-Type': 'application/json' };
+        const r0 = await fetch(url, { headers: au }); const p0: any = await r0.json().catch(() => ({}));
+        if (!r0.ok) { await marca('ERROR', 'La página respondió ' + r0.status + ' al leer el producto ' + q.ref + ': ' + corta(p0?.message || '', 160)); res.push([q.id, 'ERROR']); continue; }
+        const r1 = await fetch(url, { method: 'PUT', headers: au, body: JSON.stringify({ manage_stock: true, stock_quantity: h, stock_status: h > 0 ? 'instock' : 'outofstock' }) }); const p1: any = await r1.json().catch(() => ({}));
+        if (!r1.ok) { await marca('ERROR', 'La página respondió ' + r1.status + ' al guardar: ' + corta(p1?.message || '', 160)); res.push([q.id, 'ERROR']); continue; }
+        await marca('APLICADO', 'Existencia en la página = ' + h + ' (' + det + '; antes ' + (p0?.stock_quantity ?? '?') + ')'); res.push([q.id, 'APLICADO']); continue;
+      }
       if (q.canal === 'PAGINA') { await marca('ERROR', 'El 360 todavía no tiene permiso de escritura en la página (WooCommerce): cámbielo a mano en la tienda y marque «Resuelto».'); res.push([q.id, 'ERROR']); continue; }
       if (!q.ref) { await marca('ERROR', 'No existe en Mercado Libre: hay que crear la publicación (necesita el OK de Edwin).'); res.push([q.id, 'ERROR']); continue; }
       if (!tok) { await marca('ERROR', err || 'Sin conexión con Mercado Libre'); res.push([q.id, 'ERROR']); continue; }
       const it = await ml('/items/' + q.ref + '?attributes=id,status,price,available_quantity,variations,catalog_listing', tok);
       if (it.status !== 'active' && it.status !== 'paused') { await marca('ERROR', 'La publicación está ' + it.status + ' en Mercado Libre: revísela y marque «Resuelto».'); res.push([q.id, 'ERROR']); continue; }
+      if (q.canal === 'ML_STOCK' && it.catalog_listing === false) { await marca('ERROR', 'La publicación ' + q.ref + ' no está creada por portafolio (catálogo). Por norma no se sube existencia: créela en Mercado Libre con el código de barras (Publicar → compitiendo), enlácela en el panel y marque «Resuelto».'); res.push([q.id, 'ERROR']); continue; }
       if ((it.variations || []).length) { await marca('ERROR', 'La publicación tiene variaciones: cámbiela a mano en Mercado Libre y marque «Resuelto».'); res.push([q.id, 'ERROR']); continue; }
       if (q.canal === 'ML') {
         if (!(Number(q.nuevo) > 0)) { await marca('ERROR', 'Precio no válido'); continue; }
@@ -124,7 +142,7 @@ async function sincronizar() {
       } else {
         /* v399: existencia en línea = comercial compartido (Famisalud 010 + Tatamá comercial 013) + institucional solo si gerencia lo marcó «Sí» − apartados (ami360.stock_online_) */
         const so: any = await rpcSR('stock_online_', { p_codigo: q.codigo });
-        const hay = Math.max(0, Math.floor(Number(so?.hay) || 0)), det = 'Famisalud 010 ' + (so?.f010 ?? 0) + ' + Tatamá comercial ' + (so?.t013c ?? 0) + (Number(so?.t013i_online) ? ' + institucional marcado «Sí» ' + so.t013i_online : '') + (Number(so?.apartado) ? ' − apartado ' + so.apartado : '');
+        const hay = Math.max(0, Math.floor(Number(so?.hay) || 0)), det = 'Famisalud 010 ' + (so?.f010 ?? 0) + ' + Tatamá comercial ' + (so?.t013c ?? 0) + (Number(so?.t013i_online) ? ' + institucional marcado «Sí» ' + so.t013i_online : '') + (Number(so?.recepcion_abierta) ? ' + recepción procesada con «Sí» ' + so.recepcion_abierta : '') + (Number(so?.apartado) ? ' − apartado ' + so.apartado : '');
         await rpcSR('precios_cola_nuevo', { p_id: q.id, p_nuevo: hay });
         if (hay === 0) { await marca('ERROR', 'Sin existencia en línea en el 360 (' + det + '). Mercado Libre no se cambió.'); res.push([q.id, 'ERROR']); continue; }
         await ml('/items/' + q.ref, tok, { method: 'PUT', body: JSON.stringify({ available_quantity: hay }) });
