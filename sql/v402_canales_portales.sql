@@ -5,3 +5,7 @@
 --    instituciones = tat_inst_lotes_ (009 + 013 institucional) · en_inst = tat_inst_productos.activo
 -- 3) trigger t_linea_portal_inst: línea INSTITUCIONAL procesada con «Sí» → tat_inst_productos activo
 -- (definiciones completas: ver pg_get_functiondef en la base)
+-- v406 (30 dic 2026 7:58) · Orden de Edwin: al «Procesar producto» la línea entra de una vez a la 013 (institucional o comercial) con su lote y kardex;
+--   la firma de la recepción técnica queda como confirmación final. Columna tatama_compra_lineas.ingresado_en; función tatama_ingresar_linea_;
+--   trigger t_linea_ingreso_procesar; tatama_confirmar ya no vuelve a ingresar las líneas con ingresado_en; stock_online_ no las cuenta dos veces.
+--   Respaldos: ami360.bk_funciones_v401 (tatama_confirmar_original, stock_online_original_v399).
