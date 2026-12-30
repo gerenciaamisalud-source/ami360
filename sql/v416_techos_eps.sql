@@ -150,3 +150,7 @@ insert into ami360.cm_ordenes(area, orden, dada_en, fuente, activa) values ('Far
  'Precios EPS (bodega 011) llevados al techo institucional SISPRO (Circular 22 de 2026) por unidad de venta cuando el techo ≥ costo; ningún precio EPS (regla o negociado) queda por encima del techo (trigger eps_techo_tope). Revisión: rpc eps_techos.',
  current_date, 'Edwin (proceso 114)', true);
 */
+
+-- v417 · 30-dic 12:20 · CORRIDO por Claude con orden de Edwin: los 14 productos con precio EPS sobre el techo quedaron en el techo
+-- (techo_redondeo_, todos los plazos), tabla eps_revisar (marca roja «REVISAR AL ACTUALIZAR» en el panel), trigger eps_techo_tope
+-- (usa eps_revisar.techo o el techo confiable) y eps_techo devuelve revisar/revisar_techo. Respaldos: bk_precios_eps_20261230, bk_precios_eps_neg_20261230.
