@@ -213,7 +213,8 @@
     const TS = TCH[l.codigo], tch = (() => { try { if (!TS || !(+TS.tope_presentacion > 0)) return null; const n = +TS.n || 0, ux = b.ux || 1; if (n >= 1 && (ux === 1 || n % ux === 0)) return +TS.tope_presentacion / ux; return TS.techo != null ? +TS.techo : null; } catch (_) { return null; } })();
     const sobreT = v => !!(tch && v && v > tch + 0.5);
     const tchRow = () => { try {
-      if (TS === undefined || TS === null) return '';
+      if (TS === undefined) return '<tr><td><b>Techo SISPRO institucional</b></td><td></td><td colspan="' + pzs.length + '" style="text-align:left"><small style="display:inline">Consultando…</small></td></tr>';
+      if (TS === null) return '<tr><td><b>Techo SISPRO institucional</b><small>Circular 22/2026</small></td><td></td><td colspan="' + pzs.length + '" style="text-align:left"><b class="tpOk">No regulado</b> <small style="display:inline">· este CUM no tiene precio máximo en la Circular 22/2026: el precio EPS es libre y se aplica la regla de costo + % del plazo</small></td></tr>';
       const cs = pzs.length, pre = '<tr><td><b>Techo SISPRO institucional</b><small>Circular 22/2026 · ' + $p(TS.tope_presentacion) + ' por presentación' + (TS.n ? ' x' + TS.n : '') + '</small></td><td></td><td colspan="' + cs + '" style="text-align:left">';
       const rv = TS.revisar ? '<div class="tpMal" style="font-weight:700;margin-bottom:3px">🔴 REVISAR AL ACTUALIZAR: precio EPS puesto en el techo SISPRO (' + $p(TS.revisar_techo) + ') por orden de gerencia</div>' : '';
       if (!tch) return pre + rv + '<small style="display:inline">Sin techo por unidad de venta confiable (' + e(TS.fuente || 'sin dato') + ')' + (TS.techo_estimado ? ' · estimado ' + $p(TS.techo_estimado) : '') + '</small></td></tr>';
