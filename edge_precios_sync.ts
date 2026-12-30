@@ -48,6 +48,7 @@ async function token(): Promise<{ tok: string; seller: number }> {
 async function ml(path: string, tok: string, init: RequestInit = {}) {
   const h = await fetch(ML + path, { ...init, headers: { Authorization: 'Bearer ' + tok, Accept: 'application/json', 'Content-Type': 'application/json', ...(init.headers || {}) } });
   const j: any = await h.json().catch(() => ({}));
+  if (!h.ok && h.status === 403 && /policy/i.test(String(j.message || ''))) throw new Error('Mercado Libre no deja cambiar esta publicación desde el 360 (sus políticas de medicamentos lo bloquean): cámbiela a mano en Mercado Libre y marque «Resuelto».');
   if (!h.ok) { const c = (j.cause || []).map((x: any) => x.message || x.code).filter(Boolean).join('; '); throw new Error('Mercado Libre ' + h.status + ': ' + corta(j.message || j.error, 160) + (c ? ' (' + corta(c, 200) + ')' : '')); }
   return j;
 }
