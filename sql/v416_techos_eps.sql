@@ -37,7 +37,7 @@ begin
  v_n := ami360.cum_norm_(v_cum); if v_n is null then return null; end if;
  select m.* into t from ami360.med_topes m where ami360.cum_norm_(m.cum) = v_n and coalesce(m.tope_inst, 0) > 0 order by m.desde desc nulls last limit 1;
  if not found then return null; end if;
- n := nullif(substring(t.medicamento from '[xX]\s*([0-9]+)\s*$'), '')::int;
+ n := nullif(substring(t.medicamento from ' [xX] ?([0-9]+) - [^-]*$'), '')::int;
  c := (select coalesce(sum(s.costo * s.existen) filter (where s.existen > 0 and s.costo > 0) / nullif(sum(s.existen) filter (where s.existen > 0 and s.costo > 0), 0),
                (array_agg(s.costo order by s.id desc) filter (where s.costo > 0))[1])
        from ami360.farm_stock s where s.codigo = p_codigo and s.bodega = (select b from (values ('011', 1), ('009', 2), ('010', 3)) v(b, o)
