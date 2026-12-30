@@ -107,7 +107,14 @@
   const fch = f => f ? new Date(f).toLocaleDateString('es-CO', { day: '2-digit', month: 'short' }) : '';
 
   const OPEN = {}; /* v410 · Edwin: las tarjetas arrancan cerradas; solo se despliega la que él toque */
+  /* v426 · orden de Edwin 30 dic 15:38: lo que él escribe en un precio NO se borra cuando el panel se vuelve a dibujar (Verificar, Consultar, cargas). Se guarda en memoria hasta Procesar y se vuelve a poner. */
+  const KEEP = window.__TPKEEP || (window.__TPKEEP = {});
+  const kOf = inp => { const row = inp.closest('tr'), rk = row ? (row.dataset.fila || row.dataset.bod || row.dataset.prev || '') : ''; return rk + '#' + [...inp.attributes].filter(a => a.name.startsWith('data-') && !['data-f', 'data-u', 'data-v0', 'data-jpc', 'data-jpm', 'data-eps-neg', 'data-kept'].includes(a.name)).map(a => a.name + '=' + a.value).join(';'); };
+  if (!window.__TPKEEPL) { window.__TPKEEPL = 1; document.addEventListener('input', ev => { const t = ev.target; if (!t || t.tagName !== 'INPUT' || !t.closest || !t.closest('.tpP')) return; const box = t.closest('[data-tpcod]'); if (!box) return; const c = box.dataset.tpcod; (KEEP[c] || (KEEP[c] = {}))[kOf(t)] = t.value; }, true); }
+  const tpRestore = (z, cod) => { z.setAttribute('data-tpcod', cod); const m = KEEP[cod]; if (!m) return; z.querySelectorAll('.tpP input').forEach(inp => { const k = kOf(inp); if (k in m && inp.value !== m[k]) { inp.value = m[k]; inp.setAttribute('data-kept', '1'); inp.style.background = '#fff8e1'; inp.title = 'Precio escrito por gerencia (aún sin procesar)'; } }); };
+  window.tpKeepLimpiar = cod => { delete KEEP[cod]; };
   function render(z, l, P, o, Q, ctx) {
+    z.setAttribute('data-tpcod', l.codigo); setTimeout(() => tpRestore(z, l.codigo), 0);
     if (!OPEN[l.id]) { usaMargenes(ctx.PP && ctx.PP._margenes); const pr = l.precios_guardado_en || l.precios_ok || (ctx.PP && ctx.PP._proc && ctx.PP._proc[l.id]);
       z.innerHTML = '<div class="tpP"><div class="tpHd" data-tpopen style="display:flex;gap:8px;align-items:center;cursor:pointer">💲 ' + (pr ? '<b style="color:#0f8a63">✅ Procesado</b>' + (l.precios_ok ? ' <span class="tpChip" style="background:#e0ebff;color:#1d4fd7">✍️ Listo para firmar</span>' : '') : '<b style="color:#b05a00">⏳ Por procesar</b>') + '<button class="btn sec peq" type="button" data-iver style="margin-left:auto;font-size:11px;padding:2px 7px">🔎 Verificar precio</button><span style="font-size:12px;font-weight:500;color:#1d4fd7">▸ Abrir</span></div>' + (IRV[l.codigo] === 'v' ? instBox(l, P && P.regulado && Number(P.regulado.precio_max) ? f100(Number(P.regulado.precio_max)) : null, P && P.tat && P.tat.INSTITUCIONAL, 'v', false) : '') + '</div>';
       z.querySelector('[data-iver]').onclick = ev => { ev.stopPropagation(); IRV[l.codigo] = IRV[l.codigo] === 'v' ? undefined : 'v'; instPedir(l, () => render(z, l, P, o, Q, ctx)); };
@@ -333,6 +340,7 @@
         if (r2.en_cola || so === true) window.TatPanel.sync();
         delete EPSC[l.codigo]; delete ctx['eps_' + l.codigo]; delete EXC[l.codigo]; delete ctx['ex_' + l.codigo]; delete LOT[l.codigo]; delete ctx['lt_' + l.codigo]; if (window.__TPS) delete window.__TPS[l.codigo]; if (!nov.length) { delete ctx.abierto[l.id]; ctx['polln_' + l.codigo] = 0; }
         T((ok2 ? '✅ ' : '⏳ ') + (l.descripcion || '').slice(0, 36) + ': ' + (ok2 ? 'procesado' : nov.length ? 'quedó con novedad, corríjala y vuelva a procesar (no pasa a la firma)' : 'procesando (falta que página/ML confirmen)') + (nov.length ? ' · ⚠️ ' + nov.join(' · ') : ''), nov.length ? 12000 : 6000);
+        if (!nov.length) window.tpKeepLimpiar(l.codigo); /* v426: ya quedó guardado en la base; se limpia la memoria de lo escrito */
         await ctx.recargar(); if (ctx.repintar) ctx.repintar();
       } catch (x) { bt.disabled = false; bt.textContent = '⚙️ Procesar producto'; T(x.message, 9000); }
     };
