@@ -132,7 +132,7 @@ async function sincronizar() {
       if (!q.ref) { await marca('ERROR', 'No existe en Mercado Libre: hay que crear la publicación (necesita el OK de Edwin).'); res.push([q.id, 'ERROR']); continue; }
       if (!tok) { await marca('ERROR', err || 'Sin conexión con Mercado Libre'); res.push([q.id, 'ERROR']); continue; }
       const it = await ml('/items/' + q.ref + '?attributes=id,status,price,available_quantity,variations,catalog_listing', tok);
-      if (it.status !== 'active' && it.status !== 'paused') { await marca('ERROR', 'La publicación está ' + it.status + ' en Mercado Libre: revísela y marque «Resuelto».'); res.push([q.id, 'ERROR']); continue; }
+      if (it.status !== 'active' && it.status !== 'paused') { await marca('ERROR', 'La publicación está ' + (({ under_review: 'en revisión', closed: 'cerrada', inactive: 'inactiva', not_yet_active: 'aún no activa', payment_required: 'con pago pendiente' } as Record<string, string>)[it.status] ?? it.status) + ' en Mercado Libre: revísela y marque «Resuelto».'); res.push([q.id, 'ERROR']); continue; }
       if (q.canal === 'ML_STOCK' && it.catalog_listing === false) { await marca('ERROR', 'La publicación ' + q.ref + ' no está creada por portafolio (catálogo). Por norma no se sube existencia: créela en Mercado Libre con el código de barras (Publicar → compitiendo), enlácela en el panel y marque «Resuelto».'); res.push([q.id, 'ERROR']); continue; }
       if ((it.variations || []).length) { await marca('ERROR', 'La publicación tiene variaciones: cámbiela a mano en Mercado Libre y marque «Resuelto».'); res.push([q.id, 'ERROR']); continue; }
       if (q.canal === 'ML') {
