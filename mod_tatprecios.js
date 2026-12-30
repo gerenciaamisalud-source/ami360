@@ -92,15 +92,16 @@
         fila0('🛒 Mercado Libre', so0 === false ? '—' : (mS != null ? Number(mS) : qM && qM.nuevo != null ? qM.nuevo : '—'), so0 === false ? 'no se sube (solo bodegas físicas)' : mTxt) +
         /* v401 · Resumen por canal para gerencia: existencia y precios en cada vitrina + enlaces */
         (() => { const pend = !conf && rec ? rec : 0, pI = l.linea === 'INSTITUCIONAL' ? pend : 0, pC = l.linea !== 'INSTITUCIONAL' ? pend : 0;
-          const nI = X ? (Number(EXI['009']) || 0) + (Number(EXI.INSTITUCIONAL) || 0) + pI : null, nC = X ? (Number(EXI.COMERCIAL) || 0) + pC : null;
+          const TP = window.__TPS || (window.__TPS = {}); if (!(l.codigo in TP)) { TP[l.codigo] = null; rpc('tat_portal_stock', { p_codigos: [l.codigo] }).then(d => { TP[l.codigo] = (d && d[l.codigo]) || {}; render(z, l, P, o, Q, ctx); }).catch(() => { TP[l.codigo] = {}; }); }
+          const tp = TP[l.codigo], nI = tp ? (Number(tp.hay_inst) || 0) + pI : null, nC = tp ? (Number(tp.hay) || 0) + pC : null;
           const pr = t => t ? PL.map(x => t[x[0]] != null ? x[1] + ' ' + $p(t[x[0]]) : '').filter(Boolean).join(' · ') : '';
           const ok = (b, t) => b ? '<span class="tpOk">🔗 ' + t + '</span>' : '<span class="tpMal">⛓️‍💥 ' + t + ' sin enlazar</span>';
           const row = (ic, nom, n, precio, extra) => '<tr><td style="text-align:left">' + ic + ' ' + nom + '</td><td><b>' + (n == null ? '…' : n) + '</b></td><td style="text-align:left;font-size:11.5px">' + (precio || '—') + '</td><td style="text-align:left;font-size:11px">' + (extra || '') + '</td></tr>';
           return '<div class="tpQ" style="margin-bottom:6px"><b>📊 Resumen por canal (gerencia)</b><div style="overflow:auto"><table><tr><th style="text-align:left">Canal</th><th>Stock</th><th style="text-align:left">Precio por ' + e(pres) + '</th><th style="text-align:left">Enlace / estado</th></tr>' +
             row('🌐', 'Página (farmaciaamisalud.com)', so0 === false ? '—' : (wS != null ? Number(wS) : qW && qW.nuevo != null ? qW.nuevo : '—'), P.web && P.web.precio ? $p(P.web.precio) : '', ok(!!P.web, 'página') + (qW && qW.estado === 'APLICADO' ? ' · ✔ sincronizado' : '')) +
             row('🛒', 'Mercado Libre', so0 === false ? '—' : (mS != null ? Number(mS) : qM && qM.nuevo != null ? qM.nuevo : '—'), r0.propio ? $p(r0.propio) : '', ok(!!P.ml, 'ML') + (est ? ' · ' + e(est) : '')) +
-            row('🏛️', 'Tatamá página institucional', nI, pr(Tt.INSTITUCIONAL), '009 + 013 institucional' + (pI ? ' + ' + pI + ' por confirmar ingreso' : '')) +
-            row('🏪', 'Tatamá página comercial (droguerías)', nC, pr(por), '013 comercial' + (pC ? ' + ' + pC + ' por confirmar ingreso' : '')) +
+            row('🏛️', 'Tatamá página institucional (instituciones)', nI, pr(Tt.INSTITUCIONAL), (tp ? ok(tp.en_inst, 'portal institucional') + ' · ' : '') + 'bodega 009 + 013 institucional' + (pI ? ' + ' + pI + ' por confirmar ingreso' : '')) +
+            row('🏪', 'Tatamá página comercial (droguerías)', nC, pr(por), (tp ? ok(tp.en_portal, 'portal droguerías') + ' · ' : '') + 'bodega 010 · lotes de Tatamá comercial ya remitidos' + (pC ? ' + ' + pC + ' por confirmar ingreso' : '')) +
             '</table></div></div>'; })() +
         (l.linea === 'INSTITUCIONAL' && so0 ? '<small style="color:#3c5a75;margin-top:3px">Línea INSTITUCIONAL (va al depósito) marcada «Sí»: por orden de gerencia también se publica; la existencia en línea suma estas cajas a la comercial (010 + Tatamá comercial).</small>' : '') +
         (nov0.length ? '<div style="margin-top:4px">' + nov0.map(q => '<div class="tpMal" style="font-size:12px">⚠️ ' + (CAN[q.canal] || e(q.canal)) + ': ' + e(q.detalle || '') + ' <input data-rq="' + q.id + '" placeholder="¿Qué se hizo?" style="width:140px;text-align:left"> <button class="btn peq" data-rs="' + q.id + '">Resuelto</button></div>').join('') + '</div>' : '') +
