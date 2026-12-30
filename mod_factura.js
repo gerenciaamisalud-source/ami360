@@ -35,7 +35,7 @@
   function nueva(docIni) {
     S = { doc: '', nom: '', p: null, ttp: null, usu: 'PARTICULAR', tope: '', L: [], pago: 'EFECTIVO', clave: crypto.randomUUID() };
     $('fcC').innerHTML = '<div class="fcG"><div><div class="card"><h3 class="fcH"><i>1</i> Paciente</h3><label for="fcDoc">Cédula</label><input id="fcDoc" inputmode="numeric" autocomplete="off" placeholder="Solo números" style="font-size:19px"><label for="fcNomB" style="margin-top:8px;display:block">¿No sabe la cédula? Busque por nombre</label><input id="fcNomB" autocomplete="off" placeholder="Nombre y apellido"><div id="fcPac" style="margin-top:8px"></div></div>' +
-      '<div class="card" id="fcN" hidden><h3 class="fcH"><i>2</i> Nota a facturar</h3><div id="fcHoy"></div><label>Tarifa</label><div class="chips" id="fcUsu"></div><label for="fcBus" style="margin-top:10px">Agregar servicio, examen o medicamento</label><input id="fcBus" autocomplete="off" placeholder="Ej.: consulta, hemograma, losartán…"><div id="fcRes"></div><div id="fcLb"></div><div id="fcLin" style="margin-top:10px"></div></div></div>' +
+      '<div class="card" id="fcN" hidden><h3 class="fcH"><i>2</i> Nota a facturar</h3><div id="fcHoy"></div><div id="fcCotz"></div><label>Tarifa</label><div class="chips" id="fcUsu"></div><label for="fcBus" style="margin-top:10px">Agregar servicio, examen o medicamento</label><input id="fcBus" autocomplete="off" placeholder="Ej.: consulta, hemograma, losartán…"><div id="fcRes"></div><div id="fcLb"></div><div id="fcLin" style="margin-top:10px"></div></div></div>' +
       '<div class="card fcPg" id="fcPg" hidden></div></div>';
     let tk; $('fcDoc').oninput = () => { clearTimeout(tk); tk = setTimeout(() => paciente($('fcDoc').value.replace(/\D/g, '')), 450); }; $('fcDoc').onkeydown = e => { if (e.key === 'Enter') { clearTimeout(tk); paciente($('fcDoc').value.replace(/\D/g, '')); } };
     if (window.pacPorNombre) window.pacPorNombre($('fcNomB'), (d, nom) => { $('fcDoc').value = d; $('fcNomB').value = nom; clearTimeout(tk); paciente(d); });
@@ -51,7 +51,7 @@
     return Object.assign({ p, tt, faltan: p ? window.pacFaltan(p) : [], conocido: !!(p || tt || mg) }, z, u ? { u, usu: u.tipo, tipoV: u.tipo, bloq: u.nivel === 'bloq' ? u.aviso : '', alerta: u.nivel === 'alerta' ? u.aviso : '' } : { u: null, tipoV: z.usu });
   };
   async function paciente(doc) {
-    const t = ++tp; $('fcN').hidden = $('fcPg').hidden = true; S.doc = ''; S.L = []; if (doc.length < 5) { $('fcPac').innerHTML = ''; return; }
+    const t = ++tp; $('fcN').hidden = $('fcPg').hidden = true; S.doc = ''; S.L = []; S.cot = null; if (doc.length < 5) { $('fcPac').innerHTML = ''; return; }
     $('fcPac').innerHTML = '<p class="muted" style="margin:0">Buscando…</p>';
     const q = x => x.then(r => { if (r.error) throw r.error; return r.data; }); let p, tt;
     try { [p, tt] = await Promise.all([q(sb.from('pacientes').select('*').eq('documento', doc).maybeSingle()), q(sb.from('ttp').select('documento,nombre,estado,meses_mora,beneficiario,cotizante,doc_cotizante').eq('documento', doc).maybeSingle())]); if (tt && tt.beneficiario && (tt.doc_cotizante || tt.cotizante)) { const c = await q(sb.from('ttp').select('nombre,estado,meses_mora').eq('beneficiario', false).eq(tt.doc_cotizante ? 'documento' : 'nombre', tt.doc_cotizante || tt.cotizante).limit(2)); if (c && c.length === 1) tt.cot = c[0]; } }
@@ -68,7 +68,7 @@
     const av = !tt ? '<span class="est PENDIENTE">No es TTP</span>' : S.bloq ? '' : '<span class="est COPIADA">TTP activo</span>';
     $('fcPac').innerHTML = '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="font-size:18px">' + esc(p.nombre) + '</b>' + av + '</div><span class="muted">C.C. ' + esc(doc) + (p.celular ? ' · ' + esc(p.celular) : '') + '</span>' +
       (S.bloq ? '<div class="aviso mal" style="margin-top:8px">🔒 ' + esc(S.bloq) + '</div>' : S.alerta ? '<div class="aviso nar" style="margin-top:8px">⚠ ' + esc(S.alerta) + '</div>' : '');
-    $('fcN').hidden = $('fcPg').hidden = false; tarifas(); hoy(); buscador(); lineas();
+    $('fcN').hidden = $('fcPg').hidden = false; tarifas(); hoy(); cotz(); buscador(); lineas();
   }
   /* 1 o 2 meses debiendo: conserva la tarifa con alerta. Al entrar a deber el tercero: bloqueado, solo particular. El beneficiario sigue a su titular. */
   function regla(t) {
@@ -86,6 +86,14 @@
   async function servicios(f) { const r = await f(sb.from('servicios').select('nombre,precio,seccion').eq('activo', true).eq('tipo_usuario', S.usu)).limit(400).then(x => x, () => ({})), M = {}; (r.data || []).forEach(x => { if (!(x.nombre in M) || (M[x.nombre].precio == null && x.precio != null)) M[x.nombre] = x; }); return Object.values(M); }
   const pServ = async n => { const L = await servicios(q => q.eq('nombre', n)); return L[0] ? pVal(L[0]) : null; };
 
+  /* v411 · Cotizaciones de esta cédula sin facturar (abiertas o solo impresas) para pasarlas a la factura o al ING */
+  async function cotz() {
+    const doc = S.doc, z = $('fcCotz'); if (!z) return; z.innerHTML = '';
+    const { data } = await sb.from('cotizaciones').select('id,nro,total,items,creado,vence,estado').eq('documento', doc).in('estado', ['ABIERTA', 'IMPRESA']).gte('creado', new Date(Date.now() - 60 * 864e5).toISOString()).order('id', { ascending: false }).limit(5);
+    if (S.doc !== doc || !$('fcCotz') || !data || !data.length) return;
+    z.innerHTML = '<div class="aviso info" style="margin-bottom:10px;border-left:5px solid #7a4fc4"><b>💲 Cotizaciones de esta persona sin facturar</b>' + data.map((c, i) => '<div style="margin-top:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:200px">' + esc(c.nro) + ' · <b>' + pesos(c.total) + '</b> · ' + (c.items || []).length + ' renglón(es) <span class="muted">(' + esc(String(c.creado).slice(0, 10)) + ')</span></span><button class="btn peq" style="background:#7a4fc4" data-ctr="' + i + '">Traer a la nota</button></div>').join('') + '</div>';
+    z.querySelectorAll('[data-ctr]').forEach(b => b.onclick = () => { const c = data[+b.dataset.ctr]; for (const i of (c.items || [])) S.L.push({ nombre: i.nombre, codigo: i.codigo || null, cantidad: Number(i.cantidad) || 1, precio: i.precio == null ? null : Number(i.precio), manual: i.codigo ? undefined : true }); S.cot = c.id; z.innerHTML = '<div class="aviso ok" style="margin-bottom:10px">✔ ' + esc(c.nro) + ' cargada en la nota. Al guardar queda marcada como facturada.</div>'; lineas(); });
+  }
   /* Lo que ya se registró hoy para esta cédula y no está en otra factura */
   async function hoy() {
     const doc = S.doc, [a, f] = await Promise.all([sb.from('atenciones').select('id,seccion,servicios,items,valor,tipo_usuario,registrado_por,estado').eq('fecha', hoyISO()).eq('documento', doc).neq('estado', 'ANULADA').is('entidad_id', null).order('id'), sb.from('fac_prueba').select('nro,atenciones').eq('documento', doc).eq('estado', 'EMITIDA').gte('fecha', mas(-1))]);
@@ -129,7 +137,7 @@
     const { data, error } = await sb.rpc('fac_guardar', { p: { clave: S.clave, documento: S.doc, paciente: S.nom, datos: { tipo_doc: p.tipo_doc || 'CC', celular: p.celular || '', correo: p.correo || '', direccion: p.direccion || '', municipio: p.municipio || '' }, tipo_usuario: S.usu, tarifa_nota: S.bloq || S.alerta || null,
       items: S.L.map(l => ({ manual: l.manual || undefined, nombre: l.nombre, codigo: l.codigo, cantidad: l.cantidad, precio: l.precio })), efectivo: r.ef, transferencia: r.tr, es_credito: S.pago === 'CREDITO', transf_ref: $('fcRe') ? ((S.pago === 'DATAFONO' ? 'Datáfono ' : '') + $('fcRe').value).trim() : null, vence: $('fcVe') ? $('fcVe').value : null, nota: $('fcNo').value, atenciones: [...new Set(S.L.map(l => l.at).filter(Boolean))], por: window.CZ_VISTA ? quien() : null } }).then(x => x, e => ({ error: e }));
     if (error) { b.disabled = false; w && w.close(); return mal('No se guardó: ' + esc(error.message || 'revise el internet')); }
-    toast('✅ Factura ' + data.nro); imprimir(data, w); nueva(); if (window.dianAbrir && window.fePrefijo(data)) setTimeout(() => window.dianAbrir(data), 900);
+    if (S.cot) { sb.rpc('cot_facturada', { p_id: S.cot, p_nota: data.nro }).then(() => {}, () => {}); S.cot = null; } toast('✅ Factura ' + data.nro); imprimir(data, w); nueva(); if (window.dianAbrir && window.fePrefijo(data)) setTimeout(() => window.dianAbrir(data), 900);
   }
 
   /* ═════════ FORMATO ═════════ */
