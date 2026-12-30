@@ -62,7 +62,7 @@
   function render(z, l, P, o, Q, ctx) {
     if (!OPEN[l.id]) { const pr = l.precios_guardado_en || l.precios_ok || (ctx.PP && ctx.PP._proc && ctx.PP._proc[l.id]);
       z.innerHTML = '<div class="tpP"><div class="tpHd" data-tpopen style="display:flex;gap:8px;align-items:center;cursor:pointer">💲 ' + (pr ? '<b style="color:#0f8a63">✅ Procesado</b>' + (l.precios_ok ? ' <span class="tpChip" style="background:#e0ebff;color:#1d4fd7">✍️ Listo para firmar</span>' : '') : '<b style="color:#b05a00">⏳ Por procesar</b>') + '<span style="margin-left:auto;font-size:12px;font-weight:500;color:#1d4fd7">▸ Abrir</span></div></div>';
-      z.querySelector('[data-tpopen]').onclick = () => { OPEN[l.id] = 1; render(z, l, P, o, Q, ctx); }; return; }
+      z.querySelector('[data-tpopen]').onclick = () => { OPEN[l.id] = 1; delete LOT[l.codigo]; delete ctx['lt_' + l.codigo]; if (window.__TPS) delete window.__TPS[l.codigo]; render(z, l, P, o, Q, ctx); }; return; }
     P = P || {}; usaMargenes(ctx.PP && ctx.PP._margenes); const b = base(l), r = P.ref || null, ed = o.estado === 'BORRADOR', reg = P.regulado && Number(P.regulado.precio_max) ? f100(Number(P.regulado.precio_max)) : null;
     const Tt = P.tat || {}, por = P.portal || null, S = P.stock || [], cola = (Q || []).filter(q => q.codigo === l.codigo), web = P.web, ml = P.ml, pres = (l.presentacion || 'caja').toLowerCase(), regV = reg ? reg / b.ux : null;
     const X = EXC[l.codigo];
@@ -108,15 +108,15 @@
         /* v401 · Resumen por canal para gerencia: existencia y precios en cada vitrina + enlaces */
         (() => { const pend = !conf && rec && !l.ingresado_en ? rec : 0, pI = l.linea === 'INSTITUCIONAL' ? pend : 0, pC = l.linea !== 'INSTITUCIONAL' ? pend : 0;
           const TP = window.__TPS || (window.__TPS = {}); if (!(l.codigo in TP)) { TP[l.codigo] = null; rpc('tat_portal_stock', { p_codigos: [l.codigo] }).then(d => { TP[l.codigo] = (d && d[l.codigo]) || {}; render(z, l, P, o, Q, ctx); }).catch(() => { TP[l.codigo] = {}; }); }
-          const tp = TP[l.codigo], nI = tp ? (Number(tp.hay_inst) || 0) + pI : null, nC = tp ? (Number(tp.hay) || 0) + pC : null;
+          const cjx = n => n == null ? null : b.ux > 1 ? Math.floor(n / b.ux) + ' ' + e(pres) + ' <small style="display:inline">(' + n + ' und.)</small>' : n; const tp = TP[l.codigo], nI = tp ? (Number(tp.hay_inst) || 0) + pI : null, nC = tp ? (Number(tp.hay) || 0) + pC : null;
           const pr = t => t ? PL.map(x => t[x[0]] != null ? x[1] + ' ' + $p(t[x[0]]) : '').filter(Boolean).join(' · ') : '';
           const ok = (b, t) => b ? '<span class="tpOk">🔗 ' + t + '</span>' : '<span class="tpMal">⛓️‍💥 ' + t + ' sin enlazar</span>';
           const row = (ic, nom, n, precio, extra) => '<tr><td style="text-align:left">' + ic + ' ' + nom + '</td><td><b>' + (n == null ? '…' : n) + '</b></td><td style="text-align:left;font-size:11.5px">' + (precio || '—') + '</td><td style="text-align:left;font-size:11px">' + (extra || '') + '</td></tr>';
           return '<div class="tpQ" style="margin-bottom:6px"><b>📊 Resumen por canal (gerencia)</b><div style="overflow:auto"><table><tr><th style="text-align:left">Canal</th><th>Stock</th><th style="text-align:left">Precio por ' + e(pres) + '</th><th style="text-align:left">Enlace / estado</th></tr>' +
             row('🌐', 'Página (farmaciaamisalud.com)', so0 === false ? '—' : (wS != null ? Number(wS) : qW && qW.nuevo != null ? qW.nuevo : '—'), P.web && P.web.precio ? $p(P.web.precio) : '', ok(!!P.web, 'página') + (qW && qW.estado === 'APLICADO' ? ' · ✔ sincronizado' : '')) +
             row('🛒', 'Mercado Libre', so0 === false ? '—' : (mS != null ? Number(mS) : qM && qM.nuevo != null ? qM.nuevo : '—'), r0.propio ? $p(r0.propio) : '', ok(!!P.ml, 'ML') + (est ? ' · ' + e(est) : '') + (!P.ml && so0 !== false ? ' · <a target="_blank" rel="noopener" href="https://vendedores.mercadolibre.com.co/catalogo/sugerencias/elegir-categoria">➕ Crear en catálogo ML (protocolo 103)</a> · <a target="_blank" rel="noopener" href="https://vendedores.mercadolibre.com.co/catalogo/sugerencias">ver sugerencias</a>' : '')) +
-            row('🏛️', 'Tatamá página institucional (instituciones)', nI, pr(Tt.INSTITUCIONAL), (tp ? ok(tp.en_inst, 'portal institucional') + ' · ' : '') + 'bodega 009 + 013 institucional' + (pI ? ' + ' + pI + ' por confirmar ingreso' : '')) +
-            row('🏪', 'Tatamá página comercial (droguerías)', nC, pr(Tt.COMERCIAL), (tp ? ok(tp.en_portal, 'portal droguerías') + ' · ' : '') + 'bodega 010 · lotes de Tatamá comercial ya remitidos' + (pC ? ' + ' + pC + ' por confirmar ingreso' : '')) +
+            row('🏛️', 'Tatamá página institucional (instituciones)', cjx(nI), pr(Tt.INSTITUCIONAL), (tp ? ok(tp.en_inst, 'portal institucional') + ' · ' : '') + 'bodega 009 + 013 institucional' + (pI ? ' + ' + pI + ' por confirmar ingreso' : '')) +
+            row('🏪', 'Tatamá página comercial (droguerías)', cjx(nC), pr(Tt.COMERCIAL), (tp ? ok(tp.en_portal, 'portal droguerías') + ' · ' : '') + 'bodega 010 · lotes de Tatamá comercial ya remitidos' + (pC ? ' + ' + pC + ' por confirmar ingreso' : '')) +
             '</table></div></div>'; })() +
         (l.linea === 'INSTITUCIONAL' && so0 ? '<small style="color:#3c5a75;margin-top:3px">Línea INSTITUCIONAL (va al depósito) marcada «Sí»: por orden de gerencia también se publica; la existencia en línea suma estas cajas a la comercial (010 + Tatamá comercial).</small>' : '') +
         (nov0.length ? '<div style="margin-top:4px">' + nov0.map(q => '<div class="tpMal" style="font-size:12px">⚠️ ' + (CAN[q.canal] || e(q.canal)) + ': ' + e(q.detalle || '') + ' <input data-rq="' + q.id + '" placeholder="¿Qué se hizo?" style="width:140px;text-align:left"> <button class="btn peq" data-rs="' + q.id + '">Resuelto</button></div>').join('') + '</div>' : '') +
@@ -125,7 +125,7 @@
       z.querySelectorAll('[name="so2' + l.id + '"]').forEach(ra => ra.onchange = async () => { const si = ra.value === '1'; try { await rpc('tatama_linea_online', { p_id: l.id, p_si: si }); l.subir_online = si; T(si ? 'Se publicará en ML/página al ingresar a Tatamá' : 'Solo bodegas físicas'); ctx.recargar(); } catch (x) { T(x.message, 6000); } });
       z.querySelector('[data-reab]').onclick = ev => { ev.preventDefault(); ctx.abierto[l.id] = 1; const c = z.closest('.tmL'); if (c) c.classList.remove('tmProc'); render(z, l, P, o, Q, ctx); };
       z.querySelectorAll('[data-rs]').forEach(bt => bt.onclick = async () => { const n = z.querySelector('[data-rq="' + bt.dataset.rs + '"]').value; try { await rpc('precios_cola_resolver', { p_id: +bt.dataset.rs, p_nota: n }); T('✔ Novedad resuelta'); ctx.recargar(); } catch (x) { T(x.message, 6000); } });
-      if (pend0.length && !ctx['poll_' + l.codigo] && (ctx['polln_' + l.codigo] || 0) < 20) { ctx['poll_' + l.codigo] = 1; ctx['polln_' + l.codigo] = (ctx['polln_' + l.codigo] || 0) + 1; setTimeout(() => { ctx['poll_' + l.codigo] = 0; delete EXC[l.codigo]; delete ctx['ex_' + l.codigo]; window.TatPanel.sync(); window.TatPanel.referencia(l).catch(() => {}).finally(() => ctx.recargar()); }, 20000); }
+      if (pend0.length && !ctx['poll_' + l.codigo] && (ctx['polln_' + l.codigo] || 0) < 20) { ctx['poll_' + l.codigo] = 1; ctx['polln_' + l.codigo] = (ctx['polln_' + l.codigo] || 0) + 1; setTimeout(() => { ctx['poll_' + l.codigo] = 0; delete EXC[l.codigo]; delete ctx['ex_' + l.codigo]; delete LOT[l.codigo]; delete ctx['lt_' + l.codigo]; if (window.__TPS) delete window.__TPS[l.codigo]; window.TatPanel.sync(); window.TatPanel.referencia(l).catch(() => {}).finally(() => ctx.recargar()); }, 20000); }
       return;
     }
     /* Existencias + verificación de gerencia (✔ Verificado = candado para el personal) */
@@ -255,7 +255,7 @@
         /* v397: la existencia a página/ML ya quedó en cola al marcar «Sí»; aquí no se vuelve a encolar (antes se duplicaba y se cancelaba) */
         const ok2 = nov.length ? false : await rpc('tatama_marcar_guardado', { p_compra: o.id, p_codigo: l.codigo }); if (!nov.length) l.precios_guardado_en = l.precios_guardado_en || new Date().toISOString();
         if (r2.en_cola || so === true) window.TatPanel.sync();
-        delete EPSC[l.codigo]; delete ctx['eps_' + l.codigo]; delete EXC[l.codigo]; delete ctx['ex_' + l.codigo]; if (!nov.length) { delete ctx.abierto[l.id]; ctx['polln_' + l.codigo] = 0; }
+        delete EPSC[l.codigo]; delete ctx['eps_' + l.codigo]; delete EXC[l.codigo]; delete ctx['ex_' + l.codigo]; delete LOT[l.codigo]; delete ctx['lt_' + l.codigo]; if (window.__TPS) delete window.__TPS[l.codigo]; if (!nov.length) { delete ctx.abierto[l.id]; ctx['polln_' + l.codigo] = 0; }
         T((ok2 ? '✅ ' : '⏳ ') + (l.descripcion || '').slice(0, 36) + ': ' + (ok2 ? 'procesado' : nov.length ? 'quedó con novedad, corríjala y vuelva a procesar (no pasa a la firma)' : 'procesando (falta que página/ML confirmen)') + (nov.length ? ' · ⚠️ ' + nov.join(' · ') : ''), nov.length ? 12000 : 6000);
         await ctx.recargar(); if (ctx.repintar) ctx.repintar();
       } catch (x) { bt.disabled = false; bt.textContent = '⚙️ Procesar producto'; T(x.message, 9000); }
