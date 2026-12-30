@@ -1,4 +1,4 @@
-/* AMI SALUD 360 Nube · CARTERA POR PROVEEDOR (v336 · 28 dic 2026) · solo rol GERENCIA
+/* AMI SALUD 360 Nube · CARTERA POR PROVEEDOR (v336 · 28 dic 2026 · 336b 29 dic: lo del mes siguiente no es deuda de hoy) · solo rol GERENCIA
    Cuentas por pagar «modulito por modulito»: una tarjeta por proveedor (saldo, facturas abiertas, próximo vencimiento, semáforo,
    barra pagado vs. pendiente), ficha del proveedor (facturas, historial de abonos, línea de tiempo) y registro de abonos.
    Un abono SOLO se registra aquí: la transferencia la hace gerencia en el banco. Abono por proveedor = se reparte de la factura más
@@ -25,11 +25,17 @@
 
   const dias = f => f ? Math.round((new Date(String(f).slice(0, 10) + 'T12:00:00Z') - new Date(S.hoy + 'T12:00:00Z')) / 864e5) : null;
   const abierta = x => Number(x.saldo) > 0 && !x.pagada_en;
+  /* cuota periódica (arriendo, cuota de la casa: factura «AAAA-MM» o «Cuota AAAA-MM») de un mes que todavía no llega:
+     no es deuda de hoy (regla de Edwin, 28 dic 2026). Igual que ami360.cxp_es_futuro en la base. Se puede abonar igual. */
+  const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  const futuro = x => abierta(x) && !!x.vence && /^(Cuota )?\d{4}-\d{2}$/.test(String(x.factura || '').trim()) && String(x.vence).slice(0, 7) > S.hoy.slice(0, 7);
+  const mesTxt = f => MESES[Number(String(f).slice(5, 7)) - 1] || '';
   /* estado de una factura: [clase, texto] */
   function estFac(x) {
     if (!abierta(x)) return ['v', 'Pagada'];
     const n = dias(x.vence);
     if (n == null) return ['g', 'Sin fecha de vencimiento'];
+    if (futuro(x)) return ['g', 'Se causa en ' + mesTxt(x.vence) + ' · aún no es deuda'];
     if (n < 0) return ['r', 'Vencida hace ' + (-n) + ' d'];
     if (n === 0) return ['a', 'Vence hoy'];
     if (n <= 7) return ['a', 'Vence en ' + n + (n === 1 ? ' día' : ' días')];
@@ -40,11 +46,12 @@
     const M = new Map(), mes = S.hoy.slice(0, 7);
     (S.d.facturas || []).forEach(x => {
       const k = x.acreedor || 'Sin nombre';
-      if (!M.has(k)) M.set(k, { nombre: k, fac: [], ab: [], saldo: 0, abonado: 0, abiertas: 0, vencido: 0, semana: 0, nVenc: 0, prox: null, masVieja: null, pagMes: 0 });
+      if (!M.has(k)) M.set(k, { nombre: k, fac: [], ab: [], saldo: 0, abonado: 0, abiertas: 0, vencido: 0, semana: 0, nVenc: 0, prox: null, masVieja: null, pagMes: 0, futuro: 0, nFut: 0 });
       const p = M.get(k); p.fac.push(x); p.abonado += Number(x.abonado || 0);
       if (abierta(x)) {
         const s = Number(x.saldo), n = dias(x.vence);
         p.saldo += s; p.abiertas++;
+        if (futuro(x)) { p.futuro += s; p.nFut++; return; }
         if (n != null && n < 0) { p.vencido += s; p.nVenc++; if (!p.masVieja || x.vence < p.masVieja) p.masVieja = x.vence; }
         else if (n != null && n <= 7) p.semana += s;
         if (x.vence && n >= 0 && (!p.prox || x.vence < p.prox)) p.prox = x.vence;
@@ -53,10 +60,11 @@
     (S.d.abonos || []).forEach(a => { const p = M.get(a.acreedor); if (!p) return; p.ab.push(a); if (a.estado === 'ACTIVO' && String(a.fecha).slice(0, 7) === mes) p.pagMes += Number(a.valor); });
     const L = [...M.values()];
     L.forEach(p => {
-      p.sem = !p.abiertas ? 'p' : p.nVenc ? 'r' : p.semana ? 'a' : 'v';
+      p.hoy = p.saldo - p.futuro;
+      p.sem = !p.abiertas ? 'p' : p.nVenc ? 'r' : p.semana ? 'a' : p.abiertas === p.nFut ? 'f' : 'v';
       p.fac.sort(ordenFac);
     });
-    const peso = { r: 0, a: 1, v: 2, p: 3 };
+    const peso = { r: 0, a: 1, v: 2, f: 3, p: 4 };
     L.sort((a, b) => peso[a.sem] - peso[b.sem] ||
       (a.sem === 'r' ? String(a.masVieja).localeCompare(String(b.masVieja)) || b.vencido - a.vencido : 0) ||
       String(a.prox || '9999').localeCompare(String(b.prox || '9999')) || b.saldo - a.saldo || a.nombre.localeCompare(b.nombre));
@@ -64,8 +72,8 @@
   }
   /* de la más antigua a la más nueva (las sin fecha al final) */
   const ordenFac = (a, b) => (abierta(b) - abierta(a)) || String(a.vence || '9999').localeCompare(String(b.vence || '9999')) || a.id - b.id;
-  const SEMT = { r: 'Vencida', a: 'Vence esta semana', v: 'Al día', p: 'Pagado' };
-  const SEMC = { r: 'r', a: 'a', v: 'v', p: 'v' };
+  const SEMT = { r: 'Vencida', a: 'Vence esta semana', v: 'Al día', f: 'Próximo mes', p: 'Pagado' };
+  const SEMC = { r: 'r', a: 'a', v: 'v', f: 'g', p: 'v' };
 
   function css() {
     if ($('cxCss')) return; const s = document.createElement('style'); s.id = 'cxCss';
@@ -135,8 +143,8 @@
     S.d = data || { facturas: [], abonos: [] }; S.hoy = (data && data.hoy) || hoyISO();
   }
   function totales(L) {
-    const t = { total: 0, vencido: 0, semana: 0, mes: 0, n: 0, nv: 0, ns: 0 };
-    L.forEach(p => { t.total += p.saldo; t.vencido += p.vencido; t.semana += p.semana; t.mes += p.pagMes; t.n += p.abiertas; if (p.sem === 'r') t.nv++; if (p.sem === 'a') t.ns++; });
+    const t = { total: 0, vencido: 0, semana: 0, mes: 0, n: 0, nv: 0, ns: 0, futuro: 0, nf: 0 };
+    L.forEach(p => { t.total += p.hoy; t.futuro += p.futuro; t.nf += p.nFut; t.vencido += p.vencido; t.semana += p.semana; t.mes += p.pagMes; t.n += p.abiertas - p.nFut; if (p.sem === 'r') t.nv++; if (p.sem === 'a') t.ns++; });
     return t;
   }
 
@@ -144,13 +152,13 @@
   function pintar() {
     const L = proveedores(), t = totales(L);
     const K = $('cxKpi'); if (K) K.innerHTML =
-      '<div class="cx-k"><small>Total por pagar</small><b>' + pz(t.total) + '</b><span>' + t.n + ' facturas abiertas · ' + L.filter(p => p.abiertas).length + ' proveedores</span></div>' +
+      '<div class="cx-k"><small>Total por pagar</small><b>' + pz(t.total) + '</b><span>' + t.n + ' facturas abiertas · ' + L.filter(p => p.abiertas > p.nFut).length + ' proveedores' + (t.futuro ? '<br>Aparte, ' + pz(t.futuro) + ' del próximo mes (aún no es deuda)' : '') + '</span></div>' +
       '<div class="cx-k r"><small>Vencido</small><b>' + pz(t.vencido) + '</b><span>' + t.nv + (t.nv === 1 ? ' proveedor' : ' proveedores') + ' en rojo</span></div>' +
       '<div class="cx-k a"><small>Vence esta semana</small><b>' + pz(t.semana) + '</b><span>De hoy a 7 días</span></div>' +
       '<div class="cx-k"><small>Pagado este mes</small><b>' + pz(t.mes) + '</b><span>Abonos registrados en el 360</span></div>';
     const q = S.q.trim().toLowerCase();
-    const cuenta = f => L.filter(p => f === 'TODOS' || (f === 'VENC' && p.sem === 'r') || (f === 'SEM' && p.sem === 'a') || (f === 'DIA' && (p.sem === 'v' || p.sem === 'p'))).length;
-    const V = L.filter(p => S.f === 'TODOS' || (S.f === 'VENC' && p.sem === 'r') || (S.f === 'SEM' && p.sem === 'a') || (S.f === 'DIA' && (p.sem === 'v' || p.sem === 'p')))
+    const cuenta = f => L.filter(p => f === 'TODOS' || (f === 'VENC' && p.sem === 'r') || (f === 'SEM' && p.sem === 'a') || (f === 'DIA' && (p.sem === 'v' || p.sem === 'f' || p.sem === 'p'))).length;
+    const V = L.filter(p => S.f === 'TODOS' || (S.f === 'VENC' && p.sem === 'r') || (S.f === 'SEM' && p.sem === 'a') || (S.f === 'DIA' && (p.sem === 'v' || p.sem === 'f' || p.sem === 'p')))
       .filter(p => !q || (p.nombre + ' ' + p.fac.map(x => x.factura).join(' ')).toLowerCase().includes(q));
     const ch = $('cxChips'); if (ch) ch.innerHTML = [['TODOS', 'Todos'], ['VENC', '🔴 Vencidos'], ['SEM', '🟡 Esta semana'], ['DIA', '🟢 Al día']].map(x => '<button type="button" class="cx-chip' + (S.f === x[0] ? ' on' : '') + '" data-cxf="' + x[0] + '" aria-pressed="' + (S.f === x[0]) + '">' + x[1] + '<em>' + cuenta(x[0]) + '</em></button>').join('');
     const G = $('cxGrid'); if (!G) return;
@@ -161,12 +169,13 @@
     const tot = p.saldo + p.abonado, pct = tot > 0 ? Math.round(p.abonado * 100 / tot) : (p.abiertas ? 0 : 100);
     const n = p.masVieja ? dias(p.masVieja) : null;
     const dp = p.prox ? dias(p.prox) : null;
-    const prox = p.nVenc ? '<b style="color:#b42318">' + fc(p.masVieja) + '</b>la más vieja venció hace ' + (-n) + ' días'
+    const pf = p.fac.filter(futuro).map(x => String(x.vence)).sort()[0];
+    const prox = (!p.nVenc && !p.prox && pf) ? '<b>' + fc(pf) + '</b>se causa en ' + mesTxt(pf) + ' · aún no es deuda' : p.nVenc ? '<b style="color:#b42318">' + fc(p.masVieja) + '</b>la más vieja venció hace ' + (-n) + ' días'
       : p.prox ? '<b>' + fc(p.prox) + '</b>próximo vencimiento · ' + (dp === 0 ? 'hoy' : 'en ' + dp + (dp === 1 ? ' día' : ' días'))
         : '<b>' + (p.abiertas ? 'Sin fecha' : '—') + '</b>' + (p.abiertas ? 'falta la fecha de vencimiento' : 'nada por pagar');
     const id = encodeURIComponent(p.nombre);
     return '<article class="cx-p" style="--s:' + C[SEMC[p.sem]] + '"><div class="cx-ph"><button type="button" class="cx-pn" data-cxv="' + id + '">' + e(p.nombre) + '</button><span class="cx-pill ' + SEMC[p.sem] + '"><i></i>' + SEMT[p.sem] + '</span></div>' +
-      '<div class="cx-big"><small>Saldo por pagar</small>' + pz(p.saldo) + '</div>' +
+      '<div class="cx-big"><small>Saldo por pagar hoy</small>' + pz(p.hoy) + (p.futuro ? '<small style="margin-top:4px">+ ' + pz(p.futuro) + ' que se causa el próximo mes</small>' : '') + '</div>' +
       '<div class="cx-meta"><span><b>' + p.abiertas + (p.abiertas === 1 ? ' factura' : ' facturas') + '</b>abiertas' + (p.nVenc ? ' · ' + p.nVenc + (p.nVenc === 1 ? ' vencida' : ' vencidas') : '') + '</span><span>' + prox + '</span></div>' +
       '<div class="cx-mb" role="img" aria-label="Pagado ' + pct + ' por ciento"><i style="width:' + pct + '%"></i></div><div class="cx-mbl"><span>Pagado ' + pz(p.abonado) + '</span><span>Pendiente ' + pz(p.saldo) + '</span></div>' +
       '<div class="cx-pa"><button type="button" class="cx-b1" data-cxa="' + id + '"' + (p.abiertas ? '' : ' disabled') + '>💸 Registrar abono</button><button type="button" class="cx-b2" data-cxv="' + id + '">Ver ficha</button></div></article>';
@@ -190,13 +199,13 @@
     const tarjAb = a => '<div class="cx-fc"' + (a.estado === 'ANULADO' ? ' style="opacity:.7"' : '') + '><div class="r1"><b' + (a.estado === 'ANULADO' ? ' style="text-decoration:line-through"' : '') + '>' + pz(a.valor) + ' · ' + e(a.factura || '—') + '</b>' + accAb(a) + '</div><div class="r2"><span>Fecha<b>' + fd(a.fecha) + '</b></span><span>Medio<b>' + e(medioTxt(a.medio)) + '</b></span><span>Soporte<b>' + (a.soporte ? '<button type="button" class="cx-b2" style="padding:3px 9px" data-cxs="' + e(a.soporte) + '">📎 Ver</button>' : '—') + '</b></span></div><small class="muted">' + e(a.referencia || 'Sin referencia') + (a.nota ? ' · ' + e(a.nota) : '') + '<br>Registró ' + e(a.registrado_por || '—') + ' · ' + e(fh(a.creado)) + (a.estado === 'ANULADO' ? '<br>Motivo: ' + e(a.motivo_anula || '') : '') + (a.es_prueba ? ' · prueba' : '') + '</small></div>';
     /* línea de tiempo: abonos + vencimientos */
     const ev = [];
-    p.fac.forEach(x => { if (x.vence) ev.push({ f: x.vence, s: !abierta(x) ? 'v' : dias(x.vence) < 0 ? 'r' : dias(x.vence) <= 7 ? 'a' : 'g', t: (dias(x.vence) < 0 ? 'Venció ' : 'Vence ') + 'la factura ' + e(x.factura || '') + (abierta(x) ? ' · saldo ' + pz(x.saldo) : ' · pagada') }); });
+    p.fac.forEach(x => { if (x.vence) ev.push({ f: x.vence, s: !abierta(x) ? 'v' : futuro(x) ? 'g' : dias(x.vence) < 0 ? 'r' : dias(x.vence) <= 7 ? 'a' : 'g', t: (dias(x.vence) < 0 ? 'Venció ' : 'Vence ') + 'la factura ' + e(x.factura || '') + (abierta(x) ? ' · saldo ' + pz(x.saldo) : ' · pagada') }); });
     ab.forEach(a => ev.push({ f: a.fecha, s: a.estado === 'ANULADO' ? 'g' : 'v', t: (a.estado === 'ANULADO' ? 'Abono anulado' : 'Abono') + ' de ' + pz(a.valor) + ' a ' + e(a.factura || '') + ' (' + e(medioTxt(a.medio)) + ')', sub: a.estado === 'ANULADO' ? 'Motivo: ' + e(a.motivo_anula || '') : 'Registró ' + e(a.registrado_por || '—') }));
     ev.sort((a, b) => String(b.f).localeCompare(String(a.f)));
     const hoyI = ev.findIndex(x => String(x.f) <= S.hoy);
     const tl = ev.map((x, i) => (i === hoyI ? '<li style="--s:#0f6f5c"><b>Hoy · ' + fc(S.hoy) + '</b></li>' : '') + '<li style="--s:' + C[x.s] + '"><small>' + fc(x.f) + '</small>' + x.t + (x.sub ? '<small>' + x.sub + '</small>' : '') + '</li>').join('') + (hoyI < 0 && ev.length ? '<li style="--s:#0f6f5c"><b>Hoy · ' + fc(S.hoy) + '</b></li>' : '');
     F.innerHTML = '<div class="cx-f"><div class="cx-fh"><div class="cx-fr"><div><small style="color:#bfe6da;font-weight:600">Ficha del proveedor</small><h3>' + e(p.nombre) + '</h3></div><button type="button" class="cx-bt" id="cxFX" aria-label="Cerrar la ficha">✖</button></div>' +
-      '<div class="cx-fk"><div><small>Saldo</small><b>' + pz(p.saldo) + '</b></div><div><small>Vencido</small><b>' + pz(p.vencido) + '</b></div><div><small>Abonado en el 360</small><b>' + pz(p.abonado) + '</b></div></div>' +
+      '<div class="cx-fk"><div><small>Saldo de hoy' + (p.futuro ? ' (+ ' + pz(p.futuro) + ' del próximo mes)' : '') + '</small><b>' + pz(p.hoy) + '</b></div><div><small>Vencido</small><b>' + pz(p.vencido) + '</b></div><div><small>Abonado en el 360</small><b>' + pz(p.abonado) + '</b></div></div>' +
       '<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="cx-b1" style="background:#fff;color:#0d5a4b;border-color:#fff" data-cxa="' + encodeURIComponent(p.nombre) + '"' + (p.abiertas ? '' : ' disabled') + '>💸 Registrar abono al proveedor</button><span class="cx-pill ' + SEMC[p.sem] + '" style="align-self:center"><i></i>' + SEMT[p.sem] + '</span></div></div>' +
       '<div class="cx-fb"><section class="cx-sec"><h4>🧾 Facturas <span class="cx-pill g">' + p.abiertas + ' abiertas</span></h4>' +
       '<div class="cx-tw fac"><table class="cx-t"><tr><th>Factura</th><th>Vence</th><th class="n">Valor</th><th class="n">Abonado</th><th class="n">Saldo</th><th>Estado</th><th></th></tr>' + p.fac.map(fila).join('') + '</table></div>' +
