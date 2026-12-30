@@ -1,3 +1,36 @@
+/* v421 · Nombre estándar de producto (orden de gerencia 30 dic 2026, cm_ordenes 117):
+   Nombre comercial (si tiene) + principio activo + concentración + forma + presentación con contenido real + « - » laboratorio. Sin palabras repetidas. */
+(function () {
+  const AC = { ACIDO: 'Ácido', FUSIDICO: 'Fusídico', ACETAZOLAMIDA: 'Acetazolamida', ACICLOVIR: 'Aciclovir', SODICO: 'Sódico', CLORHIDRATO: 'Clorhidrato', OXIDO: 'Óxido', ACIDOFUSIDICO: 'Ácido Fusídico', VITAMINA: 'Vitamina', DICLOFENACO: 'Diclofenaco', LIDOCAINA: 'Lidocaína', BETAMETASONA: 'Betametasona', CLOTRIMAZOL: 'Clotrimazol', SULFADIAZINA: 'Sulfadiazina', PLATA: 'de Plata', TIAMINA: 'Tiamina', DEXAMETASONA: 'Dexametasona', FOSFATO: 'Fosfato' };
+  const MIN = new Set(['de', 'del', 'y', 'con', 'en', 'la', 'el']);
+  const tc = s => String(s || '').toLowerCase().split(/\s+/).filter(Boolean).map((w, i) => AC[w.toUpperCase()] || (i && MIN.has(w) ? w : w.charAt(0).toUpperCase() + w.slice(1))).join(' ');
+  const FORMA = [[/\bSOL(?:UCION)?\s*INY(?:ECTABLE)?\b/, 'Solución Inyectable'], [/\bSOL(?:UCION)?\s*ORL\b|\bSOL(?:UCION)?\s*ORAL\b/, 'Solución Oral'], [/\bSUSP(?:ENSION)?\b/, 'Suspensión'], [/\bPOL(?:VO)?\s*ORL\b/, 'Polvo Oral'], [/\bCREM(?:A)?\s*TOP(?:ICA)?\b/, 'Crema Tópica'], [/\bCREM(?:A)?\b/, 'Crema'], [/\bUNG(?:UENTO)?\b/, 'Ungüento'], [/\bGEL\b/, 'Gel'], [/\bJBE\b|\bJARABE\b/, 'Jarabe'], [/\bGTS\b|\bGOTAS\b/, 'Gotas'], [/\bCAP(?:SULA)?S?\b/, 'Cápsulas'], [/\bTAB(?:LETA)?S?\b|\bCOMP(?:RIMIDO)?S?\b/, 'Tabletas'], [/\bOVULOS?\b/, 'Óvulos'], [/\bAMP(?:OLLA)?S?\b/, 'Ampollas']];
+  const UNI = { MG: 'mg', G: 'g', MCG: 'mcg', ML: 'ml', UI: 'UI', L: 'l' };
+  window.nombreStd = function (desc, marca) {
+    let d = String(desc || '').toUpperCase().replace(/\s+/g, ' ').trim(); if (!d) return '';
+    let lab = ''; const k = d.lastIndexOf(' - '); if (k > 0) { lab = d.slice(k + 3).trim(); d = d.slice(0, k).trim(); }
+    let com = ''; d = d.replace(/\(([A-ZÁÉÍÓÚÑ][A-ZÁÉÍÓÚÑ .]+)\)/, (m, x) => { if (!/\d/.test(x)) com = x.trim(); return ' '; }).replace(/\s+/g, ' ').trim();
+    let pct = ''; d = d.replace(/\((\d+(?:[.,]\d+)?\s*%)\)/, (m, x) => { pct = x.replace(/\s/g, ''); return ' '; });
+    const re = /(?<![X\d.,])(\d+(?:[.,]\d+)?)\s*(MCG|MG|G|ML|UI)(?:\s*\/\s*(\d+(?:[.,]\d+)?)?\s*(MCG|MG|G|ML|UI))?|(?<![X\d.,])(\d+(?:[.,]\d+)?)\s*%/;
+    const m = d.match(re); let princ = d, conc = '';
+    if (m) { princ = d.slice(0, m.index).trim(); conc = pct || (m[5] ? m[5] + '%' : m[1].replace('.', ',') + ' ' + UNI[m[2]] + (m[4] ? '/' + (m[3] ? m[3] + ' ' : '') + UNI[m[4]] : '')); }
+    if (!m) { const q = d.search(/\b(POL ORL|SOL|SUSP|CREM|UNG|GEL|JBE|GTS|CAP|TAB|AMP|TUBX|FCOX|CAJX|SOBREX|BOLSAX)/); if (q > 0) princ = d.slice(0, q).trim(); }
+    const resto = m ? d.slice(m.index + m[0].length) : d.slice(princ.length);
+    let forma = ''; for (const [r, f] of FORMA) if (r.test(resto)) { forma = f; break; }
+    let env = ''; const tu = resto.match(/\b(TUB|FCO|FRASCO|SOBRE|BOLSA|AMP)X\s*(\d+(?:[.,]\d+)?)\s*(G|ML|MG)?/), cj = resto.match(/\bCAJX\s*(\d+)/);
+    const ENV = { TUB: 'Tubo', FCO: 'Frasco', FRASCO: 'Frasco', SOBRE: 'Sobre', BOLSA: 'Bolsa', AMP: 'Ampolla' };
+    if (tu) env = ENV[tu[1]] + ' x ' + tu[2].replace('.', ',') + (tu[3] ? ' ' + UNI[tu[3]] : '') + (cj && +cj[1] > 1 ? ' (caja x ' + cj[1] + ')' : '');
+    else if (cj) env = 'Caja x ' + cj[1] + (forma && /Tabletas|Cápsulas|Ampollas|Óvulos/.test(forma) ? ' ' + (+cj[1] === 1 ? forma.replace(/s$/, '') : forma) : '');
+    const formaTxt = forma && !(env.includes(forma) || env.includes(forma.replace(/s$/, ''))) ? forma : '';
+    com = com || (marca && !String(marca).toUpperCase().replace(/[^A-Z]/g, '').includes(princ.replace(/[^A-Z]/g, '')) ? String(marca).split(/\d/)[0].trim() : '');
+    const P = tc(princ), C = com ? tc(com) : '';
+    const parts = [C && C.toUpperCase() !== P.toUpperCase() ? C : '', P, conc, formaTxt, env].filter(Boolean);
+    const out = []; parts.join(' ').split(' ').forEach(w => { if (!out.length || out[out.length - 1].toLowerCase() !== w.toLowerCase()) out.push(w); });
+    const L = lab ? lab.split(' ').map(w => w.length <= 3 && !MIN.has(w.toLowerCase()) ? w : tc(w)).join(' ').replace(/\bS\.?a\.?s\b/i, 'S.A.S.') : '';
+    return out.join(' ') + (L ? ' - ' + L : '');
+  };
+})();
+
 /* AMI SALUD 360 Nube · COMPRAS Y BODEGA TATAMÁ (v357 · 29 dic 2026)
    Todo lo que compra la empresa entra primero a Tatamá (013), el inventario maestro por producto y lote, marcado INSTITUCIONAL o COMERCIAL.
    Recepción técnica línea por línea contra lo físico → confirmar → entra a 013 con kardex y precios sugeridos por plazo.
@@ -112,7 +145,7 @@
       toast('Subiendo el soporte…'); try { const u = await sb.storage.from('farmacia_soportes').upload(path, f, { contentType: f.type || 'application/octet-stream' }); if (u.error) throw u.error; await rpc('tatama_soporte_poner', { p_compra: o.id, p_linea: linea || null, p_path: path, p_nombre: f.name, p_tipo: /^image\//.test(f.type) ? 'FOTO' : 'SOPORTE' }); toast('📎 Soporte guardado'); inp.value = ''; cargaSop(); } catch (x) { toast('No se guardó: ' + x.message, 7000); } };
     const fv = (l, k) => { const f = FI[l.codigo] || {}, v = l[k] != null && l[k] !== '' ? l[k] : f[k]; return v == null ? '' : v; }, ofi = (l, k) => { const f = FI[l.codigo] || {}; return f[k] != null && f[k] !== '' && String(f[k]).toUpperCase() === String(fv(l, k)).toUpperCase(); };
     const pc = (l, k) => !!((l.ficha_oficial || {})[k]);
-    const titulo = l => { const pa = fv(l, 'principio'), co = fv(l, 'concentracion'), ma = fv(l, 'marca'); if (!pa) return e(l.descripcion); const ct = Number(l.und_min_caja) || 0; return e([[pa, co].filter(Boolean).join(' '), (presL(l) + (ct ? ' X ' + n0(ct) + ' ' + pl(ct, uminL(l)) : '')).toUpperCase(), ma, l.laboratorio].filter(Boolean).join(' · ')); };
+    const titulo = l => { if (l.nombre_std) return e(l.nombre_std); if (window.nombreStd && l.descripcion) { const ns = window.nombreStd(l.descripcion, fv(l, 'marca')); if (ns) return e(ns); } const pa = fv(l, 'principio'), co = fv(l, 'concentracion'), ma = fv(l, 'marca'); if (!pa) return e(l.descripcion); const ct = Number(l.und_min_caja) || 0; return e([[pa, co].filter(Boolean).join(' '), (presL(l) + (ct ? ' X ' + n0(ct) + ' ' + pl(ct, uminL(l)) : '')).toUpperCase(), ma, l.laboratorio].filter(Boolean).join(' · ')); };
     const invEst = l => { const v = fv(l, 'invima_vence') && String(fv(l, 'invima_vence')) < '2900' ? fv(l, 'invima_vence') : '', es = String(fv(l, 'invima_estado') || '').toLowerCase(); if (!v && !/venc|cancel/.test(es)) return ['#f2f4f4', '#7d8a87', 'sin dato' + (es ? ' · ' + es : '')]; if (/venc|cancel/.test(es) || (v && v < hoyISO())) return ['#fde8e6', '#b42318', '⛔ Registro ' + (es || 'vencido')]; if (v) { const d = (new Date(v) - Date.now()) / 864e5; if (d < 90) return ['#fff4d6', '#9a6200', '⚠ Vence en ' + Math.max(0, Math.round(d)) + ' días']; } return es ? ['', '#0f8a63', es] : null; };
     const normaHtml = (l, dis) => { const ck = Object.keys(l.checklist || {}).length ? l.checklist : Object.fromEntries(CHK.map(c => [c[0], c[0] === 'certificado' ? 'NA' : 'C'])), al = almDe(l, FI[l.codigo]), n = CHK.filter(c => ck[c[0]]).length, nc = CHK.filter(c => ck[c[0]] === 'NC').length, fr = al === ALM[1], t = l.temp_llegada, tMal = fr && t != null && (Number(t) < 2 || Number(t) > 8);
       const meses = l.vence ? (new Date(l.vence) - Date.now()) / 2629800000 : null, ie = invEst(l), dm = (fv(l, 'riesgo') || 'No aplica') !== 'No aplica';
