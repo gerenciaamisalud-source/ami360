@@ -51,7 +51,12 @@
       '<h1>' + E(a.comite) + '</h1><p><b>' + E(a.titulo || ('Acta N.º ' + (a.numero || ''))) + '</b></p>' +
       '<p>Fecha de elaboración: <b>' + fch(a.fecha) + '</b> · Periodo que se pone al día: <b>' + E(a.periodo || '—') + '</b> · Estado: <b>' + E(est) + '</b></p>' +
       '<div class="afNota">' + lin(c.modalidad) + '</div>' +
-      '<h2>1. Objetivo</h2><p>' + lin(c.objetivo) + '</p>' +
+      (c.tipo === 'INSTRUCCION' ? (() => { const S = c.secciones || [], k = S.length; /* v432 · instrucciones de gerencia: secciones libres */
+        return S.map((x, i) => '<h2>' + (i + 1) + '. ' + E(x.titulo) + '</h2>' + (x.texto ? '<p>' + lin(x.texto) + '</p>' : '') + ((x.items || []).length ? '<ol>' + x.items.map(y => '<li>' + lin(y) + '</li>').join('') + '</ol>' : '')).join('') +
+          '<h2>' + (k + 1) + '. Compromisos y responsables</h2>' + ((c.compromisos || []).length ? '<table><tr><th>#</th><th>Compromiso</th><th>Responsable</th><th>Fecha límite</th></tr>' + c.compromisos.map((x, i) => '<tr><td>' + (i + 1) + '</td><td>' + E(x.que) + '</td><td>' + E(x.responsable) + '</td><td>' + fch(x.fecha) + '</td></tr>').join('') + '</table>' : '<p>—</p>') +
+          (c.declaracion ? '<div class="afNota" style="margin-top:10px"><b>' + lin(c.declaracion) + '</b></div>' : '') +
+          '<h2>' + (k + 2) + '. Firmas (' + n + ' de ' + F.length + ')</h2><div class="afFir">' + F.map(f => '<div><div class="im">' + (f.firma ? '<img alt="Firma" src="' + E(f.firma) + '">' : '') + '</div><b>' + E(f.nombre) + '</b><br>' + E(f.cargo || '') + '<br>' + (f.firmado_en ? '<span class="ok">Firmó el ' + hora(f.firmado_en) + '</span>' + (f.observacion ? '<br><b>Observación:</b> ' + E(f.observacion) : '') : '<span class="pend">Pendiente de firma</span>') + '</div>').join('') + '</div></div>'; })() : '') +
+      (c.tipo === 'INSTRUCCION' ? '' : '<h2>1. Objetivo</h2><p>' + lin(c.objetivo) + '</p>' +
       '<h2>2. Motivo de la sesión</h2><p>' + lin(c.motivo) + '</p>' +
       '<h2>3. Orden del día</h2><ol>' + (c.orden || []).map(x => '<li>' + E(x) + '</li>').join('') + '</ol>' +
       '<h2>4. Revisión de los datos del 360</h2>' + li(c.datos) +
@@ -59,7 +64,7 @@
       '<h2>6. Compromisos ' + (a.estado === 'FIRMADA' ? 'aprobados' : 'propuestos') + '</h2>' + ((c.compromisos || []).length ? '<table><tr><th>#</th><th>Compromiso</th><th>Responsable</th><th>Fecha límite</th></tr>' + c.compromisos.map((x, i) => '<tr><td>' + (i + 1) + '</td><td>' + E(x.que) + '</td><td>' + E(x.responsable) + '</td><td>' + fch(x.fecha) + '</td></tr>').join('') + '</table>' : '<p>—</p>') +
       (c.proxima ? '<p style="margin-top:6px">' + E(c.proxima) + '</p>' : '') +
       '<h2>7. Firmas (' + n + ' de ' + F.length + ')</h2><div class="afFir">' + F.map(f => '<div><div class="im">' + (f.firma ? '<img alt="Firma" src="' + E(f.firma) + '">' : '') + '</div><b>' + E(f.nombre) + '</b><br>' + E(f.cargo || '') + (f.rol ? '<br><i>' + E(f.rol) + '</i>' : '') + '<br>' +
-        (f.firmado_en ? '<span class="ok">Firmó el ' + hora(f.firmado_en) + '</span>' + (f.observacion ? '<br><b>Observación:</b> ' + E(f.observacion) : '') : '<span class="pend">Pendiente de firma</span>') + '</div>').join('') + '</div></div>';
+        (f.firmado_en ? '<span class="ok">Firmó el ' + hora(f.firmado_en) + '</span>' + (f.observacion ? '<br><b>Observación:</b> ' + E(f.observacion) : '') : '<span class="pend">Pendiente de firma</span>') + '</div>').join('') + '</div></div>');
   }
 
   function pdf(a) {
@@ -186,7 +191,8 @@
     const D = dialogo('<h3 style="margin:0 0 6px;color:#0f6f5c">✏️ Ajustar borrador · ' + E(a.comite) + '</h3>' +
       '<label>Número del acta</label><input data-k="numero" value="' + E(a.numero || '') + '">' +
       '<label>Objetivo</label><textarea data-k="objetivo" rows="2">' + E(c.objetivo || '') + '</textarea>' +
-      '<label>Datos del 360 que se revisan (uno por renglón)</label><textarea data-k="datos" rows="7">' + E((c.datos || []).join('\n')) + '</textarea>' +
+      (c.tipo === 'INSTRUCCION' ? '<label>Contenido (## título de cada sección; cada renglón que empiece con - es un punto)</label><textarea data-k="secc" rows="18">' + E((c.secciones || []).map(x => '## ' + x.titulo + (x.texto ? '\n' + x.texto : '') + (x.items || []).map(y => '\n- ' + y).join('')).join('\n\n')) + '</textarea>' : '') +
+      '<label' + (c.tipo === 'INSTRUCCION' ? ' style="display:none"' : '') + '>Datos del 360 que se revisan (uno por renglón)</label><textarea data-k="datos" rows="7">' + E((c.datos || []).join('\n')) + '</textarea>' +
       '<label>Seguimiento a compromisos anteriores (uno por renglón)</label><textarea data-k="seguimiento" rows="3">' + E((c.seguimiento || []).join('\n')) + '</textarea>' +
       '<label>Compromisos propuestos (uno por renglón: qué · responsable · AAAA-MM-DD)</label><textarea data-k="comp" rows="5">' + E((c.compromisos || []).map(x => [x.que, x.responsable, x.fecha].join(' · ')).join('\n')) + '</textarea>' +
       '<label>Quiénes firman</label><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px">' + (P.data || []).map(p => '<label style="display:flex;gap:6px;align-items:center;text-transform:none;font-size:13px"><input type="checkbox" data-pf="' + p.id + '" data-n="' + E(p.nombre) + '"' + (sel.has(p.id) ? ' checked' : '') + '> ' + E(p.nombre) + ' <small class="muted">' + E(p.rol) + '</small></label>').join('') + '</div>' +
@@ -196,9 +202,10 @@
     q('[data-g]').onclick = async () => {
       const comp = renglones('comp').map(z => { const p = z.split('·').map(w => w.trim()), f = (p[2] || '').match(/\d{4}-\d{2}-\d{2}/); return { que: p[0], responsable: p[1] || '', fecha: f ? f[0] : null }; });
       const nc = Object.assign({}, c, { objetivo: v('objetivo'), datos: renglones('datos'), seguimiento: renglones('seguimiento'), compromisos: comp });
-      nc.resumen = 'Sesión de puesta al día del ' + a.comite + ' (' + (a.periodo || '') + '), por lectura y firma en el 360. Compromisos aprobados: ' + comp.map(x => x.que + ' (' + x.responsable + ', ' + (x.fecha || 'sin fecha') + ')').join('; ') + '.';
+      if (c.tipo === 'INSTRUCCION') { nc.secciones = v('secc').split(/\n(?=## )/).map(b => { const L = b.split('\n'), t = L.shift().replace(/^##\s*/, '').trim(), it = L.filter(x => /^\s*-\s/.test(x)).map(x => x.replace(/^\s*-\s*/, '').trim()), tx = L.filter(x => x.trim() && !/^\s*-\s/.test(x)).join('\n'); return { titulo: t, texto: tx, items: it }; }).filter(x => x.titulo); }
+      if (c.tipo !== 'INSTRUCCION') nc.resumen = 'Sesión de puesta al día del ' + a.comite + ' (' + (a.periodo || '') + '), por lectura y firma en el 360. Compromisos aprobados: ' + comp.map(x => x.que + ' (' + x.responsable + ', ' + (x.fecha || 'sin fecha') + ')').join('; ') + '.';
       q('[data-g]').disabled = true;
-      const r = await sb.from('acta_firma').update({ numero: v('numero'), titulo: 'Acta N.º ' + v('numero') + ' · Sesión de puesta al día', contenido: nc, editado: new Date().toISOString() }).eq('id', id).eq('estado', 'BORRADOR');
+      const r = await sb.from('acta_firma').update({ numero: v('numero'), titulo: c.tipo === 'INSTRUCCION' ? a.titulo : 'Acta N.º ' + v('numero') + ' · Sesión de puesta al día', contenido: nc, editado: new Date().toISOString() }).eq('id', id).eq('estado', 'BORRADOR');
       if (r.error) { q('[data-g]').disabled = false; return q('[data-msg]').textContent = 'No se guardó: ' + r.error.message; }
       const marc = [...D.querySelectorAll('[data-pf]:checked')].map(x => ({ id: +x.dataset.pf, n: x.dataset.n })), ids = new Set(marc.map(x => x.id));
       const quitar = (a.firmantes || []).filter(f => !ids.has(f.personal_id)).map(f => f.id), poner = marc.filter(x => !sel.has(x.id));
