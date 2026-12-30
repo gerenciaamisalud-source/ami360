@@ -209,6 +209,8 @@
     if (f === 'MARGEN') { const t = S.vista === 'TAT' ? (precioTat(p.codigo, S.linea) || {}) : null, m = t ? margen(t.contado, t.costo_caja) : margen(p.p1, p.costo); return p.existen > 0 && m != null && m < 15; }
     return true;
   }
+  /* v414 · productos por presentación (caja): precios de 009/010/011 se ven y se editan por caja; farm_stock guarda por unidad */
+  const PXo = c => S.vista !== 'TAT' && window.farmPresYa ? window.farmPresYa(c) : null;
   function lista(P) {
     const q = S.q.trim().toLowerCase(), tat = S.vista === 'TAT';
     const V = P.filter(p => filtro(p, S.f)).filter(p => !q || (p.nombre + ' ' + p.codigo + ' ' + (p.lab || '') + ' ' + p.lots.map(x => x.lote).join(' ')).toLowerCase().includes(q))
@@ -216,11 +218,11 @@
     const box = $('fgLista'); if (!box) return;
     if (!V.length) { box.innerHTML = '<div class="fg-vacio">' + (P.length ? 'Ningún producto con ese filtro o búsqueda.' : tat ? 'Todavía no hay existencias de Tatamá en esta línea. Entran cuando se confirma una compra en «Compras Tatamá».' : 'Esta bodega no tiene productos cargados.') + '</div>'; return; }
     const fila = p => { const f = foto(p.codigo), pr = tat ? precioTat(p.codigo, S.linea) : null, n = p.prox ? dias(p.prox) : null;
-      const pre = tat ? (pr ? pz(pr.contado) + '<br><small class="muted">30 d ' + pz(pr.d30) + '</small>' : '<span class="muted">Sin lista</span>') : pz(p.p1) + '<br><small class="muted">' + pz(p.p2) + ' · ' + pz(p.p3) + '</small>';
+      const pre = tat ? (pr ? pz(pr.contado) + '<br><small class="muted">30 d ' + pz(pr.d30) + '</small>' : '<span class="muted">Sin lista</span>') : (PXo(p.codigo) ? (() => { const F = PXo(p.codigo).ux; return pz(p.p1 && p.p1 * F) + ' <small class="muted">' + e(PXo(p.codigo).pres.toLowerCase()) + ' x' + F + '</small><br><small class="muted">' + pz(p.p2 && p.p2 * F) + ' · ' + pz(p.p3 && p.p3 * F) + ' · und. ' + pz(p.p1) + '</small>'; })() : pz(p.p1) + '<br><small class="muted">' + pz(p.p2) + ' · ' + pz(p.p3) + '</small>');
       return '<tr class="cl" data-fgp="' + e(p.codigo) + '"><td>' + (f ? '<img class="fg-im" loading="lazy" src="' + e(f) + '" alt="">' : '<span class="fg-im no" aria-label="Sin foto">📷</span>') + '</td><td><b>' + e(p.nombre) + '</b><br><small class="muted">' + e(p.codigo) + (p.lab ? ' · ' + e(p.lab) : '') + (p.ubica ? ' · 📍 ' + e(p.ubica) : '') + '</small></td>' +
         '<td class="n"><b>' + n0(p.existen) + '</b><br><small class="muted">' + p.lots.filter(x => x.existen > 0).length + ' lote(s)</small></td><td class="n">' + pz(p.costo) + '</td><td class="n">' + pre + '</td><td class="n">' + mgTxt(tat ? margen((pr || {}).contado, (pr || {}).costo_caja) : margen(p.p1, p.costo)) + '</td>' +
         '<td class="n oc">' + pz(p.valor) + '</td><td>' + (p.prox ? '<span class="fg-pill ' + (n < 0 ? 'r' : n <= 90 ? 'a' : 'g') + '" style="padding:2px 8px">' + fd(p.prox) + '</span>' : '—') + '</td></tr>'; };
-    box.innerHTML = '<div class="fg-sec" style="padding:6px 8px"><div class="fg-tw"><table class="fg-t"><tr><th></th><th>Producto</th><th class="n">Existencia</th><th class="n">Costo</th><th class="n">' + (tat ? 'Contado (caja)' : S.vista === '011' ? 'P1 · P2 · P3 (no se usan: la 011 vende a EPS, ver arriba)' : 'P1 · P2 · P3') + '</th><th class="n">Margen</th><th class="n oc">Valor a costo</th><th>Vence</th></tr>' + V.slice(0, S.lim).map(fila).join('') + '</table></div>' +
+    box.innerHTML = '<div class="fg-sec" style="padding:6px 8px"><div class="fg-tw"><table class="fg-t"><tr><th></th><th>Producto</th><th class="n">Existencia</th><th class="n">Costo</th><th class="n">' + (tat ? 'Contado (caja)' : S.vista === '011' ? 'P1 · P2 · P3 (no se usan: la 011 vende a EPS, ver arriba)' : 'P1 · P2 · P3') + '</th><th class="n">Margen</th><th class="n oc">Valor a costo</th><th>Vence</th></tr>' + V.slice(0, S.lim).map(fila).join('') + '</table></div>' + (tat || !window.farmPres ? '' : ((f0 => f0.length ? (window.farmPres(f0).then(o => { if (Object.keys(o).length && $('fgLista') === box) lista(P); }), '') : '')(V.slice(0, S.lim).map(p => p.codigo).filter(c => !window.farmPresSabe(c))))) +
       (V.length > S.lim ? '<p style="text-align:center;margin:10px 0"><button type="button" class="fg-b2" id="fgMas">Ver más (' + (V.length - S.lim) + ' restantes)</button></p>' : '') + '<p class="muted" style="font-size:12px;margin:6px 8px">' + V.length + ' productos · margen = ' + (tat ? '(precio contado por caja − costo por caja) ÷ precio' : '(precio 1 − costo) ÷ precio') + '.</p></div>';
     box.querySelectorAll('[data-fgp]').forEach(r => r.onclick = () => ficha(r.dataset.fgp));
     if ($('fgMas')) $('fgMas').onclick = () => { S.lim += 200; lista(P); };
@@ -257,7 +259,7 @@
   }
   async function ficha(cod, loteId) {
     const v = S.vista, tat = v === 'TAT', P = productos(lotes(v)), p = P.find(x => x.codigo === cod); if (!p) { cerrarFicha(); return; }
-    S.ficha = cod;
+    S.ficha = cod; const PX = tat || !window.farmPres ? null : ((await window.farmPres([cod]))[cod] || null); if (S.ficha !== cod) return; /* v414 */
     let F = $('fgFicha');
     if (!F) { F = document.createElement('div'); F.id = 'fgFicha'; F.setAttribute('role', 'dialog'); F.setAttribute('aria-modal', 'true'); F.onclick = ev => { if (ev.target === F) cerrarFicha(); }; document.body.appendChild(F); }
     F.setAttribute('aria-label', 'Ficha de ' + p.nombre);
@@ -272,40 +274,41 @@
       '<section class="fg-sec"><h4>📷 Foto</h4><div class="fg-foto">' + (f ? '<a href="' + e(f) + '" target="_blank" rel="noopener"><img src="' + e(f) + '" alt="Foto de ' + e(p.nombre) + '"></a>' : '<div class="no">Sin foto</div>') +
       '<div style="flex:1;min-width:200px"><p class="muted" style="margin:0 0 8px;font-size:13px">' + (f ? 'Origen: ' + e(((S.d.fotos[cod] || [])[2]) || '') + '. ' : '') + 'La foto es la misma en todas las bodegas, la página y el 360.</p><label class="fg-b2" style="cursor:pointer">📤 ' + (f ? 'Cambiar foto' : 'Subir foto') + '<input type="file" id="fgFoto" accept="image/*" style="display:none"></label><div class="fg-msg" id="fgFMsg" role="alert"></div></div></div></section>' +
       '<section class="fg-sec"><h4>🧪 Lotes y existencias <span class="fg-pill g">solo lectura</span></h4><div class="fg-tw"><table class="fg-t"><tr><th>Lote</th><th>Vence</th><th class="n">Existencia</th><th class="n">Costo</th>' + (tat ? '<th>Ubicación</th>' : '<th class="n">P1</th><th>Ubicación</th><th></th>') + '</tr>' +
-      lots.map(x => { const n = dias(x.fvence); return '<tr' + (String(x.id) === String(sel.id) && !tat ? ' style="background:#eef6f3"' : '') + '><td><b>' + e(x.lote || '—') + '</b></td><td>' + (x.fvence ? '<span class="fg-pill ' + (n < 0 ? 'r' : n <= 90 ? 'a' : 'g') + '" style="padding:2px 8px">' + fd(x.fvence) + '</span>' : '—') + '</td><td class="n"><b>' + n0(x.existen) + '</b></td><td class="n">' + pz(x.costo) + '</td>' + (tat ? '<td>' + e(x.ubica || '') + '</td>' : '<td class="n">' + pz(x.p1) + '</td><td>' + e(x.ubica || '—') + '</td><td>' + (String(x.id) === String(sel.id) ? '<small class="muted">editando</small>' : '<button type="button" class="fg-b2" style="padding:4px 10px" data-fgsel="' + x.id + '">Editar este lote</button>') + '</td>') + '</tr>'; }).join('') + '</table></div>' +
+      lots.map(x => { const n = dias(x.fvence); return '<tr' + (String(x.id) === String(sel.id) && !tat ? ' style="background:#eef6f3"' : '') + '><td><b>' + e(x.lote || '—') + '</b></td><td>' + (x.fvence ? '<span class="fg-pill ' + (n < 0 ? 'r' : n <= 90 ? 'a' : 'g') + '" style="padding:2px 8px">' + fd(x.fvence) + '</span>' : '—') + '</td><td class="n"><b>' + n0(x.existen) + '</b></td><td class="n">' + pz(x.costo) + '</td>' + (tat ? '<td>' + e(x.ubica || '') + '</td>' : '<td class="n">' + (PX ? pz(x.p1 && x.p1 * PX.ux) + '<br><small class="muted">und. ' + pz(x.p1) + '</small>' : pz(x.p1)) + '</td><td>' + e(x.ubica || '—') + '</td><td>' + (String(x.id) === String(sel.id) ? '<small class="muted">editando</small>' : '<button type="button" class="fg-b2" style="padding:4px 10px" data-fgsel="' + x.id + '">Editar este lote</button>') + '</td>') + '</tr>'; }).join('') + '</table></div>' +
       (Object.keys(ob).length ? '<p class="muted" style="font-size:12.5px;margin:8px 0 0">En otras bodegas: ' + Object.keys(ob).sort().map(b => b + ': ' + n0(ob[b])).join(' · ') + '</p>' : '') +
       '<div class="fg-av">Las existencias no se cambian a mano. Suben o bajan solo con movimientos: compras, ventas, dispensación, traslados y conteos, y cada uno queda en el kardex.</div></section>' +
-      (tat ? tatFrm(cod, pr) : farmFrm(sel)) +
+      (tat ? tatFrm(cod, pr) : farmFrm(sel, PX)) +
       '<section class="fg-sec"><h4>📦 Kardex del producto</h4>' + movHtml(v, cod) + '</section>' +
       '<section class="fg-sec"><h4>📝 Historial de cambios</h4><div id="fgHist"><p class="muted">Cargando…</p></div></section></div></div>';
     $('fgFX').onclick = cerrarFicha;
     F.querySelectorAll('[data-fgsel]').forEach(b => b.onclick = () => ficha(cod, b.dataset.fgsel));
     $('fgFoto').onchange = () => subirFoto(cod);
-    if (tat) enlazarTat(cod); else enlazarFarm(sel);
+    if (tat) enlazarTat(cod); else enlazarFarm(sel, PX);
     cambiosDe(cod).then(Lc => { const h = $('fgHist'); if (h && S.ficha === cod) h.innerHTML = cambiosHtml(Lc, 60); });
   }
-  function farmFrm(x) {
-    return '<section class="fg-sec"><h4>✏️ Editar producto <span class="fg-pill g">lote ' + e(x.lote || '—') + ' · bodega ' + e(x.bodega) + '</span></h4>' +
-      '<div class="fg-frm">' + PRECIOS.map(c => '<div><label for="fgE_' + c[0] + '">' + c[1] + '</label><input id="fgE_' + c[0] + '" data-fge="' + c[0] + '" inputmode="numeric" value="' + (x[c[0]] == null || x[c[0]] === '' ? '' : Math.round(Number(x[c[0]]))) + '"><div class="mg" id="fgM_' + c[0] + '"></div></div>').join('') +
+  const fPx = (k, PX) => PX && /^p\d$/.test(k) ? PX.ux : 1; /* v414: p1/p2/p3 por caja si el producto va por presentación (el costo sigue por unidad) */
+  function farmFrm(x, PX) {
+    return '<section class="fg-sec"><h4>✏️ Editar producto <span class="fg-pill g">lote ' + e(x.lote || '—') + ' · bodega ' + e(x.bodega) + '</span></h4>' + (PX ? '<p class="muted" style="font-size:12.5px;margin:0 0 6px">💊 Este producto se maneja por <b>' + e(PX.pres.toLowerCase()) + ' x' + PX.ux + '</b>: los precios 1, 2 y 3 se escriben por ' + e(PX.pres.toLowerCase()) + ' y se guardan por unidad (÷ ' + PX.ux + ').</p>' : '') +
+      '<div class="fg-frm">' + PRECIOS.map(c => '<div><label for="fgE_' + c[0] + '">' + c[1] + (fPx(c[0], PX) > 1 ? ' · por ' + e(PX.pres.toLowerCase()) : '') + '</label><input id="fgE_' + c[0] + '" data-fge="' + c[0] + '" inputmode="numeric" value="' + (x[c[0]] == null || x[c[0]] === '' ? '' : Math.round(Number(x[c[0]]) * fPx(c[0], PX))) + '"><div class="mg" id="fgM_' + c[0] + '"></div>' + (fPx(c[0], PX) > 1 && x[c[0]] ? '<small class="muted">und. ' + pz(x[c[0]]) + '</small>' : '') + '</div>').join('') +
       CAMPOS.map(c => '<div class="' + (c[2] || '') + '"><label for="fgE_' + c[0] + '">' + c[1] + '</label><input id="fgE_' + c[0] + '" data-fge="' + c[0] + '" value="' + e(x[c[0] === 'laboratorio' ? 'lab' : c[0]] || '') + '"></div>').join('') +
       '<div><label>Existencia</label><input readonly value="' + n0(x.existen) + ' (solo cambia por movimientos)"></div>' +
       '<div><label for="fgAlc">¿A qué se aplica el cambio?</label><select id="fgAlc"><option value="BODEGA">Todos los lotes de este producto en la bodega ' + e(x.bodega) + '</option><option value="LOTE">Solo este lote (' + e(x.lote || '—') + ')</option><option value="TODAS">Este producto en todas las bodegas</option></select></div></div>' +
       '<div class="fg-msg" id="fgEMsg" role="alert"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="fg-b1" id="fgEOk">Guardar cambios</button><span class="muted" style="font-size:12.5px;align-self:center">Queda registrado quién lo cambió, cuándo y el valor anterior.</span></div></section>';
   }
-  function enlazarFarm(x) {
-    const mg = () => { const c = Number(String($('fgE_costo').value).replace(/\D/g, '')) || 0; ['p1', 'p2', 'p3'].forEach(k => { const m = margen(String($('fgE_' + k).value).replace(/\D/g, ''), c); $('fgM_' + k).textContent = m == null ? '' : 'Margen ' + String(m).replace('.', ',') + ' %'; }); };
+  function enlazarFarm(x, PX) {
+    const mg = () => { const c = Number(String($('fgE_costo').value).replace(/\D/g, '')) || 0; ['p1', 'p2', 'p3'].forEach(k => { const m = margen((Number(String($('fgE_' + k).value).replace(/\D/g, '')) || 0) / fPx(k, PX), c); $('fgM_' + k).textContent = m == null ? '' : 'Margen ' + String(m).replace('.', ',') + ' %'; }); };
     ['costo', 'p1', 'p2', 'p3'].forEach(k => $('fgE_' + k).addEventListener('input', mg)); mg();
     $('fgEOk').onclick = async () => {
       const campos = {}, msg = $('fgEMsg');
       document.querySelectorAll('#fgFicha [data-fge]').forEach(i => {
         const k = i.dataset.fge, nv = i.value.trim(), num = ['costo', 'p1', 'p2', 'p3'].includes(k);
-        const val = num ? String(nv).replace(/[^\d]/g, '') : nv, ant = num ? (x[k] == null || x[k] === '' ? '' : String(Math.round(Number(x[k])))) : String(x[k === 'laboratorio' ? 'lab' : k] || '');
-        if (val !== ant) campos[k] = val;
+        const fx = fPx(k, PX), val = num ? String(nv).replace(/[^\d]/g, '') : nv, ant = num ? (x[k] == null || x[k] === '' ? '' : String(Math.round(Number(x[k]) * fx))) : String(x[k === 'laboratorio' ? 'lab' : k] || '');
+        if (val !== ant) campos[k] = fx > 1 && val ? String(Math.round(Number(val) / fx * 100) / 100) : val;
       });
       if (!Object.keys(campos).length) { msg.textContent = 'No cambió nada.'; return; }
       if ('nombre' in campos && !campos.nombre) { msg.textContent = 'El nombre no puede quedar vacío.'; return; }
       const alc = $('fgAlc').value;
-      const res = Object.keys(campos).map(k => (CAMPO_TXT[k] || k) + ': ' + (/^(costo|p\d)$/.test(k) && campos[k] ? pz(campos[k]) : (campos[k] || 'vacío'))).join(', ');
+      const res = Object.keys(campos).map(k => (CAMPO_TXT[k] || k) + ': ' + (/^(costo|p\d)$/.test(k) && campos[k] ? (fPx(k, PX) > 1 ? pz(Number(campos[k]) * fPx(k, PX)) + ' por ' + PX.pres.toLowerCase() + ' (und. ' + pz(campos[k]) + ')' : pz(campos[k])) : (campos[k] || 'vacío'))).join(', ');
       if (!confirm('¿Guardar estos cambios?\n\n' + res + '\n\nSe aplica a: ' + ALC[alc] + '.')) return;
       $('fgEOk').disabled = true; $('fgEOk').textContent = 'Guardando…';
       const r = await sb.rpc('fg_editar', { p_id: x.id, p_campos: campos, p_alcance: alc });

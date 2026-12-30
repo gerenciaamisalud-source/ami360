@@ -740,6 +740,38 @@ const $ = id => document.getElementById(id);
 const pesos = n => '$' + Math.round(Number(n) || 0).toLocaleString('es-CO');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const hoyISO = () => new Date(Date.now() - 5*3600e3).toISOString().slice(0,10);
+/* v414 · Farmacia AMI (009/010/011): productos que se manejan por presentación (caja). farm_stock.p1/p2/p3 siguen POR UNIDAD;
+   aquí solo se sabe cuántas unidades trae la caja (ux) para mostrar/escribir por caja y facturar caja o unidad. Cache por código. */
+const PRES_C = {};
+window.farmPres = async function (cods) {
+  cods = [...new Set((cods || []).filter(Boolean).map(String))]; const f = cods.filter(c => !(c in PRES_C));
+  if (f.length) { const r = await sb.rpc('farm_pres', { p_codigos: f }).then(x => x, e => ({ error: e }));
+    if (!r.error && r.data) f.forEach(c => { const x = r.data[c]; PRES_C[c] = x && Number(x.ux) >= 2 ? { ux: Number(x.ux), pres: String(x.pres || 'CAJA') } : null; });
+    else { f.forEach(c => { PRES_C[c] = null; }); setTimeout(() => f.forEach(c => { if (PRES_C[c] === null) delete PRES_C[c]; }), 60000); } /* sin conexión: por unidad y se reintenta en 1 min */ }
+  const o = {}; cods.forEach(c => { if (PRES_C[c]) o[c] = PRES_C[c]; }); return o;
+};
+/* Carritos que guardan l.cant EN UNIDADES (l.m = fila de med_buscar): selector caja/unidad sin cambiar lo que va al servidor ni los lotes.
+   presCelda pinta la cantidad (en cajas si l.cj); el onchange del módulo multiplica por data-pux; presEnlazar cambia caja ↔ unidad. */
+window.presDe = l => (l && l.m && l.m.codigo && PRES_C[l.m.codigo]) || null;
+window.presPaso = l => { const p = window.presDe(l); return p && l.cj ? p.ux : 1; };
+window.presNueva = m => { const p = m && m.codigo && PRES_C[m.codigo]; return p && Math.floor(Number(m.existen) || 0) >= p.ux ? { cant: p.ux, cj: true } : { cant: 1, cj: false }; };
+window.presCelda = (l, i, attr, st) => {
+  const p = window.presDe(l), s = ' style="' + (st || 'width:70px') + '"';
+  if (!p) return '<input type="number" min="1" value="' + l.cant + '" ' + attr + '="' + i + '" aria-label="Cantidad"' + s + '>';
+  if (l.cj && l.cant % p.ux) l.cj = false; const u = window.presUnd(l.m.nombre);
+  return '<input type="number" min="1" value="' + (l.cj ? l.cant / p.ux : l.cant) + '" ' + attr + '="' + i + '" data-pux="' + (l.cj ? p.ux : 1) + '" aria-label="Cantidad"' + s + '> <select data-pmd="' + i + '" aria-label="Caja o unidad" style="width:auto;padding:4px"><option value="1"' + (l.cj ? ' selected' : '') + '>' + esc(window.presNom(p)) + '</option><option value="0"' + (l.cj ? '' : ' selected') + '>' + esc(u[0].toUpperCase() + u.slice(1)) + '</option></select><br><small class="muted">' + l.cant + ' und.</small>';
+};
+window.presPrecio = (l, pu) => { const p = window.presDe(l); return p && l.cj && pu ? pesos(Math.round(pu * p.ux)) + '<br><small class="muted">por ' + esc(p.pres.toLowerCase()) + ' · und. ' + pesos(pu) + '</small>' : pesos(pu); };
+window.presBusca = (m, pu) => { const p = m && m.codigo && PRES_C[m.codigo]; return p && pu ? pesos(Math.round(pu * p.ux)) + ' ' + esc(p.pres.toLowerCase()) + ' · ' + pesos(pu) + ' und' : pesos(pu); };
+window.presEnlazar = (box, L, re) => {
+  const falt = L.filter(l => l.m && l.m.codigo && !(l.m.codigo in PRES_C)).map(l => l.m.codigo); if (falt.length) window.farmPres(falt).then(() => { if (box && box.isConnected) re(); });
+  box.querySelectorAll('[data-pmd]').forEach(s => s.onchange = () => { const l = L[+s.dataset.pmd], p = window.presDe(l); if (!p) return; const n = l.cj ? l.cant / p.ux : l.cant; l.cj = s.value === '1'; l.cant = l.cj ? n * p.ux : n; re(); });
+};
+window.farmPresYa = c => PRES_C[c] || null;
+window.farmPresSabe = c => c in PRES_C;
+window.farmPresOlvida = c => { if (c) delete PRES_C[c]; else Object.keys(PRES_C).forEach(k => delete PRES_C[k]); };
+window.presNom = p => { const t = String(p && p.pres || 'CAJA').toLowerCase(); return t[0].toUpperCase() + t.slice(1) + ' x' + (p ? p.ux : ''); };
+window.presUnd = n => /TABLET|\bTAB\b|TABS\b|COMPRIM|GRAGEA/i.test(n || '') ? 'tableta' : /CAPSUL|CÁPSUL|\bCAP\b|CAPS\b/i.test(n || '') ? 'cápsula' : /SOBRE/i.test(n || '') ? 'sobre' : 'unidad';
 function toast(t, ms){ const d=document.createElement('div'); d.className='toast'; d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(), ms||3500); }
 function msg(el, t, tipo){ $(el).innerHTML = t ? '<div class="aviso '+(tipo||'info')+'">'+t+'</div>' : ''; }
 function chips(id, opciones, valor, alCambiar){ const box=$(id); box.innerHTML=''; opciones.forEach(([k,t])=>{ const b=document.createElement('button'); b.type='button'; b.className='chip'+(k===valor?' on':''); b.textContent=t; b.onclick=()=>{ [...box.children].forEach(x=>x.classList.remove('on')); b.classList.add('on'); alCambiar(k); }; box.appendChild(b); }); }
@@ -3075,7 +3107,7 @@ async function miManual(){
 <script src="mod_agenda.js?v=321"></script>
 <script src="mod_calidad.js?v=41"></script>
 <script src="mod_nomina.js?v=198"></script>
-<script src="mod_farmacia.js?v=393"></script><script src="mod_rtfirma.js?v=399"></script><script src="mod_tatprecios.js?v=413"></script><script src="mod_tatama.js?v=396"></script><script src="mod_tatportal.js?v=366"></script><script src="mod_tatinst.js?v=400"></script><!-- v400 · Instituciones Tatamá: portal institucional (tatama_inst.html; stock compartido 009 + 013 institucional; solo gerencia, Mi espacio) --><!-- v356 · Droguerías Tatamá: portal B2B (registro tatama.html, portal tatama_portal.html, revisión IA, aprobación, códigos, portafolio mayorista, pedidos, vigilante; solo gerencia, Mi espacio) --><!-- v357 · Compras y bodega Tatamá (013 inventario maestro, recepción, remisión, precios por plazo, cuadre) -->
+<script src="mod_farmacia.js?v=414"></script><script src="mod_rtfirma.js?v=399"></script><script src="mod_tatprecios.js?v=414"></script><script src="mod_tatama.js?v=396"></script><script src="mod_tatportal.js?v=366"></script><script src="mod_tatinst.js?v=400"></script><!-- v400 · Instituciones Tatamá: portal institucional (tatama_inst.html; stock compartido 009 + 013 institucional; solo gerencia, Mi espacio) --><!-- v356 · Droguerías Tatamá: portal B2B (registro tatama.html, portal tatama_portal.html, revisión IA, aprobación, códigos, portafolio mayorista, pedidos, vigilante; solo gerencia, Mi espacio) --><!-- v357 · Compras y bodega Tatamá (013 inventario maestro, recepción, remisión, precios por plazo, cuadre) -->
 <script src="mod_liquidacion.js?v=274"></script>
 <script src="mod_tablero.js?v=304"></script>
 <script src="mod_mensajes.js?v=391"></script>
@@ -3098,7 +3130,7 @@ async function miManual(){
 <script src="mod_res256.js?v=45"></script>
 <script src="mod_portafolio.js?v=346"></script>
 <script src="mod_tipo.js?v=262"></script>
-<script src="mod_farm2.js?v=387"></script>
+<script src="mod_farm2.js?v=414"></script>
 <script src="mod_inventario.js?v=384"></script><!-- v384 · ficha regulatoria de solo lectura en el conteo (med_ficha) -->
 <script src="mod_compras.js?v=370"></script>
 <script src="mod_preciosjp.js?v=392"></script>
@@ -3106,14 +3138,14 @@ async function miManual(){
 <script src="mod_prep.js?v=219"></script>
 <script src="mod_facenvio.js?v=385"></script>
 <script src="mod_ttp_gestion.js?v=276"></script>
-<script src="mod_cuadros.js?v=350"></script>
+<script src="mod_cuadros.js?v=414"></script>
 <script src="mod_templab.js?v=89"></script><script src="mod_tempfarm.js?v=204"></script>
 <script src="mod_paciente.js?v=288"></script>
 <script src="mod_agendau.js?v=321"></script>
 <script src="mod_hc_general.js?v=264"></script>
 <script src="mod_fechas.js?v=157"></script><script src="mod_dsm.js?v=155"></script><script src="mod_hc_mas.js?v=383"></script>
 <script src="mod_rescons.js?v=206"></script>
-<script src="mod_factura.js?v=411"></script>
+<script src="mod_factura.js?v=414"></script>
 <script src="mod_cobro.js?v=382"></script>
 <script src="mod_fe.js?v=338"></script>
 <script src="mod_rips.js?v=351"></script>
@@ -3132,18 +3164,18 @@ async function miManual(){
 <script src="mod_hc_formatos.js?v=382"></script><script src="mod_hc_espec.js?v=183"></script><script src="mod_otorrino.js?v=242"></script><script src="mod_vademecum.js?v=240"></script><script src="mod_eco.js?v=255"></script>
 <script src="mod_dictado.js?v=200"></script><script src="mod_orto.js?v=210"></script><script src="mod_ordenes.js?v=255"></script><script src="mod_corta.js?v=240"></script><script src="mod_acomp.js?v=205"></script><script src="mod_encuesta.js?v=208"></script><script src="mod_satisf.js?v=342"></script><script src="mod_coctel.js?v=214"></script><script src="mod_thformatos.js?v=211"></script><script src="mod_agentes.js?v=277"></script><script src="mod_cotiza.js?v=250"></script><script src="mod_hc.js?v=382"></script>
 <script src="mod_hc_vence.js?v=297"></script>
-<script src="mod_hc_modulo.js?v=296"></script><script src="qr.js"></script><script src="mod_scal.js?v=341"></script><script src="mod_thper.js?v=314"></script><script src="mod_thnom.js?v=328"></script><script src="mod_cumpl.js?v=315"></script><script src="mod_sgsst.js?v=324"></script><script src="mod_audhc.js?v=308"></script><script src="mod_topes.js?v=255"></script><script src="mod_mostrador.js?v=382"></script><script src="mod_programas.js?v=185"></script>
+<script src="mod_hc_modulo.js?v=296"></script><script src="qr.js"></script><script src="mod_scal.js?v=341"></script><script src="mod_thper.js?v=314"></script><script src="mod_thnom.js?v=328"></script><script src="mod_cumpl.js?v=315"></script><script src="mod_sgsst.js?v=324"></script><script src="mod_audhc.js?v=308"></script><script src="mod_topes.js?v=255"></script><script src="mod_mostrador.js?v=414"></script><script src="mod_programas.js?v=185"></script>
 <!-- v319 (agente B): seguridad del paciente, listado maestro de documentos, inducción y capacitación, PAMEC de punta a punta (cuadros arriba de Sistema de calidad) -->
 <script src="mod_calbase.js?v=319"></script><script src="mod_segpac.js?v=319"></script><script src="mod_docmaestro.js?v=319"></script><script src="mod_capind.js?v=319"></script><script src="mod_pamec.js?v=319"></script>
 <script src="mod_hc_ia.js?v=254"></script><script src="mod_proxima.js?v=291"></script><script src="mod_citologia.js?v=298"></script><script src="mod_hc_control.js?v=299"></script>
 <script src="who_lms.js?v=394"></script><script src="mod_pediatra.js?v=395"></script>
 <script src="mod_version.js?v=140"></script>
-<script src="mod_fotos.js?v=370"></script><script src="mod_fichamed.js?v=326"></script><script src="mod_control.js?v=268"></script><script src="mod_consent.js?v=273"></script><script src="mod_estetica.js?v=296"></script>
+<script src="mod_fotos.js?v=370"></script><script src="mod_fichamed.js?v=414"></script><script src="mod_control.js?v=268"></script><script src="mod_consent.js?v=273"></script><script src="mod_estetica.js?v=296"></script>
 <script src="mod_psico.js?v=259"></script><script src="mod_cotboton.js?v=310"></script><script src="mod_quehace.js?v=251"></script><script src="mod_formula.js?v=382"></script><script src="mod_ayuda.js?v=257"></script>
 <script src="mod_labctl.js?v=305"></script>
 <script src="mod_equipos.js?v=313"></script>
 <script src="mod_labped.js?v=329"></script><!-- v329 · pedidos e inventario del laboratorio (bacterióloga y gerencia) -->
-<script src="mod_mando.js?v=360"></script><script src="mod_farmger.js?v=387"></script><script src="mod_eps.js?v=392"></script><!-- v387 · precios EPS de la bodega 011 (SQL v386) --><!-- v360 · módulo Farmacia de gerencia (SQL v358) --><script src="mod_repobl.js?v=344"></script><!-- v344 · reportes obligatorios (agente de reportes) --><script src="mod_cxp.js?v=336b"></script><!-- v336 · cartera por proveedor (solo gerencia) · 336b (29 dic): cuotas del mes siguiente aparte, no son deuda de hoy -->
+<script src="mod_mando.js?v=360"></script><script src="mod_farmger.js?v=414"></script><script src="mod_eps.js?v=392"></script><!-- v387 · precios EPS de la bodega 011 (SQL v386) --><!-- v360 · módulo Farmacia de gerencia (SQL v358) --><script src="mod_repobl.js?v=344"></script><!-- v344 · reportes obligatorios (agente de reportes) --><script src="mod_cxp.js?v=336b"></script><!-- v336 · cartera por proveedor (solo gerencia) · 336b (29 dic): cuotas del mes siguiente aparte, no son deuda de hoy -->
 <script src="mod_mlpreg.js?v=337"></script><!-- v337 · preguntas de Mercado Libre con IA (solo gerencia, Mi espacio) -->
 <script src="mod_correo.js?v=339"></script><script src="mod_convoca.js?v=353"></script><script src="mod_cmproc.js?v=355"></script><!-- v355 · la tarjeta nueva se llama «Órdenes y procesos» --><!-- v354 · Centro de mando: procesos, órdenes y automatizaciones (cm_procesos, cm_ordenes, cm_automatizaciones; solo gerencia, Mi espacio) --><!-- v353 · convocatorias laborales: postulados de amisaludips.com/convocatorias (solo gerencia, Mi espacio) --><!-- v339 · correos institucionales @amisaludips.com (solo gerencia, Mi espacio) -->
 <script src="mod_calger.js?v=331"></script><!-- v331 · Gerencia entra a Calidad con la vista de trabajo de Calidad --><!-- v330 · Centro de mando de gerencia (solo gerencia) -->

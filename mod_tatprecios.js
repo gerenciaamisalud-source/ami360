@@ -52,6 +52,8 @@
      página = particular de la 009; Mercado Libre = neto (después de comisión y envío) ≥ particular de la 009, nunca sobre el PMV, bajas máx. 5 %;
      «⚙️ Procesar producto»: guarda todos los canales, crea en 009/010/011 lo que falte, enlaza página/ML, sube si está en «Sí», y queda ⏳ Procesando hasta que todo se confirme. */
   const LOT = {}; /* v409 · lotes y vencimientos por bodega (rpc tatama_panel_lotes) */
+  const PRES = {}; /* v414 · producto manejado por presentación en farmacia AMI (rpc farm_pres): {ux, pres} o null. Bodegas 009/010 se ven y escriben POR CAJA; farm_stock guarda por unidad */
+  const aUnd = i => { const x = num(i.value); if (!x) return null; const F = Number(i.dataset.f) || 1; if (F === 1) return x; if (i.dataset.u && x === Number(i.dataset.v0)) return Number(i.dataset.u); return Math.round(x / F * 100) / 100; };
   const fv_ = f => f ? String(f).slice(0, 10).split('-').reverse().join('/') : 's/f', fvMal_ = f => f && (new Date(String(f).slice(0, 10)) - Date.now()) < 183 * 864e5;
   const EXC = {}; /* existencias, verificaciones y precio del doctor por producto (rpc tatama_panel_extra) */
   const c100 = v => Math.ceil(v / 100) * 100, f100 = v => Math.floor(v / 100) * 100;
@@ -68,6 +70,7 @@
     const X = EXC[l.codigo];
     if (!X && !ctx['ex_' + l.codigo]) { ctx['ex_' + l.codigo] = 1; rpc('tatama_panel_extra', { p_codigos: [l.codigo] }).then(d => { EXC[l.codigo] = (d && d[l.codigo]) || { exist: {}, verif: {} }; render(z, l, P, o, Q, ctx); }).catch(x => { EXC[l.codigo] = { exist: {}, verif: {} }; T('Existencias: ' + x.message, 6000); }); }
     const EXI = (X && X.exist) || {}, VER = (X && X.verif) || {};
+    if (!(l.codigo in PRES) && !ctx['ps_' + l.codigo]) { ctx['ps_' + l.codigo] = 1; rpc('farm_pres', { p_codigos: [l.codigo] }).then(d => { const x = d && d[l.codigo]; PRES[l.codigo] = x && Number(x.ux) >= 2 ? { ux: Number(x.ux), pres: String(x.pres || 'CAJA') } : null; render(z, l, P, o, Q, ctx); }).catch(() => { PRES[l.codigo] = null; }); }
     if (!LOT[l.codigo] && !ctx['lt_' + l.codigo]) { ctx['lt_' + l.codigo] = 1; rpc('tatama_panel_lotes', { p_codigo: l.codigo }).then(d => { LOT[l.codigo] = d || {}; render(z, l, P, o, Q, ctx); }).catch(x => { LOT[l.codigo] = {}; T('Lotes: ' + x.message, 6000); }); }
     /* v409 · al frente de cada existencia: lote(s) y vencimiento; varios = lista desplegable; ✏️ corrige (solo gerencia) */
     const LT = LOT[l.codigo], lotes = (k, n, edit) => { if (!LT) return '<small>lotes…</small>'; const L = LT[k] || []; if (!L.length) return Number(n) > 0 ? '<small class="tpMal">⚠ sin lote registrado</small>' : '';
@@ -130,11 +133,12 @@
     }
     /* Existencias + verificación de gerencia (✔ Verificado = candado para el personal) */
     const exCell = can => { const k = can === 'PORTAL' ? 'COMERCIAL' : can, n = Number(EXI[k]) || 0, v = VER[k], farm = /^0/.test(k);
-      const um = b.cont ? (farm ? n * b.cont / b.ux : n * b.cont) : null, cj = farm && b.ux > 1 ? n / b.ux : null;
+      /* v414 · tatama_stock.cant está EN UNIDADES (igual que farm_stock): todas las filas, 009/010/011 y Tatamá, se leen como unidades */
+      const um = b.cont ? n * b.cont / b.ux : null, cj = b.ux > 1 ? n / b.ux : null;
       const nota = k === 'COMERCIAL' ? '<small>compartido: comercial · portal · Famisalud</small>' : k === 'INSTITUCIONAL' ? (n > 0 ? '<small style="color:#b05a00;font-weight:700">pasa a 009</small>' : '<small>no comparte</small>') : k === '010' ? '<small>comparte con Tatamá comercial (' + (Number(EXI.COMERCIAL) || 0) + ')</small>' : '';
       const ver = v ? '<small class="tpOk">✔ Verificado ' + Number(v.cantidad) + ' · ' + e(v.tipo === 'CONTEO' ? 'conteo ' : '') + e(String(v.por || '').split(' ')[0]) + ' ' + fch(v.en) + '</small>' + (v.esperado != null && Number(v.esperado) !== n ? '<small class="tpMal">⚠ no cuadra: esperado ' + Number(v.esperado) + '</small>' : '') + '<button class="btn sec peq" data-vre="' + k + '" style="padding:0 6px;font-size:10.5px">Reabrir</button>'
         : X ? '<div style="display:flex;gap:3px;align-items:center;margin-top:2px"><input data-vq="' + can + '" value="' + n + '" inputmode="numeric" style="width:46px;font-size:11.5px"><button class="btn peq" data-vok="' + can + '" title="Solo gerencia: desde aquí nadie más mueve este inventario a mano" style="padding:1px 6px;font-size:11px">✔ Verificar</button></div>' : '';
-      return '<td style="text-align:left;min-width:118px"><b>' + (X ? n : '…') + '</b> <small style="display:inline">' + (farm ? 'und.' : e(pres)) + '</small>' + (cj != null ? '<small>' + (Math.round(cj * 100) / 100) + ' ' + e(pres) + '</small>' : '') + (um != null ? '<small>' + Math.round(um) + ' ' + e(b.um) + '</small>' : '') + nota + lotes(k, n, true) + ver + '</td>'; };
+      return '<td style="text-align:left;min-width:118px"><b>' + (X ? n : '…') + '</b> <small style="display:inline">und.</small>' + (cj != null ? '<small>' + (Math.round(cj * 100) / 100) + ' ' + e(pres) + '</small>' : '') + (um != null ? '<small>' + Math.round(um) + ' ' + e(b.um) + '</small>' : '') + nota + lotes(k, n, true) + ver + '</td>'; };
 
     /* PVP de referencia para el drogista: particular de la 010 (por presentación), nunca más que el PMV */
     const s010 = S.find(s => s.bodega === '010') || (P.previos || []).find(s => s.bodega === '010'), pvp0 = s010 && num(s010.p1) ? num(s010.p1) * b.ux : null, pvp = pvp0 && reg ? Math.min(pvp0, reg) : pvp0, piso = c100(b.cc * (1 + MIN.com_piso / 100));
@@ -144,17 +148,20 @@
       return '<td><input data-c="' + c + '" inputmode="numeric" value="' + (v || '') + '" placeholder="' + sug + '">' + mg(x, b.cc, cs ? MIN.com_piso : mi) + (b.cont ? '<small>' + $p(x / b.cont) + '/' + e(b.um) + '</small>' : '') + (dg != null ? '<small class="' + (dg < DROG[c] - 0.5 ? 'tpMal' : 'tpOk') + '" style="' + (dg < DROG[c] - 0.5 && dg >= 0 ? 'color:#b05a00!important' : '') + '">drogista gana ' + dg.toFixed(0) + '%</small>' : '') + (cs && !v ? cs.aviso : '') + (reg ? '<small class="' + (x > reg ? 'tpMal' : '') + '">' + (x > reg ? '⛔ ' : '') + 'tope ' + $p(reg) + '</small>' : '') + '</td>'; }).join('') + '</tr>';
 
     /* Bodegas 009 / 010: Particular · Convenio · TTP · Dr. Juan Pablo (con la regla de regulados) */
+    const PX = PRES[l.codigo] || null;
     const prev = P.previos || [], BN = { '009': 'Bodega 009 · Depósito', '011': 'Bodega 011 · Dispensación', '010': 'Bodega 010 · Famisalud' };
     const faltan = ['009', '010', '011'].filter(b0 => !S.some(s => s.bodega === b0));
     const regla = (v0) => { const v = { p1: num(v0.p1), p2: num(v0.p2), p3: num(v0.p3) }; if (!regV) return v; const p1 = f100(regV), p3 = f100(regV * 0.95); return { p1, p3, p2: v.p2 && v.p2 <= p3 ? v.p2 : p3 }; };
     const filaB = b0 => { const s = S.find(x => x.bodega === b0), pv = s || Object.assign({}, prev.find(x => x.bodega === b0) || prev[0] || {}), v = regla(pv), nuevo = !s;
-      const cambia = k => regV && num(pv[k]) !== v[k] ? '<small style="color:#b05a00;font-weight:700">regla PMV (antes ' + $p(num(pv[k])) + ')</small>' : '';
+      const cambia = k => regV && num(pv[k]) !== v[k] ? '<small style="color:#b05a00;font-weight:700">regla PMV (antes ' + $p(num(pv[k]) && num(pv[k]) * (PX ? PX.ux : 1)) + ')</small>' : '';
       const jpM = X && X.jp_manual ? Number(X.jp_manual) : null, jpC = jpCalc(v.p1, v.p2, b.cv), jpV = jpM || jpC;
-      const celda = (k, n) => '<td><small>' + n + '</small><input ' + (nuevo ? 'data-ppv' : 'data-p') + '="' + k + '" inputmode="numeric" value="' + (v[k] || '') + '">' + mg(v[k], b.cv, MIN[k]) + (r ? sem(v[k] && v[k] * b.ux, r) : '') + cambia(k) + (regV && v[k] > regV ? '<small class="tpMal">⛔ tope ' + $p(regV) + '</small>' : '') + '</td>';
-      return '<tr ' + (nuevo ? 'data-prev="' + b0 + '"' : 'data-bod="' + s.id + '"') + '><td><b>' + BN[b0] + '</b>' + (nuevo ? '<small class="tpMal">no creado: «Procesar» lo crea</small>' + (pv.fuente ? '<small>precio anterior: ' + e(pv.fuente) + '</small>' : '') : '<small>por und. de venta' + (b.ux > 1 ? ' (1/' + b.ux + ' ' + e(pres) + ')' : '') + '</small>') + '</td>' + exCell(b0) +
+      /* v414 · si el producto va por presentación: se muestra y se escribe por caja (unidad × F); al procesar se divide por F */
+      const F = PX ? PX.ux : 1, pc = PX ? e(PX.pres.toLowerCase()) : '', vc = u => u ? Math.round(u * F) : '', inA = u => ' data-f="' + F + '"' + (F > 1 && u ? ' data-u="' + u + '" data-v0="' + vc(u) + '"' : '') + ' value="' + vc(u) + '"', ley = u => F > 1 ? '<small>por ' + pc + ' x' + F + (u ? ' (und. ' + $p(u) + ')' : '') + '</small>' : '';
+      const celda = (k, n) => '<td><small>' + n + '</small><input ' + (nuevo ? 'data-ppv' : 'data-p') + '="' + k + '" inputmode="numeric"' + inA(v[k]) + '>' + ley(v[k]) + mg(v[k], b.cv, MIN[k]) + (r ? sem(v[k] && v[k] * b.ux, r) : '') + cambia(k) + (regV && v[k] > regV ? '<small class="tpMal">⛔ tope ' + $p(regV) + '</small>' : '') + '</td>';
+      return '<tr ' + (nuevo ? 'data-prev="' + b0 + '"' : 'data-bod="' + s.id + '"') + '><td><b>' + BN[b0] + '</b>' + (nuevo ? '<small class="tpMal">no creado: «Procesar» lo crea</small>' + (pv.fuente ? '<small>precio anterior: ' + e(pv.fuente) + '</small>' : '') : (F > 1 ? '<small><b>precios por ' + pc + ' x' + F + '</b> (se guardan por und.)</small>' : '<small>por und. de venta' + (b.ux > 1 ? ' (1/' + b.ux + ' ' + e(pres) + ')' : '') + '</small>')) + '</td>' + exCell(b0) +
         celda('p1', 'Particular') + celda('p3', 'Convenio') + celda('p2', 'TTP') +
-        '<td><small>Dr. Juan Pablo</small>' + (b0 === '009' ? '<input data-jp data-jpc="' + (jpC || '') + '" data-jpm="' + (jpM || '') + '" inputmode="numeric" value="' + (jpV || '') + '">' : '<b>' + $p(jpCalc(v.p1, v.p2, b.cv)) + '</b>') + '<small>' + (jpM && b0 === '009' ? '<b>a mano</b>' : 'particular − 20 %') + (jpV && v.p2 && jpV <= v.p2 ? ' · tope TTP' : '') + '</small>' + mg(b0 === '009' ? jpV : jpCalc(v.p1, v.p2, b.cv), b.cv, 0) + '</td></tr>'; };
-    const bodTab = '<table><tr><th>Bodegas</th><th style="text-align:left">Existencias</th><th>Particular</th><th>Convenio</th><th>TTP</th><th>Dr. Juan Pablo</th></tr>' + filaB('009') + filaB('010') + '</table>';
+        '<td><small>Dr. Juan Pablo</small>' + (b0 === '009' ? '<input data-jp data-jpc="' + (jpC || '') + '" data-jpm="' + (jpM || '') + '" inputmode="numeric"' + inA(jpV) + '>' + ley(jpV) : '<b>' + $p(F > 1 ? vc(jpCalc(v.p1, v.p2, b.cv)) : jpCalc(v.p1, v.p2, b.cv)) + '</b>' + (F > 1 ? ley(jpCalc(v.p1, v.p2, b.cv)) : '')) + '<small>' + (jpM && b0 === '009' ? '<b>a mano</b>' : 'particular − 20 %') + (jpV && v.p2 && jpV <= v.p2 ? ' · tope TTP' : '') + '</small>' + mg(b0 === '009' ? jpV : jpCalc(v.p1, v.p2, b.cv), b.cv, 0) + '</td></tr>'; };
+    const bodTab = '<table><tr><th>Bodegas' + (PX ? '<small style="font-weight:500">' + e(window.presNom ? window.presNom(PX) : PX.pres + ' x' + PX.ux) + ' · <a href="#" data-pres1>volver a por unidad</a></small>' : l.codigo in PRES && b.ux > 1 ? '<br><button class="btn peq" type="button" data-pres="' + b.ux + '" style="font-size:11px;padding:2px 8px;margin-top:2px">🔁 Convertir a presentación (' + e(pres) + ' x' + b.ux + ')</button>' : '') + '</th><th style="text-align:left">Existencias</th><th>Particular</th><th>Convenio</th><th>TTP</th><th>Dr. Juan Pablo</th></tr>' + filaB('009') + filaB('010') + '</table>';
 
     /* Bodega 011 · Dispensación = EPS: costo + % del plazo (hoy 40 % a todo), nunca sobre el PMV; negociados por EPS */
     const ED = EPSC[l.codigo], cl = ED ? ED.clientes.filter(c => c.activa && !c.generica) : [], pzo = ED ? ED.plazos : [], pr0 = ED && ED.productos[l.codigo], s011 = S.find(s => s.bodega === '011');
@@ -229,12 +236,16 @@
       if (si && inst && !confirm('Regla: las cajas de uso institucional no se venden en la farmacia ni en Mercado Libre. ¿Seguro?')) { ctx.recargar(); return; }
       try { await rpc('tatama_linea_online', { p_id: l.id, p_si: si }); l.subir_online = si; T(si ? '⏳ Existencia en cola para Mercado Libre y la página' : 'Solo bodegas físicas'); if (si) window.TatPanel.sync(); ctx.recargar(); } catch (x) { T(x.message, 6000); }
     });
+    /* v414 · gerencia: manejar este producto por presentación (caja) en farmacia AMI, o volver a por unidad */
+    const prT = async ux => { try { await rpc('farm_pres_poner', { p_codigo: l.codigo, p_ux: ux, p_pres: 'CAJA' }); delete PRES[l.codigo]; delete ctx['ps_' + l.codigo]; if (window.farmPresOlvida) window.farmPresOlvida(l.codigo); T(ux > 1 ? '🔁 Precios de 009/010 ahora por caja x' + ux + ' (se guardan por unidad)' : 'Precios de 009/010 otra vez por unidad'); render(z, l, P, o, Q, ctx); } catch (x) { T(x.message, 7000); } };
+    z.querySelectorAll('[data-pres]').forEach(bt => bt.onclick = ev => { ev.preventDefault(); bt.disabled = true; prT(+bt.dataset.pres); });
+    z.querySelectorAll('[data-pres1]').forEach(a => a.onclick = ev => { ev.preventDefault(); if (confirm('¿Volver a ver y escribir los precios de 009/010 por unidad para este producto?')) prT(1); });
     const cr = q('[data-crear]'); if (cr) cr.onclick = async () => { cr.disabled = true; try { const n2 = await rpc('tatama_crear_bodegas', { p_linea: l.id }); T('➕ Creado en ' + n2 + ' bodega(s), sin existencias.', 6000); ctx.recargar(); } catch (x) { cr.disabled = false; T(x.message, 7000); } };
     q('[data-gp]').onclick = async ev => {
       const bt = ev.target, p = { codigo: l.codigo, nombre: l.descripcion, compra_id: o.id, costo_caja: Math.round(b.cc), und_caja: b.ux, costo_und: Math.round(b.cv), tat: {}, stock: [] };
       ['INSTITUCIONAL', 'COMERCIAL', 'PORTAL'].forEach(k => { const f = z.querySelector('[data-fila="' + k + '"]'), m = {}; f.querySelectorAll('[data-c]').forEach(i => { m[i.dataset.c] = num(i.value) || num(i.placeholder); }); if (k === 'PORTAL') p.portal = m; else p.tat[k] = m; });
-      z.querySelectorAll('[data-bod]').forEach(f => { const m = { id: +f.dataset.bod }; f.querySelectorAll('[data-p]').forEach(i => { if (num(i.value)) m[i.dataset.p] = num(i.value); }); p.stock.push(m); });
-      p.previos = []; z.querySelectorAll('[data-prev]').forEach(f => { const m = { bodega: f.dataset.prev }; f.querySelectorAll('[data-ppv]').forEach(i => { if (num(i.value)) m[i.dataset.ppv] = num(i.value); }); if (m.p1 || m.p2 || m.p3) p.previos.push(m); });
+      z.querySelectorAll('[data-bod]').forEach(f => { const m = { id: +f.dataset.bod }; f.querySelectorAll('[data-p]').forEach(i => { const u = aUnd(i); if (u) m[i.dataset.p] = u; }); p.stock.push(m); });
+      p.previos = []; z.querySelectorAll('[data-prev]').forEach(f => { const m = { bodega: f.dataset.prev }; f.querySelectorAll('[data-ppv]').forEach(i => { const u = aUnd(i); if (u) m[i.dataset.ppv] = u; }); if (m.p1 || m.p2 || m.p3) p.previos.push(m); });
       if (faltan.includes('011') && !p.previos.some(m => m.bodega === '011')) { const m9 = p.previos.find(m => m.bodega === '009') || p.stock[0]; if (m9) p.previos.push({ bodega: '011', p1: m9.p1, p2: m9.p2, p3: m9.p3 }); }
       p.cum = l.cum || null; p.contenido = b.cont;
       const w = num(q('[data-x="web"]').value), m = num(q('[data-x="ml"]').value); if (w && web && w !== num(web.precio)) p.web = w; if (m && ml && m !== num(r && r.propio)) p.ml = m;
@@ -243,7 +254,7 @@
       const epsN = [...z.querySelectorAll('[data-eps-id]')].map(i => ({ id: +i.dataset.epsId, v: num(i.value), antes: num(i.dataset.epsNeg) }));
       if (reg && todos.some(v => v > reg)) return T('⛔ Precio regulado: ningún precio por ' + pres + ' puede pasar de ' + $p(reg) + ' (PMV). No se procesó.', 8000);
       if (regV && (bodV.some(v => v > regV) || epsN.some(x => x.v > regV))) return T('⛔ Precio regulado: ningún precio de bodega ni de EPS puede pasar de ' + $p(regV) + ' por und. de venta (PMV). No se procesó.', 8000);
-      const jpI = q('[data-jp]'), jpv = jpI ? num(jpI.value) : null, jpc = jpI ? num(jpI.dataset.jpc) : null, jpm = jpI ? num(jpI.dataset.jpm) : null;
+      const jpI = q('[data-jp]'), jpv = jpI ? aUnd(jpI) : null, jpc = jpI ? num(jpI.dataset.jpc) : null, jpm = jpI ? num(jpI.dataset.jpm) : null;
       bt.disabled = true; bt.textContent = '⏳ Procesando…'; const nov = [], hecho = [];
       const paso = async (nom, fn) => { try { await fn(); hecho.push(nom); } catch (x) { nov.push(nom + ': ' + x.message); } };
       try {
