@@ -1,0 +1,7 @@
+-- v401/v402 (30 dic 2026) · aplicado en Supabase por Claude con orden de Edwin
+-- 1) stock_online_: suma lo procesado con «Sí» en recepciones abiertas (recepcion_abierta). Respaldo: ami360.bk_funciones_v401
+-- 2) tat_portal_stock(text[]): stock real de cada portal y si el producto está activo (gerencia)
+--    droguerías  = tat_lotes_ (010, lotes de Tatamá comercial remitidos) · en_portal = tat_portafolio.activo
+--    instituciones = tat_inst_lotes_ (009 + 013 institucional) · en_inst = tat_inst_productos.activo
+-- 3) trigger t_linea_portal_inst: línea INSTITUCIONAL procesada con «Sí» → tat_inst_productos activo
+-- (definiciones completas: ver pg_get_functiondef en la base)
