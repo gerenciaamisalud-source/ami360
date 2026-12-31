@@ -43,17 +43,23 @@
   async function tarjeta(){
     registrar();
     if (!esper()) return;
-    const hero = document.querySelector('#t-mi .mi-hero'); if (!hero) return;
+    const cz = document.getElementById('t-cuadros'), hero = document.querySelector('#t-mi .mi-hero');
+    const enCz = cz && cz.offsetParent !== null, sitio = enCz ? cz : hero; if (!sitio) return;
     let card = document.getElementById('vvsCard');
-    if (!card) { card = document.createElement('div'); card.id = 'vvsCard'; card.className = 'card'; card.style.marginBottom = '14px'; hero.insertAdjacentElement('afterend', card); }
+    if (card && !sitio.contains(card) && !(hero && card.previousElementSibling === hero)) card.remove(), card = null;
+    if (card && enCz !== (card.parentNode === cz)) { card.remove(); card = null; }
+    if (!card) { card = document.createElement('div'); card.id = 'vvsCard'; card.className = 'card'; card.style.margin = '0 0 14px'; if (enCz) cz.insertBefore(card, cz.firstChild); else hero.insertAdjacentElement('afterend', card); }
+    else if (card.dataset.ok) return;
+    card.dataset.ok = '1';
     let hecho = false; try { const { data } = await sb.rpc('mis_cursos'); hecho = (data || []).indexOf('vvs') >= 0; } catch (e) {}
     card.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div><h3 style="margin:0;color:var(--v)">🎓 ' + E(TIT) + '</h3><small class="muted">Curso del 360 para médicos y enfermería · 12 pasos y 8 preguntas · ' + (hecho ? '✅ Aprobado' : 'Pendiente') + '</small></div>' +
       '<span><button class="btn peq" id="vvsIr">' + (hecho ? 'Repasar' : 'Hacer el curso') + '</button>' + (hecho ? ' <button class="btn sec peq" id="vvsCon">🖨 Constancia</button>' : '') + '</span></div>';
-    card.querySelector('#vvsIr').onclick = async () => { registrar(); const ok = await window.cuCurso('vvs', true); if (ok) { tarjeta(); constancia(); } };
+    card.querySelector('#vvsIr').onclick = async () => { registrar(); const ok = await window.cuCurso('vvs', true); if (ok) { delete card.dataset.ok; tarjeta(); constancia(); } };
     if (card.querySelector('#vvsCon')) card.querySelector('#vvsCon').onclick = constancia;
   }
   window.vvsCurso = tarjeta;
   const origMi = window.cargarMi;
   if (typeof origMi === 'function') window.cargarMi = async function(){ const r = await origMi.apply(this, arguments); setTimeout(tarjeta, 900); return r; };
   setTimeout(registrar, 0);
+  setInterval(() => { try { if (typeof YO !== 'undefined' && YO && YO.nombre) tarjeta(); } catch (e) {} }, 3000);
 })();
