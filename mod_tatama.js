@@ -4,21 +4,24 @@
   const AC = { ACIDO: 'Ácido', FUSIDICO: 'Fusídico', ACETAZOLAMIDA: 'Acetazolamida', ACICLOVIR: 'Aciclovir', SODICO: 'Sódico', CLORHIDRATO: 'Clorhidrato', OXIDO: 'Óxido', ACIDOFUSIDICO: 'Ácido Fusídico', VITAMINA: 'Vitamina', DICLOFENACO: 'Diclofenaco', LIDOCAINA: 'Lidocaína', BETAMETASONA: 'Betametasona', CLOTRIMAZOL: 'Clotrimazol', SULFADIAZINA: 'Sulfadiazina', PLATA: 'de Plata', TECNOQUIMICAS: 'Tecnoquímicas', ALGODON: 'Algodón', HOSPITALARIO: 'Hospitalario', ESTERIL: 'Estéril', TIAMINA: 'Tiamina', DEXAMETASONA: 'Dexametasona', FOSFATO: 'Fosfato' };
   const MIN = new Set(['de', 'del', 'y', 'con', 'en', 'la', 'el']);
   const tc = s => String(s || '').toLowerCase().split(/\s+/).filter(Boolean).map((w, i) => AC[w.toUpperCase()] || (i && MIN.has(w) ? w : w.charAt(0).toUpperCase() + w.slice(1))).join(' ');
-  const FORMA = [[/\bSOL(?:UCION)?\s*OFT(?:ALMICA)?\b/, 'Solución Oftálmica'], [/\bSOL(?:UCION)?\s*INY(?:ECTABLE)?\b/, 'Solución Inyectable'], [/\bSOL(?:UCION)?\s*ORL\b|\bSOL(?:UCION)?\s*ORAL\b/, 'Solución Oral'], [/\bSUSP(?:ENSION)?\b/, 'Suspensión'], [/\bPOL(?:VO)?\s*ORL\b/, 'Polvo Oral'], [/\bCREM(?:A)?\s*TOP(?:ICA)?\b/, 'Crema Tópica'], [/\bCREM(?:A)?\b/, 'Crema'], [/\bUNG(?:UENTO)?\b/, 'Ungüento'], [/\bGEL\b/, 'Gel'], [/\bJBE\b|\bJARABE\b/, 'Jarabe'], [/\bGTS\b|\bGOTAS\b/, 'Gotas'], [/\bCAP(?:SULA)?S?\b/, 'Cápsulas'], [/\bTAB(?:LETA)?S?\b|\bCOMP(?:RIMIDO)?S?\b/, 'Tabletas'], [/\bOVULOS?\b/, 'Óvulos'], [/\bAMP(?:OLLA)?S?\b/, 'Ampollas']];
+  const FORMA = [[/\bSOL(?:UCION)?\s*OFT(?:ALMICA)?\b/, 'Solución Oftálmica'], [/\bSOL(?:UCION)?\s*OTIC(?:A)?\b/, 'Solución Ótica'], [/\bLOC(?:ION)?\s*TOP(?:ICA)?\b/, 'Loción Tópica'], [/\bLOC(?:ION)?\b/, 'Loción'], [/\bELIXIR\b/, 'Elixir'], [/\bSOL(?:UCION)?\s*INY(?:ECTABLE)?\b/, 'Solución Inyectable'], [/\bSOL(?:UCION)?\s*ORL\b|\bSOL(?:UCION)?\s*ORAL\b/, 'Solución Oral'], [/\bSUSP(?:ENSION)?\b/, 'Suspensión'], [/\bPOL(?:VO)?\s*ORL\b/, 'Polvo Oral'], [/\bCREM(?:A)?\s*TOP(?:ICA)?\b/, 'Crema Tópica'], [/\bCREM(?:A)?\b/, 'Crema'], [/\bUNG(?:UENTO)?\b/, 'Ungüento'], [/\bGEL\b/, 'Gel'], [/\bJBE\b|\bJARABE\b/, 'Jarabe'], [/\bGTS\b|\bGOTAS\b/, 'Gotas'], [/\bCAP(?:SULA)?S?\b/, 'Cápsulas'], [/\bTAB(?:LETA)?S?\b|\bCOMP(?:RIMIDO)?S?\b/, 'Tabletas'], [/\bOVULOS?\b/, 'Óvulos'], [/\bAMP(?:OLLA)?S?\b/, 'Ampollas']];
   const UNI = { MG: 'mg', G: 'g', MCG: 'mcg', ML: 'ml', UI: 'UI', L: 'l' };
   window.nombreStd = function (desc, marca, porUnidad) { /* v457: porUnidad = se vende por unidad (und. de venta > 1): el nombre lleva la unidad que se vende, sin «caja x N» */
     let d = String(desc || '').toUpperCase().replace(/\s+/g, ' ').trim(); if (!d) return '';
     let lab = ''; const k = d.lastIndexOf(' - '); if (k > 0) { lab = d.slice(k + 3).trim(); d = d.slice(0, k).trim(); }
     let com = ''; d = d.replace(/\(([A-ZÁÉÍÓÚÑ][A-ZÁÉÍÓÚÑ .]+)\)/, (m, x) => { if (!/\d/.test(x)) com = x.trim(); return ' '; }).replace(/\s+/g, ' ').trim();
     let pct = ''; d = d.replace(/\((\d+(?:[.,]\d+)?\s*%)\)/, (m, x) => { pct = x.replace(/\s/g, ''); return ' '; });
+    /* v460 · «(LIRODERM 10%)» → comercial Liroderm + 10 % */
+    d = d.replace(/\(([A-ZÁÉÍÓÚÑ][A-ZÁÉÍÓÚÑ .]+?)\s+(\d+(?:[.,]\d+)?\s*%)\)/, (m, x, y) => { if (!com) com = x.trim(); if (!pct) pct = y.replace(/\s/g, ''); return ' '; }).replace(/\s+/g, ' ').trim();
     const re = /(?<![X\d.,])(\d+(?:[.,]\d+)?)\s*(MCG|MG|G|ML|UI)(?:\s*\/\s*(\d+(?:[.,]\d+)?)?\s*(MCG|MG|G|ML|UI))?|(?<![X\d.,])(\d+(?:[.,]\d+)?)\s*%/;
     /* v424 · combinaciones: «CALAMINA+OXIDO DE ZINC (5G+5G)/100G» → «Calamina 5%, Óxido de Zinc 5%» */
     const cmb = d.match(/^(.*?\+.*?)\s*\((\d+(?:[.,]\d+)?)\s*(MG|G)\s*\+\s*(\d+(?:[.,]\d+)?)\s*(MG|G)\)\s*\/\s*100\s*(G|ML)\b/);
     if (cmb) { const ps = cmb[1].split('+').map(x => x.trim()), cs = [cmb[2], cmb[4]].map((x, i) => (cmb[i ? 5 : 3] === 'G' ? x : String(+x.replace(',', '.') / 1000)).replace('.', ',') + '%'); const restoC = d.slice(cmb.index + cmb[0].length); d = ps.map((x, i) => x + ' §' + i).join(' ') + ' ' + restoC; d = d.replace(/§(\d)/g, (q, i) => '¤' + cs[+i]); }
     const m = cmb ? null : d.match(re); let princ = d, conc = '';
-    if (cmb) { princ = d.split(/\s(?=(?:SOL|SUSP|CREM|UNG|GEL|JBE|GTS|CAP|TAB|AMP|TUBX|FCOX|CAJX)\b)/)[0].trim(); }
-    if (m) { princ = d.slice(0, m.index).trim(); conc = pct || (m[5] ? m[5] + '%' : m[1].replace('.', ',') + ' ' + UNI[m[2]] + (m[4] ? '/' + (m[3] ? m[3] + ' ' : '') + UNI[m[4]] : '')); }
-    if (!m) { const q = d.search(/\b(POL ORL|SOL|SUSP|CREM|UNG|GEL|JBE|GTS|CAP|TAB|AMP|TUBX|FCOX|CAJX|SOBREX|BOLSAX|ROLLX|ROLLOX|PAQX)/); if (q > 0) princ = d.slice(0, q).trim(); }
+    if (cmb) { princ = d.split(/\s(?=(?:SOL|SUSP|CREM|UNG|GEL|JBE|GTS|CAP|TAB|AMP|LOC|TUBX|FCOX|CAJX)\b)/)[0].trim(); }
+    if (m) { princ = d.slice(0, m.index).trim(); const p100 = !m[5] && m[3] && +m[3].replace(',', '.') === 100 && /^(G|ML)$/.test(m[4]) && m[2] === 'G' ? +m[1].replace(',', '.') : null; /* v460 · Edwin: 10 g/100 ml → 10% */
+      conc = pct || (p100 != null ? String(p100).replace('.', ',') + '%' : m[5] ? m[5] + '%' : m[1].replace('.', ',') + ' ' + UNI[m[2]] + (m[4] ? '/' + (m[3] ? m[3] + ' ' : '') + UNI[m[4]] : '')); }
+    if (!m) { const q = d.search(/\b(POL ORL|SOL|SUSP|CREM|UNG|GEL|JBE|GTS|LOC|ELIXIR|CAP|TAB|AMP|TUBX|FCOX|CAJX|SOBREX|BOLSAX|ROLLX|ROLLOX|PAQX)/); if (q > 0) princ = d.slice(0, q).trim(); }
     const resto = cmb ? d.slice(d.indexOf(princ) + princ.length) : m ? d.slice(m.index + m[0].length) : d.slice(princ.length);
     let forma = ''; for (const [r, f] of FORMA) if (r.test(resto)) { forma = f; break; }
     let env = ''; const tu = resto.match(/\b(TUB|FCO|FRASCO|SOBRE|BOLSA|BOL|VIAL|AMP|ROLLO|ROLL|PAQ)X\s*(\d+(?:[.,]\d+)?)\s*(G|ML|MG)?/), cj = resto.match(/\bCAJX\s*(\d+)/);
