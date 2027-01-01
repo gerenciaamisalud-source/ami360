@@ -335,7 +335,7 @@
       if (faltan.includes('011') && !p.previos.some(m => m.bodega === '011')) { const m9 = p.previos.find(m => m.bodega === '009') || p.stock[0]; if (m9) p.previos.push({ bodega: '011', p1: m9.p1, p2: m9.p2, p3: m9.p3 }); }
       p.cum = l.cum || null; p.contenido = b.cont;
       if (MALENL) return T('⛔ Producto equivocado: ' + (XX.motivo || '') + '. No se procesó. Corrija el enlace de la línea primero.', 10000);
-      const w = num(q('[data-x="web"]').value), m = num(q('[data-x="ml"]').value); if (w && web && !dudoso(web) && w !== num(web.precio)) p.web = w; if (m && ml && !dudoso(ml) && m !== num(r && r.propio)) p.ml = m;
+      /* v461 · Edwin 1-ene-2027: la página y Mercado Libre solo cambian si gerencia ESCRIBE el precio a mano aquí; la sugerencia sola no se envía. */ const iW = q('[data-x="web"]'), iM = q('[data-x="ml"]'), aMano = i => i && (i.value !== i.defaultValue || i.hasAttribute('data-kept')), w = aMano(iW) ? num(iW.value) : null, m = aMano(iM) ? num(iM.value) : null; if (w && web && !dudoso(web) && w !== num(web.precio)) p.web = w; if (m && ml && !dudoso(ml) && m !== num(r && r.propio)) p.ml = m;
       const todos = [].concat(...Object.values(p.tat).map(Object.values), Object.values(p.portal), [p.web, p.ml]).filter(Boolean);
       const bodV = [].concat(...p.stock.map(m => [m.p1, m.p2, m.p3]), ...p.previos.map(m => [m.p1, m.p2, m.p3])).filter(Boolean);
       const epsN = [...z.querySelectorAll('[data-eps-id]')].map(i => ({ id: +i.dataset.epsId, v: num(i.value), antes: num(i.dataset.epsNeg) }));
