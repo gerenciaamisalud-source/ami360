@@ -30,8 +30,8 @@
     const resto = cmb2 ? d.slice(cmb2.index + cmb2[0].length) : cmb ? d.slice(d.indexOf(princ) + princ.length) : m ? d.slice(m.index + m[0].length) : d.slice(princ.length);
     if (conc && /^\d/.test(conc) && /\d\s*(MCG|MG)\s*\/\s*DOSIS\b/.test(d) && !/\//.test(conc)) conc += '/dosis'; /* v475 · «50MCG/DOSIS» */
     let forma = ''; for (const [r, f] of FORMA) if (r.test(resto) || (f === 'Suspensión Nasal' && r.test(d))) { forma = f; break; }
-    let env = ''; const tu = resto.match(/\b(TUB|FCO|FRASCO|SOBRE|BOLSA|BOL|VIAL|AMP|ROLLO|ROLL|PAQ)X\s*(\d+(?:[.,]\d+)?)\s*(G|ML|MG)?/), cj = resto.match(/\bCAJX\s*(\d+)/);
-    const ENV = { BOL: 'Bolsa', VIAL: 'Vial', TUB: 'Tubo', FCO: 'Frasco', FRASCO: 'Frasco', SOBRE: 'Sobre', BOLSA: 'Bolsa', AMP: 'Ampolla', ROLL: 'Rollo', ROLLO: 'Rollo', PAQ: 'Paquete' };
+    let env = ''; const tu = resto.match(/\b(TUB|FCO|FRASCO|SOBRE|BOLSA|BOL|VIAL|AMP|ROLLO|ROLL|PAQ|LTA|LATA|TARRO|POTE)X\s*(\d+(?:[.,]\d+)?)\s*(G|ML|MG)?/), cj = resto.match(/\bCAJX\s*(\d+)/);
+    const ENV = { LTA: 'Lata', LATA: 'Lata', TARRO: 'Tarro', POTE: 'Pote', BOL: 'Bolsa', VIAL: 'Vial', TUB: 'Tubo', FCO: 'Frasco', FRASCO: 'Frasco', SOBRE: 'Sobre', BOLSA: 'Bolsa', AMP: 'Ampolla', ROLL: 'Rollo', ROLLO: 'Rollo', PAQ: 'Paquete' };
     const pul = resto.match(/(\d+)\s*PULS/);
     if (!tu && pul) env = 'Frasco x ' + pul[1] + ' Dosis' + (cj && +cj[1] > 1 && !porUnidad ? ' (caja x ' + cj[1] + ')' : ''); /* v475 · sprays: «100 PULS» → Frasco x 100 Dosis */
     else if (tu) env = ENV[tu[1]] + ' x ' + tu[2].replace('.', ',') + (tu[3] ? ' ' + UNI[tu[3]] : '') + (cj && +cj[1] > 1 && !porUnidad ? ' (caja x ' + cj[1] + ')' : '');
@@ -68,9 +68,9 @@
   const X = window.farmExtra = window.farmExtra || {}, e = s => esc(String(s == null ? '' : s)), fe = f => f ? String(f).slice(0, 10).split('-').reverse().join('/') : '', n0 = v => (Number(v) || 0).toLocaleString('es-CO', { maximumFractionDigits: 2 });
   const BOD = { '013': '013 Tatamá', '009': '009 Depósito', '010': '010 Comercial (Famisalud)', '011': '011 Dispensación' }, LI = { INSTITUCIONAL: '🏥 Institucional', COMERCIAL: '🛍️ Comercial' };
   const cj = (u, x) => { x = Number(x) || 1; u = Number(u) || 0; if (x <= 1) return n0(u) + ' und.'; const c = Math.floor(u / x), s = Math.round((u - c * x) * 100) / 100; return n0(c) + ' caja(s)' + (s ? ' + ' + n0(s) + ' und.' : '') + ' <small class="muted">(' + n0(u) + ' und.)</small>'; };
-  const PRES0 = ['Caja', 'Frasco', 'Tubo', 'Ampolla', 'Vial', 'Blíster', 'Sobre', 'Jeringa', 'Bolsa', 'Unidad', 'Galón', 'Otro']; let PRES = PRES0.slice(), REG = null;
+  const PRES0 = ['Caja', 'Frasco', 'Lata', 'Tarro', 'Pote', 'Tubo', 'Ampolla', 'Vial', 'Blíster', 'Sobre', 'Jeringa', 'Bolsa', 'Rollo', 'Unidad', 'Galón', 'Otro']; let PRES = PRES0.slice(), REG = null;
   /* Presentación propuesta por el nombre: FCO/FRASCO → Frasco, TUB → Tubo, AMP → Ampolla, CAJ → Caja */
-  const presDe = d => { d = ' ' + String(d || '').toUpperCase() + ' '; return /\bFCO|FRASCO/.test(d) ? 'Frasco' : /\bTUB/.test(d) ? 'Tubo' : /\bAMP/.test(d) ? 'Ampolla' : /\bVIAL/.test(d) ? 'Vial' : /\bSOBRE/.test(d) ? 'Sobre' : /\bJER/.test(d) ? 'Jeringa' : /\bBOLSA/.test(d) ? 'Bolsa' : /\bGAL[OÓ]N/.test(d) ? 'Galón' : 'Caja'; };
+  const presDe = d => { d = ' ' + String(d || '').toUpperCase() + ' '; /* v479 · Edwin 2-ene-2027: la presentación sale de la factura (LTA = Lata, TARRO, POTE, ROLL…); «Caja» solo si dice CAJ o no dice otra cosa */ return /\bLTA|\bLATA/.test(d) ? 'Lata' : /\bTARRO/.test(d) ? 'Tarro' : /\bPOTE/.test(d) ? 'Pote' : /\bROLL/.test(d) ? 'Rollo' : /\bFCO|FRASCO/.test(d) ? 'Frasco' : /\bTUB/.test(d) ? 'Tubo' : /\bAMP/.test(d) ? 'Ampolla' : /\bVIAL/.test(d) ? 'Vial' : /\bSOBRE/.test(d) ? 'Sobre' : /\bJER/.test(d) ? 'Jeringa' : /\bBOLSA/.test(d) ? 'Bolsa' : /\bGAL[OÓ]N/.test(d) ? 'Galón' : 'Caja'; };
   const presL = l => l.presentacion || presDe(l.descripcion);
   const UMIN0 = ['Tableta', 'Cápsula', 'Grajea', 'Sobre', 'Ampolla', 'Vial', 'ml', 'g', 'Jeringa', 'Unidad', 'Parche', 'Óvulo', 'Supositorio']; let UMIN = UMIN0.slice();
   /* Unidad mínima propuesta por el nombre: TAB → Tableta, CAP → Cápsula, SOL/JBE/FCO con ML → ml, CREM/UNG con G → g, AMP → Ampolla */
@@ -164,9 +164,9 @@
     const fv = (l, k) => { const f = FI[l.codigo] || {}, v = l[k] != null && l[k] !== '' ? l[k] : f[k]; return v == null ? '' : v; }, ofi = (l, k) => { const f = FI[l.codigo] || {}; return f[k] != null && f[k] !== '' && String(f[k]).toUpperCase() === String(fv(l, k)).toUpperCase(); };
     const pc = (l, k) => !!((l.ficha_oficial || {})[k]);
     /* v429 · tipo de producto por el registro INVIMA: DM = dispositivo médico, M = medicamento, NSOC = cosmético, SD = suplemento */
-    const tipoP = l => { if (l.tipo_producto) return l.tipo_producto; const r = String(l.invima || '').toUpperCase(); if (/RSID|RSI D/.test(r)) return 'REA'; return /\d{4}\s*DM|\bDM-|-DM/.test(r) ? 'DM' : /NSOC|NSO/.test(r) ? 'COS' : /\d{4}\s*SD|\bSD-/.test(r) ? 'SUP' : 'MED'; };
+    const tipoP = l => { if (l.tipo_producto) return l.tipo_producto; const r = String(l.invima || '').toUpperCase(); if (/RSID|RSI D/.test(r)) return 'REA'; if (/\bRSA\b|^RSA-|\bRSAE\b/.test(r)) return 'ALI'; /* v479: registro RSA = alimento */ return /\d{4}\s*DM|\bDM-|-DM/.test(r) ? 'DM' : /NSOC|NSO/.test(r) ? 'COS' : /\d{4}\s*SD|\bSD-/.test(r) ? 'SUP' : 'MED'; };
     /* v430 · ficha según la norma por tipo de producto: dispositivo médico (Decreto 4725/2005), reactivo de diagnóstico in vitro (Decreto 3770/2004), cosmético (Decisión CAN 833, NSO), suplemento dietario (Decreto 3249/2006) */
-    const TIPOS = [['MED', '💊 Medicamento'], ['DM', '🩺 Dispositivo médico'], ['REA', '🧪 Reactivo de diagnóstico in vitro'], ['COS', '💄 Cosmético'], ['SUP', '🌿 Suplemento dietario'], ['OTRO', '📦 Otro (aseo, papelería…)']];
+    const TIPOS = [['MED', '💊 Medicamento'], ['DM', '🩺 Dispositivo médico'], ['REA', '🧪 Reactivo de diagnóstico in vitro'], ['COS', '💄 Cosmético'], ['SUP', '🌿 Suplemento dietario'], ['ALI', '🥣 Alimento (registro RSA)'], ['OTRO', '📦 Otro (aseo, papelería…)']];
     const xv = (l, k) => ((l.ficha_extra || {})[k] || '');
     const na = (lab, txt) => '<div><label>' + lab + '</label><input value="No aplica' + (txt ? ' · ' + txt : '') + '" disabled style="background:#eef3f8;color:#5b6b7b"></div>';
     const inX = (l, k, lab, ph, dis) => '<div><label>' + lab + '</label><input data-x="' + k + '" value="' + e(xv(l, k)) + '" placeholder="' + (ph || '') + '"' + dis + '></div>';
@@ -179,6 +179,7 @@
       if (t === 'REA') return exp + riesgoSel(l, ['I', 'II', 'III'], 'Categoría de riesgo', dis) + inX(l, 'nombre_generico', 'Nombre del reactivo', '', dis) + inX(l, 'referencia', 'Referencia / catálogo', '', dis) + inX(l, 'fabricante', 'Fabricante / importador', '', dis) + inX(l, 'pruebas', 'Pruebas por kit', 'Ej.: 100', dis) + inX(l, 'titular', 'Titular del registro', '', dis) + cia;
       if (t === 'COS') return inX(l, 'nombre_generico', 'Tipo de producto cosmético', 'Ej.: Protector solar', dis) + inX(l, 'fabricante', 'Fabricante / titular', '', dis) + inX(l, 'pao', 'Periodo tras abrir (PAO)', 'Ej.: 12M', dis) + cia;
       if (t === 'SUP') return inX(l, 'nombre_generico', 'Tipo de suplemento', 'Ej.: Multivitamínico', dis) + inX(l, 'fabricante', 'Fabricante / titular', '', dis) + cia;
+      if (t === 'ALI') return inX(l, 'nombre_generico', 'Tipo de alimento', 'Ej.: Modulador de calorías', dis) + inX(l, 'fabricante', 'Fabricante / titular', '', dis) + cia;
       return inX(l, 'nombre_generico', 'Descripción', '', dis) + na('Registro · CUM · IUM · ATC · riesgo', tx); };
     /* v431 · ficha de dispositivo médico llena sola desde el registro INVIMA (datos.gov.co y4qt-w6tk); solo llena lo vacío (regla madre, orden 122) */
     window.__autoDM = window.__autoDM || {};
