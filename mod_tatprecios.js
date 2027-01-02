@@ -295,7 +295,7 @@
     /* envía el recuadro (botón Crear o Procesar). silencioso = desde Procesar */
     const crearEnviar = async silencioso => { const bx = z.querySelector('[data-crbox]'); if (!bx) return 0; const g = a => bx.querySelector('[data-' + a + ']'), t = (g('cr-t')?.value || '').trim(), u = Number(String(g('cr-u')?.value || '').replace(/\D/g, '')) || null;
       const xv = a => Number(String(z.querySelector('[data-x="' + a + '"]')?.value || '').replace(/\D/g, '')) || 0, pw = g('cr-pw') ? (Number(String(g('cr-pw').value).replace(/\D/g, '')) || xv('web')) : 0, pm = g('cr-pm') ? (Number(String(g('cr-pm').value).replace(/\D/g, '')) || xv('ml')) : 0;
-      if (!t && silencioso) return 0; if (t.length < 8) { T('Escriba el título completo (producto, concentración, presentación y laboratorio)', 5000); return -1; }
+      if (silencioso && t.length < 8) return 0; if (t.length < 8) { T('Escriba el título completo (producto, concentración, presentación y laboratorio)', 5000); return -1; }
       if (g('cr-pw') && !pw || g('cr-pm') && !pm) { if (silencioso) return 0; T('Escriba los precios de la publicación', 5000); return -1; }
       let n = 0; if (g('cr-pw')) { await rpc('pub_crear_pedir', { p_codigo: l.codigo, p_canal: 'PAGINA', p_titulo: t, p_unidades: u, p_precio: pw }); n++; (ctx.CREAR = ctx.CREAR || {})[l.codigo + '|PAGINA'] = { estado: 'PENDIENTE', titulo: t, precio: pw, unidades: u }; }
       if (g('cr-pm')) { await rpc('pub_crear_pedir', { p_codigo: l.codigo, p_canal: 'ML', p_titulo: t, p_unidades: u, p_precio: pm }); n++; (ctx.CREAR = ctx.CREAR || {})[l.codigo + '|ML'] = { estado: 'PENDIENTE', titulo: t, precio: pm, unidades: u }; }
