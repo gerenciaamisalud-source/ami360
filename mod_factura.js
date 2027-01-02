@@ -85,6 +85,8 @@
   /* v414 · caja o unidad: l.px = {ux, pres} si el producto se maneja por presentación; l.cj = la cantidad va en cajas.
      El precio de la línea (l.precio) sigue POR UNIDAD y al servidor van UNIDADES (caja → n × ux): inventario y total no cambian. */
   const uds = l => l.cj && l.px ? l.cantidad * l.px.ux : l.cantidad;
+    /* v467 · Edwin 2-ene-2027: en la factura, si se vende POR UNIDAD un producto que viene en caja (p. ej. cápsulas de una caja x100), el renglón dice la unidad («Difenhidramina 50 mg Cápsula - Salus Pharma»); si se vende la caja completa, dice la presentación y cuántas cajas. */
+    const nomFac = l => { const n = String(l.nombre || ''); if (!l.px || !(l.px.ux > 1)) return n; if (l.cj) return n + ' (' + cjTxt(l) + ')'; const u = window.presUnd ? window.presUnd(n) : 'unidad', m = n.replace(/\s*\b(caja|bolsa|bl[ií]ster|display|paquete|frasco)\s*(con\s*)?x\s*\d+\s*[a-záéíóúñ]+\b/i, ' ' + String(u).charAt(0).toUpperCase() + String(u).slice(1)).replace(/\s{2,}/g, ' ').trim(); return m === n ? n + ' · por ' + u : m; };
   const sub = l => Math.round(uds(l) * (l.precio || 0));
   const plu = (t, n) => n === 1 ? t : t + (/[aeiouáéíóú]$/i.test(t) ? 's' : 'es');
   const cjTxt = l => l.cantidad + ' ' + plu(String(l.px.pres).toLowerCase(), l.cantidad);
@@ -154,7 +156,7 @@
     if (S.pago === 'CREDITO' && (!$('fcVe').value || $('fcVe').value < hoyISO())) return mal('Escriba la fecha en que se compromete a pagar.');
     const w = window.open('', '_blank'), b = $('fcGo'), p = S.p; b.disabled = true;
     const { data, error } = await sb.rpc('fac_guardar', { p: { clave: S.clave, documento: S.doc, paciente: S.nom, datos: { tipo_doc: p.tipo_doc || 'CC', celular: p.celular || '', correo: p.correo || '', direccion: p.direccion || '', municipio: p.municipio || '' }, tipo_usuario: S.usu, tarifa_nota: S.bloq || S.alerta || null,
-      items: S.L.map(l => ({ manual: l.manual || undefined, nombre: l.nombre, codigo: l.codigo, cantidad: uds(l), precio: l.precio })), efectivo: r.ef, transferencia: r.tr, es_credito: S.pago === 'CREDITO', transf_ref: $('fcRe') ? ((S.pago === 'DATAFONO' ? 'Datáfono ' : '') + $('fcRe').value).trim() : null, vence: $('fcVe') ? $('fcVe').value : null, nota: $('fcNo').value, atenciones: [...new Set(S.L.map(l => l.at).filter(Boolean))], por: window.CZ_VISTA ? quien() : null } }).then(x => x, e => ({ error: e }));
+      items: S.L.map(l => ({ manual: l.manual || undefined, nombre: nomFac(l), codigo: l.codigo, cantidad: uds(l), precio: l.precio })), efectivo: r.ef, transferencia: r.tr, es_credito: S.pago === 'CREDITO', transf_ref: $('fcRe') ? ((S.pago === 'DATAFONO' ? 'Datáfono ' : '') + $('fcRe').value).trim() : null, vence: $('fcVe') ? $('fcVe').value : null, nota: $('fcNo').value, atenciones: [...new Set(S.L.map(l => l.at).filter(Boolean))], por: window.CZ_VISTA ? quien() : null } }).then(x => x, e => ({ error: e }));
     if (error) { b.disabled = false; w && w.close(); return mal('No se guardó: ' + esc(error.message || 'revise el internet')); }
     if (S.cot) { sb.rpc('cot_facturada', { p_id: S.cot, p_nota: data.nro }).then(() => {}, () => {}); S.cot = null; } toast('✅ Factura ' + data.nro); const PT = {}; S.L.forEach(l => { if (l.cj && l.px) PT[l.codigo + '|' + uds(l)] = cjTxt(l); }); imprimir(Object.assign({}, data, { _pt: PT }), w); nueva(); if (window.dianAbrir && window.fePrefijo(data)) setTimeout(() => window.dianAbrir(data), 900);
   }
