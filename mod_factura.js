@@ -86,7 +86,7 @@
      El precio de la línea (l.precio) sigue POR UNIDAD y al servidor van UNIDADES (caja → n × ux): inventario y total no cambian. */
   const uds = l => l.cj && l.px ? l.cantidad * l.px.ux : l.cantidad;
     /* v467 · Edwin 2-ene-2027: en la factura, si se vende POR UNIDAD un producto que viene en caja (p. ej. cápsulas de una caja x100), el renglón dice la unidad («Difenhidramina 50 mg Cápsula - Salus Pharma»); si se vende la caja completa, dice la presentación y cuántas cajas. */
-    const nomFac = l => { const n = String(l.nombre || ''); if (!l.px || !(l.px.ux > 1)) return n; if (l.cj) return n + ' (' + cjTxt(l) + ')'; const u = window.presUnd ? window.presUnd(n) : 'unidad', m = n.replace(/\s*\b(caja|bolsa|bl[ií]ster|display|paquete|frasco)\s*(con\s*)?x\s*\d+\s*[a-záéíóúñ]+\b/i, ' ' + String(u).charAt(0).toUpperCase() + String(u).slice(1)).replace(/\s{2,}/g, ' ').trim(); return m === n ? n + ' · por ' + u : m; };
+    const nomFac = l => { const n = String(l.nombre || ''); if (!l.px || !(l.px.ux > 1)) return n; if (l.cj) return n + ' (' + cjTxt(l) + (/\b(caja|bolsa|bl[ií]ster|display|paquete|frasco)\s*(con\s*)?x\s*\d+/i.test(n) ? '' : ' x ' + l.px.ux) + ')'; /* v469: nombre por unidad → «(1 caja x 100)» */ const u = window.presUnd ? window.presUnd(n) : 'unidad', m = n.replace(/\s*\b(caja|bolsa|bl[ií]ster|display|paquete|frasco)\s*(con\s*)?x\s*\d+\s*[a-záéíóúñ]+\b/i, ' ' + String(u).charAt(0).toUpperCase() + String(u).slice(1)).replace(/\s{2,}/g, ' ').trim(); return m === n ? n + ' · por ' + u : m; };
   const sub = l => Math.round(uds(l) * (l.precio || 0));
   const plu = (t, n) => n === 1 ? t : t + (/[aeiouáéíóú]$/i.test(t) ? 's' : 'es');
   const cjTxt = l => l.cantidad + ' ' + plu(String(l.px.pres).toLowerCase(), l.cantidad);

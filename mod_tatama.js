@@ -27,7 +27,9 @@
     let env = ''; const tu = resto.match(/\b(TUB|FCO|FRASCO|SOBRE|BOLSA|BOL|VIAL|AMP|ROLLO|ROLL|PAQ)X\s*(\d+(?:[.,]\d+)?)\s*(G|ML|MG)?/), cj = resto.match(/\bCAJX\s*(\d+)/);
     const ENV = { BOL: 'Bolsa', VIAL: 'Vial', TUB: 'Tubo', FCO: 'Frasco', FRASCO: 'Frasco', SOBRE: 'Sobre', BOLSA: 'Bolsa', AMP: 'Ampolla', ROLL: 'Rollo', ROLLO: 'Rollo', PAQ: 'Paquete' };
     if (tu) env = ENV[tu[1]] + ' x ' + tu[2].replace('.', ',') + (tu[3] ? ' ' + UNI[tu[3]] : '') + (cj && +cj[1] > 1 && !porUnidad ? ' (caja x ' + cj[1] + ')' : '');
+    else if (cj && +cj[1] > 30) env = ''; /* v469 · REGLA DEFINITIVA (Edwin 2-ene-2027): caja de más de 30 unidades = se vende por unidad; el nombre lleva la unidad (Tableta, Cápsula…), nunca «Caja x N». La caja solo se nombra en la FACTURA cuando se vende completa. */
     else if (cj) env = 'Caja x ' + cj[1] + (forma && /Tabletas|Cápsulas|Ampollas|Óvulos/.test(forma) ? ' ' + (+cj[1] === 1 ? forma.replace(/s$/, '') : forma) : '');
+    if (cj && +cj[1] > 30 && !tu && forma) forma = forma.replace(/^(Tabletas|Cápsulas|Ampollas|Óvulos|Grageas|Sobres)\b/, w => w.replace(/s$/, ''));
     const formaTxt = forma && !(env.includes(forma) || env.includes(forma.replace(/s$/, ''))) ? forma : '';
     com = com || (marca && !String(marca).toUpperCase().replace(/[^A-Z]/g, '').includes(princ.replace(/[^A-Z]/g, '')) ? String(marca).split(/\d/)[0].trim() : '');
     const P = cmb ? princ.split('¤').map((x, i) => i ? x.replace(/^(\S+)\s*/, (q, c) => c + (i < princ.split('¤').length - 1 ? ', ' : ' ')) : x).join('').replace(/\s+/g, ' ').trim().split(' ').map(w => /%/.test(w) ? w : (MIN.has(w.toLowerCase()) ? w.toLowerCase() : tc(w))).join(' ').replace(/,(?=\S)/g, ', ') : tc(princ), C = com ? tc(com) : '';
