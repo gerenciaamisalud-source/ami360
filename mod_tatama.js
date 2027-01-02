@@ -17,12 +17,17 @@
     /* v424 · combinaciones: «CALAMINA+OXIDO DE ZINC (5G+5G)/100G» → «Calamina 5%, Óxido de Zinc 5%» */
     const cmb = d.match(/^(.*?\+.*?)\s*\((\d+(?:[.,]\d+)?)\s*(MG|G)\s*\+\s*(\d+(?:[.,]\d+)?)\s*(MG|G)\)\s*\/\s*100\s*(G|ML)\b/);
     if (cmb) { const ps = cmb[1].split('+').map(x => x.trim()), cs = [cmb[2], cmb[4]].map((x, i) => (cmb[i ? 5 : 3] === 'G' ? x : String(+x.replace(',', '.') / 1000)).replace('.', ',') + '%'); const restoC = d.slice(cmb.index + cmb[0].length); d = ps.map((x, i) => x + ' §' + i).join(' ') + ' ' + restoC; d = d.replace(/§(\d)/g, (q, i) => '¤' + cs[+i]); }
-    const m = cmb ? null : d.match(re); let princ = d, conc = '';
+    /* v471 · REGLA (Edwin 2-ene-2027): en combinaciones «A+B 10MG+20MG» van TODAS las moléculas con SU concentración, en el orden de la factura: «Ezetimiba 10 mg + Rosuvastatina 20 mg». Nunca solo la primera cifra. */
+    let cmb2 = null, cmbTxt = '';
+    if (!cmb) { const q2 = d.match(/^(.+?\+.+?)\s+(\d+(?:[.,]\d+)?\s*(?:MCG|MG|G|UI|%)(?:\s*\+\s*\d+(?:[.,]\d+)?\s*(?:MCG|MG|G|UI|%))+)/);
+      if (q2) { const mols = q2[1].split('+').map(x => x.trim()).filter(Boolean), cs = [...q2[2].matchAll(/(\d+(?:[.,]\d+)?)\s*(MCG|MG|G|UI|%)/g)].map(z => z[1].replace('.', ',') + (z[2] === '%' ? '%' : ' ' + UNI[z[2]]));
+        if (mols.length === cs.length) { cmb2 = q2; cmbTxt = mols.map((x, i) => tc(x) + ' ' + cs[i]).join(' + '); } } }
+    const m = cmb || cmb2 ? null : d.match(re); let princ = cmb2 ? cmb2[1] : d, conc = '';
     if (cmb) { princ = d.split(/\s(?=(?:SOL|SUSP|CREM|UNG|GEL|JBE|GTS|CAP|TAB|AMP|LOC|TUBX|FCOX|CAJX)\b)/)[0].trim(); }
     if (m) { princ = d.slice(0, m.index).trim(); const p100 = !m[5] && m[3] && +m[3].replace(',', '.') === 100 && /^(G|ML)$/.test(m[4]) && m[2] === 'G' ? +m[1].replace(',', '.') : null; /* v460 · Edwin: 10 g/100 ml → 10% */
       conc = pct || (p100 != null ? String(p100).replace('.', ',') + '%' : m[5] ? m[5] + '%' : m[1].replace('.', ',') + ' ' + UNI[m[2]] + (m[4] ? '/' + (m[3] ? m[3] + ' ' : '') + UNI[m[4]] : '')); }
-    if (!m) { const q = d.search(/\b(POL ORL|SOL|SUSP|CREM|UNG|GEL|JBE|GTS|LOC|ELIXIR|CAP|TAB|AMP|TUBX|FCOX|CAJX|SOBREX|BOLSAX|ROLLX|ROLLOX|PAQX)/); if (q > 0) princ = d.slice(0, q).trim(); }
-    const resto = cmb ? d.slice(d.indexOf(princ) + princ.length) : m ? d.slice(m.index + m[0].length) : d.slice(princ.length);
+    if (!m && !cmb2) { const q = d.search(/\b(POL ORL|SOL|SUSP|CREM|UNG|GEL|JBE|GTS|LOC|ELIXIR|CAP|TAB|AMP|TUBX|FCOX|CAJX|SOBREX|BOLSAX|ROLLX|ROLLOX|PAQX)/); if (q > 0) princ = d.slice(0, q).trim(); }
+    const resto = cmb2 ? d.slice(cmb2.index + cmb2[0].length) : cmb ? d.slice(d.indexOf(princ) + princ.length) : m ? d.slice(m.index + m[0].length) : d.slice(princ.length);
     let forma = ''; for (const [r, f] of FORMA) if (r.test(resto)) { forma = f; break; }
     let env = ''; const tu = resto.match(/\b(TUB|FCO|FRASCO|SOBRE|BOLSA|BOL|VIAL|AMP|ROLLO|ROLL|PAQ)X\s*(\d+(?:[.,]\d+)?)\s*(G|ML|MG)?/), cj = resto.match(/\bCAJX\s*(\d+)/);
     const ENV = { BOL: 'Bolsa', VIAL: 'Vial', TUB: 'Tubo', FCO: 'Frasco', FRASCO: 'Frasco', SOBRE: 'Sobre', BOLSA: 'Bolsa', AMP: 'Ampolla', ROLL: 'Rollo', ROLLO: 'Rollo', PAQ: 'Paquete' };
@@ -32,7 +37,7 @@
     if (cj && +cj[1] > 30 && !tu && forma) forma = forma.replace(/^(Tabletas|Cápsulas|Ampollas|Óvulos|Grageas|Sobres)\b/, w => w.replace(/s$/, ''));
     const formaTxt = forma && !(env.includes(forma) || env.includes(forma.replace(/s$/, ''))) ? forma : '';
     com = com || (marca && !String(marca).toUpperCase().replace(/[^A-Z]/g, '').includes(princ.replace(/[^A-Z]/g, '')) ? String(marca).split(/\d/)[0].trim() : '');
-    const P = cmb ? princ.split('¤').map((x, i) => i ? x.replace(/^(\S+)\s*/, (q, c) => c + (i < princ.split('¤').length - 1 ? ', ' : ' ')) : x).join('').replace(/\s+/g, ' ').trim().split(' ').map(w => /%/.test(w) ? w : (MIN.has(w.toLowerCase()) ? w.toLowerCase() : tc(w))).join(' ').replace(/,(?=\S)/g, ', ') : tc(princ), C = com ? tc(com) : '';
+    const P = cmb2 ? cmbTxt : cmb ? princ.split('¤').map((x, i) => i ? x.replace(/^(\S+)\s*/, (q, c) => c + (i < princ.split('¤').length - 1 ? ', ' : ' ')) : x).join('').replace(/\s+/g, ' ').trim().split(' ').map(w => /%/.test(w) ? w : (MIN.has(w.toLowerCase()) ? w.toLowerCase() : tc(w))).join(' ').replace(/,(?=\S)/g, ', ') : tc(princ), C = com ? tc(com) : '';
     const parts = [C && C.toUpperCase() !== P.toUpperCase() ? C : '', P, conc, formaTxt, env].filter(Boolean);
     const out = []; parts.join(' ').split(' ').forEach(w => { if (!out.length || out[out.length - 1].toLowerCase() !== w.toLowerCase()) out.push(w); });
     const L = lab ? lab.split(' ').map(w => w.length <= 3 && !MIN.has(w.toLowerCase()) ? w : tc(w)).join(' ').replace(/\bS\.?a\.?s\b/i, 'S.A.S.') : '';
