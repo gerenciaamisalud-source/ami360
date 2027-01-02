@@ -295,8 +295,8 @@
     /* envía el recuadro (botón Crear o Procesar). silencioso = desde Procesar */
     const crearEnviar = async silencioso => { const bx = z.querySelector('[data-crbox]'); if (!bx) return 0; const g = a => bx.querySelector('[data-' + a + ']'), t = (g('cr-t')?.value || '').trim(), u = Number(String(g('cr-u')?.value || '').replace(/\D/g, '')) || null;
       const xv = a => Number(String(z.querySelector('[data-x="' + a + '"]')?.value || '').replace(/\D/g, '')) || 0, pw = g('cr-pw') ? (Number(String(g('cr-pw').value).replace(/\D/g, '')) || xv('web')) : 0, pm = g('cr-pm') ? (Number(String(g('cr-pm').value).replace(/\D/g, '')) || xv('ml')) : 0;
-      if (!t && silencioso) return 0; if (t.length < 8) { toast('Escriba el título completo (producto, concentración, presentación y laboratorio)', 5000); return -1; }
-      if (g('cr-pw') && !pw || g('cr-pm') && !pm) { toast('Escriba los precios de la publicación', 5000); return -1; }
+      if (!t && silencioso) return 0; if (t.length < 8) { T('Escriba el título completo (producto, concentración, presentación y laboratorio)', 5000); return -1; }
+      if (g('cr-pw') && !pw || g('cr-pm') && !pm) { if (silencioso) return 0; T('Escriba los precios de la publicación', 5000); return -1; }
       let n = 0; if (g('cr-pw')) { await rpc('pub_crear_pedir', { p_codigo: l.codigo, p_canal: 'PAGINA', p_titulo: t, p_unidades: u, p_precio: pw }); n++; (ctx.CREAR = ctx.CREAR || {})[l.codigo + '|PAGINA'] = { estado: 'PENDIENTE', titulo: t, precio: pw, unidades: u }; }
       if (g('cr-pm')) { await rpc('pub_crear_pedir', { p_codigo: l.codigo, p_canal: 'ML', p_titulo: t, p_unidades: u, p_precio: pm }); n++; (ctx.CREAR = ctx.CREAR || {})[l.codigo + '|ML'] = { estado: 'PENDIENTE', titulo: t, precio: pm, unidades: u }; }
       return n; };
@@ -328,8 +328,7 @@
     const q = s => z.querySelector(s);
     if (!r && !ctx.consultado[l.codigo] && (ctx.enCurso || 0) < 2) { ctx.consultado[l.codigo] = 1; ctx.enCurso = (ctx.enCurso || 0) + 1; window.TatPanel.referencia(l).then(() => ctx.recargar()).catch(() => {}).finally(() => { ctx.enCurso--; }); }
     z.querySelectorAll('tr[data-fila] input[data-c]').forEach(inp => inp.addEventListener('input', () => { const tr = inp.closest('tr[data-fila]'), k = tr.dataset.fila, c = inp.dataset.c, px = PL.find(y => y[0] === c); if (!px) return; const mi = px[2], v = num(String(inp.value).replace(/\D/g, '')) || null, cs = k === 'INSTITUCIONAL' ? null : comSug(c), x = v || num(inp.placeholder), dg = !cs || !pvp ? null : (pvp - x) / pvp * 100; const d = inp.parentNode.querySelector('[data-tt]'); if (d) d.innerHTML = tailT(k, c, mi, v, x, cs, dg); }));
-    z.querySelectorAll('[data-pubcrear]').forEach(bt => bt.onclick = async () => { bt.disabled = true; try { const n = await crearEnviar(false); if (n > 0) { toast('Listo: queda pedida la creación (igual en página y Mercado Libre)', 5000); ctx.repintar && ctx.repintar(); } else bt.disabled = false; } catch (x) { bt.disabled = false; toast(x.message, 6000); } });
-      if (t.length < 8) return toast('Escriba el título completo (producto, concentración, presentación y laboratorio)', 5000); if (!pr) return toast('Escriba el precio', 4000);
+    z.querySelectorAll('[data-pubcrear]').forEach(bt => bt.onclick = async () => { bt.disabled = true; try { const n = await crearEnviar(false); if (n > 0) { T('Listo: queda pedida la creación (igual en página y Mercado Libre)', 5000); ctx.repintar && ctx.repintar(); } else bt.disabled = false; } catch (x) { bt.disabled = false; T(x.message, 6000); } });
     z.querySelectorAll('[data-enl]').forEach(bt => bt.onclick = async () => { const k = bt.dataset.enl, q0 = prompt('Buscar en ' + (k === 'web' ? 'la página' : 'Mercado Libre') + ' (nombre, código MCO, id o código de barras). Deje vacío para quitar el enlace:', String(l.descripcion || '').split(' ').slice(0, 2).join(' ')); if (q0 === null) return;
       try { if (!q0.trim()) { await rpc('prod_enlazar', { p_codigo: l.codigo, p_canal: k, p_id: null }); T('Enlace quitado'); return ctx.recargar(); }
         const L2 = await rpc('prod_buscar_canal', { p_canal: k, p_q: q0.trim() }); if (!L2.length) return T('No encontré nada con eso.', 5000);
@@ -379,7 +378,7 @@
       bt.disabled = true; bt.textContent = '⏳ Procesando…'; const nov = [], hecho = [];
       const paso = async (nom, fn) => { try { await fn(); hecho.push(nom); } catch (x) { nov.push(nom + ': ' + x.message); } };
       try {
-        const r2 = await rpc('tatama_panel_guardar', { p }); hecho.push('precios (' + r2.cambios + ' cambio(s))'); try { const nc = await crearEnviar(true); if (nc > 0) hecho.push('creación pedida (' + nc + ' canal(es))'); } catch (x) { toast('Creación: ' + x.message, 6000); }
+        const r2 = await rpc('tatama_panel_guardar', { p }); hecho.push('precios (' + r2.cambios + ' cambio(s))'); try { const nc = await crearEnviar(true); if (nc > 0) hecho.push('creación pedida (' + nc + ' canal(es))'); } catch (x) { T('Creación: ' + x.message, 6000); }
         if (faltan.length) await paso('crear en ' + faltan.join('/'), () => rpc('tatama_crear_bodegas', { p_linea: l.id }));
         if (b.cv > 0) await paso('precios EPS 011', async () => { await rpc('eps_recalcular', { p_codigo: l.codigo, p_costo: Math.round(b.cv * 100) / 100, p_contenido: b.cont ? b.cont / b.ux : null }); for (const x of epsN) if (x.v !== x.antes) await rpc('eps_negociado_guardar', { p_eps: x.id, p_codigo: l.codigo, p_precio: x.v || null, p_precio_um: null, p_nota: 'Panel de recepción Tatamá' }); });
         const jbI = q('[data-jpb]'); if (jbI) { const jbv = aUnd(jbI), j9 = jpv || num(jbI.dataset.jp9), jbm = num(jbI.dataset.jpbm); const nv = jbv && jbv !== j9 ? jbv : null; if (nv !== jbm) await paso('precio Dr. Juan Pablo 010', () => rpc('precios_jp_bod_poner', { p_codigo: l.codigo, p_bodega: '010', p_precio: nv })); }
