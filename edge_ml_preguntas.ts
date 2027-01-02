@@ -1,4 +1,4 @@
-// AMI SALUD 360 · Contestador de preguntas de Mercado Libre (Droguería AMI SALUD) · v335
+// AMI SALUD 360 · Contestador de preguntas de Mercado Libre (Droguería AMI SALUD) · v482
 // Acciones (POST JSON):
 //   sincronizar  (cron con x-cron-token, o gerencia)  trae las preguntas sin responder, redacta borradores con IA
 //                y, solo si el interruptor AUTOMÁTICO está activo, envía las que no requieren revisión.
@@ -84,10 +84,11 @@ REGLAS (obligatorias):
 Responda SOLO con un JSON: {"respuesta":"…","revisar":true|false,"motivo":"por qué revisar, corto, o vacío"}`;
 
 async function ia(contenido: string) {
+  // v482: si un modelo devuelve texto vacío (se le va el espacio pensando), se reintenta con más espacio y luego con el de respaldo
   let ult = '';
   for (const model of MODELOS) {
-    const h = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': LLAVE, 'anthropic-version': '2023-06-01' }, body: JSON.stringify({ model, max_tokens: 500, system: REGLAS, messages: [{ role: 'user', content: contenido }] }), signal: AbortSignal.timeout(40000) });
-    if (h.ok) { const j: any = await h.json(); return { texto: (j.content || []).map((c: any) => c.text || '').join(''), model }; }
+    const h = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': LLAVE, 'anthropic-version': '2023-06-01' }, body: JSON.stringify({ model, max_tokens: 2500, system: REGLAS, messages: [{ role: 'user', content: contenido }] }), signal: AbortSignal.timeout(50000) });
+    if (h.ok) { const j: any = await h.json(); const texto = (j.content || []).filter((c: any) => c.type === 'text').map((c: any) => c.text || '').join('').trim(); if (texto) return { texto, model }; ult = model + ' devolvió vacío (' + (j.stop_reason || '?') + ')'; continue; }
     ult = h.status + ' ' + corta(await h.text(), 200); if (h.status !== 404 && h.status !== 400) break;
   }
   throw new Error('La IA no respondió: ' + ult);
